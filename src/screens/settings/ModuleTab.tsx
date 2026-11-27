@@ -92,7 +92,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
     <View style={styles.grid} accessibilityLabel="Modulo di Aggiungi, righe e campi">
       {rows.map((row, r) => (
         <View key={row[0].id} style={styles.gridRow}>
-          {row[0].type !== 'section' ? <Text style={styles.gridRowNum}>{r + 1}</Text> : null}
+          {row[0].type !== 'section' ? <Text style={styles.gridRowNum}>{rows.slice(0, r + 1).filter((x) => x[0].type !== 'section').length}</Text> : null}
           <View style={styles.gridRowCells}>
             {row.map((item) => {
               const on = item.id === picked;
