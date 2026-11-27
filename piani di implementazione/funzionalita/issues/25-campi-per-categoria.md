@@ -48,3 +48,14 @@ Risposte dell'utente:
 ## Come si torna indietro
 
 `byCategory` è facoltativo: senza, tutto torna al modulo unico di oggi. Nessun campo né prodotto viene riscritto.
+
+## Fatto (25 novembre 2026, fetta CAMPI: blocco MCAT)
+
+Confine (decisa dall'orchestratore al posto dell'utente, 25/11): i punti 1-6 del piano, con le scelte aperte del brief. SHA nel `git log` e in `../../CRONOLOGIA.md`.
+
+- `utils/forms.ts` (funzioni pure, `forms.test.ts`): `formFor`/`formOwner` (eredità dalla principale con `parentIdOf`, cicli e genitori spariti, categorie cancellate ignorate; senza `byCategory` = `layout.fields`), `missingInForm` (obbligatori per modulo: `required` della voce, altrimenti del campo; uguale a `missingRequiredFields` senza `required`, che resta per la fetta DATI), `lostOnChange`, `formFromTemplate`, `withCategoryForm`/`withoutCategoryForm`.
+- Scheda **Modulo**: «Modulo per: <categoria> ▾» (albero in una finestra dal basso); una categoria senza modulo suo dice «Come Pellicce» e ha «Personalizza» e «Parti da un modello»; con il suo, «Come <principale>» lo toglie; «Obbligatorio in questo modulo» per le voci personalizzate. I modelli applicati dal Modulo vanno nella **bozza** (valgono con «Salva»).
+- **Aggiungi**: la Categoria in testa, fuori dal modulo (resta il binario, richiesta dell'utente); scegliendola compare il suo modulo; cambiandola con valori scritti che sparirebbero, la domanda «Cambiare categoria? Si perdono: …» (Annulla lascia la categoria di prima). **Modifica** e **Scheda** (e il PDF) usano il modulo della categoria del prodotto; in Modifica nessuno scarto.
+- **Un elenco solo di modelli** (`constants/sectorTemplates.ts` più `hooks/useTemplates.ts`; `lib/templates.ts` solo per i residui di `app/`); applicare un modello crea i campi che mancano **senza** obbligatorio nel registro (vale nel modulo: CAM-L9); stesso nome con tipo diverso: la scelta «Usa il campo che c'è» / «Crea un campo nuovo con un altro nome» (CAM-L10). «Importa» chiede in quale modulo. «Salva come modello» in una finestra dell'app, chiave per spazio. Via il tipo morto `Library` di `types/index.ts`.
+- Restano fuori: import CSV per categoria e colonne (DATI/IMP: `formFor` e `missingInForm` sono pronti), cloud.
+- Verifica: jest `forms.test.ts`, `templates.test.ts`; prova `prova/campi-modulo.cjs` (scenari `mcat-*`); collaudo CF-B2, CF-B4.

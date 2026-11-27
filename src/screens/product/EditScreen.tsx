@@ -14,8 +14,9 @@ import { useFurTypes } from '../../../contexts/FurTypesContext';
 import { CategoryPicker } from '../../../components/CategoryPicker';
 import { useCustomFields } from '../../../contexts/CustomFieldsContext';
 import { useLayout } from '../../../contexts/LayoutContext';
-import { productModelGroups } from '../../../constants/formModels';
-import { editableFields } from '../../../utils/layoutOrder';
+import { editLayout } from '../../../utils/layoutOrder';
+import { FORM_MODELS, modelLayout } from '../../../constants/formModels';
+import { toWebFormat } from '../../../utils/photoCloud';
 import type { Product } from '../../../types';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -23,7 +24,7 @@ import { Glass } from '../../../components/ui/Glass';
 import { GradientFill } from '../../../components/ui/GradientFill';
 import { Text, TextInput } from '../../../components/ui/Text';
 import { formStyles } from '../../../components/ui/formStyles';
-import { FieldInput, fieldIcon } from '../../../components/FieldInput';
+import { ProductFormRows, type FormFieldContext } from '../../../components/ProductFormField';
 import { missingRequiredFields } from '../../../utils/formValidation';
 import { ChoicePicker } from '../../../components/ChoicePicker';
 import { baseLook, baseMeasureField, fieldError, formValue, invalidNumberFields, MEASURE_PLACEHOLDERS, measureText, NO_FLAGS, savedValue, type FlaggedFields } from '../../../utils/fieldValues';
@@ -39,7 +40,6 @@ import { LoadNotice } from '../../../components/LoadNotice';
 import { stockKey } from '../../../utils/stock';
 import { PhotoGallery } from '../../../components/PhotoGallery';
 import { addPhotos, photosPatch, type Photos } from '../../../utils/photos';
-import { toWebFormat } from '../../../utils/photoCloud';
 
 // Il modulo nasce solo quando il prodotto c'è. Aperta dall'indirizzo o ricaricata, la schermata partiva prima
 // che i prodotti fossero letti e il modulo restava vuoto: salvando si sovrascriveva il prodotto (P04).
@@ -266,13 +266,6 @@ function EditProductForm({ product }: { product: Product }) {
     );
   };
 
-  // Titolo di sezione scritto nel codice: iniziale maiuscola, filetto solo se lo stile lo prevede
-  const renderSection = (title: React.ReactNode) => (
-    <View style={[styles.section, styles.sectionBlock]}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-    </View>
-  );
-
   // Etichetta del campo, al massimo due righe
   const renderLabel = (label: string, required?: boolean) => (
     <Text style={styles.label} numberOfLines={2}>
@@ -293,6 +286,91 @@ function EditProductForm({ product }: { product: Product }) {
       />
     </View>
   );
+
+  // MOD1: che cosa ha già il prodotto (le voci nascoste con un valore restano in Modifica)
+  const entries = new Map((product.customData || []).map((d) => [d.fieldSnapshot?.id, d]));
+  const active = new Set(customFields.map((f) => f.id));
+  const baseValue: Record<string, unknown> = {
+    images: images.length ? 1 : undefined, sku: product.sku, furType: product.furType, folder: product.libraryId,
+    purchasePrice: product.purchasePrice, sellPrice: product.sellPrice, length: product.length, width: product.width,
+    weight: product.weight, height: product.height, technicalNotes: product.technicalNotes, location: product.location,
+  };
+  const hasValue = (fieldId: string) => (entries.has(fieldId) ? true : baseValue[fieldId] != null && baseValue[fieldId] !== '');
+  // 27/11: prodotto creato con un modello (Borse): il modulo del modello, coi suoi gruppi e anche i campi vuoti
+  const productIds = [...entries.keys()].filter((fid): fid is string => !!fid);
+  const modelItems = FORM_MODELS.map((m) => modelLayout(m.id, customFields))
+    .find((l) => !!l && l.some((f) => f.type === 'custom' && productIds.includes(f.id))) ?? null;
+  const editItems = editLayout(modelItems ?? layout.fields, hasValue, [...entries.keys()].filter((fid): fid is string => !!fid && active.has(fid)))
+    // Un campo nel cestino non è più tra i campi attivi: il suo valore resta con la sua scheda di prima (P02)
+    .filter((f) => f.type !== 'custom' || active.has(f.id));
+
+  const formCtx: FormFieldContext = {
+    mode: 'edit',
+    items: layout.fields,
+    customFields,
+    formData,
+    updateField: (key, value) => updateField(key, value),
+    values: customFieldValues,
+    setValue: (fieldId, value) => setCustomFieldValues(prev => ({ ...prev, [fieldId]: value })),
+    furTypes,
+    locations: locations.map((l) => ({ id: l.id, label: l.label, color: l.color })),
+    libraries,
+    tileWidth,
+    flagged,
+    snapshotOf: (fieldId) => entries.get(fieldId)?.fieldSnapshot,
+    renderImages: () => (
+      <>
+        <Text style={styles.label}>
+          Foto prodotto <Text style={styles.labelMuted}>{images.length}/10</Text>
+        </Text>
+        {/* Galleria (GAL): la miniatura porta alla foto; sotto la foto i comandi per quella scelta (Sposta, principale,
+            Elimina con conferma), al posto del cestino su ogni foto che cancellava quella che si vedeva (CSV-G1) */}
+        <PhotoGallery
+          variant="modulo"
+          images={images}
+          index={currentImageIndex}
+          onIndexChange={setCurrentImageIndex}
+          width={imageWidth}
+          height={280}
+          edit={{ paths: photos.storageImagePaths, onChange: (next, index) => { setPhotos(next); setCurrentImageIndex(index); } }}
+          thumbnails
+          thumbnailsExtra={images.length < 10 && (
+            <>
+              <Pressable style={styles.photoAdd} onPress={pickImages}>
+                <AppIcon name="add-photo-alternate" size={26} color={t.colors.accentInk} />
+                <Text style={styles.photoAddText}>Galleria</Text>
+              </Pressable>
+              <Pressable style={styles.photoAdd} onPress={takePhoto}>
+                <AppIcon name="camera-alt" size={26} color={t.colors.accentInk} />
+                <Text style={styles.photoAddText}>Fotocamera</Text>
+              </Pressable>
+            </>
+          )}
+        />
+      </>
+    ),
+    // Articolo a quantità (M03): posizione e giacenza in sola lettura, con la scorta minima
+    renderLocation: stocked ? () => (
+      <>
+        {renderLabel('Posizione e giacenza')}
+        <View style={[styles.area, styles.readonlyBox]}>
+          <Text style={styles.readonlyText}>
+            {placeLabel(product.location)} (principale) · totale {formatQty(totalStock(product), product.unit)}
+          </Text>
+          {Object.entries(stockOf(product)).sort((x, y) => y[1] - x[1]).map(([place, qty]) => (
+            <Text key={place} style={styles.readonlyText}>{placeLabel(place)}: {formatQty(qty, product.unit)}</Text>
+          ))}
+          <Text style={styles.readonlyNote}>
+            Posizione e quantità cambiano solo con i movimenti: usa «Movimenta» nella Scheda.
+          </Text>
+        </View>
+        <View style={styles.minStockGroup}>
+          {renderLabel(`Scorta minima (${product.unit || DEFAULT_UNIT})`)}
+          {renderInput({ placeholder: 'Vuota = nessun avviso', value: formData.minStock, onChangeText: (v) => updateField('minStock', v), numeric: true })}
+        </View>
+      </>
+    ) : undefined,
+  };
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
@@ -316,114 +394,10 @@ function EditProductForm({ product }: { product: Product }) {
             <AppIcon name="edit" size={26} color={t.colors.accentInk} />
           </View>
 
-          {/* Images Section - Main Preview */}
-          {renderSection(<>Foto prodotto <Text style={styles.labelMuted}>{images.length}/10</Text></>)}
-
-          {/* Galleria (GAL): la miniatura porta alla foto; sotto la foto i comandi per quella scelta (Sposta, principale,
-              Elimina con conferma), al posto del cestino su ogni foto che cancellava quella che si vedeva (CSV-G1) */}
-          <View style={styles.inputGroup}>
-            <PhotoGallery
-              variant="modulo"
-              images={images}
-              index={currentImageIndex}
-              onIndexChange={setCurrentImageIndex}
-              width={imageWidth}
-              height={280}
-              edit={{ paths: photos.storageImagePaths, onChange: (next, index) => { setPhotos(next); setCurrentImageIndex(index); } }}
-              thumbnails
-              thumbnailsExtra={images.length < 10 && (
-                <>
-                  <Pressable style={styles.photoAdd} onPress={pickImages}>
-                    <AppIcon name="add-photo-alternate" size={26} color={t.colors.accentInk} />
-                    <Text style={styles.photoAddText}>Galleria</Text>
-                  </Pressable>
-                  <Pressable style={styles.photoAdd} onPress={takePhoto}>
-                    <AppIcon name="camera-alt" size={26} color={t.colors.accentInk} />
-                    <Text style={styles.photoAddText}>Fotocamera</Text>
-                  </Pressable>
-                </>
-              )}
-            />
-          </View>
-
-          {/* Form Sections */}
-          {renderSection(<>Informazioni base <Text style={styles.required}>*</Text></>)}
-
-          <View style={styles.inputGroup}>
-            {renderLabel('SKU / Codice Prodotto')}
-            {renderInput({
-              placeholder: 'es: VIS-001-2024',
-              value: formData.sku,
-              onChangeText: (value) => updateField('sku', value),
-            })}
-          </View>
-
-          <View style={styles.inputGroup}>
-            {renderLabel('Tipo di pelle')}
-            {/* Tipo di pelle (M01, C1): facoltativo, «Nessuno» lo toglie (nella ruota è la voce «–»); nell'aspetto scelto
-                in Campi, di solito il binario orizzontale (richiesta dell'utente del 24) */}
-            {(() => {
-              const look = baseLook(customFields.find((c) => c.id === 'furType'));
-              const none = { id: '', label: 'Nessuno' };
-              const chosen = furTypes.find((ft) => ft.id === formData.furType);
-              return (
-                <ChoicePicker
-                  name="Tipo di pelle"
-                  look={look}
-                  options={look === 'wheel' ? furTypes : [none, ...furTypes]}
-                  selected={(o) => formData.furType === o.id}
-                  onPick={(o) => updateField('furType', o.id)}
-                  onClear={() => updateField('furType', '')}
-                  shown={chosen?.label ?? 'Nessuno'}
-                  empty={!chosen}
-                  tileWidth={tileWidth}
-                />
-              );
-            })()}
-          </View>
-
-          {/* D09: pillole di Posizione e Categoria a capo, come in Aggiungi */}
-          {stocked ? (
-            // Articolo a quantità (M03): posizione e giacenza in sola lettura
-            <View style={styles.inputGroup}>
-              {renderLabel('Posizione e giacenza')}
-              <View style={[styles.area, styles.readonlyBox]}>
-                <Text style={styles.readonlyText}>
-                  {placeLabel(product.location)} (principale) · totale {formatQty(totalStock(product), product.unit)}
-                </Text>
-                {Object.entries(stockOf(product)).sort((a, b) => b[1] - a[1]).map(([place, qty]) => (
-                  <Text key={place} style={styles.readonlyText}>{placeLabel(place)}: {formatQty(qty, product.unit)}</Text>
-                ))}
-                <Text style={styles.readonlyNote}>
-                  Posizione e quantità cambiano solo con i movimenti: usa «Movimenta» nella Scheda.
-                </Text>
-              </View>
-              <View style={styles.minStockGroup}>
-                {renderLabel(`Scorta minima (${product.unit || DEFAULT_UNIT})`)}
-                {renderInput({ placeholder: 'Vuota = nessun avviso', value: formData.minStock, onChangeText: (v) => updateField('minStock', v), numeric: true })}
-              </View>
-            </View>
-          ) : (
-          <View style={styles.inputGroup}>
-            {renderLabel('Posizione')}
-            {(() => {
-              const chosen = locations.find((l) => l.id === formData.location);
-              return (
-                <ChoicePicker
-                  name="Posizione"
-                  look={baseLook(customFields.find((c) => c.id === 'location'))}
-                  options={locations.map((l) => ({ id: l.id, label: l.label, color: l.color }))}
-                  selected={(o) => formData.location === o.id}
-                  onPick={(o) => updateField('location', o.id)}
-                  onClear={() => updateField('location', '')}
-                  shown={chosen?.label ?? 'Seleziona...'}
-                  empty={!chosen}
-                  tileWidth={tileWidth}
-                />
-              );
-            })()}
-          </View>
-          )}
+          {/* MOD1 (ticket 24, CAM-L6): le voci del modulo salvato, con il suo ordine, le sue sezioni e le sue dimensioni e lo
+              stesso disegnatore di Aggiungi; in più le voci nascoste che il prodotto ha già e i campi che il modulo non ha
+              (`editLayout`), così nessun valore si perde. Scaffale e avviso del carico sotto il modulo */}
+          <ProductFormRows items={editItems} ctx={formCtx} />
 
           {shelfChoices.length > 0 && (
             <View style={styles.inputGroup}>
@@ -437,110 +411,6 @@ function EditProductForm({ product }: { product: Product }) {
             onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
           />
           {load.sheet}
-
-          <View style={styles.inputGroup}>
-            {renderLabel('Categoria')}
-            {/* C1: categoria e, se ne ha, sottocategoria (la cartella di prima); «Nessuna» la toglie */}
-            <CategoryPicker categories={libraries} value={formData.libraryId} onChange={(id) => updateField('libraryId', id)} showNone />
-          </View>
-
-          {renderSection('Prezzi')}
-
-          <View style={styles.row}>
-            <View style={[styles.inputGroup, styles.halfWidth]}>
-              {renderLabel('Prezzo Acquisto (€)')}
-              {renderInput({
-                placeholder: '2500',
-                value: formData.purchasePrice,
-                onChangeText: (value) => updateField('purchasePrice', value),
-                numeric: true,
-              })}
-            </View>
-            <View style={[styles.inputGroup, styles.halfWidth]}>
-              {renderLabel('Prezzo Vendita (€)')}
-              {renderInput({
-                placeholder: '4200',
-                value: formData.sellPrice,
-                onChangeText: (value) => updateField('sellPrice', value),
-                numeric: true,
-              })}
-            </View>
-          </View>
-
-          {renderSection('Misure')}
-
-          {/* Misure Base (EDC, ticket 23 punto 4): lo stesso disegnatore dei campi di Aggiungi, scritte o con la ruota.
-              L'Altezza (S2, ticket 14) è la quarta: tre per riga come in Aggiungi, lei va sotto alla stessa larghezza */}
-          <View style={[styles.row, styles.measureRow]}>
-            {(['length', 'width', 'weight', 'height'] as const).map((key) => (
-              <FieldInput
-                key={key}
-                field={baseMeasureField(customFields, key)}
-                value={formData[key]}
-                onChange={(value) => updateField(key, measureText(value))}
-                size="small"
-                icon={fieldIcon(baseMeasureField(customFields, key), layout.fields.find((lf) => lf.id === key)?.icon)}
-                placeholder={MEASURE_PLACEHOLDERS[key]}
-                tileWidth={tileWidth}
-                style={[styles.inputGroup, { width: measureWidth }]}
-              />
-            ))}
-          </View>
-
-          {renderSection('Note tecniche')}
-
-          <View style={[styles.area, styles.inputGroup]}>
-            <TextInput
-              style={styles.areaText}
-              placeholder="Inserisci dettagli tecnici, tipo di cucitura, caratteristiche speciali..."
-              placeholderTextColor={t.colors.placeholder}
-              multiline
-              numberOfLines={4}
-              textAlignVertical="top"
-              value={formData.technicalNotes}
-              onChangeText={(value) => updateField('technicalNotes', value)}
-            />
-          </View>
-
-          {/* Campi personalizzati: quelli del modulo Aggiungi più quelli che il prodotto ha già (D03), prima le scelte.
-              Un disegnatore solo per Aggiungi e Modifica (VAL, `components/FieldInput.tsx`), contatore compreso (CAM-F5) */}
-          {(() => {
-            const entries = new Map((product.customData || []).map((d) => [d.fieldSnapshot?.id, d]));
-            const productIds = [...entries.keys()].filter(Boolean) as string[];
-            // 27/11: prodotto creato con un modello (Borse): i campi del modello nei loro gruppi, anche quelli vuoti
-            const groups = productModelGroups(productIds, customFields);
-            const inModel = new Set(groups?.flatMap((g) => g.ids) ?? []);
-            const existingFields = editableFields(customFields, groups ? [] : layout.fields, productIds).filter((f) => !inModel.has(f.id));
-            if (existingFields.length === 0 && !groups) return null;
-            const isChoice = (f: { type: string }) => f.type === 'single_choice' || f.type === 'multi_choice';
-            const render = (field: typeof existingFields[number]) => (
-              <FieldInput
-                key={field.id}
-                field={field}
-                value={customFieldValues[field.id]}
-                onChange={(value) => setCustomFieldValues(prev => ({ ...prev, [field.id]: value }))}
-                snapshot={entries.get(field.id)?.fieldSnapshot}
-                icon={fieldIcon(field, layout.fields.find(lf => lf.id === field.id)?.icon)}
-                tileWidth={tileWidth}
-                style={styles.inputGroup}
-                error={fieldError(field, customFieldValues[field.id], flagged)}
-              />
-            );
-            const byId = (id: string) => customFields.find((f) => f.id === id && !f.deletedAt);
-            return (
-              <>
-                {groups?.map((g) => (
-                  <React.Fragment key={g.label}>
-                    {renderSection(g.label)}
-                    {g.ids.map(byId).filter((f): f is NonNullable<typeof f> => !!f).map(render)}
-                  </React.Fragment>
-                ))}
-                {existingFields.length > 0 && renderSection(groups ? 'Altri campi' : 'Campi personalizzati')}
-                {existingFields.filter(isChoice).map(render)}
-                {existingFields.filter((f) => !isChoice(f)).map(render)}
-              </>
-            );
-          })()}
         </ScrollView>
 
         {/* Bottom Actions */}

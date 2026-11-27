@@ -49,7 +49,9 @@ export function ChoiceRail({ children, label, selected = -1, bleed }: Props) {
   const [layout, setLayout] = useState<{ gap: number; signature: string } | null>(null);
   const [content, setContent] = useState(0);
   const [atEnd, setAtEnd] = useState(false);
-  const sizes = keys.map((k) => widths[k] ?? 0);
+  // Lo stile fa parte della chiave (MOD1, rilievo A del ticket 34): al cambio di stile le pillole si rimisurano
+  const wkey = (k: string) => `${t.id}|${k}`;
+  const sizes = keys.map((k) => widths[wkey(k)] ?? 0);
   const measured = width > 0 && items.length > 0 && sizes.every((w) => w > 0);
   const signature = `${keys.join('|')}#${width}#${side}#${t.id}`;
   const gap = layout?.gap ?? RAIL_GAP;
@@ -94,7 +96,7 @@ export function ChoiceRail({ children, label, selected = -1, bleed }: Props) {
         accessibilityLabel={label}
       >
         {items.map((child, i) => (
-          <View key={keys[i]} onLayout={measure(keys[i])}>
+          <View key={wkey(keys[i])} onLayout={measure(wkey(keys[i]))}>
             {child}
           </View>
         ))}

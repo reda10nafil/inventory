@@ -37,7 +37,8 @@ const newEvents = (before, after) => after.slice(0, after.length - before.length
     const { page } = h;
     const tl0 = await h.timeline(0);
     await openEdit(h, 'VIS-0142');
-    await ph(page, 'Inserisci...').fill('Pellicceria Rossi');
+    // MOD1: Modifica segue il modulo (Fornitore a metà riga, segnaposto «Scrivi»): il campo si trova dalla sua etichetta
+    await page.getByText('Fornitore', { exact: true }).locator('visible=true').first().locator('xpath=following::input[1]').fill('Pellicceria Rossi');
     // il testo del riquadro è «icona+etichetta» senza spazio: si salta l'icona con [^A-Za-z]*
     await press(page, /^[^A-Za-z]*L$/);           // Taglia M -> L
     await press(page, /^[^A-Za-z]*Buono$/);       // Condizione Ottimo -> Buono
@@ -58,7 +59,8 @@ const newEvents = (before, after) => after.slice(0, after.length - before.length
     const { page } = h;
     const out = {};
     await openEdit(h, 'PUZ-0012'); // nessun campo personalizzato salvato
-    out.PUZ = { sezione: await h.has('Campi personalizzati'), taglia: await h.has('Taglia'), fornitore: await h.has('Fornitore') };
+    // MOD1: le sezioni sono quelle del modulo (i campi del capo stanno in «DETTAGLI DEL CAPO», non più in «Campi personalizzati»)
+    out.PUZ = { sezione: await h.has('DETTAGLI DEL CAPO'), taglia: await h.has('Taglia'), fornitore: await h.has('Fornitore') };
     await h.go('');
     await h.page.waitForTimeout(800);
     await openEdit(h, 'VOL-0087'); // solo Taglia, Colore, Pezzi

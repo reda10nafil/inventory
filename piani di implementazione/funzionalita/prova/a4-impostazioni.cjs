@@ -11,7 +11,8 @@ const run = (name, fn, opts) => (!solo || name.includes(solo) ? scenario(name, f
 
 const VOCI = [
   ['Stile:', false], ['GS1 Digital Link'], ['Scanner & NFC'], ['Categorie'], ['Campi Personalizzati'], // C1: «Gestisci Cartelle» → «Categorie»
-  ['Configura Layout Aggiungi'], ['Cestino'], ['Gestisci Posizioni'], ['Configurazione Condivisione'],
+  ['Cestino'], // MOD1: «Configura Layout Aggiungi» è la scheda Modulo di Campi Personalizzati
+  ['Gestisci Posizioni'], ['Configurazione Condivisione'],
   ['Alert Prodotti Dormienti'], ['Suggerimenti AI'], ['Backup Google Drive'], ['Accesso'], ['Rete del negozio'],
 ];
 

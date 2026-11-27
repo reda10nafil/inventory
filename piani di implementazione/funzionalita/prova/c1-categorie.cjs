@@ -160,9 +160,9 @@ async function conSottocategoria(h) {
     await h.click('LOG-2026-001');
     const schedaTipo = await h.has('Tipo di pelle', false);
     const schedaCategoria = await h.has('Collezione Inverno', true);
-    // Modifica di PUZ-0012 (Altro): «Nessuno»
+    // Modifica di PUZ-0012 (Altro): MOD2, il secondo tocco su «Altro» toglie la scelta (la pillola «Nessuno» non c'è più)
     await openEdit(h, 'PUZ-0012');
-    await h.click('Nessuno');
+    await h.click('Altro');
     await h.click('S'); // VAL (CAM-F4): Taglia è obbligatoria anche in Modifica e PUZ-0012 non l'ha
     await h.click('Salva Modifiche');
     const puz = (await h.products()).find((x) => x.sku === 'PUZ-0012');

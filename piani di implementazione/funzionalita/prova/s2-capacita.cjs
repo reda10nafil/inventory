@@ -274,14 +274,13 @@ async function scarica(h, voce) {
     };
   }, { dialogs: ['ok', 'ok', 'ok', 'ok'] });
 
-  // 6b. Revisore di S2: l'Altezza tolta dal costruttore del modulo (X, «Salva Layout») non torna in Aggiungi, nemmeno
+  // 6b. Revisore di S2: l'Altezza tolta dal modulo (MOD1: «Nascondi Altezza», «Salva»; la X non c'è più) non torna in Aggiungi, nemmeno
   //     ricaricando; il layout salvato ricorda in `lateFields` che è stata proposta
   await run('s2-altezza-tolta', async (h) => {
     await h.go('settings/layout-builder');
     const nelCostruttore = await h.has('Altezza', true);
-    const riga = h.vis('Altezza').locator('xpath=ancestor::div[.//div[@tabindex="0"]][1]').locator('div[tabindex="0"]');
-    await riga.nth(3).click(); await h.page.waitForTimeout(600); // rimuovi (finestra «Rimuovi Campo»)
-    await h.click('Salva Layout');
+    await h.page.getByLabel('Nascondi Altezza').click(); await h.page.waitForTimeout(600);
+    await h.click('Salva');
     const salvato = await h.store(LAYOUT);
     await h.go('add');
     const inAggiungi = await h.has('Altezza', true);

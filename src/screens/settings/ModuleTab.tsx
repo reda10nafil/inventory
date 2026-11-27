@@ -1,0 +1,387 @@
+// Scheda «Modulo» di Impostazioni › Campi (MOD1, ticket 24; era «Configura Layout Aggiungi», LayoutBuilderScreen).
+// Lavora sulla **bozza** che le passa `FieldsTabsScreen`: il modulo salvato cambia solo con «Salva» (P12, CAM-L1),
+// «Annulla» torna al salvato, uscendo con modifiche c'è la domanda (la fa la schermata). Regole (CAM-L3…L8): Posizione
+// sempre visibile; un solo modo di togliere una voce, l'occhio «Nascondi» (il campo resta nel registro); la sezione nuova
+// in fondo o sotto la voce scelta; «Sposta» in cima, in fondo, sotto una sezione; la dimensione solo dove Aggiungi la
+// rispetta; «Ripristina il modulo predefinito». Anteprima con lo stesso disegnatore di Aggiungi, sulla bozza.
+// MCAT mette qui in cima il selettore della categoria («Modulo per: …»).
+import React, { useState } from 'react';
+import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useCustomFields } from '../../../contexts/CustomFieldsContext';
+import { useFurTypes } from '../../../contexts/FurTypesContext';
+import { useInventory } from '../../../contexts/InventoryContext';
+import { useLocations } from '../../../contexts/LocationsContext';
+import { DEFAULT_LAYOUT, sectionLabel, type FieldSize, type LayoutField } from '../../../constants/layout';
+import { PREDEFINED_TEMPLATES } from '../../../lib/templates';
+import { useInstallFields } from '../../../hooks/useInstallFields';
+import {
+  addItem, addSection, canHide, moveBelowSection, moveStep, moveTo, patchItem, removeSection, sectionsOf, setHidden, setSize, sizeRule,
+} from '../../../utils/layoutOrder';
+import { ProductFormRows, type BaseFormData, type FormFieldContext } from '../../../components/ProductFormField';
+import { AppIcon } from '../../../components/ui/AppIcon';
+import { BarButton, BottomBar } from '../../../components/ui/BottomBar';
+import { GradientFill } from '../../../components/ui/GradientFill';
+import { Segmented } from '../../../components/ui/Segmented';
+import { Sheet } from '../../../components/ui/Sheet';
+import { cardSurface, tileSurface } from '../../../components/ui/surfaces';
+import { Text, TextInput } from '../../../components/ui/Text';
+import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
+
+const SIZES: { id: FieldSize; label: string }[] = [
+  { id: 'small', label: 'Piccolo' },
+  { id: 'medium', label: 'Medio' },
+  { id: 'full', label: 'Intero' },
+];
+const SIZE_TEXT: Record<FieldSize, string> = { small: 'Un terzo di riga', medium: 'Metà riga', full: 'Riga intera' };
+
+// Icone proposte per una voce (l'icona del modulo vale in Aggiungi, Modifica e Scheda: CAM-L7)
+const ICONS = [
+  'qr-code-2', 'inventory-2', 'category', 'sell', 'local-offer', 'shopping-bag', 'warehouse', 'straighten', 'height',
+  'scale', 'monitor-weight', 'euro', 'paid', 'receipt-long', 'place', 'location-on', 'folder', 'notes', 'description',
+  'text-fields', 'edit-note', 'image', 'photo-library', 'local-shipping', 'event', 'schedule', 'check-circle', 'verified',
+  'star', 'label', 'tag', 'person', 'badge', 'palette', 'brush', 'diamond', 'eco', 'ac-unit', 'tune', 'info',
+];
+
+const EMPTY_FORM: BaseFormData = {
+  sku: '', furType: '', location: '', purchasePrice: '', sellPrice: '', length: '', width: '', weight: '', height: '',
+  technicalNotes: '', libraryId: '',
+};
+
+interface Props {
+  fields: LayoutField[];
+  onChange: (fields: LayoutField[]) => void;
+  dirty: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+}
+
+export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) {
+  const styles = useStyles();
+  const t = useTheme();
+  const { customFields } = useCustomFields();
+  const installFields = useInstallFields();
+  const [open, setOpen] = useState<string | null>(null);
+  const [moving, setMoving] = useState<LayoutField | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [templates, setTemplates] = useState(false);
+  const [preview, setPreview] = useState(false);
+
+  const fieldOf = (id: string) => customFields.find((cf) => cf.id === id);
+  const labelOf = (item: LayoutField) => (item.type === 'section' ? sectionLabel(item.label) || 'Sezione' : item.label || fieldOf(item.id)?.name || item.id);
+  const iconOf = (item: LayoutField) => item.icon || fieldOf(item.id)?.icon || 'tune';
+  const sections = sectionsOf(fields);
+  // Campi del registro che il modulo non mostra (assenti o nascosti): «+ Campo» li rimette
+  const addable = customFields.filter((cf) => !cf.deletedAt && !fields.some((f) => f.id === cf.id && f.visible));
+
+  const move = (fn: (fs: LayoutField[]) => LayoutField[]) => { onChange(fn(fields)); setMoving(null); };
+
+  const loadTemplate = (template: (typeof PREDEFINED_TEMPLATES)[number]) => {
+    Alert.alert(
+      'Carica Modello',
+      `Applico il modello "${template.name}"? I campi che mancano vengono creati e tutti i campi del modello vanno in fondo al modulo.`,
+      [
+        { text: 'Annulla', style: 'cancel' },
+        {
+          text: 'Applica Modello',
+          onPress: async () => {
+            try {
+              // Campi nuovi nel registro e in fondo al modulo salvato (D12); la bozza li riceve dalla schermata (CAM-L2)
+              const { created, existing } = await installFields(template.customFields);
+              setTemplates(false);
+              Alert.alert('Modello Caricato', `${created} campi nuovi${existing ? `, ${existing} già presenti` : ''}: sono in fondo al modulo.`);
+            } catch {
+              Alert.alert('Errore', 'Impossibile applicare il modello');
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const restore = () => {
+    Alert.alert(
+      'Ripristinare il modulo predefinito?',
+      'Ordine, sezioni, dimensioni e voci nascoste tornano come all\'inizio; i campi personalizzati restano in fondo. Vale con «Salva».',
+      [
+        { text: 'Annulla', style: 'cancel' },
+        {
+          text: 'Ripristina',
+          style: 'destructive',
+          onPress: () => onChange([...DEFAULT_LAYOUT.fields.map((f) => ({ ...f })), ...fields.filter((f) => f.type === 'custom')]),
+        },
+      ],
+    );
+  };
+
+  const pill = (label: string, icon: string, onPress: () => void, active = false) => (
+    <Pressable key={label} onPress={onPress} style={[styles.chip, active && styles.chipActive]} accessibilityRole="button">
+      {active && <GradientFill gradient={t.gradients.chipActive} style={{ borderRadius: t.radius.chip }} />}
+      <AppIcon name={icon} size={18} color={active ? t.colors.chipActiveText : t.colors.textSecondary} />
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+    </Pressable>
+  );
+
+  const renderRow = (item: LayoutField) => {
+    const label = labelOf(item);
+    if (item.type === 'section') {
+      return (
+        <View key={item.id} style={[styles.row, styles.sectionRow]}>
+          <AppIcon name="segment" size={20} color={t.colors.textSecondary} />
+          <TextInput
+            style={styles.sectionInput}
+            value={sectionLabel(item.label)}
+            onChangeText={(text) => onChange(patchItem(fields, item.id, { label: text }))}
+            placeholder="Nome sezione"
+            placeholderTextColor={t.colors.placeholder}
+            accessibilityLabel={`Nome della sezione ${label}`}
+          />
+          <Pressable style={styles.rowButton} onPress={() => setMoving(item)} accessibilityRole="button" accessibilityLabel={`Sposta ${label}`}>
+            <AppIcon name="more-horiz" size={22} color={t.colors.textSecondary} />
+          </Pressable>
+          <Pressable
+            style={styles.rowButton}
+            onPress={() => onChange(removeSection(fields, item.id))}
+            accessibilityRole="button"
+            accessibilityLabel={`Togli la sezione ${label}`}
+          >
+            <AppIcon name="delete-outline" size={20} color={t.colors.error} />
+          </Pressable>
+        </View>
+      );
+    }
+    const field = fieldOf(item.id);
+    const rule = sizeRule(item, field);
+    const isOpen = open === item.id;
+    const hideable = canHide(item.id);
+    return (
+      <View key={item.id} style={[styles.rowBox, isOpen && styles.rowBoxOpen]}>
+        <View style={[styles.row, !item.visible && styles.rowHidden]}>
+          <Pressable style={styles.rowMain} onPress={() => setOpen(isOpen ? null : item.id)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}>
+            <AppIcon name={iconOf(item)} size={20} color={item.visible ? t.colors.accentInk : t.colors.textMuted} />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, !item.visible && styles.rowTitleHidden]} numberOfLines={1}>{label}</Text>
+              <Text style={styles.rowSub} numberOfLines={1}>
+                {!item.visible ? 'Nascosto' : rule === 'respected' ? SIZE_TEXT[item.size] : 'Riga intera'}{!hideable ? ' · sempre visibile' : ''}
+              </Text>
+            </View>
+          </Pressable>
+          {hideable ? (
+            <Pressable
+              style={styles.rowButton}
+              onPress={() => onChange(setHidden(fields, item.id, item.visible))}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.visible ? 'Nascondi' : 'Mostra'} ${label}`}
+            >
+              <AppIcon name={item.visible ? 'visibility' : 'visibility-off'} size={20} color={item.visible ? t.colors.accentInk : t.colors.textMuted} />
+            </Pressable>
+          ) : (
+            <View style={styles.rowButton} accessibilityLabel={`${label} è sempre visibile`}>
+              <AppIcon name="lock" size={18} color={t.colors.textMuted} />
+            </View>
+          )}
+          <Pressable style={styles.rowButton} onPress={() => setMoving(item)} accessibilityRole="button" accessibilityLabel={`Sposta ${label}`}>
+            <AppIcon name="more-horiz" size={22} color={t.colors.textSecondary} />
+          </Pressable>
+        </View>
+        {isOpen && (
+          <View style={styles.details}>
+            <Text style={styles.detailLabel}>Dimensione in Aggiungi</Text>
+            {rule === 'respected' ? (
+              <Segmented items={SIZES} value={item.size} onChange={(size) => onChange(setSize(fields, item.id, size))} label={`Dimensione di ${label}`} small />
+            ) : (
+              <Text style={styles.detailNote}>
+                {rule === 'rail' ? 'Prende la riga intera perché è un binario.' : 'Prende sempre la riga intera.'}
+              </Text>
+            )}
+            <Text style={[styles.detailLabel, { marginTop: 14 }]}>Icona:</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {ICONS.map((icon) => (
+                <Pressable
+                  key={icon}
+                  onPress={() => onChange(patchItem(fields, item.id, { icon }))}
+                  style={[styles.iconTile, iconOf(item) === icon && styles.iconTileSelected]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Icona ${icon}`}
+                >
+                  <AppIcon name={icon} size={20} color={iconOf(item) === icon ? t.colors.tileSelectedText : t.colors.textSecondary} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+    );
+  };
+
+  return (
+    <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* CAM-L12: che cosa decide il modulo */}
+        <View style={styles.intro}>
+          <AppIcon name="info-outline" size={18} color={t.colors.accentInk} />
+          <Text style={styles.introText}>
+            Il modulo decide campi, ordine e sezioni di Aggiungi, Modifica e Scheda. Le modifiche valgono solo con «Salva».
+          </Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.actions}>
+          {pill('Anteprima', 'visibility', () => setPreview(true), true)}
+          {pill('Sezione', 'playlist-add', () => onChange(addSection(fields, 'Nuova sezione', `section_${Date.now()}`)))}
+          {pill('Campo', 'add', () => setAdding(true))}
+          {pill('Modelli', 'auto-awesome', () => setTemplates(true))}
+        </ScrollView>
+
+        {fields.map(renderRow)}
+
+        <Pressable style={styles.restore} onPress={restore} accessibilityRole="button">
+          <AppIcon name="restore" size={20} color={t.colors.error} />
+          <Text style={styles.restoreText}>Ripristina il modulo predefinito</Text>
+        </Pressable>
+      </ScrollView>
+
+      {/* R11: Salva e Annulla nella barra fissa in basso */}
+      <BottomBar note={dirty ? 'Modifiche non salvate' : undefined}>
+        <BarButton label="Annulla" onPress={onCancel} disabled={!dirty} />
+        <BarButton label="Salva" onPress={onSave} disabled={!dirty} primary flex={2} icon="save" />
+      </BottomBar>
+
+      {/* «Sposta»: in cima, in fondo, di un passo, sotto una sezione; per una voce anche una sezione nuova sotto */}
+      <Sheet visible={!!moving} onClose={() => setMoving(null)} title={moving ? `Sposta «${labelOf(moving)}»` : ''}>
+        {moving && (
+          <>
+            {([
+              ['In cima', 'vertical-align-top', () => move((fs) => moveTo(fs, moving.id, 'top'))],
+              ['Su di uno', 'keyboard-arrow-up', () => move((fs) => moveStep(fs, moving.id, -1))],
+              ['Giù di uno', 'keyboard-arrow-down', () => move((fs) => moveStep(fs, moving.id, 1))],
+              ['In fondo', 'vertical-align-bottom', () => move((fs) => moveTo(fs, moving.id, 'bottom'))],
+              ...(moving.type !== 'section'
+                ? [['Nuova sezione qui sotto', 'playlist-add', () => move((fs) => addSection(fs, 'Nuova sezione', `section_${Date.now()}`, moving.id))] as const]
+                : []),
+            ] as const).map(([label, icon, onPress]) => (
+              <Pressable key={label} style={styles.sheetRow} onPress={onPress} accessibilityRole="button">
+                <AppIcon name={icon} size={20} color={t.colors.accentInk} />
+                <Text style={styles.sheetRowText}>{label}</Text>
+              </Pressable>
+            ))}
+            {moving.type !== 'section' && sections.length > 0 && (
+              <>
+                <Text style={styles.sheetGroup}>Sotto la sezione…</Text>
+                {sections.map((s) => (
+                  <Pressable key={s.id} style={styles.sheetRow} onPress={() => move((fs) => moveBelowSection(fs, moving.id, s.id))} accessibilityRole="button">
+                    <AppIcon name="subdirectory-arrow-right" size={20} color={t.colors.textSecondary} />
+                    <Text style={styles.sheetRowText}>{sectionLabel(s.label) || 'Sezione'}</Text>
+                  </Pressable>
+                ))}
+              </>
+            )}
+          </>
+        )}
+      </Sheet>
+
+      <Sheet visible={adding} onClose={() => setAdding(false)} title="Aggiungi un campo al modulo">
+        {addable.length === 0 ? (
+          <Text style={styles.detailNote}>Tutti i campi sono già nel modulo.</Text>
+        ) : addable.map((cf) => (
+          <Pressable
+            key={cf.id}
+            style={styles.sheetRow}
+            onPress={() => { onChange(addItem(fields, { id: cf.id, type: cf.isSystem ? 'base' : 'custom', size: 'medium', visible: true })); setAdding(false); }}
+            accessibilityRole="button"
+          >
+            <AppIcon name={cf.icon || 'text-fields'} size={20} color={t.colors.accentInk} />
+            <Text style={styles.sheetRowText}>{cf.name}</Text>
+            <AppIcon name="add-circle-outline" size={22} color={t.colors.accentInk} />
+          </Pressable>
+        ))}
+      </Sheet>
+
+      <Sheet visible={templates} onClose={() => setTemplates(false)} title="Modelli di Settore">
+        <Text style={styles.detailNote}>I campi che mancano vengono creati e messi in fondo al modulo salvato; quelli che hai già non cambiano.</Text>
+        {PREDEFINED_TEMPLATES.map((template) => (
+          <Pressable key={template.id} style={styles.sheetRow} onPress={() => loadTemplate(template)} accessibilityRole="button">
+            <AppIcon name={template.icon} size={22} color={t.colors.accentInk} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.sheetRowText}>{template.name}</Text>
+              <Text style={styles.rowSub} numberOfLines={1}>{template.description}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </Sheet>
+
+      <ModulePreview visible={preview} onClose={() => setPreview(false)} fields={fields} />
+    </View>
+  );
+}
+
+/** Anteprima della bozza con lo stesso disegnatore di Aggiungi (i valori scritti qui non si salvano). */
+function ModulePreview({ visible, onClose, fields }: { visible: boolean; onClose: () => void; fields: LayoutField[] }) {
+  const { customFields } = useCustomFields();
+  const { furTypes } = useFurTypes();
+  const { locations } = useLocations();
+  const { libraries } = useInventory();
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const [formData, setFormData] = useState<BaseFormData>(EMPTY_FORM);
+  const [values, setValues] = useState<Record<string, unknown>>({});
+  const tileWidth = Math.floor((Math.max(1, width - 36) - 20) / 3);
+  const ctx: FormFieldContext = {
+    mode: 'preview',
+    items: fields,
+    customFields,
+    formData,
+    updateField: (key, value) => setFormData((prev) => ({ ...prev, [key]: value })),
+    values,
+    setValue: (id, value) => setValues((prev) => ({ ...prev, [id]: value })),
+    furTypes,
+    locations: locations.map((l) => ({ id: l.id, label: l.label, color: l.color })),
+    libraries,
+    tileWidth,
+    renderImages: () => (
+      <View style={{ height: 120, borderRadius: t.radius.tile, borderWidth: 1, borderColor: t.colors.border, alignItems: 'center', justifyContent: 'center' }}>
+        <AppIcon name="add-a-photo" size={26} color={t.colors.textMuted} />
+        <Text style={{ color: t.colors.textSecondary, marginTop: 6 }}>Foto prodotto</Text>
+      </View>
+    ),
+  };
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Anteprima di Aggiungi">
+      <ProductFormRows items={fields.filter((f) => f.visible)} ctx={ctx} />
+    </Sheet>
+  );
+}
+
+const useStyles = makeStyles((t) => ({
+  container: { flex: 1 },
+  content: { paddingHorizontal: t.spacing.screenPadding, paddingBottom: 24 },
+  intro: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 12 },
+  introText: { ...t.typography.caption, flex: 1, fontSize: 13, lineHeight: 18, color: t.colors.textSecondary },
+  actions: { gap: 8, paddingBottom: 12 },
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: t.radius.chip,
+    backgroundColor: t.colors.chip, borderWidth: 1, borderColor: t.colors.chipBorder, overflow: 'hidden',
+  },
+  chipActive: { backgroundColor: t.colors.chipActive, borderColor: t.colors.chipActiveBorder },
+  chipText: { fontSize: 14, fontWeight: '500', color: t.colors.chipText },
+  chipTextActive: { fontWeight: '600', color: t.colors.chipActiveText },
+  rowBox: { ...cardSurface(t), marginBottom: 8, overflow: 'hidden' },
+  rowBoxOpen: { borderColor: t.colors.accent },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 4, gap: 4 },
+  rowHidden: { opacity: 0.6 },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  rowText: { flex: 1, minWidth: 0 },
+  rowTitle: { fontSize: 15, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  rowTitleHidden: { color: t.colors.textMuted, textDecorationLine: 'line-through' },
+  rowSub: { fontSize: 12, color: t.colors.textSecondary, marginTop: 1 },
+  rowButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  sectionRow: { marginTop: 14, marginBottom: 8, paddingLeft: 4, borderBottomWidth: 1, borderBottomColor: t.colors.border },
+  sectionInput: { flex: 1, ...t.typography.sectionHeader, paddingVertical: 8 },
+  details: { paddingHorizontal: 14, paddingBottom: 14, paddingTop: 4 },
+  detailLabel: { fontSize: t.label.size, fontWeight: t.label.weight, color: t.label.color, marginBottom: 8 },
+  detailNote: { fontSize: 13, lineHeight: 18, color: t.colors.textSecondary, marginBottom: 8 },
+  iconTile: { ...tileSurface(t), width: 40, height: 40, borderRadius: t.radius.iconWrap, justifyContent: 'center', alignItems: 'center' },
+  iconTileSelected: { backgroundColor: t.colors.tileSelected, borderColor: t.colors.tileSelectedBorder },
+  restore: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, marginTop: 8 },
+  restoreText: { fontSize: 14, fontWeight: '600', color: t.colors.error },
+  sheetRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: t.colors.border },
+  sheetRowText: { flex: 1, fontSize: 15, color: t.colors.textPrimary },
+  sheetGroup: { ...t.typography.sectionHeader, marginTop: 16, marginBottom: 4 },
+}));

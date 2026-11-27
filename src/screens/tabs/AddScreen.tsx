@@ -23,7 +23,7 @@ import { Backdrop } from '../../../components/ui/Backdrop';
 import { GradientFill } from '../../../components/ui/GradientFill';
 import { Text, TextInput } from '../../../components/ui/Text';
 import { formStyles } from '../../../components/ui/formStyles';
-import { FieldInput, fieldIcon } from '../../../components/FieldInput';
+import { ProductFormRows, type FormFieldContext } from '../../../components/ProductFormField';
 import { ChoicePicker } from '../../../components/ChoicePicker';
 import { useFieldOptions } from '../../../hooks/useFieldOptions';
 import { baseLook, baseMeasureField, choiceRowSize, fieldError, initialValues, invalidNumberFields, isChoiceField, MEASURE_PLACEHOLDERS, measureText, NO_FLAGS, savedValue, valueText, type FlaggedFields } from '../../../utils/fieldValues';
@@ -419,15 +419,6 @@ export default function AddProductScreen() {
     }
   };
 
-  // Size to flex style mapping for dynamic fields - fix overflow con gap 12px
-  const getSizeStyle = (size: 'small' | 'medium' | 'full') => {
-    switch (size) {
-      case 'small': return { width: '31%' as const }; // 31*3=93% +2*gap ~98%
-      case 'medium': return { width: '48%' as const }; // 48*2=96% +gap ~100%
-      case 'full': return { width: '100%' as const };
-    }
-  };
-
   // Map location IDs to display objects
   const locationOptions = locations.map(loc => ({
     id: loc.id,
@@ -435,344 +426,48 @@ export default function AddProductScreen() {
     color: loc.color,
   }));
 
-  // Render a dynamic field based on LayoutContext configuration
-  const renderDynamicField = (field: LayoutField) => {
-    const sizeStyle = getSizeStyle(field.size);
-    // Campo a 1/3 (circa 106 px a 375): raggio piccolo, unità a destra, icone tolte dove manca spazio.
-    // I segnaposto lunghi solo a larghezza intera, altrimenti finirebbero tagliati.
-    const small = field.size === 'small';
-    const full = field.size === 'full';
-
-    // Section Header
-    if (field.type === 'section') {
-      return (
-        <View key={field.id} style={[styles.section, styles.sectionItem]}>
-          <Text style={styles.sectionTitle}>{sectionLabel(field.label) || 'Sezione'}</Text>
-        </View>
-      );
-    }
-
-    const getFieldLabel = (fId: string) => {
-      const fItem = layout.fields.find(f => f.id === fId);
-      if (fItem?.label) return fItem.label;
-      const cf = customFields.find(c => c.id === fId);
-      return cf?.name || fId;
-    };
-
-    const getFieldIcon = (fId: string) => {
-      const fItem = layout.fields.find(f => f.id === fId);
-      if (fItem?.icon) return fItem.icon;
-      const cf = customFields.find(c => c.id === fId);
-      return cf?.icon || 'tune';
-    };
-
-    // Etichetta sopra il controllo, al massimo due righe
-    const renderLabel = (labelOverride?: string, required?: boolean) => {
-      const label = labelOverride || getFieldLabel(field.id);
-      return (
-        <Text style={styles.label} numberOfLines={2}>
-          {label}{required && <Text style={styles.required}> *</Text>}
-        </Text>
-      );
-    };
-
-    // Campo a una riga con l'icona dentro a sinistra e l'unità a destra, spinto in basso nella riga
-    const renderInputWithIcon = (inputProps: {
-      icon?: string;
-      placeholder: string;
-      value: string;
-      onChangeText: (v: string) => void;
-      keyboardType?: 'default' | 'numeric';
-      unit?: string;
-    }) => {
-      const icon = inputProps.icon ?? getFieldIcon(field.id);
-      return (
-        <View style={[styles.inputBox, small && styles.inputBoxSmall, styles.bottom]}>
-          <AppIcon name={icon} size={small ? 17 : 18} color={t.colors.fieldIcon} />
-          <TextInput
-            style={styles.inputText}
-            placeholder={inputProps.placeholder}
-            placeholderTextColor={t.colors.placeholder}
-            keyboardType={inputProps.keyboardType || 'default'}
-            value={inputProps.value}
-            onChangeText={inputProps.onChangeText}
-          />
-          {inputProps.unit ? <Text style={[styles.unit, small && styles.unitSmall]}>{inputProps.unit}</Text> : null}
-        </View>
-      );
-    };
-
-    // Testo lungo (a 1/3 senza icona, per lasciare spazio al testo)
-    const renderTextArea = (areaProps: {
-      icon: string;
-      placeholder: string;
-      value: string;
-      onChangeText: (v: string) => void;
-      numberOfLines: number;
-    }) => (
-      <View style={[styles.area, styles.bottom]}>
-        {!small && <AppIcon name={areaProps.icon} size={18} color={t.colors.fieldIcon} style={styles.areaIcon} />}
-        <TextInput
-          style={styles.areaText}
-          placeholder={areaProps.placeholder}
-          placeholderTextColor={t.colors.placeholder}
-          multiline
-          numberOfLines={areaProps.numberOfLines}
-          textAlignVertical="top"
-          value={areaProps.value}
-          onChangeText={areaProps.onChangeText}
-        />
-      </View>
-    );
-
-    // Campo con pulsante quadrato accanto (SKU, codice a barre). A 1/3 non c'è posto per il riquadro a parte:
-    // il pulsante diventa un'icona dentro il campo, a destra, e l'icona del campo si toglie.
-    const renderInputWithButton = (props: {
-      icon: string;
-      placeholder: string;
-      value: string;
-      onChangeText: (v: string) => void;
-      buttonIcon: string;
-      onButtonPress: () => void;
-    }) => {
-      const input = (
-        <TextInput
-          style={styles.inputText}
-          placeholder={props.placeholder}
-          placeholderTextColor={t.colors.placeholder}
-          value={props.value}
-          onChangeText={props.onChangeText}
-        />
-      );
-      if (small) {
-        return (
-          <View style={[styles.inputBox, styles.inputBoxSmall, styles.bottom]}>
-            {input}
-            <Pressable onPress={props.onButtonPress} hitSlop={10}>
-              <AppIcon name={props.buttonIcon} size={20} color={t.colors.accentInk} />
-            </Pressable>
-          </View>
-        );
-      }
-      return (
-        <View style={[styles.inputRow, styles.bottom]}>
-          <View style={[styles.inputBox, styles.inputFill]}>
-            <AppIcon name={props.icon} size={18} color={t.colors.fieldIcon} />
-            {input}
-          </View>
-          <Pressable style={styles.sideButton} onPress={props.onButtonPress}>
-            <AppIcon name={props.buttonIcon} size={22} color={t.colors.accentInk} />
-          </Pressable>
-        </View>
-      );
-    };
-
-    // Campo personalizzato: un disegnatore solo per Aggiungi e Modifica (VAL, `components/FieldInput.tsx`)
-    if (field.type === 'custom') {
-      const customField = customFields.find(cf => cf.id === field.id);
-      if (!customField) return null;
-      return (
-        <FieldInput
-          key={field.id}
-          field={customField}
-          value={values[field.id]}
-          onChange={(value) => setCustomFieldValues(prev => ({ ...prev, [field.id]: value }))}
-          size={field.size}
-          icon={fieldIcon(customField, layout.fields.find(f => f.id === field.id)?.icon)}
-          tileWidth={tileWidth}
-          style={sizeStyle}
-          error={fieldError(customField, values[field.id], flagged)}
-        />
-      );
-    }
-
-    // Base fields
-    switch (field.id) {
-      case 'images':
-        return (
-          <View key="images" style={{ width: '100%' }}>
-            <Text style={styles.label}>
-              Foto prodotto <Text style={styles.labelMuted}>{images.length}/10</Text>
-            </Text>
-            {/* Galleria (GAL): la miniatura porta alla foto; Sposta, principale ed Elimina valgono per la foto scelta
-                (prima il cestino su ogni foto cancellava quella che si vedeva, CSV-G1) */}
-            <PhotoGallery
-              variant="modulo"
-              images={images}
-              index={currentImageIndex}
-              onIndexChange={setCurrentImageIndex}
-              width={imageWidth}
-              height={280}
-              edit={{ onChange: (next, index) => { setImages(next.images); setCurrentImageIndex(index); } }}
-              thumbnails
-              thumbnailsExtra={images.length < 10 && (
-                <Pressable style={styles.photoAdd} onPress={showImageSourcePicker}>
-                  <AppIcon name="add-a-photo" size={26} color={t.colors.accentInk} />
-                  <Text style={styles.photoAddText}>Importa</Text>
-                </Pressable>
-              )}
-            />
-          </View>
-        );
-
-      case 'sku':
-        return (
-          <View key="sku" style={sizeStyle}>
-            {renderLabel()}
-            {renderInputWithButton({
-              icon: getFieldIcon('sku'),
-              placeholder: full ? `Auto: ${generateSKU()}` : 'Auto',
-              value: formData.sku,
-              onChangeText: (value) => updateField('sku', value),
-              buttonIcon: 'qr-code-2',
-              onButtonPress: () => updateField('sku', generateSKU()),
-            })}
-            {!formData.sku && (
-              <View style={styles.helper}>
-                <AppIcon name="lightbulb-outline" size={15} color={t.colors.textMuted} />
-                <Text style={styles.helperText}>Generato automaticamente se vuoto</Text>
-              </View>
-            )}
-          </View>
-        );
-
-      // Tipo di pelle e Posizione (richiesta dell'utente del 24): nell'aspetto scelto in Campi (`baseLook`), di solito il
-      // binario orizzontale (una riga che scorre, con la sfumatura dove continua) al posto delle pillole a capo di D09.
-      // UX1-0: col binario Posizione prende la riga intera anche se nel modulo sta in una colonna (`choiceRowSize`); con
-      // la tendina resta nella colonna. Il modulo salvato non cambia
-      case 'furType': {
-        const furTypeField = customFields.find((c) => c.id === 'furType');
-        const chosen = furTypes.find((ft) => ft.id === formData.furType);
-        return (
-          <View key="furType" style={{ width: '100%' }}>
-            {renderLabel()}
-            {/* Tipo di pelle (M01, C1): facoltativo, il secondo tocco toglie la scelta */}
-            <ChoicePicker
-              name={getFieldLabel('furType')}
-              look={baseLook(furTypeField)}
-              options={furTypes}
-              selected={(o) => formData.furType === o.id}
-              onPick={(o) => updateField('furType', formData.furType === o.id ? '' : o.id)}
-              onClear={() => updateField('furType', '')}
-              icon={getFieldIcon('furType')}
-              shown={chosen?.label ?? 'Seleziona...'}
-              empty={!chosen}
-              tileWidth={tileWidth}
-            />
-          </View>
-        );
-      }
-
-      case 'location': {
-        const locationField = customFields.find((c) => c.id === 'location');
-        const chosen = locationOptions.find((l) => l.id === formData.location);
-        const look = baseLook(locationField);
-        const drawn = choiceRowSize(field.size, look);
-        return (
-          <View key="location" style={getSizeStyle(drawn)}>
-            {renderLabel(undefined, true)}
-            <ChoicePicker
-              name={getFieldLabel('location')}
-              look={look}
-              options={locationOptions}
-              selected={(o) => formData.location === o.id}
-              onPick={(o) => updateField('location', o.id)}
-              onClear={() => updateField('location', '')}
-              icon={getFieldIcon('location')}
-              shown={chosen?.label ?? (drawn === 'small' ? 'Scegli' : 'Seleziona...')}
-              empty={!chosen}
-              small={drawn === 'small'}
-              narrow={drawn !== 'full'}
-              tileWidth={tileWidth}
-            />
-          </View>
-        );
-      }
-
-      case 'folder':
-        // UX1-0: la Categoria ha solo il binario, quindi prende sempre la riga intera (`choiceRowSize`)
-        return (
-          <View key="folder" style={getSizeStyle(choiceRowSize(field.size, 'chips'))}>
-            {renderLabel()}
-            {/* C1: categoria e, se ne ha, sottocategoria (la cartella di prima) */}
-            <CategoryPicker categories={libraries} value={formData.libraryId} onChange={(id) => updateField('libraryId', id)} />
-          </View>
-        );
-
-      case 'purchasePrice':
-        return (
-          <View key="purchasePrice" style={sizeStyle}>
-            {renderLabel()}
-            {renderInputWithIcon({
-              placeholder: '2500',
-              value: formData.purchasePrice,
-              onChangeText: (value) => updateField('purchasePrice', value),
-              keyboardType: 'numeric',
-              unit: '€',
-            })}
-          </View>
-        );
-
-      case 'sellPrice':
-        return (
-          <View key="sellPrice" style={sizeStyle}>
-            {renderLabel()}
-            {renderInputWithIcon({
-              placeholder: '4200',
-              value: formData.sellPrice,
-              onChangeText: (value) => updateField('sellPrice', value),
-              keyboardType: 'numeric',
-              unit: '€',
-            })}
-          </View>
-        );
-
-      // Misure Base (EDC, ticket 23 punto 4): lo stesso disegnatore dei campi, scritte o con la ruota se il campo Base
-      // lo dice; scritte, uguali a prima (segnaposto, unità, icona del modulo). L'Altezza (S2, ticket 14: su quali
-      // scaffali entra e quanti ne entrano) è una misura come le altre
-      case 'length':
-      case 'width':
-      case 'weight':
-      case 'height': {
-        const base = baseMeasureField(customFields, field.id);
-        const key = field.id as 'length' | 'width' | 'weight' | 'height';
-        return (
-          <FieldInput
-            key={field.id}
-            field={base}
-            value={formData[key]}
-            onChange={(value) => updateField(key, measureText(value))}
-            size={field.size}
-            icon={getFieldIcon(field.id)}
-            label={getFieldLabel(field.id)}
-            placeholder={MEASURE_PLACEHOLDERS[key]}
-            tileWidth={tileWidth}
-            style={sizeStyle}
-          />
-        );
-      }
-
-      case 'technicalNotes':
-        return (
-          <View key="technicalNotes" style={{ width: '100%' }}>
-            {renderLabel()}
-            {renderTextArea({
-              icon: getFieldIcon('technicalNotes'),
-              placeholder: 'Inserisci dettagli tecnici...',
-              value: formData.technicalNotes,
-              onChangeText: (value) => updateField('technicalNotes', value),
-              numberOfLines: 4,
-            })}
-          </View>
-        );
-
-      default:
-        return null;
-    }
-  };
-
-  // Get visible fields from layout
+  // MOD1 (ticket 24): le voci del modulo salvato con lo stesso disegnatore di Modifica e dell'anteprima del Modulo
   const visibleFields = getVisibleFields();
+  const formCtx: FormFieldContext = {
+    mode: 'add',
+    items: layout.fields,
+    customFields,
+    formData,
+    updateField: (key, value) => updateField(key, value),
+    values,
+    setValue: (fieldId, value) => setCustomFieldValues(prev => ({ ...prev, [fieldId]: value })),
+    furTypes,
+    locations: locationOptions,
+    libraries,
+    tileWidth,
+    flagged,
+    generateSKU,
+    renderImages: () => (
+      <>
+        <Text style={styles.label}>
+          Foto prodotto <Text style={styles.labelMuted}>{images.length}/10</Text>
+        </Text>
+        {/* Galleria (GAL): la miniatura porta alla foto; Sposta, principale ed Elimina valgono per la foto scelta
+            (prima il cestino su ogni foto cancellava quella che si vedeva, CSV-G1) */}
+        <PhotoGallery
+          variant="modulo"
+          images={images}
+          index={currentImageIndex}
+          onIndexChange={setCurrentImageIndex}
+          width={imageWidth}
+          height={280}
+          edit={{ onChange: (next, index) => { setImages(next.images); setCurrentImageIndex(index); } }}
+          thumbnails
+          thumbnailsExtra={images.length < 10 && (
+            <Pressable style={styles.photoAdd} onPress={showImageSourcePicker}>
+              <AppIcon name="add-a-photo" size={26} color={t.colors.accentInk} />
+              <Text style={styles.photoAddText}>Importa</Text>
+            </Pressable>
+          )}
+        />
+      </>
+    ),
+  };
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
@@ -807,9 +502,7 @@ export default function AddProductScreen() {
           </View>
 
           {/* Dynamic Form Fields - Rendered based on Layout Configuration */}
-          <View style={styles.dynamicFieldsRow}>
-            {visibleFields.map(renderDynamicField)}
-          </View>
+          <ProductFormRows items={visibleFields} ctx={formCtx} />
 
           {/* Magazzino (M03): fuori dal layout, così c'è anche con un layout salvato prima */}
           <View style={styles.stockBlock}>

@@ -161,6 +161,9 @@ export function ChoicePicker({ name, look: chosenLook, options, selected, onPick
         onPress={() => onPick(opt)}
         hitSlop={RAIL_HIT_SLOP}
         accessibilityLabel={opt.a11y}
+        // MOD1 (rilievo C del ticket 34): ruolo e stato «scelta» per chi legge lo schermo
+        accessibilityRole="button"
+        accessibilityState={multi ? { checked: on } : { selected: on }}
       >
         {on && <GradientFill gradient={t.gradients.chipActive} style={{ borderRadius: t.radius.chip }} />}
         {multi

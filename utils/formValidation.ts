@@ -1,5 +1,5 @@
 import type { CustomField } from '../types';
-import type { LayoutField } from '../contexts/LayoutContext';
+import type { LayoutField } from '../constants/layout';
 
 // D24: «Obbligatorio» sui campi personalizzati controllato davvero al salvataggio di Aggiungi.
 // Contano solo i campi che il modulo mostra (nel layout e visibili): un campo obbligatorio che l'utente non vede non

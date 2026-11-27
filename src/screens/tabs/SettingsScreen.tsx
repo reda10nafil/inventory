@@ -346,23 +346,7 @@ export default function SettingsScreen() {
           <AppIcon name="chevron-right" size={24} color={t.colors.textSecondary} />
         </Pressable>
 
-        <Pressable
-          style={styles.settingRow}
-          onPress={() => openSetting('/settings/layout-builder')}
-        >
-          <View style={styles.settingLeft}>
-            <View style={[styles.iconContainer, { backgroundColor: '#8B5CF6' }]}>
-              <AppIcon name="dashboard-customize" size={24} color={t.colors.onData} />
-            </View>
-            <View style={styles.settingContent}>
-              <Text style={styles.settingTitle}>Configura Layout Aggiungi</Text>
-              <Text style={styles.settingDescription}>
-                Personalizza ordine e dimensione campi
-              </Text>
-            </View>
-          </View>
-          <AppIcon name="chevron-right" size={24} color={t.colors.textSecondary} />
-        </Pressable>
+        {/* MOD1 (ticket 24): «Configura Layout Aggiungi» è la scheda Modulo di Campi Personalizzati */}
 
         {/* Modelli di settore: campi pronti per abbigliamento, elettronica, alimentari… (D13) */}
         <Pressable

@@ -20,7 +20,7 @@ export const PARENT_TAB: Record<string, 'index' | 'automations' | 'settings'> = 
   SettingsShelves: 'settings',
   SettingsFields: 'settings',
   SettingsFolders: 'settings',
-  SettingsLayoutBuilder: 'settings',
+  SettingsLayoutBuilder: 'settings', // MOD1: indirizzo vecchio, apre Campi › Modulo
   SettingsGs1: 'settings',
   SettingsHardware: 'settings',
   SettingsTrash: 'settings',

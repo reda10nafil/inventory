@@ -245,7 +245,7 @@ const forma = (f) => f && { type: f.type, uiType: f.uiType, input: f.input, look
     await h.click('Fornitore principale');
     await h.page.locator('xpath=//div[normalize-space()="Icona:"]/following-sibling::div[1]//div[@tabindex="0"]').first().click();
     await h.page.waitForTimeout(400);
-    await h.click('Salva Layout');
+    await h.click('Salva'); // MOD1: «Salva» nella barra in basso della scheda Modulo
     const glifo = (where) => h.page.evaluate(([n, w]) => {
       const el = [...document.querySelectorAll('div')].find((d) => d.offsetParent && (d.innerText || '').trim() === n && d.children.length === 0);
       if (!el) return null;
@@ -490,9 +490,13 @@ const forma = (f) => f && { type: f.type, uiType: f.uiType, input: f.input, look
       list.find((p) => p.sku === 'VIS-0098').customData.push({ value: 'circa 3', fieldSnapshot: { ...sp, input: undefined, dataset: null } });
       localStorage.setItem(pk, JSON.stringify(list));
     });
+    // MOD1: Modifica segue il modulo, Spessore sta in un terzo di riga: la ruota è dietro la casella (finestra dal basso)
+    const apriRuota = async () => { const c = h.page.locator('[aria-label^="Spessore: "]').locator('visible=true').first(); if (await c.count()) { await c.click(); await h.page.waitForTimeout(500); } };
     await v.openEdit(h, 'VIS-0098');
+    await apriRuota();
     const testoDiPrima = await h.has('Valore scritto: circa 3', true);
     await v.openEdit(h, 'VIS-0142');
+    await apriRuota();
     const numeroFuori = await h.has('Valore scritto: 3 mm', true);
     await e.visibile(h, '[aria-label="Spessore nessuno"]').click(); await h.page.waitForTimeout(500);
     await e.salvaModifica(h);

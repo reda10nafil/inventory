@@ -1,4 +1,7 @@
 import type { CustomField, ProductCustomData } from '../types';
+import { DEFAULT_LAYOUT, LAYOUT_VERSION, type FieldSize, type LayoutConfig, type LayoutField } from '../constants/layout';
+import { baseLook, choiceLook, isChoiceField } from './fieldValues';
+import { LATE_BASE_FIELD_IDS, withLateBaseFields } from './templateFields';
 
 // D03: in Modifica i campi personalizzati da mostrare sono quelli che il modulo Aggiungi mostra (nel layout e
 // visibili) più quelli che il prodotto ha già (anche se tolti dal layout dopo), nell'ordine del layout.
@@ -27,3 +30,177 @@ export function orderByLayout(customData: ProductCustomData[], layoutIds: string
     .sort((a, b) => a.at - b.at || a.i - b.i)
     .map(({ item }) => item);
 }
+
+// ── MOD1 (ticket 24): regole del modulo, pure. La scheda Modulo lavora su una bozza e le usa; il contesto le usa per
+// leggere. Vincoli di map-3: `version` resta 4, gli id non cambiano, le chiavi che non si conoscono restano. ──────────
+
+/** Voci che Aggiungi chiede sempre: sempre visibili, non si nascondono (CAM-L3: senza Posizione non si salva). */
+export const ALWAYS_VISIBLE: readonly string[] = ['location'];
+
+const isItem = (f: unknown): f is LayoutField =>
+  !!f && typeof f === 'object' && typeof (f as LayoutField).id === 'string' && ['base', 'custom', 'section'].includes((f as LayoutField).type);
+
+/**
+ * Layout letto dalla memoria (CAM-L11). Con una `version` vecchia **non si sostituisce** col predefinito: si tengono le
+ * voci dell'utente (con le loro chiavi) e si mettono in fondo, nascoste, le voci predefinite che mancano (le sezioni
+ * no); Posizione visibile. Solo in memoria: la forma salvata cambia al prossimo «Salva». Le chiavi sconosciute restano.
+ */
+export function migrateLayout(stored: unknown, defaults: LayoutConfig = DEFAULT_LAYOUT): LayoutConfig {
+  if (!stored || typeof stored !== 'object') return defaults;
+  const s = stored as Partial<LayoutConfig> & Record<string, unknown>;
+  if (!Array.isArray(s.fields)) return { ...s, fields: defaults.fields, version: LAYOUT_VERSION, lateFields: defaults.lateFields } as LayoutConfig;
+  const seen = new Set<string>();
+  const kept = s.fields.filter(isItem).filter((f) => (seen.has(f.id) ? false : (seen.add(f.id), true)));
+  if (typeof s.version === 'number' && s.version >= LAYOUT_VERSION) {
+    return (kept.length === s.fields.length ? s : { ...s, fields: kept }) as LayoutConfig;
+  }
+  const missing = defaults.fields
+    .filter((f) => f.type !== 'section' && !seen.has(f.id))
+    .map((f) => ({ ...f, visible: ALWAYS_VISIBLE.includes(f.id) }));
+  return { ...s, fields: [...kept, ...missing], version: LAYOUT_VERSION } as LayoutConfig;
+}
+
+/**
+ * Le voci sempre visibili (Posizione) lette visibili anche se un layout salvato le nasconde, e rimesse se mancano (dopo
+ * lo SKU, o in cima dopo le foto). Solo in lettura: il layout salvato cambia al prossimo «Salva». Stesso array se va bene.
+ */
+export function withRequiredVisible(fields: LayoutField[]): LayoutField[] {
+  let out = fields;
+  for (const id of ALWAYS_VISIBLE) {
+    const at = out.findIndex((f) => f.id === id);
+    if (at >= 0) {
+      if (!out[at].visible) out = out.map((f, i) => (i === at ? { ...f, visible: true } : f));
+      continue;
+    }
+    const def = DEFAULT_LAYOUT.fields.find((f) => f.id === id);
+    const item: LayoutField = def ? { ...def, visible: true } : { id, type: 'base', size: 'medium', visible: true };
+    const after = out.findIndex((f) => f.id === 'sku');
+    const pos = after >= 0 ? after + 1 : out[0]?.id === 'images' ? 1 : 0;
+    out = [...out.slice(0, pos), item, ...out.slice(pos)];
+  }
+  return out;
+}
+
+/**
+ * Layout come si legge dalla memoria: migrato se vecchio, con l'Altezza di S2 (`lateFields`) e con Posizione visibile.
+ * Solo in memoria: la forma salvata cambia al prossimo «Salva».
+ */
+export function readLayout(parsed: unknown): LayoutConfig {
+    const migrated = migrateLayout(parsed);
+    // S2 (ticket 14): «Altezza» anche nei layout salvati prima; `lateFields` ricorda che è stata proposta: tolta
+    // dall'utente non torna (revisore di S2)
+    const offered: string[] = Array.isArray(migrated.lateFields) ? migrated.lateFields : [];
+    const late = withLateBaseFields(migrated.fields, offered);
+    const fields = withRequiredVisible(late);
+    const allOffered = LATE_BASE_FIELD_IDS.every((id) => offered.includes(id));
+    if (fields === migrated.fields && allOffered) return migrated;
+    return { ...migrated, fields, lateFields: [...new Set([...offered, ...LATE_BASE_FIELD_IDS])] };
+}
+
+/** Si può nascondere? Tutte le voci tranne quelle sempre visibili (SKU e Foto sì, CAM-L3). */
+export const canHide = (id: string) => !ALWAYS_VISIBLE.includes(id);
+
+/** Nasconde o mostra una voce (l'unico modo di toglierla, CAM-L8: il campo resta nel registro). */
+export function setHidden(fields: readonly LayoutField[], id: string, hidden: boolean): LayoutField[] {
+  if (hidden && !canHide(id)) return [...fields];
+  return fields.map((f) => (f.id === id ? { ...f, visible: !hidden } : f));
+}
+
+export function setSize(fields: readonly LayoutField[], id: string, size: FieldSize): LayoutField[] {
+  return fields.map((f) => (f.id === id ? { ...f, size } : f));
+}
+
+/** Cambia una o più chiavi di una voce (titolo della sezione, icona, «parte chiusa», «Essenziale», obbligatorio). */
+export function patchItem(fields: readonly LayoutField[], id: string, patch: Partial<LayoutField>): LayoutField[] {
+  return fields.map((f) => (f.id === id ? { ...f, ...patch } : f));
+}
+
+/** «Sposta in cima» / «Sposta in fondo» (CAM-L4: prima un passo per tocco). */
+export function moveTo(fields: readonly LayoutField[], id: string, where: 'top' | 'bottom'): LayoutField[] {
+  const item = fields.find((f) => f.id === id);
+  if (!item) return [...fields];
+  const rest = fields.filter((f) => f.id !== id);
+  return where === 'top' ? [item, ...rest] : [...rest, item];
+}
+
+/** Un passo su o giù (le frecce della riga). */
+export function moveStep(fields: readonly LayoutField[], id: string, delta: -1 | 1): LayoutField[] {
+  const i = fields.findIndex((f) => f.id === id);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= fields.length) return [...fields];
+  const out = [...fields];
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
+}
+
+/** «Sposta sotto la sezione…»: la voce va in fondo a quella sezione (prima della sezione dopo). */
+export function moveBelowSection(fields: readonly LayoutField[], id: string, sectionId: string): LayoutField[] {
+  const item = fields.find((f) => f.id === id);
+  if (!item || id === sectionId) return [...fields];
+  const rest = fields.filter((f) => f.id !== id);
+  const s = rest.findIndex((f) => f.id === sectionId);
+  if (s < 0) return [...fields];
+  let end = s + 1;
+  while (end < rest.length && rest[end].type !== 'section') end += 1;
+  return [...rest.slice(0, end), item, ...rest.slice(end)];
+}
+
+/** Sezione nuova: in fondo, oppure subito sotto la voce scelta (CAM-L4: prima nasceva in cima, sopra le foto). */
+export function addSection(fields: readonly LayoutField[], label: string, id: string, afterId?: string): LayoutField[] {
+  const section: LayoutField = { id, type: 'section', size: 'full', visible: true, label };
+  const at = afterId ? fields.findIndex((f) => f.id === afterId) : -1;
+  return at < 0 ? [...fields, section] : [...fields.slice(0, at + 1), section, ...fields.slice(at + 1)];
+}
+
+/** Toglie una sezione (solo il titolo: le voci sotto restano dove sono). */
+export function removeSection(fields: readonly LayoutField[], id: string): LayoutField[] {
+  return fields.filter((f) => !(f.id === id && f.type === 'section'));
+}
+
+/** Aggiunge al modulo una voce che non c'è (in fondo, visibile); se c'è ma è nascosta, la mostra. */
+export function addItem(fields: readonly LayoutField[], item: LayoutField): LayoutField[] {
+  if (fields.some((f) => f.id === item.id)) return fields.map((f) => (f.id === item.id ? { ...f, visible: true } : f));
+  return [...fields, item];
+}
+
+/** Sezioni del modulo, per «Sposta sotto la sezione…». */
+export const sectionsOf = (fields: readonly LayoutField[]) => fields.filter((f) => f.type === 'section');
+
+/**
+ * Se Aggiungi rispetta la dimensione della voce (CAM-L5): `respected`; `rail` per una scelta col binario (prende la
+ * riga intera, UX1-0); `wide` per quello che è sempre a tutta riga (foto, Tipo di pelle, note, riquadri, foto e
+ * documenti personalizzati, sezioni).
+ */
+export function sizeRule(item: Pick<LayoutField, 'id' | 'type'>, field?: CustomField): 'respected' | 'rail' | 'wide' {
+  if (item.type === 'section') return 'wide';
+  if (item.type === 'base') {
+    if (item.id === 'location') return baseLook(field) === 'chips' ? 'rail' : 'respected';
+    if (item.id === 'folder') return 'rail';
+    if (['images', 'furType', 'technicalNotes'].includes(item.id)) return 'wide';
+    return 'respected';
+  }
+  if (!field) return 'respected';
+  if (field.type === 'images' || field.type === 'document' || field.uiType === 'document') return 'wide';
+  if (isChoiceField(field)) {
+    const look = choiceLook(field);
+    if (look === 'chips') return 'rail';
+    if (look === 'tiles') return 'wide';
+  }
+  return 'respected';
+}
+
+/**
+ * Voci che Modifica disegna (CAM-L6): quelle visibili del modulo, nell'ordine e con le sezioni del modulo, più le voci
+ * nascoste che il prodotto ha già (`hasValue`: così un valore non si perde) e, in fondo, i campi del prodotto che il
+ * modulo non ha. Le sezioni nascoste no.
+ */
+export function editLayout(fields: readonly LayoutField[], hasValue: (id: string) => boolean, extraIds: readonly string[] = []): LayoutField[] {
+  const shown = fields.filter((f) => f.visible || (f.type !== 'section' && hasValue(f.id)));
+  const present = new Set(fields.map((f) => f.id));
+  const extra = [...new Set(extraIds)].filter((id) => !present.has(id))
+    .map((id): LayoutField => ({ id, type: 'custom', size: 'full', visible: true }));
+  return [...shown, ...extra];
+}
+
+/** Bozza diversa dal salvato? (confronto della forma intera, chiavi sconosciute comprese) */
+export const sameLayout = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

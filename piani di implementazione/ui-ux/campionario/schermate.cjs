@@ -98,7 +98,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
   await step('automazioni', async () => { await home(); await tab('Automazioni'); await shot('09-automazioni.png'); await tall('09b-automazioni-intera.png'); });
   await step('impostazioni', async () => { await home(); await tab('Impostazioni'); await shot('06-impostazioni.png'); await tall('06b-impostazioni-intera.png'); });
   await step('campi', async () => { await home(); await tab('Impostazioni'); await vis('Campi Personalizzati').click(); await page.waitForTimeout(1500); await shot('07-campi.png'); await tall('07b-campi-intera.png'); });
-  await step('layout', async () => { await home(); await tab('Impostazioni'); await vis('Configura Layout Aggiungi').click(); await page.waitForTimeout(1500); await shot('08-layout-builder.png'); await tall('08b-layout-builder-intera.png'); });
+  await step('layout', async () => { await home(); await tab('Impostazioni'); await vis('Campi Personalizzati').click(); await page.waitForTimeout(1500); await vis('Modulo').click(); await page.waitForTimeout(1200); await shot('08-layout-builder.png'); await tall('08b-layout-builder-intera.png'); });
   await step('venduto', async () => { await home(); await vis('VOL-0087').click(); await page.waitForTimeout(1500); await shot('02c-scheda-venduto.png'); });
 
   if (process.env.EXTRA) {

@@ -1,7 +1,7 @@
 // Campi dei modelli (Layout builder › MODELLI, Modelli di settore) e dei campi nuovi da mettere nel layout.
 // D12: il modello salvava un solo campo e non lo metteva nel layout; P11: un campo nuovo non compariva in Aggiungi.
 import type { CustomField } from '../types';
-import type { FieldSize, LayoutField } from '../contexts/LayoutContext';
+import type { FieldSize, LayoutField } from '../constants/layout';
 
 const key = (name: string) => name.trim().toLocaleLowerCase();
 

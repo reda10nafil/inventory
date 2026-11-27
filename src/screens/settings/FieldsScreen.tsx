@@ -440,7 +440,7 @@ export default function CustomFieldsScreen() {
       // Campo nuovo: nel registro e in fondo al modulo Aggiungi, così si vede subito (P11)
       const created = await addField(payload);
       await appendToLayout([created.id]);
-      Alert.alert('Successo', `Campo "${name}" creato e aggiunto in fondo al modulo Aggiungi. Puoi spostarlo da Configura Layout Aggiungi.`);
+      Alert.alert('Successo', `Campo "${name}" creato e aggiunto in fondo al modulo Aggiungi. Puoi spostarlo dalla scheda Modulo.`);
       // IMP (DATI): dall'import si torna lì, con la colonna abbinata al campo nuovo
       if (fromImport) { closeModal(); navigation.goBack(); return; }
     }

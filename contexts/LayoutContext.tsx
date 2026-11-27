@@ -1,107 +1,42 @@
 // FurInventory Pro - Layout Context
-// Manages the configurable layout for Add Product screen
+// Il modulo (layout) di Aggiungi, Modifica e Scheda. MOD1 (ticket 24): il contesto ha **il modulo salvato**; la scheda
+// Modulo lavora su una bozza sua e lo cambia solo con «Salva» (`saveLayoutConfig`), così nulla vale in Aggiungi senza
+// salvare (P12, CAM-L1). Un layout con una `version` vecchia si migra, non si sostituisce (CAM-L11); Posizione si legge
+// sempre visibile (CAM-L3). Le chiavi che il codice non conosce restano.
 import React, { createContext, useContext, useState, useEffect, ReactNode, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
 import { appendLayoutFields } from '../utils/templateFields';
-import { LATE_BASE_FIELD_IDS, withLateBaseFields } from '../utils/templateFields';
+import { readLayout, withRequiredVisible } from '../utils/layoutOrder';
+import { DEFAULT_LAYOUT, type FieldSize, type LayoutConfig, type LayoutField } from '../constants/layout';
 
-// Types
-export type FieldSize = 'small' | 'medium' | 'full'; // 33%, 50%, 100%
-
-export interface LayoutField {
-    id: string;           // e.g. 'sku', 'furType', 'field_xxx' (custom), 'section_xxx'
-    type: 'base' | 'custom' | 'section';
-    size: FieldSize;
-    visible: boolean;
-    label?: string; // For section headers or overriding base labels
-    icon?: string; // Custom icon override
-}
-
-export interface LayoutConfig {
-    fields: LayoutField[];
-    version: number;
-    /** S2: campi Base nati dopo già proposti a questo layout (`withLateBaseFields`): tolti dall'utente non tornano. */
-    lateFields?: string[];
-}
-
-// Layout fields rely on CustomFieldsContext for their base definitions (name, icon).
-
-// Default layout configuration with predefined sections
-const DEFAULT_LAYOUT: LayoutConfig = {
-    fields: [
-        // Foto prima di tutto
-        { id: 'images', type: 'base', size: 'full', visible: true },
-
-        // Sezione Dati Prodotto
-        { id: 'section_prodotto', type: 'section', size: 'full', visible: true, label: 'DATI PRODOTTO' },
-        { id: 'sku', type: 'base', size: 'full', visible: true },
-        { id: 'furType', type: 'base', size: 'full', visible: true },
-        { id: 'location', type: 'base', size: 'medium', visible: true },
-        { id: 'folder', type: 'base', size: 'medium', visible: true },
-
-        // Sezione Dati Economici
-        { id: 'section_economici', type: 'section', size: 'full', visible: true, label: 'DATI ECONOMICI' },
-        { id: 'purchasePrice', type: 'base', size: 'medium', visible: true },
-        { id: 'sellPrice', type: 'base', size: 'medium', visible: true },
-
-        // Sezione Misure
-        { id: 'section_misure', type: 'section', size: 'full', visible: true, label: 'MISURE' },
-        { id: 'length', type: 'base', size: 'small', visible: true },
-        { id: 'width', type: 'base', size: 'small', visible: true },
-        { id: 'weight', type: 'base', size: 'small', visible: true },
-        // S2 (ticket 14): «Altezza» in fondo alle misure; nei layout salvati prima la mette `withLateBaseFields`
-        { id: 'height', type: 'base', size: 'small', visible: true },
-
-        // Sezione Note
-        { id: 'section_note', type: 'section', size: 'full', visible: true, label: 'NOTE' },
-        { id: 'technicalNotes', type: 'base', size: 'full', visible: true },
-    ],
-    version: 4, // Fix sku full per banda nera in Add
-    lateFields: [...LATE_BASE_FIELD_IDS], // S2: l'Altezza c'è già qui sopra
-};
-
-// Titoli delle sezioni predefinite con l'iniziale maiuscola (ritocco del ticket 08), solo quando si mostrano: i dati
-// salvati non cambiano e i titoli scritti dall'utente restano come li ha scritti. Ardesia li rimette in maiuscolo
-// con `textTransform` del suo tema.
-const DEFAULT_SECTION_LABELS: Record<string, string> = {
-    'DATI PRODOTTO': 'Dati prodotto',
-    'DATI ECONOMICI': 'Dati economici',
-    'MISURE': 'Misure',
-    'NOTE': 'Note',
-};
-
-export function sectionLabel(label: string | undefined): string {
-    return (label && DEFAULT_SECTION_LABELS[label]) || label || '';
-}
+export { DEFAULT_LAYOUT, sectionLabel } from '../constants/layout';
+export type { FieldSize, LayoutConfig, LayoutField } from '../constants/layout';
 
 const STORAGE_KEY = 'furinventory_layout_config';
 
 // Context Interface
 interface LayoutContextType {
+    /** Il modulo salvato. */
     layout: LayoutConfig;
     loading: boolean;
-
-    // CRUD operations
+    /** Salva il modulo intero (la bozza della scheda Modulo, «Ripristina»): l'unico modo di cambiarlo, con `appendToLayout`. */
+    saveLayoutConfig: (next: LayoutConfig) => Promise<void>;
+    /** Campi nuovi e modelli: in fondo al modulo **salvato**, salvato subito (CAM-L2: non tocca la bozza). */
+    appendToLayout: (ids: string[], size?: FieldSize, baseIds?: string[]) => Promise<LayoutField[]>;
+    getVisibleFields: () => LayoutField[];
+    /** Solo per i residui di `app/` (expo-router, non più usati): cambiano il modulo in memoria come prima di MOD1. */
     updateFieldOrder: (fields: LayoutField[]) => void;
     updateFieldSize: (fieldId: string, size: FieldSize) => void;
     toggleFieldVisibility: (fieldId: string) => void;
     addFieldToLayout: (field: LayoutField) => void;
-    appendToLayout: (ids: string[], size?: FieldSize, baseIds?: string[]) => Promise<LayoutField[]>;
     removeFieldFromLayout: (fieldId: string) => void;
     applyTemplate: (templateFields: LayoutField[]) => void;
-
-    // Section headers
     addSectionHeader: (label: string) => void;
     removeSectionHeader: (sectionId: string) => void;
     updateSectionLabel: (sectionId: string, label: string) => void;
     updateFieldIcon: (fieldId: string, icon: string) => void;
-
-    resetToDefault: () => void;
     saveLayout: () => Promise<void>;
-
-    // Helpers
-    getVisibleFields: () => LayoutField[];
 }
 
 const LayoutContext = createContext<LayoutContextType | undefined>(undefined);
@@ -123,25 +58,7 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
         try {
             if (!organizationId) return;
             const stored = await AsyncStorage.getItem(`${STORAGE_KEY}:${organizationId}`);
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                // Migrate to new layout if version is outdated
-                if (!parsed.version || parsed.version < DEFAULT_LAYOUT.version) {
-                    console.log('Migrating to new layout version...');
-                    setLayout(DEFAULT_LAYOUT);
-                    // Auto-save the new default
-                    await AsyncStorage.setItem(`${STORAGE_KEY}:${organizationId}`, JSON.stringify(DEFAULT_LAYOUT));
-                } else {
-                    // S2 (ticket 14): «Altezza» anche nei layout salvati prima, solo in memoria: il layout salvato non
-                    // si riscrive e la `version` non cambia (vincolo 1 di map-3); si salva con il prossimo «Salva»
-                    // `lateFields` ricorda (in memoria, salvato col prossimo «Salva») che l'Altezza è stata proposta: tolta
-                    // dall'utente non torna (revisore di S2)
-                    const offered: string[] = Array.isArray(parsed.lateFields) ? parsed.lateFields : [];
-                    const fields = Array.isArray(parsed.fields) ? withLateBaseFields(parsed.fields, offered) : parsed.fields;
-                    const allOffered = LATE_BASE_FIELD_IDS.every((id) => offered.includes(id));
-                    setLayout(fields === parsed.fields && allOffered ? parsed : { ...parsed, fields, lateFields: [...new Set([...offered, ...LATE_BASE_FIELD_IDS])] });
-                }
-            }
+            if (stored) setLayout(readLayout(JSON.parse(stored)));
         } catch (error) {
             console.error('Error loading layout:', error);
         } finally {
@@ -149,53 +66,15 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const saveLayout = async () => {
-        try {
-            if (!organizationId) return;
-            await AsyncStorage.setItem(`${STORAGE_KEY}:${organizationId}`, JSON.stringify(layout));
-        } catch (error) {
-            console.error('Error saving layout:', error);
-            throw error;
-        }
-    };
-
-    const updateFieldOrder = (fields: LayoutField[]) => {
-        setLayout(prev => ({ ...prev, fields }));
-    };
-
-    const updateFieldSize = (fieldId: string, size: FieldSize) => {
-        setLayout(prev => ({
-            ...prev,
-            fields: prev.fields.map(f =>
-                f.id === fieldId ? { ...f, size } : f
-            ),
-        }));
-    };
-
-    const toggleFieldVisibility = (fieldId: string) => {
-        setLayout(prev => ({
-            ...prev,
-            fields: prev.fields.map(f =>
-                f.id === fieldId ? { ...f, visible: !f.visible } : f
-            ),
-        }));
-    };
-
-    const addFieldToLayout = (field: LayoutField) => {
-        // Check if already exists
-        if (layout.fields.some(f => f.id === field.id)) return;
-
-        setLayout(prev => ({
-            ...prev,
-            fields: [
-                ...prev.fields,
-                field,
-            ],
-        }));
+    const saveLayoutConfig = async (next: LayoutConfig) => {
+        const shown = { ...next, fields: withRequiredVisible(next.fields) };
+        layoutRef.current = shown;
+        setLayout(shown);
+        if (organizationId) await AsyncStorage.setItem(`${STORAGE_KEY}:${organizationId}`, JSON.stringify(shown));
     };
 
     // Mette in fondo al layout i campi che mancano e lo salva subito (campi nuovi e modelli: D12, P11).
-    // Parte dal layout più recente (`layoutRef`), così più chiamate di seguito non si sovrascrivono.
+    // Parte dal layout salvato più recente (`layoutRef`), così più chiamate di seguito non si sovrascrivono.
     const appendToLayout = async (ids: string[], size: FieldSize = 'medium', baseIds: string[] = []) => {
         const next = { ...layoutRef.current, fields: appendLayoutFields(layoutRef.current.fields, ids, size, baseIds) };
         layoutRef.current = next;
@@ -204,89 +83,26 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
         return next.fields;
     };
 
-    const removeFieldFromLayout = (fieldId: string) => {
-        setLayout(prev => ({
-            ...prev,
-            fields: prev.fields.filter(f => f.id !== fieldId),
-        }));
-    };
+    const getVisibleFields = (): LayoutField[] => layout.fields.filter(f => f.visible);
 
-    const applyTemplate = (templateFields: LayoutField[]) => {
-        setLayout(prev => ({
-            ...prev,
-            fields: templateFields
-        }));
-    };
-
-    const addSectionHeader = (label: string) => {
-        const newSection: LayoutField = {
-            id: `section_${Date.now()}`,
-            type: 'section',
-            size: 'full',
-            visible: true,
-            label: label,
-            icon: 'menu' // Default icon for sections in builder? Or unwanted?
-        };
-        setLayout(prev => ({
-            ...prev,
-            fields: [newSection, ...prev.fields] // Add to top by default? Or bottom?
-        }));
-    };
-
-    const removeSectionHeader = (sectionId: string) => {
-        setLayout(prev => ({
-            ...prev,
-            fields: prev.fields.filter(f => f.id !== sectionId),
-        }));
-    };
-
-    const updateSectionLabel = (sectionId: string, label: string) => {
-        setLayout(prev => ({
-            ...prev,
-            fields: prev.fields.map(f =>
-                f.id === sectionId ? { ...f, label } : f
-            )
-        }));
-    };
-
-    const updateFieldIcon = (fieldId: string, icon: string) => {
-        setLayout(prev => ({
-            ...prev,
-            fields: prev.fields.map(f =>
-                f.id === fieldId ? { ...f, icon } : f
-            )
-        }));
-    };
-
-    const resetToDefault = () => {
-        setLayout(DEFAULT_LAYOUT);
-    };
-
-    const getVisibleFields = (): LayoutField[] => {
-        return layout.fields.filter(f => f.visible);
+    // Residui di `app/` (non usati dalle schermate di `src/`)
+    const edit = (fn: (fields: LayoutField[]) => LayoutField[]) => setLayout((prev) => ({ ...prev, fields: fn(prev.fields) }));
+    const legacy = {
+        updateFieldOrder: (fields: LayoutField[]) => edit(() => fields),
+        updateFieldSize: (id: string, size: FieldSize) => edit((fs) => fs.map((f) => (f.id === id ? { ...f, size } : f))),
+        toggleFieldVisibility: (id: string) => edit((fs) => fs.map((f) => (f.id === id ? { ...f, visible: !f.visible } : f))),
+        addFieldToLayout: (field: LayoutField) => edit((fs) => (fs.some((f) => f.id === field.id) ? fs : [...fs, field])),
+        removeFieldFromLayout: (id: string) => edit((fs) => fs.filter((f) => f.id !== id)),
+        applyTemplate: (fields: LayoutField[]) => edit(() => fields),
+        addSectionHeader: (label: string) => edit((fs) => [...fs, { id: `section_${Date.now()}`, type: 'section', size: 'full', visible: true, label }]),
+        removeSectionHeader: (id: string) => edit((fs) => fs.filter((f) => f.id !== id)),
+        updateSectionLabel: (id: string, label: string) => edit((fs) => fs.map((f) => (f.id === id ? { ...f, label } : f))),
+        updateFieldIcon: (id: string, icon: string) => edit((fs) => fs.map((f) => (f.id === id ? { ...f, icon } : f))),
+        saveLayout: () => saveLayoutConfig(layoutRef.current),
     };
 
     return (
-        <LayoutContext.Provider
-            value={{
-                layout,
-                loading,
-                updateFieldOrder,
-                updateFieldSize,
-                toggleFieldVisibility,
-                addFieldToLayout,
-                appendToLayout,
-                removeFieldFromLayout,
-                applyTemplate,
-                addSectionHeader,
-                removeSectionHeader,
-                updateSectionLabel,
-                updateFieldIcon,
-                resetToDefault,
-                saveLayout,
-                getVisibleFields,
-            }}
-        >
+        <LayoutContext.Provider value={{ layout, loading, saveLayoutConfig, appendToLayout, getVisibleFields, ...legacy }}>
             {children}
         </LayoutContext.Provider>
     );

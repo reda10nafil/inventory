@@ -15,7 +15,7 @@ import ContactsScreen from '../screens/settings/ContactsScreen';
 import ShelvesScreen from '../screens/settings/ShelvesScreen';
 import FieldsScreen from '../screens/settings/FieldsScreen';
 import FoldersScreen from '../screens/settings/FoldersScreen';
-import LayoutBuilderScreen from '../screens/settings/LayoutBuilderScreen';
+import FieldsTabsScreen from '../screens/settings/FieldsTabsScreen';
 import Gs1ConfigScreen from '../screens/settings/Gs1ConfigScreen';
 import HardwareScreen from '../screens/settings/HardwareScreen';
 import TrashScreen from '../screens/settings/TrashScreen';
@@ -108,9 +108,10 @@ export default function RootNavigator() {
       <Stack.Screen name="SettingsCategories" component={FieldsScreen} options={{ headerShown: true, headerTitle: 'Campi Personalizzati' }} />
       <Stack.Screen name="SettingsContacts" component={ContactsScreen} options={{ headerShown: true, headerTitle: 'Fornitori e clienti' }} />
       <Stack.Screen name="SettingsShelves" component={ShelvesScreen} options={{ headerShown: true, headerTitle: 'Scaffali' }} />
-      <Stack.Screen name="SettingsFields" component={FieldsScreen} options={{ headerShown: true, headerTitle: 'Campi Personalizzati' }} />
+      <Stack.Screen name="SettingsFields" component={FieldsTabsScreen} options={{ headerShown: true, headerTitle: 'Campi Personalizzati' }} />
       <Stack.Screen name="SettingsFolders" component={FoldersScreen} options={{ headerShown: true, headerTitle: 'Categorie' }} />
-      <Stack.Screen name="SettingsLayoutBuilder" component={LayoutBuilderScreen} options={{ headerShown: true, headerTitle: 'Configura Layout Aggiungi' }} />
+      {/* MOD1 (ticket 24): l'indirizzo di «Configura Layout Aggiungi» apre Campi Personalizzati sulla scheda Modulo */}
+      <Stack.Screen name="SettingsLayoutBuilder" component={FieldsTabsScreen} options={{ headerShown: true, headerTitle: 'Campi Personalizzati' }} />
       <Stack.Screen name="SettingsGs1" component={Gs1ConfigScreen} options={{ headerShown: true, headerTitle: 'GS1 Digital Link' }} />
       <Stack.Screen name="SettingsHardware" component={HardwareScreen} options={{ headerShown: true, headerTitle: 'Scanner e NFC' }} />
       <Stack.Screen name="SettingsAppearance" component={AppearanceScreen} options={{ headerShown: true, headerTitle: 'Aspetto' }} />

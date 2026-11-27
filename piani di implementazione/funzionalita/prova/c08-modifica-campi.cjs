@@ -6,9 +6,10 @@ const { scenario } = require('./lib.cjs');
     await h.page.getByText('PUZ-0012', { exact: false }).locator('visible=true').first().waitFor().catch(() => {});
     const inputs = h.page.locator('input:visible');
     const ph = await h.page.evaluate(() => [...document.querySelectorAll('input')].filter((i) => i.offsetParent).map((i) => i.placeholder));
-    const forn = ph.find((p) => p === 'Inserisci...');
-    if (!forn) return { ph, url: h.page.url() };
-    await h.page.getByPlaceholder(forn).fill('Fornitore C08');
+    // MOD1: Modifica segue il modulo (Fornitore a metà riga): il campo si trova dalla sua etichetta
+    const forn = h.page.getByText('Fornitore', { exact: true }).locator('visible=true').first().locator('xpath=following::input[1]');
+    if (!(await forn.count())) return { ph, url: h.page.url() };
+    await forn.fill('Fornitore C08');
     await h.click('S'); // VAL (CAM-F4): Taglia è obbligatoria anche in Modifica e PUZ-0012 non l'ha
     await h.click('Salva', false);
     const p = (await h.products()).find((x) => x.sku === 'PUZ-0012');

@@ -44,7 +44,9 @@ let backGeneration = 0;
 let ownPop = false;
 const afterBacks: (() => void)[] = [];
 let listening = false;
-const flushAfterBacks = () => afterBacks.splice(0).forEach((push) => push());
+// Il `push` in attesa parte dopo tutti gli ascoltatori di questo `popstate` (MOD1, rilievo B del ticket 34): non dipende
+// dall'ordine in cui sono registrati
+const flushAfterBacks = () => afterBacks.splice(0).forEach((push) => setTimeout(push, 0));
 function listenOnce() {
   if (listening) return;
   listening = true;
