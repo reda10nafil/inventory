@@ -20,11 +20,12 @@ import { FieldUIType, CustomField } from '../../../types';
 import { usage } from '../../../utils/productRules';
 import { furTypeDeleteError, furTypeLegacyNames, furTypeNameError, furTypeRenameMessage, furTypeUsage, furTypeUsageText } from '../../../utils/furTypes';
 import {
-  BASE_LOOK_FIELDS, BASE_LOOKS, baseLook, canShowInCard, choiceLook, defaultOf, fieldOptions, inputMode, isChoiceField, lookFields, newOptionId, optionDeleteError, optionNameError,
+  BASE_LOOK_FIELDS, BASE_LOOKS, baseLook, canShowInCard, choiceLook, codeSettings, CODE_DIGITS_MAX, CODE_DIGITS_MIN, defaultOf, fieldOptions, inputMode, isChoiceField, lookFields, newOptionId, optionDeleteError, optionNameError,
   optionUsage, rangeFromText, retiredNameError, SHORT_TEXT_MAX, showInCardError, takesDefault, typeChangeError, type ChoiceLook, type FieldOption,
 } from '../../../utils/fieldValues';
 import { formatNumber, formatNumberInput, parseNumber } from '../../../utils/number';
 import { OptionsEditor } from '../../../components/OptionsEditor';
+import { FieldInput } from '../../../components/FieldInput';
 import { OptionMark } from '../../../components/OptionMark';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -47,7 +48,7 @@ const BASE_MEASURES = ['length', 'width', 'weight', 'height'];
 /** Limiti proposti per la ruota di una misura che non ne ha ancora. */
 const RANGE_PROPOSAL = (unit?: string) => (unit === 'kg' ? { min: '0', max: '20', step: '0,1' } : { min: '0', max: '200', step: '1' });
 
-type Compile = 'write' | 'barcode' | 'stepper' | 'wheel' | 'choose' | 'choose_or_write';
+type Compile = 'write' | 'barcode' | 'code' | 'stepper' | 'wheel' | 'choose' | 'choose_or_write';
 
 /** Seconda domanda: i modi di compilare che il tipo permette (il primo è quello proposto). */
 function compileChoices(type: FieldType | null, linked = false): { id: Compile; label: string; hint: string }[] {
@@ -56,12 +57,13 @@ function compileChoices(type: FieldType | null, linked = false): { id: Compile; 
       return [
         { id: 'write', label: 'Lo scrivo io', hint: 'Una riga, al massimo 100 caratteri.' },
         { id: 'barcode', label: 'Lo leggo col lettore o lo scrivo', hint: 'Accanto al campo c\'è il pulsante del lettore di codici.' },
+        { id: 'code', label: 'Codice QR o a barre', hint: 'Il campo crea il codice (prefisso + cifre) o lo legge col lettore, e lo mostra come QR o codice a barre.' },
       ];
     case 'number':
       return [
         { id: 'write', label: 'Lo scrivo io', hint: 'Con la virgola per i decimali, per esempio 12,5.' },
         { id: 'stepper', label: 'Contatore + e −', hint: 'Si tocca + o −: parte dal minimo e va avanti del passo.' },
-        { id: 'wheel', label: 'Ruota', hint: 'Per le misure: si sceglie il valore in una fila da «da» ad «a», col passo.' },
+        { id: 'wheel', label: 'Rotella veloce', hint: 'Rotella tipo orologio: si gira col dito e si ferma sul valore. Per le misure, da «Da» ad «A» col passo (per 3 metri: da 0 a 300 cm).' },
       ];
     case 'single_choice':
       return linked
@@ -89,13 +91,13 @@ const COMPILE_FIXED: Partial<Record<FieldType, string>> = {
 
 // Aspetti delle scelte (richiesta dell'utente del 24): il binario orizzontale è il predefinito delle pillole
 const LOOKS: { id: ChoiceLook; label: string }[] = [
-  { id: 'chips', label: 'Binario orizzontale' },
-  { id: 'wrap', label: 'A capo' },
-  { id: 'tiles', label: 'Riquadri' },
-  { id: 'list', label: 'Elenco verticale' },
+  { id: 'chips', label: 'Scorrimento laterale' },
+  { id: 'list', label: 'Scorrimento verticale' },
   { id: 'dropdown', label: 'Menu a tendina' },
-  { id: 'sheet', label: 'Elenco dal basso' },
-  { id: 'wheel', label: 'Ruota' },
+  { id: 'sheet', label: 'Scheda dal basso' },
+  { id: 'wheel', label: 'Rotella' },
+  { id: 'tiles', label: 'Pulsanti grandi' },
+  { id: 'wrap', label: 'Pulsanti a capo' },
 ];
 const lookLabel = (look: ChoiceLook) => LOOKS.find((l) => l.id === look)?.label ?? '';
 
@@ -141,7 +143,8 @@ function fieldSummary(field: CustomField): string {
   const compile = compileOf(field);
   if (compile === 'barcode') parts.push('col lettore');
   if (compile === 'stepper') parts.push('contatore');
-  if (compile === 'wheel') parts.push('ruota');
+  if (compile === 'wheel') parts.push('rotella');
+  if (compile === 'code') parts.push(field.code?.kind === 'barcode' ? 'codice a barre' : 'codice QR');
   if (compile === 'choose_or_write') parts.push('scelgo o scrivo');
   if (isChoiceField(field) && !field.isSystem) parts.push(lookLabel(choiceLook(field)).toLowerCase());
   if (field.isSystem && BASE_LOOK_FIELDS.includes(field.id)) parts.push(lookLabel(baseLook(field)).toLowerCase());
@@ -200,6 +203,13 @@ export default function CustomFieldsScreen() {
   const [defaultText, setDefaultText] = useState('');
   const [defaultPick, setDefaultPick] = useState<string | boolean | null>(null);
   const [showInCard, setShowInCard] = useState(false);
+  // Campo «codice» (27/11): QR o codice a barre, prefisso e cifre
+  const [codeKind, setCodeKind] = useState<'qr' | 'barcode'>('qr');
+  const [codePrefix, setCodePrefix] = useState('');
+  const [codeDigits, setCodeDigits] = useState(8);
+  // Anteprima del campo nell'editor: valore di prova e larghezza (1/3, 1/2, intera)
+  const [previewValue, setPreviewValue] = useState<unknown>(null);
+  const [previewSize, setPreviewSize] = useState<'small' | 'medium' | 'full'>('full');
 
   const isChoice = selectedBaseType === 'single_choice' || selectedBaseType === 'multi_choice';
   const compileList = compileChoices(selectedBaseType, !!linkTo);
@@ -219,6 +229,11 @@ export default function CustomFieldsScreen() {
     setDefaultText('');
     setDefaultPick(null);
     setShowInCard(false);
+    setCodeKind('qr');
+    setCodePrefix('');
+    setCodeDigits(8);
+    setPreviewValue(null);
+    setPreviewSize('full');
     setChoosingType(false);
     setBaseKind(null);
     setEditingField(null);
@@ -275,6 +290,10 @@ export default function CustomFieldsScreen() {
     setIsRequired(field.required);
     setLinkTo(field.linkTo || null);
     setShowInCard(!!field.showInCard);
+    const cs = codeSettings(field);
+    setCodeKind(cs.kind);
+    setCodePrefix(cs.prefix);
+    setCodeDigits(cs.digits);
     setDefaultText(typeof field.defaultValue === 'number' ? formatNumberInput(field.defaultValue) : typeof field.defaultValue === 'string' && !isChoiceField(field) ? field.defaultValue : '');
     setDefaultPick(typeof field.defaultValue === 'boolean' || (typeof field.defaultValue === 'string' && isChoiceField(field)) ? field.defaultValue : null);
     if (isChoiceField(field)) setOptions(fieldOptions(field));
@@ -385,7 +404,9 @@ export default function CustomFieldsScreen() {
       dataset = r.range;
     }
 
-    const input: CustomField['input'] = baseType === 'single_choice' && !linkTo && mode === 'choose_or_write' ? 'choose_or_write' : baseType === 'number' && mode === 'wheel' ? 'wheel' : undefined;
+    const input: CustomField['input'] = baseType === 'single_choice' && !linkTo && mode === 'choose_or_write' ? 'choose_or_write'
+      : baseType === 'number' && mode === 'wheel' ? 'wheel'
+        : baseType === 'text_short' && mode === 'code' ? 'code' : undefined;
 
     // Valore predefinito, nella forma salvata; uno scritto che non va bene si dice
     let defaultValue: CustomField['defaultValue'];
@@ -427,6 +448,7 @@ export default function CustomFieldsScreen() {
       icon: selectedIcon,
       unit: numeric ? (fieldUnit.trim() || undefined) : undefined,
       isBarcode: baseType === 'text_short' && mode === 'barcode' ? true : undefined,
+      code: input === 'code' ? { kind: codeKind, prefix: codePrefix.trim() || undefined, digits: codeDigits } : undefined,
       linkTo: choice ? (linkTo || undefined) : undefined,
       defaultValue,
       showInCard: inCard ? true : undefined,
@@ -484,6 +506,15 @@ export default function CustomFieldsScreen() {
 
   // Da, a, passo (contatore e ruota)
   const renderRange = (wheel: boolean) => (
+    <>
+    {wheel && (
+      <View style={[styles.chipWrap, { marginTop: 8 }]}>
+        {([['Fino a 1 m', '100'], ['Fino a 2 m', '200'], ['Fino a 3 m', '300']] as const).map(([label, max]) => pill(`m${max}`, label, stepperOptions.min === '0' && stepperOptions.max === max && stepperOptions.step === '1', () => {
+          setStepperOptions({ min: '0', max, step: '1' });
+          if (!fieldUnit.trim() && !baseMode) setFieldUnit('cm');
+        }, `Rotella da 0 a ${max} centimetri`))}
+      </View>
+    )}
     <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
       {([['min', wheel ? 'Da' : 'Minimo'], ['max', wheel ? 'A' : 'Massimo'], ['step', 'Passo']] as const).map(([key, label]) => (
         <View key={key} style={{ flex: 1 }}>
@@ -498,7 +529,26 @@ export default function CustomFieldsScreen() {
         </View>
       ))}
     </View>
+    </>
   );
+
+  /** Campo com'è nell'editor adesso (senza i controlli del salvataggio), per l'anteprima. */
+  const previewField = (): CustomField => {
+    const type = selectedBaseType ?? 'text_short';
+    const choice = type === 'single_choice' || type === 'multi_choice';
+    const range = rangeFromText(stepperOptions, compile === 'wheel');
+    const ui = choice ? lookFields(look, null) : { uiType: (type === 'number' && compile === 'stepper' ? 'stepper' : type === 'date' ? 'date' : type === 'images' ? 'images' : type === 'document' ? 'document' : 'text') as FieldUIType, look: undefined };
+    return {
+      id: '__preview', name: fieldName.trim() || 'Campo', type, uiType: ui.uiType, look: ui.look, required: false, order: 0, icon: selectedIcon,
+      unit: fieldUnit.trim() || undefined,
+      input: type === 'number' && compile === 'wheel' ? 'wheel' : type === 'text_short' && compile === 'code' ? 'code' : type === 'single_choice' && compile === 'choose_or_write' && !linkTo ? 'choose_or_write' : undefined,
+      dataset: choice ? options.map((o) => o.label) : range.ok ? range.range : undefined,
+      options: choice ? options : undefined,
+      linkTo: choice ? linkTo || undefined : undefined,
+      isBarcode: type === 'text_short' && compile === 'barcode' ? true : undefined,
+      code: { kind: codeKind, prefix: codePrefix, digits: codeDigits },
+    };
+  };
 
   const compileHint = compileList.find((c) => c.id === compile)?.hint;
 
@@ -694,7 +744,7 @@ export default function CustomFieldsScreen() {
               <>
                 <Text style={styles.modalSectionTitle}>Come si vede?</Text>
                 <Text style={styles.subtextLarge}>
-                  Campo Base: nome e valori restano quelli di Impostazioni › Posizioni. Vale in Aggiungi e in Modifica. In una colonna da 1/2 o 1/3 del modulo di Aggiungi il binario prende la riga intera; a capo, elenco verticale e ruota si vedono come menu a tendina.
+                  Campo Base: nome e valori restano quelli di Impostazioni › Posizioni. Vale in Aggiungi e in Modifica. Nel Layout Builder lo scorrimento laterale prende la riga intera; a 1/2 o 1/3 gli altri controlli si aprono con un tocco dalla casella.
                 </Text>
                 <View style={styles.chipWrap}>
                   {LOOKS.filter((l) => BASE_LOOKS.includes(l.id)).map((l) => pill(l.id, l.label, look === l.id, () => setLook(l.id)))}
@@ -709,11 +759,11 @@ export default function CustomFieldsScreen() {
                 </Text>
                 <View style={styles.chipWrap}>
                   {pill('write', 'Lo scrivo io', compile === 'write', () => setCompile('write'))}
-                  {pill('wheel', 'Ruota', compile === 'wheel', () => setCompile('wheel'))}
+                  {pill('wheel', 'Rotella veloce', compile === 'wheel', () => setCompile('wheel'))}
                 </View>
                 {compile === 'wheel' && (
                   <>
-                    <Text style={styles.subtextLarge}>La misura si sceglie toccando un valore della fila, da «Da» ad «A» col passo.</Text>
+                    <Text style={styles.subtextLarge}>Rotella tipo orologio: si gira col dito e si ferma sulla misura, da «Da» ad «A» col passo.</Text>
                     {renderRange(true)}
                   </>
                 )}
@@ -812,6 +862,30 @@ export default function CustomFieldsScreen() {
                   <Text style={styles.subtextLarge}>{COMPILE_FIXED[selectedBaseType]}</Text>
                 )}
                 {selectedBaseType === 'number' && (compile === 'stepper' || compile === 'wheel') && renderRange(compile === 'wheel')}
+                {selectedBaseType === 'text_short' && compile === 'code' && (
+                  <View style={styles.datasetBox}>
+                    <Text style={[styles.inputLabel, { marginTop: 0 }]}>Che codice?</Text>
+                    <View style={styles.chipWrap}>
+                      {pill('qr', 'QR', codeKind === 'qr', () => setCodeKind('qr'))}
+                      {pill('barcode', 'Codice a barre', codeKind === 'barcode', () => setCodeKind('barcode'))}
+                    </View>
+                    <Text style={styles.inputLabel}>Prefisso (facoltativo)</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Es: BOR-, LOTTO"
+                      placeholderTextColor={t.colors.placeholder}
+                      value={codePrefix}
+                      onChangeText={(v) => setCodePrefix(v.slice(0, 20))}
+                      autoCapitalize="characters"
+                      accessibilityLabel="Prefisso del codice"
+                    />
+                    <Text style={styles.inputLabel}>Cifre dopo il prefisso: {codeDigits}</Text>
+                    <View style={styles.chipWrap}>
+                      {[4, 6, 8, 10, 12].filter((n) => n >= CODE_DIGITS_MIN && n <= CODE_DIGITS_MAX).map((n) => pill(`d${n}`, String(n), codeDigits === n, () => setCodeDigits(n), `${n} cifre`))}
+                    </View>
+                    <Text style={styles.subtextLarge}>In Aggiungi la bacchetta crea un codice nuovo, il lettore legge uno che c'è già, e sotto si vede il {codeKind === 'qr' ? 'QR' : 'codice a barre'}.</Text>
+                  </View>
+                )}
 
                 {/* Valori a id stabili (VAL, CAM-F1): rinominare cambia solo l'etichetta, i prodotti restano collegati */}
                 {isChoice && !linkTo && (
@@ -834,16 +908,27 @@ export default function CustomFieldsScreen() {
                 )}
 
                 {/* 3. COME SI VEDE */}
-                <Text style={styles.modalSectionTitle}>3. Come si vede?</Text>
+                <Text style={styles.modalSectionTitle}>3. Tipo di controllo</Text>
                 {isChoice && (
                   <>
-                    <Text style={styles.inputLabel}>Aspetto delle scelte</Text>
+                    <Text style={styles.inputLabel}>Come si sceglie col dito</Text>
                     <View style={styles.chipWrap}>
                       {LOOKS.filter((l) => l.id !== 'wheel' || selectedBaseType === 'single_choice').map((l) => pill(l.id, l.label, look === l.id, () => setLook(l.id)))}
                     </View>
-                    <Text style={styles.subtextLarge}>In una colonna da 1/2 o 1/3 del modulo di Aggiungi il binario prende la riga intera; a capo, elenco verticale e ruota si vedono come menu a tendina.</Text>
+                    <Text style={styles.subtextLarge}>Nel Layout Builder lo scorrimento laterale prende la riga intera; a 1/2 o 1/3 gli altri controlli si aprono con un tocco dalla casella.</Text>
                   </>
                 )}
+                {/* Anteprima (27/11): il campo come sarà in Aggiungi, col controllo scelto e la larghezza del Layout Builder */}
+                <View style={styles.datasetBox}>
+                  <Text style={[styles.inputLabel, { marginTop: 0 }]}>Anteprima in Aggiungi</Text>
+                  <View style={[styles.chipWrap, { marginBottom: 8 }]}>
+                    {(['small', 'medium', 'full'] as const).map((sz) => pill(`p${sz}`, sz === 'small' ? '1/3' : sz === 'medium' ? '1/2' : 'Intera', previewSize === sz, () => setPreviewSize(sz), `Anteprima larga ${sz === 'small' ? 'un terzo' : sz === 'medium' ? 'metà' : 'tutta la riga'}`))}
+                  </View>
+                  <View style={{ width: previewSize === 'small' ? '34%' : previewSize === 'medium' ? '50%' : '100%' }}>
+                    <FieldInput field={previewField()} value={previewValue} onChange={setPreviewValue} size={previewSize} tileWidth={96} />
+                  </View>
+                  <Text style={styles.subtext}>Prova pure: qui non si salva niente.</Text>
+                </View>
                 <Text style={styles.inputLabel}>Scegli un'icona</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
                   {COMMON_ICONS.map(icon => (
@@ -951,7 +1036,7 @@ export default function CustomFieldsScreen() {
             <View style={[styles.chipWrap, { marginBottom: 8 }]}>
               {LOOKS.filter((l) => BASE_LOOKS.includes(l.id)).map((l) => pill(l.id, l.label, baseLook(furTypeField) === l.id, () => setFurTypeLook(l.id), `Tipo di pelle: ${l.label}`))}
             </View>
-            <Text style={[styles.subtextLarge, { marginTop: 0, marginBottom: 16 }]}>In una colonna da 1/2 o 1/3 del modulo di Aggiungi il binario prende la riga intera; a capo, elenco verticale e ruota si vedono come menu a tendina.</Text>
+            <Text style={[styles.subtextLarge, { marginTop: 0, marginBottom: 16 }]}>Nel Layout Builder lo scorrimento laterale prende la riga intera; a 1/2 o 1/3 gli altri controlli si aprono con un tocco dalla casella.</Text>
             {/* Finché la lista salvata non è letta si aspetta: un valore aggiunto partirebbe dai predefiniti */}
             {furTypesLoading ? <ActivityIndicator size="large" color={t.colors.accentInk} /> : <OptionsEditor
               options={furTypes}

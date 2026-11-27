@@ -385,12 +385,13 @@ export function valueText(
 /** Massimo di caratteri di un testo breve (CAM-F9: «Max 100 caratteri» prima era scritto ma non applicato). */
 export const SHORT_TEXT_MAX = 100;
 
-export type InputMode = 'write' | 'choose' | 'choose_or_write' | 'stepper' | 'wheel';
+export type InputMode = 'write' | 'choose' | 'choose_or_write' | 'stepper' | 'wheel' | 'code';
 
 /** Come si compila un campo: dai dati di sempre (`type`, `uiType`) più `input` (EDC). Le scelte collegate a una lista
  *  dell'app si scelgono soltanto; la ruota e il contatore valgono per i numeri. */
 export function inputMode(field: Pick<CustomField, 'type' | 'uiType' | 'input' | 'linkTo'>): InputMode {
   if (isChoiceField(field)) return field.type === 'single_choice' && field.input === 'choose_or_write' && !field.linkTo ? 'choose_or_write' : 'choose';
+  if (field.type === 'text_short' && field.input === 'code') return 'code';
   if (field.type !== 'number') return 'write';
   if (isStepper(field)) return 'stepper';
   return field.input === 'wheel' ? 'wheel' : 'write';
@@ -691,4 +692,33 @@ export function searchTexts(
     if (text) out.push(text);
   }
   return out;
+}
+
+// ── Campo «codice» (27/11): QR o codice a barre creato dal campo ──────────────────────────────────
+
+export const CODE_DIGITS_MIN = 4;
+export const CODE_DIGITS_MAX = 12;
+export type CodeSettings = { kind: 'qr' | 'barcode'; prefix: string; digits: number };
+
+/** Impostazioni del codice di un campo, con i valori proposti (QR, nessun prefisso, 8 cifre). */
+export function codeSettings(field: Pick<CustomField, 'code'>): CodeSettings {
+  const c = field.code;
+  const digits = typeof c?.digits === 'number' && Number.isFinite(c.digits) ? Math.round(c.digits) : 8;
+  return {
+    kind: c?.kind === 'barcode' ? 'barcode' : 'qr',
+    prefix: typeof c?.prefix === 'string' ? c.prefix.trim().slice(0, 20) : '',
+    digits: Math.min(CODE_DIGITS_MAX, Math.max(CODE_DIGITS_MIN, digits)),
+  };
+}
+
+/** Codice nuovo: prefisso + cifre a caso (`random` per le prove), diverso da quelli in `taken`. */
+export function newCode(settings: CodeSettings, taken: readonly string[] = [], random: () => number = Math.random): string {
+  const used = new Set(taken);
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    let digits = '';
+    for (let i = 0; i < settings.digits; i += 1) digits += String(Math.floor(random() * 10) % 10);
+    const code = `${settings.prefix}${digits}`;
+    if (!used.has(code)) return code;
+  }
+  return `${settings.prefix}${Date.now()}`;
 }

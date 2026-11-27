@@ -5,7 +5,8 @@
 // in fondo o sotto la voce scelta; «Sposta» in cima, in fondo, sotto una sezione; la dimensione solo dove Aggiungi la
 // rispetta; «Ripristina il modulo predefinito». Anteprima con lo stesso disegnatore di Aggiungi, sulla bozza.
 // MCAT mette qui in cima il selettore della categoria («Modulo per: …»).
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useCustomFields } from '../../../contexts/CustomFieldsContext';
 import { useFurTypes } from '../../../contexts/FurTypesContext';
@@ -15,7 +16,7 @@ import { DEFAULT_LAYOUT, sectionLabel, type FieldSize, type LayoutField } from '
 import { PREDEFINED_TEMPLATES } from '../../../lib/templates';
 import { useInstallFields } from '../../../hooks/useInstallFields';
 import {
-  addItem, addSection, canHide, moveBelowSection, moveStep, moveTo, patchItem, removeSection, sectionsOf, setHidden, setSize, sizeRule,
+  addItem, addSection, canHide, moveBelowSection, moveRow, moveSide, moveStep, moveTo, rowsOf, patchItem, removeSection, sectionsOf, setHidden, setSize, sizeRule,
 } from '../../../utils/layoutOrder';
 import { ProductFormRows, type BaseFormData, type FormFieldContext } from '../../../components/ProductFormField';
 import { AppIcon } from '../../../components/ui/AppIcon';
@@ -28,9 +29,9 @@ import { Text, TextInput } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 
 const SIZES: { id: FieldSize; label: string }[] = [
-  { id: 'small', label: 'Piccolo' },
-  { id: 'medium', label: 'Medio' },
-  { id: 'full', label: 'Intero' },
+  { id: 'small', label: '1/3' },
+  { id: 'medium', label: '1/2' },
+  { id: 'full', label: 'Intera' },
 ];
 const SIZE_TEXT: Record<FieldSize, string> = { small: 'Un terzo di riga', medium: 'Metà riga', full: 'Riga intera' };
 
@@ -65,6 +66,11 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
   const [adding, setAdding] = useState(false);
   const [templates, setTemplates] = useState(false);
   const [preview, setPreview] = useState(false);
+  // Voce scelta nella griglia (27/11): si sposta con le frecce e si allarga con 1/3, 1/2, Intera
+  const [picked, setPicked] = useState<string | null>(null);
+  // Con il modello «Borse» scelto in Aggiungi questo modulo non si vede là: lo diciamo
+  const [addModel, setAddModel] = useState<string | null>(null);
+  useEffect(() => { AsyncStorage.getItem('syncro_add_form_model').then(setAddModel).catch(() => undefined); }, []);
 
   const fieldOf = (id: string) => customFields.find((cf) => cf.id === id);
   const labelOf = (item: LayoutField) => (item.type === 'section' ? sectionLabel(item.label) || 'Sezione' : item.label || fieldOf(item.id)?.name || item.id);
@@ -74,6 +80,120 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
   const addable = customFields.filter((cf) => !cf.deletedAt && !fields.some((f) => f.id === cf.id && f.visible));
 
   const move = (fn: (fs: LayoutField[]) => LayoutField[]) => { onChange(fn(fields)); setMoving(null); };
+  /** Larghezza vera in Aggiungi: la grandezza scelta solo dove Aggiungi la rispetta, altrimenti la riga intera. */
+  const widthOf = (item: LayoutField): FieldSize => (item.type !== 'section' && sizeRule(item, fieldOf(item.id)) === 'respected' ? item.size : 'full');
+  const rows = rowsOf(fields, widthOf);
+  const hiddenItems = fields.filter((f) => !f.visible && f.type !== 'section');
+  const pickedItem = fields.find((f) => f.id === picked && f.visible) ?? null;
+  const PART: Record<FieldSize, `${number}%`> = { small: '33.333%', medium: '50%', full: '100%' };
+  const SIZE_SHORT: Record<FieldSize, string> = { small: '1/3', medium: '1/2', full: 'Intera' };
+
+  const renderGrid = () => (
+    <View style={styles.grid} accessibilityLabel="Modulo di Aggiungi, righe e campi">
+      {rows.map((row, r) => (
+        <View key={row[0].id} style={styles.gridRow}>
+          {row[0].type !== 'section' ? <Text style={styles.gridRowNum}>{r + 1}</Text> : null}
+          <View style={styles.gridRowCells}>
+            {row.map((item) => {
+              const on = item.id === picked;
+              if (item.type === 'section') {
+                return (
+                  <Pressable key={item.id} style={[styles.gridSection, on && styles.gridCellOn]} onPress={() => setPicked(on ? null : item.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Sezione ${labelOf(item)}`}>
+                    <AppIcon name="segment" size={16} color={t.colors.textSecondary} />
+                    <Text style={styles.gridSectionText} numberOfLines={1}>{labelOf(item)}</Text>
+                  </Pressable>
+                );
+              }
+              const w = widthOf(item);
+              return (
+                <View key={item.id} style={{ width: PART[w], padding: 3 }}>
+                  <Pressable style={[styles.gridCell, on && styles.gridCellOn]} onPress={() => setPicked(on ? null : item.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${labelOf(item)}, ${SIZE_TEXT[w]}`}>
+                    <AppIcon name={iconOf(item)} size={16} color={on ? t.colors.accentInk : t.colors.textSecondary} />
+                    <Text style={[styles.gridCellText, on && { color: t.colors.accentInk }]} numberOfLines={2}>{labelOf(item)}</Text>
+                    <Text style={styles.gridCellSize}>{SIZE_SHORT[w]}</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+
+  const arrow = (icon: string, label: string, onPress: () => void) => (
+    <Pressable key={label} style={styles.arrow} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+      <AppIcon name={icon} size={24} color={t.colors.accentInk} />
+    </Pressable>
+  );
+
+  const renderPicked = (item: LayoutField) => {
+    const label = labelOf(item);
+    const rule = sizeRule(item, fieldOf(item.id));
+    return (
+      <View style={styles.panel}>
+        <View style={styles.panelHead}>
+          <Text style={styles.panelTitle} numberOfLines={1}>{item.type === 'section' ? `Sezione «${label}»` : label}</Text>
+          <Pressable style={styles.rowButton} onPress={() => setPicked(null)} accessibilityRole="button" accessibilityLabel="Chiudi">
+            <AppIcon name="close" size={20} color={t.colors.textSecondary} />
+          </Pressable>
+        </View>
+        {item.type === 'section' ? (
+          <TextInput
+            style={styles.sectionInput}
+            value={sectionLabel(item.label)}
+            onChangeText={(text) => onChange(patchItem(fields, item.id, { label: text }))}
+            placeholder="Nome sezione"
+            placeholderTextColor={t.colors.placeholder}
+            accessibilityLabel={`Nome della sezione ${label}`}
+          />
+        ) : null}
+        <Text style={styles.detailLabel}>Posizione</Text>
+        <View style={styles.arrows}>
+          {item.type !== 'section' && arrow('arrow-back', `Sposta ${label} a sinistra`, () => onChange(moveSide(fields, item.id, -1)))}
+          {arrow('arrow-upward', `Sposta ${label} nella riga sopra`, () => onChange(moveRow(fields, item.id, -1, widthOf)))}
+          {arrow('arrow-downward', `Sposta ${label} nella riga sotto`, () => onChange(moveRow(fields, item.id, 1, widthOf)))}
+          {item.type !== 'section' && arrow('arrow-forward', `Sposta ${label} a destra`, () => onChange(moveSide(fields, item.id, 1)))}
+          {arrow('more-horiz', `Altri spostamenti di ${label}`, () => setMoving(item))}
+        </View>
+        {item.type !== 'section' && (
+          <>
+            <Text style={[styles.detailLabel, { marginTop: 12 }]}>Grandezza</Text>
+            {rule === 'respected' ? (
+              <Segmented items={SIZES} value={item.size} onChange={(size) => onChange(setSize(fields, item.id, size))} label={`Grandezza di ${label}`} small />
+            ) : (
+              <Text style={styles.detailNote}>
+                {rule === 'rail' ? 'Prende la riga intera perché scorre di lato: per 1/3 o 1/2 cambia il controllo in Campi (per esempio Menu a tendina).' : 'Prende sempre la riga intera.'}
+              </Text>
+            )}
+            <Text style={[styles.detailLabel, { marginTop: 12 }]}>Icona</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {ICONS.map((icon) => (
+                <Pressable key={icon} onPress={() => onChange(patchItem(fields, item.id, { icon }))} style={[styles.iconTile, iconOf(item) === icon && styles.iconTileSelected]} accessibilityRole="button" accessibilityLabel={`Icona ${icon}`}>
+                  <AppIcon name={icon} size={20} color={iconOf(item) === icon ? t.colors.tileSelectedText : t.colors.textSecondary} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </>
+        )}
+        <View style={styles.panelActions}>
+          {item.type === 'section' ? (
+            <Pressable style={styles.panelAction} onPress={() => { onChange(removeSection(fields, item.id)); setPicked(null); }} accessibilityRole="button">
+              <AppIcon name="delete-outline" size={20} color={t.colors.error} />
+              <Text style={[styles.panelActionText, { color: t.colors.error }]}>Togli la sezione</Text>
+            </Pressable>
+          ) : canHide(item.id) ? (
+            <Pressable style={styles.panelAction} onPress={() => { onChange(setHidden(fields, item.id, true)); setPicked(null); }} accessibilityRole="button">
+              <AppIcon name="visibility-off" size={20} color={t.colors.textSecondary} />
+              <Text style={styles.panelActionText}>Nascondi dal modulo</Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.detailNote}>Sempre visibile.</Text>
+          )}
+        </View>
+      </View>
+    );
+  };
 
   const loadTemplate = (template: (typeof PREDEFINED_TEMPLATES)[number]) => {
     Alert.alert(
@@ -230,7 +350,21 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
           {pill('Modelli', 'auto-awesome', () => setTemplates(true))}
         </ScrollView>
 
-        {fields.map(renderRow)}
+        {addModel === 'borse' ? (
+          <View style={styles.intro}>
+            <AppIcon name="warning-amber" size={18} color={t.colors.error} />
+            <Text style={styles.introText}>In Aggiungi adesso è scelto il modello «Borse»: questo modulo si vede quando in Aggiungi scegli «Pellicce» col pulsante Modello.</Text>
+          </View>
+        ) : null}
+        <Text style={styles.gridHint}>Tocca un campo, poi spostalo con le frecce o cambia la grandezza. Ogni riga è come in Aggiungi.</Text>
+        {renderGrid()}
+        {pickedItem ? renderPicked(pickedItem) : null}
+        {hiddenItems.length > 0 && (
+          <>
+            <Text style={styles.sheetGroup}>Nascosti ({hiddenItems.length})</Text>
+            {hiddenItems.map(renderRow)}
+          </>
+        )}
 
         <Pressable style={styles.restore} onPress={restore} accessibilityRole="button">
           <AppIcon name="restore" size={20} color={t.colors.error} />
@@ -384,4 +518,23 @@ const useStyles = makeStyles((t) => ({
   sheetRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   sheetRowText: { flex: 1, fontSize: 15, color: t.colors.textPrimary },
   sheetGroup: { ...t.typography.sectionHeader, marginTop: 16, marginBottom: 4 },
+  gridHint: { fontSize: 13, lineHeight: 18, color: t.colors.textSecondary, marginBottom: 8 },
+  grid: { ...cardSurface(t), padding: 6 },
+  gridRow: { flexDirection: 'row', alignItems: 'center' },
+  gridRowNum: { width: 18, fontSize: 11, color: t.colors.textMuted, textAlign: 'center' },
+  gridRowCells: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
+  gridCell: { ...tileSurface(t), minHeight: 64, padding: 8, borderRadius: t.radius.tile, justifyContent: 'space-between' },
+  gridCellOn: { borderColor: t.colors.accent, borderWidth: 2 },
+  gridCellText: { fontSize: 13, fontWeight: '600', color: t.colors.textPrimary, marginTop: 2 },
+  gridCellSize: { fontSize: 11, color: t.colors.textMuted, marginTop: 2 },
+  gridSection: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 6, marginTop: 6, borderBottomWidth: 1, borderBottomColor: t.colors.border },
+  gridSectionText: { ...t.typography.sectionHeader, flex: 1 },
+  panel: { ...cardSurface(t), marginTop: 10, padding: 12, borderColor: t.colors.accent },
+  panelHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
+  panelTitle: { flex: 1, fontSize: 16, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  arrows: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  arrow: { ...tileSurface(t), width: 52, height: 48, borderRadius: t.radius.tile, alignItems: 'center', justifyContent: 'center' },
+  panelActions: { marginTop: 12, flexDirection: 'row' },
+  panelAction: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+  panelActionText: { fontSize: 14, fontWeight: '600', color: t.colors.textSecondary },
 }));

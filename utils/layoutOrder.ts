@@ -204,3 +204,62 @@ export function editLayout(fields: readonly LayoutField[], hasValue: (id: string
 
 /** Bozza diversa dal salvato? (confronto della forma intera, chiavi sconosciute comprese) */
 export const sameLayout = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+// ── Righe del modulo (27/11, richiesta dell'utente: «dove, a che altezza, che grandezza») ─────────────────────────
+// Aggiungi mette i campi visibili uno dopo l'altro e va a capo quando la riga è piena (1/3, 1/2, intera). Queste
+// funzioni pure ricostruiscono le righe e spostano una voce a sinistra, a destra, nella riga sopra o sotto.
+
+const SIZE_PART: Record<FieldSize, number> = { small: 1 / 3, medium: 1 / 2, full: 1 };
+
+/** Righe delle voci visibili come le disegna Aggiungi. `widthOf` = la larghezza vera della voce (una sezione o un
+ *  campo a tutta riga danno `full`). */
+export function rowsOf<T extends Pick<LayoutField, 'id' | 'type' | 'size' | 'visible'>>(fields: readonly T[], widthOf: (item: T) => FieldSize = (i) => i.size): T[][] {
+  const rows: T[][] = [];
+  let row: T[] = [];
+  let used = 0;
+  for (const item of fields) {
+    if (!item.visible) continue;
+    const part = item.type === 'section' ? 1 : SIZE_PART[widthOf(item)] ?? 1;
+    if (row.length && used + part > 1 + 1e-6) { rows.push(row); row = []; used = 0; }
+    row.push(item);
+    used += part;
+    if (item.type === 'section') { rows.push(row); row = []; used = 0; }
+  }
+  if (row.length) rows.push(row);
+  return rows;
+}
+
+/** Sposta la voce `id` subito prima (`before`) o subito dopo la voce `targetId`, nell'elenco intero. */
+function placeNear(fields: readonly LayoutField[], id: string, targetId: string, where: 'before' | 'after'): LayoutField[] {
+  const item = fields.find((f) => f.id === id);
+  if (!item || id === targetId) return [...fields];
+  const rest = fields.filter((f) => f.id !== id);
+  const at = rest.findIndex((f) => f.id === targetId);
+  if (at < 0) return [...fields];
+  const pos = where === 'before' ? at : at + 1;
+  return [...rest.slice(0, pos), item, ...rest.slice(pos)];
+}
+
+/** ← / →: scambia la voce con la voce visibile prima o dopo (le nascoste non contano). */
+export function moveSide(fields: readonly LayoutField[], id: string, delta: -1 | 1): LayoutField[] {
+  const visible = fields.filter((f) => f.visible);
+  const i = visible.findIndex((f) => f.id === id);
+  const other = visible[i + delta];
+  if (i < 0 || !other) return [...fields];
+  return placeNear(fields, id, other.id, delta < 0 ? 'before' : 'after');
+}
+
+/** ↑ / ↓: la voce va all'inizio della riga sopra o in fondo alla riga sotto. */
+export function moveRow(fields: readonly LayoutField[], id: string, delta: -1 | 1, widthOf?: (item: LayoutField) => FieldSize): LayoutField[] {
+  const rows = rowsOf(fields, widthOf);
+  const r = rows.findIndex((row) => row.some((f) => f.id === id));
+  if (r < 0) return [...fields];
+  if (delta < 0) {
+    const target = rows[r - 1];
+    if (!target) return [...fields];
+    return placeNear(fields, id, target[0].id, 'before');
+  }
+  const target = rows[r + 1];
+  if (!target) return [...fields];
+  return placeNear(fields, id, target[target.length - 1].id, 'after');
+}

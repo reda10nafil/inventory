@@ -152,6 +152,33 @@ export function ChoicePicker({ name, look: chosenLook, options, selected, onPick
   const chosen = options.filter(selected);
   const chosenOne = !multi ? chosen[0] : undefined;
 
+  // 27/11 (l'utente: «il controllo che scelgo non c'è»): in una colonna da 1/2 o 1/3 scorrimento, pulsanti a capo e
+  // rotella non diventano più una tendina qualsiasi: la casella apre una scheda dal basso con il controllo scelto
+  if (look !== chosenLook) {
+    return (
+      <>
+        <Pressable
+          style={[styles.inputBox, small && styles.inputBoxSmall, styles.bottom]}
+          onPress={() => setSheetOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`${name}: ${shown}`}
+        >
+          {!small && icon && <AppIcon name={icon} size={18} color={t.colors.fieldIcon} />}
+          {hasMark(chosenOne) && <OptionMark option={chosenOne} />}
+          <Text style={[styles.valueText, small && styles.valueTextSmall, empty && styles.valuePlaceholder]} numberOfLines={1}>{shown}</Text>
+          <AppIcon name="keyboard-arrow-down" size={20} color={t.colors.textMuted} />
+        </Pressable>
+        <Sheet title={name} visible={sheetOpen} onClose={() => setSheetOpen(false)} footer={<SheetButton label="Fatto" onPress={() => setSheetOpen(false)} />}>
+          <ChoicePicker
+            name={name} look={chosenLook} options={options} selected={selected} onClear={onClear} multi={multi}
+            onPick={(opt) => { onPick(opt); if (!multi && chosenLook !== 'wheel') setSheetOpen(false); }}
+            tileWidth={tileWidth} icon={icon} shown={shown} empty={empty}
+          />
+        </Sheet>
+      </>
+    );
+  }
+
   const pill = (opt: PickOption) => {
     const on = selected(opt);
     return (

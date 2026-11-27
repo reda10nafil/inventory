@@ -300,7 +300,10 @@ function EditProductForm({ product }: { product: Product }) {
   const productIds = [...entries.keys()].filter((fid): fid is string => !!fid);
   const modelItems = FORM_MODELS.map((m) => modelLayout(m.id, customFields))
     .find((l) => !!l && l.some((f) => f.type === 'custom' && productIds.includes(f.id))) ?? null;
-  const editItems = editLayout(modelItems ?? layout.fields, hasValue, [...entries.keys()].filter((fid): fid is string => !!fid && active.has(fid)))
+  // I campi Base che il modello non elenca (SKU, foto, lunghezza…) restano, in fondo, come nel modulo salvato
+  const modelIdSet = new Set(modelItems?.map((f) => f.id) ?? []);
+  const itemsToEdit = modelItems ? [...modelItems, ...layout.fields.filter((f) => f.type === 'base' && !modelIdSet.has(f.id))] : layout.fields;
+  const editItems = editLayout(itemsToEdit, hasValue, [...entries.keys()].filter((fid): fid is string => !!fid && active.has(fid)))
     // Un campo nel cestino non è più tra i campi attivi: il suo valore resta con la sua scheda di prima (P02)
     .filter((f) => f.type !== 'custom' || active.has(f.id));
 

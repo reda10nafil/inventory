@@ -133,7 +133,10 @@ export interface CustomField {
   // EDC (ticket 23): tutte facoltative, un campo senza si disegna e si legge come prima (`utils/fieldValues.ts`).
   /** Come si compila, oltre a quello che dicono `type` e `uiType`: «Scelgo o scrivo» (scelta singola) o «Ruota» (numero,
    *  limiti e passo in `dataset` come il contatore; `uiType` resta `text`). */
-  input?: 'choose_or_write' | 'wheel';
+  input?: 'choose_or_write' | 'wheel' | 'code';
+  /** Campo «codice» (27/11, `input: 'code'` su un testo breve): il campo crea il codice (prefisso + cifre) o lo legge, e
+   *  lo mostra come QR o codice a barre (Code 128). Il valore salvato resta il testo del codice. */
+  code?: { kind: 'qr' | 'barcode'; prefix?: string; digits?: number };
   /** Come si vede una scelta, oltre a riquadri ed elenco dal basso: binario orizzontale (`chips`), a capo (`wrap`),
    *  elenco verticale (`list`) con `uiType` `grid`; menu a tendina (`dropdown`) e ruota (`wheel`) con `uiType`
    *  `picker`, così tornando indietro il campo si disegna ancora. Nei campi Base Posizione e Tipo di pelle: assente =

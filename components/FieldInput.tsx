@@ -22,6 +22,9 @@ import * as DocumentPicker from '../src/lib/documentPicker';
 import * as Sharing from '../src/lib/sharing';
 import { Image } from '../src/lib/ExpoImage';
 import BarcodeScanner from './BarcodeScanner';
+import Barcode from './Barcode';
+import QRCode from 'react-native-qrcode-svg';
+import { code128Encodable } from '../utils/code128';
 import { ChoicePicker, Wheel, effectiveLook, isWideLook } from './ChoicePicker';
 import { AppIcon } from './ui/AppIcon';
 import { Sheet, SheetButton } from './ui/Sheet';
@@ -35,7 +38,7 @@ import { useFieldOptions } from '../hooks/useFieldOptions';
 import type { CustomField } from '../types';
 import {
   choiceLabel, choiceList, choiceLook, choiceRowSize, freeText, inputMode, isChoiceField, isSelected, numberOf, optionNameError, optionOf, retiredNameError,
-  savesLabel, SHORT_TEXT_MAX, stepFrom, stepperRange, toggleOption, typedChoice, wheelValues, type FieldOption,
+  codeSettings, newCode, savesLabel, SHORT_TEXT_MAX, stepFrom, stepperRange, toggleOption, typedChoice, wheelValues, type FieldOption,
 } from '../utils/fieldValues';
 import { formatNumber } from '../utils/number';
 
@@ -261,6 +264,66 @@ export function FieldInput({ field, value, onChange, snapshot, size: layoutSize 
           <Text style={styles.docAddText}>Allega Documento</Text>
         </Pressable>
       </View>
+    );
+  } else if (mode === 'code') {
+    // === Campo «codice» (27/11): «Crea» fa prefisso + cifre, il lettore legge un codice che c'è già; sotto il codice
+    // disegnato come QR o codice a barre (a 1/3 solo l'icona per creare) ===
+    const settings = codeSettings(field);
+    const make = () => shortText(newCode(settings));
+    const drawable = settings.kind === 'qr' || code128Encodable(text);
+    wide = full;
+    control = (
+      <>
+        <View style={[styles.inputRow, styles.bottom]}>
+          <View style={[styles.inputBox, small && styles.inputBoxSmall, styles.inputFill]}>
+            {!small && <AppIcon name={settings.kind === 'qr' ? 'qr-code-2' : 'view-week'} size={18} color={t.colors.fieldIcon} />}
+            <TextInput
+              style={styles.inputText}
+              placeholder={placeholder ?? (small ? 'Codice' : 'Crea, leggi o scrivi')}
+              placeholderTextColor={t.colors.placeholder}
+              value={text}
+              onChangeText={shortText}
+              maxLength={SHORT_TEXT_MAX}
+              autoCapitalize="characters"
+            />
+            {small && (
+              <Pressable onPress={make} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Crea il codice di ${field.name}`}>
+                <AppIcon name="auto-fix-high" size={20} color={t.colors.accentInk} />
+              </Pressable>
+            )}
+          </View>
+          {!small && (
+            <>
+              <Pressable style={styles.sideButton} onPress={make} accessibilityRole="button" accessibilityLabel={`Crea il codice di ${field.name}`}>
+                <AppIcon name="auto-fix-high" size={22} color={t.colors.accentInk} />
+              </Pressable>
+              <Pressable style={styles.sideButton} onPress={() => setScanning(true)} accessibilityRole="button" accessibilityLabel={`Leggi il codice di ${field.name}`}>
+                <AppIcon name="qr-code-scanner" size={22} color={t.colors.accentInk} />
+              </Pressable>
+            </>
+          )}
+        </View>
+        {text && !small ? (
+          <View style={styles.codeBox}>
+            {drawable ? (
+              settings.kind === 'qr'
+                ? <QRCode value={text} size={full ? 132 : 96} color={t.colors.qrInk} backgroundColor={t.colors.qrPaper} />
+                : <Barcode value={text} width={full ? 260 : 140} height={full ? 70 : 50} />
+            ) : (
+              <Text style={styles.wheelOutside}>Il codice a barre accetta solo lettere, cifre e segni semplici.</Text>
+            )}
+            <Text style={styles.codeText} selectable>{text}</Text>
+          </View>
+        ) : null}
+        {scanning && (
+          <Modal visible={true} animationType="slide" onRequestClose={() => setScanning(false)}>
+            <BarcodeScanner
+              onScan={({ data }) => { shortText(data); setScanning(false); }}
+              onClose={() => setScanning(false)}
+            />
+          </Modal>
+        )}
+      </>
     );
   } else if (field.type === 'text_short' && field.isBarcode) {
     // === Testo con il lettore dei codici (D02: lettore vero). A 1/3 il pulsante diventa un'icona dentro il campo ===
@@ -503,4 +566,6 @@ const useStyles = makeStyles((t) => ({
   // Ruota: valore salvato che non è tra quelli della ruota
   wheelOutside: { marginTop: 4, fontSize: 12, color: t.colors.textSecondary },
   wheelWrite: { marginTop: 8 },
+  codeBox: { marginTop: 8, alignItems: 'center', gap: 6, padding: 10, borderRadius: 12, backgroundColor: t.colors.qrPaper },
+  codeText: { fontSize: 13, letterSpacing: 1, color: t.colors.qrInk },
 }));
