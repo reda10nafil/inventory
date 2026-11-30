@@ -358,31 +358,14 @@ export default function SettingsScreen() {
             <View style={styles.settingContent}>
               <Text style={styles.settingTitle}>Layout Builder</Text>
               <Text style={styles.settingDescription}>
-                Dove sta ogni campo in Aggiungi: riga e grandezza
+                Modelli del modulo, campi, sezioni e grandezze
               </Text>
             </View>
           </View>
           <AppIcon name="chevron-right" size={24} color={t.colors.textSecondary} />
         </Pressable>
 
-        {/* Modelli di settore: campi pronti per abbigliamento, elettronica, alimentari… (D13) */}
-        <Pressable
-          style={styles.settingRow}
-          onPress={() => openSetting('/settings/sector-templates')}
-        >
-          <View style={styles.settingLeft}>
-            <View style={[styles.iconContainer, { backgroundColor: '#F59E0B' }]}>
-              <AppIcon name="store" size={24} color={t.colors.onData} />
-            </View>
-            <View style={styles.settingContent}>
-              <Text style={styles.settingTitle}>Modelli di settore</Text>
-              <Text style={styles.settingDescription}>
-                Campi pronti per il tuo tipo di prodotti
-              </Text>
-            </View>
-          </View>
-          <AppIcon name="chevron-right" size={24} color={t.colors.textSecondary} />
-        </Pressable>
+        {/* 30/11: i Modelli di settore sono nel Layout Builder (pulsante «Modello»), qui non c'è più il doppione */}
 
         <Pressable
           style={styles.settingRow}

@@ -127,7 +127,8 @@ describe('sizeRule (CAM-L5)', () => {
   it('Base', () => {
     expect(sizeRule(L('sku'))).toBe('respected');
     expect(sizeRule(L('weight'))).toBe('respected');
-    expect(sizeRule(L('images'))).toBe('wide');
+    expect(sizeRule(L('images'))).toBe('respected'); // 30/11: Foto e Note con la grandezza
+    expect(sizeRule(L('technicalNotes'))).toBe('respected');
     expect(sizeRule(L('furType'))).toBe('wide');
     expect(sizeRule(L('folder'))).toBe('rail');
     expect(sizeRule(L('location'))).toBe('rail');

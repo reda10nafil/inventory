@@ -8,6 +8,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 import { useNavigation, usePreventRemove, useRoute } from '@react-navigation/native';
+import { useFormModels } from '../../../hooks/useFormModels';
 import { useLayout, type LayoutConfig } from '../../../contexts/LayoutContext';
 import { sameLayout } from '../../../utils/layoutOrder';
 import { Segmented } from '../../../components/ui/Segmented';
@@ -23,6 +24,7 @@ export default function FieldsTabsScreen() {
   const route = useRoute();
   const navigation = useNavigation();
   const { layout, loading, saveLayoutConfig } = useLayout();
+  const formModels = useFormModels();
   const [tab, setTab] = useState<Tab>(route.name === 'SettingsLayoutBuilder' ? 'module' : 'fields');
   const [draft, setDraft] = useState<LayoutConfig | null>(null);
   const current = draft ?? layout;
@@ -50,6 +52,7 @@ export default function FieldsTabsScreen() {
     if (!draft) return;
     try {
       await saveLayoutConfig(draft);
+      await formModels.syncActive(draft.fields).catch(() => undefined);
       setDraft(null);
       Alert.alert('Salvato', 'Il modulo vale ora per Aggiungi, Modifica e Scheda.');
     } catch {

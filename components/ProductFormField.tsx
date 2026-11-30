@@ -123,7 +123,7 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
 
   switch (field.id) {
     case 'images':
-      return ctx.renderImages ? <View style={{ width: '100%' }}>{ctx.renderImages()}</View> : null;
+      return ctx.renderImages ? <View style={style}>{ctx.renderImages()}</View> : null;
 
     case 'sku': {
       const input = (
@@ -273,7 +273,7 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
 
     case 'technicalNotes':
       return (
-        <View style={{ width: '100%' }}>
+        <View style={style}>
           {renderLabel()}
           <View style={[styles.area, styles.bottom]}>
             <AppIcon name={getFieldIcon('technicalNotes')} size={18} color={t.colors.fieldIcon} style={styles.areaIcon} />

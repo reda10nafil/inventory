@@ -176,7 +176,8 @@ export function sizeRule(item: Pick<LayoutField, 'id' | 'type'>, field?: CustomF
   if (item.type === 'base') {
     if (item.id === 'location') return baseLook(field) === 'chips' ? 'rail' : 'respected';
     if (item.id === 'folder') return 'rail';
-    if (['images', 'furType', 'technicalNotes'].includes(item.id)) return 'wide';
+    // 30/11: Foto e Note tecniche con la grandezza scelta; Tipo di pelle resta a tutta riga (binario)
+    if (item.id === 'furType') return 'wide';
     return 'respected';
   }
   if (!field) return 'respected';

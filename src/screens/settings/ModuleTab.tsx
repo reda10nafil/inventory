@@ -14,8 +14,8 @@ import { useFurTypes } from '../../../contexts/FurTypesContext';
 import { useInventory } from '../../../contexts/InventoryContext';
 import { useLocations } from '../../../contexts/LocationsContext';
 import { DEFAULT_LAYOUT, sectionLabel, type FieldSize, type LayoutField } from '../../../constants/layout';
-import { PREDEFINED_TEMPLATES } from '../../../lib/templates';
-import { useInstallFields } from '../../../hooks/useInstallFields';
+import { useFormModels } from '../../../hooks/useFormModels';
+import { ModelPickerSheet } from '../../../components/ModelPickerSheet';
 import {
   addItem, addSection, canHide, moveBelowSection, moveItem, moveStep, moveTo, rowsOf, patchItem, removeSection, sectionsOf, setHidden, setSize, sizeRule,
 } from '../../../utils/layoutOrder';
@@ -63,7 +63,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
   const styles = useStyles();
   const t = useTheme();
   const { customFields } = useCustomFields();
-  const installFields = useInstallFields();
+  const formModels = useFormModels();
   const [open, setOpen] = useState<string | null>(null);
   const [moving, setMoving] = useState<LayoutField | null>(null);
   const [adding, setAdding] = useState(false);
@@ -71,9 +71,6 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
   const [preview, setPreview] = useState(false);
   // Voce scelta nella griglia (27/11): si sposta con le frecce e si allarga con 1/3, 1/2, Intera
   const [picked, setPicked] = useState<string | null>(null);
-  // Con il modello «Borse» scelto in Aggiungi questo modulo non si vede là: lo diciamo
-  const [addModel, setAddModel] = useState<string | null>(null);
-  useEffect(() => { AsyncStorage.getItem('syncro_add_form_model').then(setAddModel).catch(() => undefined); }, []);
 
   const fieldOf = (id: string) => customFields.find((cf) => cf.id === id);
   const labelOf = (item: LayoutField) => (item.type === 'section' ? sectionLabel(item.label) || 'Sezione' : item.label || fieldOf(item.id)?.name || item.id);
@@ -182,29 +179,6 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
           )}
         </ScrollView>
       </View>
-    );
-  };
-
-  const loadTemplate = (template: (typeof PREDEFINED_TEMPLATES)[number]) => {
-    Alert.alert(
-      'Carica Modello',
-      `Applico il modello "${template.name}"? I campi che mancano vengono creati e tutti i campi del modello vanno in fondo al modulo.`,
-      [
-        { text: 'Annulla', style: 'cancel' },
-        {
-          text: 'Applica Modello',
-          onPress: async () => {
-            try {
-              // Campi nuovi nel registro e in fondo al modulo salvato (D12); la bozza li riceve dalla schermata (CAM-L2)
-              const { created, existing } = await installFields(template.customFields);
-              setTemplates(false);
-              Alert.alert('Modello Caricato', `${created} campi nuovi${existing ? `, ${existing} già presenti` : ''}: sono in fondo al modulo.`);
-            } catch {
-              Alert.alert('Errore', 'Impossibile applicare il modello');
-            }
-          },
-        },
-      ],
     );
   };
 
@@ -334,18 +308,12 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
         scrollEventThrottle={16}
       >
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.actions}>
-          {pill('Anteprima', 'visibility', () => setPreview(true), true)}
+          {pill(`Modello: ${formModels.active?.name ?? '…'}`, 'dashboard-customize', () => setTemplates(true), true)}
           {pill('Sezione', 'playlist-add', () => newSection(picked))}
           {pill('Campo', 'add', () => setAdding(true))}
-          {pill('Modelli', 'auto-awesome', () => setTemplates(true))}
+          {pill('Anteprima', 'visibility', () => setPreview(true))}
         </ScrollView>
 
-        {addModel === 'borse' ? (
-          <View style={styles.intro}>
-            <AppIcon name="warning-amber" size={18} color={t.colors.error} />
-            <Text style={styles.introText}>In Aggiungi adesso è scelto il modello «Borse»: questo modulo si vede quando in Aggiungi scegli «Pellicce» col pulsante Modello.</Text>
-          </View>
-        ) : null}
         <Text style={styles.gridHint}>Tocca un campo per la grandezza. Tienilo premuto e trascinalo dove vuoi: la linea colorata dice dove va. Le modifiche valgono con «Salva».</Text>
         <LayoutCanvas
           rows={rows}
@@ -430,18 +398,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
         ))}
       </Sheet>
 
-      <Sheet visible={templates} onClose={() => setTemplates(false)} title="Modelli di Settore">
-        <Text style={styles.detailNote}>I campi che mancano vengono creati e messi in fondo al modulo salvato; quelli che hai già non cambiano.</Text>
-        {PREDEFINED_TEMPLATES.map((template) => (
-          <Pressable key={template.id} style={styles.sheetRow} onPress={() => loadTemplate(template)} accessibilityRole="button">
-            <AppIcon name={template.icon} size={22} color={t.colors.accentInk} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.sheetRowText}>{template.name}</Text>
-              <Text style={styles.rowSub} numberOfLines={1}>{template.description}</Text>
-            </View>
-          </Pressable>
-        ))}
-      </Sheet>
+      <ModelPickerSheet visible={templates} onClose={() => setTemplates(false)} manage dirty={dirty} onApplied={onCancel} />
 
       <Sheet visible={!!iconsFor} onClose={() => setIconsFor(null)} title={iconsFor ? `Icona di «${labelOf(iconsFor)}»` : ''}>
         <View style={styles.iconGrid}>
