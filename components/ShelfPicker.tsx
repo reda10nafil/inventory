@@ -21,9 +21,11 @@ interface Props {
   onChange: (id: string) => void;
   /** In una colonna del modulo: lo scorrimento resta dentro la colonna */
   bleed?: number;
+  /** Riempimento dello scaffale (S2): la pillola dice «20%» o «pieno» */
+  fillOf?: (shelf: Shelf) => { percent: number; full: boolean } | null;
 }
 
-export function ShelfPicker({ shelves, categories, value, onChange, bleed }: Props) {
+export function ShelfPicker({ shelves, categories, value, onChange, bleed, fillOf }: Props) {
   const styles = useStyles();
   const t = useTheme();
   const chip = (key: string, label: string, icon: string, active: boolean, onPress: () => void, a11y: string) => (
@@ -47,8 +49,9 @@ export function ShelfPicker({ shelves, categories, value, onChange, bleed }: Pro
       {chip('none', 'Nessuno', 'layers-clear', !selected, () => onChange(''), 'Nessuno scaffale')}
       {shelves.map((shelf) => {
         const kind = shelf.libraryId ? categoryName(categories, shelf.libraryId) : '';
-        const label = kind ? `${shelf.name} · ${kind}` : shelf.name;
-        return chip(shelf.id, label, 'shelves', selected === shelf.id, () => onChange(shelf.id), `Scaffale ${shelf.name}`);
+        const fill = fillOf?.(shelf);
+        const label = [shelf.name, kind, fill ? (fill.full ? 'pieno' : `${fill.percent}%`) : ''].filter(Boolean).join(' · ');
+        return chip(shelf.id, label, fill?.full ? 'block' : 'shelves', selected === shelf.id, () => onChange(shelf.id), `Scaffale ${shelf.name}${fill ? (fill.full ? ', pieno' : `, pieno al ${fill.percent}%`) : ''}`);
       })}
     </ChoiceRail>
   );

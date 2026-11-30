@@ -33,7 +33,7 @@ import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { DEFAULT_UNIT, parseQty, UNITS } from '../../../utils/stock';
 import { parseMinStock } from '../../../utils/alerts';
 import { useShelves } from '../../../contexts/ShelvesContext';
-import { shelfKind, shelvesFor } from '../../../utils/shelves';
+import { fillLevel, shelfKind, shelfLoad, shelvesFor } from '../../../utils/shelves';
 import { ShelfPicker } from '../../../components/ShelfPicker';
 // S3 (ticket 15): avviso e blocco del carico
 import { useLoadCheck } from '../../../hooks/useLoadCheck';
@@ -498,11 +498,6 @@ export default function AddProductScreen() {
                     </Text>
                   </View>
                 ) : null}
-                {/* S3: avviso del carico sotto lo Scaffale, con «Usa A2» se c'è un posto più libero */}
-                <LoadNotice
-                  check={loadCheck}
-                  onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
-                />
           </View>
     ),
     // 31/11: Scaffale è una voce del modulo (grandezza e posto nel Layout Builder); c'è se la posizione ne ha
@@ -513,7 +508,7 @@ export default function AddProductScreen() {
                     <Text style={styles.label}>Scaffale</Text>
                     {shelfChoices.length > 0 ? (
                       <>
-                        <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} bleed={shelfBleed} />
+                        <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} bleed={shelfBleed} fillOf={(sh) => fillLevel(sh, shelfLoad(sh, products))} />
                         <Text style={styles.stockHint}>
                           {qtyText.trim()
                             ? 'Facoltativo: la quantità iniziale va sullo scaffale scelto, generico o della categoria scelta.'
@@ -530,6 +525,12 @@ export default function AddProductScreen() {
                         {formData.location && !otherShelves.length ? <AppIcon name="add-circle-outline" size={20} color={t.colors.accentInk} /> : null}
                       </Pressable>
                     )}
+                    {/* S3 (31/11 sotto lo Scaffale): «Rex sarà pieno all'85%», con «Usa …» se c'è un posto più libero; al
+                        salvataggio uno scaffale pieno blocca e propone un altro posto */}
+                    <LoadNotice
+                      check={loadCheck}
+                      onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
+                    />
                   </View>
     ),
     renderImages: (size) => (

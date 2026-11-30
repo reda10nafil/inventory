@@ -43,7 +43,9 @@ const LATE_BASE_FIELDS: { id: string; key?: string; move?: boolean; after: reado
   { id: 'shelf', key: 'shelf@2', move: true, after: ['location', 'folder'], size: 'medium' },
 ];
 /** Id dei campi Base nati dopo: il layout li ricorda in `lateFields` una volta proposti. */
-export const LATE_BASE_FIELD_IDS: readonly string[] = LATE_BASE_FIELDS.map((f) => f.key ?? f.id);
+/** Chiave del gruppo Posizione · Categoria · Scaffale · Tipo di pelle (31/11) */
+export const PLACE_GROUP_KEY = 'group@3';
+export const LATE_BASE_FIELD_IDS: readonly string[] = [...LATE_BASE_FIELDS.map((f) => f.key ?? f.id), PLACE_GROUP_KEY];
 
 /**
  * Layout letto con i campi Base nuovi, **solo in memoria**: chi lo chiama non lo riscrive e la `version` non cambia
@@ -51,8 +53,46 @@ export const LATE_BASE_FIELD_IDS: readonly string[] = LATE_BASE_FIELDS.map((f) =
  * `offered`: campi già proposti a questo layout (`lateFields` salvato): un campo che l'utente ha tolto non torna.
  * Il campo nuovo è visibile se lo è almeno una delle misure accanto (misure tutte nascoste: nascosto anche lui).
  */
+const PART_OF: Record<FieldSize, number> = { small: 1 / 3, medium: 1 / 2, large: 2 / 3, full: 1 };
+
+/** Quanto resta della riga dopo la voce `index` (voci visibili, a capo come Aggiungi; una sezione chiude la riga). */
+function rowRest(fields: readonly LayoutField[], index: number): number {
+  let used = 0;
+  for (let i = 0; i <= index; i += 1) {
+    const f = fields[i];
+    if (!f.visible) continue;
+    if (f.type === 'section') { used = 0; continue; }
+    const part = PART_OF[f.size] ?? 1;
+    if (used + part > 1 + 1e-6) used = 0;
+    used += part;
+    if (used >= 1 - 1e-6) used = 0;
+  }
+  return used === 0 ? 0 : 1 - used;
+}
+const sizeFor = (rest: number): FieldSize => (rest > 0.6 ? 'large' : rest > 0.4 ? 'medium' : rest > 0.2 ? 'small' : 'full');
+
+/**
+ * 31/11 (richiesta dell'utente): Posizione, Categoria, Scaffale e Tipo di pelle stanno insieme. In un modulo che ne ha
+ * qualcuno ma non tutti (un modello nato vuoto), quelli che mancano vanno subito dopo gli altri, della grandezza che
+ * completa la riga, così le voci sotto non cambiano posto. Una volta sola (chiave `group@3`).
+ */
+function withPlaceGroup(fields: LayoutField[]): LayoutField[] {
+  const group = ['location', 'folder', 'shelf', 'furType'];
+  if (!fields.some((f) => group.includes(f.id))) return fields;
+  let out = fields;
+  for (const id of group) {
+    if (out.some((f) => f.id === id)) continue;
+    let at = -1;
+    out.forEach((f, i) => { if (group.includes(f.id)) at = i; });
+    const rest = rowRest(out, at);
+    out = [...out.slice(0, at + 1), { id, type: 'base', size: sizeFor(rest), visible: true }, ...out.slice(at + 1)];
+  }
+  return out;
+}
+
 export function withLateBaseFields(fields: LayoutField[], offered: readonly string[] = []): LayoutField[] {
   let out = fields;
+  if (!offered.includes(PLACE_GROUP_KEY)) out = withPlaceGroup(out);
   for (const late of LATE_BASE_FIELDS) {
     if (offered.includes(late.key ?? late.id)) continue;
     if (out.some((f) => f.id === late.id)) {
