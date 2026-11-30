@@ -56,6 +56,10 @@ Riassunto fedele del messaggio. Seguito dei punti A e B di `richieste-utente-27-
   campo nuovo» (apre l'editor, chiuso torna al Layout Builder); il blocco Magazzino di Aggiungi (quantità, unità di
   misura, scorta minima, scaffale) è la voce «stock» del modulo (nei moduli salvati prima entra dopo l'ultima voce
   Base, una volta). Provato sul telefono: Crea un campo nuovo e ritorno; Magazzino dentro il modulo «Camicia».
+- **Consegna 1d fatta** (141915e, APK sul Desktop): ogni voce ha la grandezza scelta, anche Tipo di pelle, Posizione e
+  Categoria (in colonna una casella che apre il controllo in una scheda dal basso); misura **2/3** in più (FieldSize
+  `large`); **Scaffale** voce a sé del modulo (`shelf`, nei moduli di prima subito dopo il Magazzino). Provato sul
+  telefono: Posizione a 1/3 accanto a Categoria a 1/2 nell'Anteprima, poi Annulla.
 - **Da fare, consegna 2 (editor, `FieldsScreen`)**: ordine fisso Nome → Che cos'è → Controllo → Funzioni → Anteprima,
   niente che si sposta; elenco dei tipi con Codice (text_short + input 'code', già fatto il controllo), Colore e Calcolo
   come voci a sé, senza allargare `CustomField['type']`; catalogo puro con test (crea → riapri = stesso tipo e
