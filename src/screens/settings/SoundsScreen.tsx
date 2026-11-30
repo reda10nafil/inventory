@@ -14,7 +14,7 @@ import {
   isBaseSound, eventsUsing, describeSound, newSoundId, stepKey, automationDoneKey, pruneAutomationSounds,
   defaultSoundFor, stepDefault, type SoundDef, type SoundSettings, type SoundSource,
 } from '../../../utils/soundSettings';
-import { WAVEFORMS, TONE_SHAPES, TONE_LIMITS, sanitizeTone, toneDurationMs, type ToneShape, type Waveform } from '../../../utils/tone';
+import { WAVEFORMS, TONE_LIMITS, TONE_PRESETS, sanitizeTone, toneDurationMs, type ToneNote, type ToneSpec, type Waveform } from '../../../utils/tone';
 import { useAutomations, stepMeta } from '../../../contexts/AutomationsContext';
 import { isScanStep } from '../../../utils/automationRun';
 import { AppIcon } from '../../../components/ui/AppIcon';
@@ -35,11 +35,6 @@ function useSoundSettings(): [SoundSettings, (s: SoundSettings) => void] {
 }
 
 const VOLUMES = [0.25, 0.5, 0.75, 1];
-const PITCHES = [
-  { label: 'Basso', hz: 1600 },
-  { label: 'Medio', hz: 3250 },
-  { label: 'Alto', hz: 4200 },
-];
 const SOURCE_KINDS: { id: SoundSource['kind']; label: string }[] = [
   { id: 'tone', label: 'Tono' },
   { id: 'system', label: 'Del telefono' },
@@ -48,22 +43,31 @@ const SOURCE_KINDS: { id: SoundSource['kind']; label: string }[] = [
 
 const iconOf = (s: SoundDef) => (s.source.kind === 'tone' ? 'graphic-eq' : s.source.kind === 'system' ? 'notifications' : 'music-note');
 
-/** Quante frequenze chiede l'andamento. */
-const freqSlots = (shape: ToneShape, n: number) =>
-  shape === 'single' ? 1 : shape === 'rising' || shape === 'falling' ? 2 : Math.max(2, Math.min(n, TONE_LIMITS.maxFrequencies));
-
 // ── Bozza del suono in modifica (i numeri restano testo finché si scrive) ──
+/** Un beep del tono: frequenze insieme (accordo), scivolata facoltativa, durata e pausa dopo. */
+interface NoteDraft {
+  hz: string[];
+  glide: string;
+  ms: string;
+  gap: string;
+}
+
+const noteDraft = (n: ToneNote): NoteDraft => ({
+  hz: n.hz.map(String),
+  glide: n.glideTo ? String(n.glideTo) : '',
+  ms: String(n.ms),
+  gap: String(n.gapMs),
+});
+const toneDraft = (tone: ToneSpec) => ({ waveform: tone.waveform, notes: tone.notes.map(noteDraft), repeat: String(tone.repeat) });
+
 interface Draft {
   id: string;
   isNew: boolean;
   name: string;
   kind: SoundSource['kind'];
   waveform: Waveform;
-  shape: ToneShape;
-  freqs: string[];
-  beepMs: string;
-  count: string;
-  gapMs: string;
+  notes: NoteDraft[];
+  repeat: string;
   uri: string;
   title: string;
   fileUri: string;
@@ -79,12 +83,7 @@ function draftOf(s: SoundDef, isNew = false): Draft {
     isNew,
     name: s.name,
     kind: s.source.kind,
-    waveform: tone.waveform,
-    shape: tone.shape,
-    freqs: tone.frequencies.map(String),
-    beepMs: String(tone.beepMs),
-    count: String(tone.count),
-    gapMs: String(tone.gapMs),
+    ...toneDraft(tone),
     uri: s.source.kind === 'system' ? s.source.uri : '',
     title: s.source.kind === 'system' ? s.source.title : '',
     fileUri: s.source.kind === 'file' ? s.source.uri : '',
@@ -100,14 +99,17 @@ const toNum = (v: string) => Number(String(v).replace(',', '.'));
 function soundOf(d: Draft): { sound: SoundDef } | { error: string } {
   let source: SoundSource;
   if (d.kind === 'tone') {
-    const freqs = d.freqs.slice(0, freqSlots(d.shape, d.freqs.length)).map(toNum);
-    if (freqs.some((f) => !Number.isFinite(f) || f < TONE_LIMITS.minHz || f > TONE_LIMITS.maxHz)) {
-      return { error: `Le frequenze vanno da ${TONE_LIMITS.minHz} a ${TONE_LIMITS.maxHz} Hz.` };
+    const hzBad = (f: number) => !Number.isFinite(f) || f < TONE_LIMITS.minHz || f > TONE_LIMITS.maxHz;
+    const notes: ToneNote[] = [];
+    for (const n of d.notes) {
+      const hz = n.hz.map(toNum);
+      const glide = n.glide.trim() ? toNum(n.glide) : null;
+      if (hz.some(hzBad) || (glide !== null && hzBad(glide))) {
+        return { error: `Le frequenze vanno da ${TONE_LIMITS.minHz} a ${TONE_LIMITS.maxHz} Hz.` };
+      }
+      notes.push({ hz, ...(glide !== null ? { glideTo: glide } : null), ms: toNum(n.ms), gapMs: toNum(n.gap) });
     }
-    source = {
-      kind: 'tone',
-      tone: sanitizeTone({ waveform: d.waveform, shape: d.shape, frequencies: freqs, beepMs: toNum(d.beepMs), count: toNum(d.count), gapMs: toNum(d.gapMs) }),
-    };
+    source = { kind: 'tone', tone: sanitizeTone({ waveform: d.waveform, notes, repeat: toNum(d.repeat) }) };
   } else if (d.kind === 'system') {
     if (!d.uri) return { error: 'Scegli un suono del telefono.' };
     source = { kind: 'system', uri: d.uri, title: d.title };
@@ -396,13 +398,9 @@ function EditorSheet({ draft, setDraft, settings, onSave, onDelete, onReset, onT
   const set = (p: Partial<Draft>) => setDraft({ ...draft, ...p });
   const error = built && 'error' in built ? built.error : null;
   const sound = built && 'sound' in built ? built.sound : null;
-  const slots = freqSlots(draft.shape, draft.freqs.length);
-  const freqs = Array.from({ length: slots }, (_, i) => draft.freqs[i] ?? draft.freqs[draft.freqs.length - 1] ?? '3000');
-  const setFreq = (i: number, v: string) => {
-    const next = [...freqs];
-    next[i] = v.replace(/[^0-9]/g, '');
-    set({ freqs: next });
-  };
+  const digits = (v: string) => v.replace(/[^0-9]/g, '');
+  const setNote = (i: number, p: Partial<NoteDraft>) => set({ notes: draft.notes.map((n, j) => (j === i ? { ...n, ...p } : n)) });
+  const setHz = (i: number, k: number, v: string) => setNote(i, { hz: draft.notes[i].hz.map((h, j) => (j === k ? digits(v) : h)) });
   const base = isBaseSound(draft.id);
 
   const chip = (key: string, label: string, active: boolean, onPress: () => void) => (
@@ -472,42 +470,77 @@ function EditorSheet({ draft, setDraft, settings, onSave, onDelete, onReset, onT
 
             {draft.kind === 'tone' ? (
               <>
+                <Text style={styles.label}>Parti da un modello</Text>
+                <View style={styles.chipsWrap}>
+                  {TONE_PRESETS.map((p) => chip(p.id, p.label, false, () => set(toneDraft(p.tone))))}
+                </View>
+                <Text style={styles.hint}>Tocca un modello, poi cambia quello che vuoi qui sotto.</Text>
+
                 <Text style={styles.label}>Forma d'onda</Text>
                 <View style={styles.chipsWrap}>{WAVEFORMS.map((w) => chip(w.id, w.label, draft.waveform === w.id, () => set({ waveform: w.id })))}</View>
+                <Text style={styles.hint}>{WAVEFORMS.find((w) => w.id === draft.waveform)?.hint}.</Text>
 
-                <Text style={styles.label}>Andamento</Text>
-                <View style={styles.chipsWrap}>{TONE_SHAPES.map((s) => chip(s.id, s.label, draft.shape === s.id, () => set({ shape: s.id, freqs: freqs })))}</View>
-                <Text style={styles.hint}>{TONE_SHAPES.find((s) => s.id === draft.shape)?.hint}.</Text>
-
-                <Text style={styles.label}>
-                  {draft.shape === 'rising' || draft.shape === 'falling' ? 'Frequenze (da – a)' : slots > 1 ? 'Frequenze' : 'Frequenza'}
-                </Text>
-                {freqs.map((f, i) => (
-                  <View key={i} style={styles.inputRow}>
-                    <TextInput style={styles.input} value={f} onChangeText={(v) => setFreq(i, v)} keyboardType="numeric" accessibilityLabel={`Frequenza ${i + 1}`} selectTextOnFocus />
-                    <Text style={styles.unit}>Hz</Text>
-                    {(draft.shape === 'dual' || draft.shape === 'sequence') && slots > 2 ? (
-                      <Pressable style={styles.iconBtn} onPress={() => set({ freqs: freqs.filter((_, j) => j !== i) })} accessibilityRole="button" accessibilityLabel={`Togli frequenza ${i + 1}`}>
-                        <AppIcon name="close" size={20} color={t.colors.textMuted} />
+                {draft.notes.map((n, i) => (
+                  <View key={i} style={styles.noteBox}>
+                    <View style={styles.noteHead}>
+                      <Text style={[styles.rowTitle, { flex: 1 }]}>Beep {i + 1}</Text>
+                      {draft.notes.length > 1 ? (
+                        <Pressable style={styles.iconBtn} onPress={() => set({ notes: draft.notes.filter((_, j) => j !== i) })} accessibilityRole="button" accessibilityLabel={`Togli il beep ${i + 1}`}>
+                          <AppIcon name="delete-outline" size={20} color={t.colors.textMuted} />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                    <Text style={styles.label}>{n.hz.length > 1 ? 'Frequenze insieme (accordo)' : 'Frequenza'}</Text>
+                    {n.hz.map((h, k) => (
+                      <View key={k} style={styles.inputRow}>
+                        <TextInput style={styles.input} value={h} onChangeText={(v) => setHz(i, k, v)} keyboardType="numeric" accessibilityLabel={`Beep ${i + 1}, frequenza ${k + 1}`} selectTextOnFocus />
+                        <Text style={styles.unit}>Hz</Text>
+                        {n.hz.length > 1 ? (
+                          <Pressable style={styles.iconBtn} onPress={() => setNote(i, { hz: n.hz.filter((_, j) => j !== k) })} accessibilityRole="button" accessibilityLabel={`Togli la frequenza ${k + 1} del beep ${i + 1}`}>
+                            <AppIcon name="close" size={20} color={t.colors.textMuted} />
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    ))}
+                    {n.hz.length < TONE_LIMITS.maxChord ? (
+                      <Pressable
+                        style={styles.linkBtn}
+                        onPress={() => setNote(i, { hz: [...n.hz, String(Math.min(TONE_LIMITS.maxHz, Math.round(toNum(n.hz[n.hz.length - 1]) * 1.5) || 3000))] })}
+                        accessibilityRole="button"
+                      >
+                        <AppIcon name="add" size={18} color={t.colors.accentInk} />
+                        <Text style={styles.linkText}>Frequenza insieme (accordo)</Text>
                       </Pressable>
                     ) : null}
+                    <Text style={styles.label}>Scivola fino a</Text>
+                    <View style={styles.inputRow}>
+                      <TextInput
+                        style={styles.input}
+                        value={n.glide}
+                        onChangeText={(v) => setNote(i, { glide: digits(v) })}
+                        keyboardType="numeric"
+                        placeholder="vuoto = frequenza fissa"
+                        placeholderTextColor={t.colors.textMuted}
+                        accessibilityLabel={`Beep ${i + 1}, scivola fino a`}
+                        selectTextOnFocus
+                      />
+                      <Text style={styles.unit}>Hz</Text>
+                    </View>
+                    <Text style={styles.hint}>Più alta: il beep sale (crescente). Più bassa: scende (decrescente).</Text>
+                    <View style={styles.numRow}>
+                      {numField('Durata', n.ms, (v) => setNote(i, { ms: v }), 'ms')}
+                      {numField('Pausa dopo', n.gap, (v) => setNote(i, { gap: v }), 'ms')}
+                    </View>
                   </View>
                 ))}
-                {(draft.shape === 'dual' || draft.shape === 'sequence') && slots < TONE_LIMITS.maxFrequencies ? (
-                  <Pressable style={styles.linkBtn} onPress={() => set({ freqs: [...freqs, freqs[freqs.length - 1] ?? '3000'] })} accessibilityRole="button">
+                {draft.notes.length < TONE_LIMITS.maxNotes ? (
+                  <Pressable style={styles.linkBtn} onPress={() => set({ notes: [...draft.notes, { ...draft.notes[draft.notes.length - 1] }] })} accessibilityRole="button">
                     <AppIcon name="add" size={18} color={t.colors.accentInk} />
-                    <Text style={styles.linkText}>Aggiungi frequenza</Text>
+                    <Text style={styles.linkText}>Aggiungi un beep</Text>
                   </Pressable>
                 ) : null}
-                <View style={styles.chips}>
-                  {PITCHES.map((p) => chip(`p${p.hz}`, `${p.label} ${p.hz}`, freqs[0] === String(p.hz), () => setFreq(0, String(p.hz))))}
-                </View>
-
-                <View style={styles.numRow}>
-                  {numField('Durata beep', draft.beepMs, (v) => set({ beepMs: v }), 'ms')}
-                  {numField('N. beep', draft.count, (v) => set({ count: v }), '')}
-                  {numField('Pausa', draft.gapMs, (v) => set({ gapMs: v }), 'ms')}
-                </View>
+                <Text style={styles.hint}>Beep con frequenze diverse uno dopo l'altro fanno i gradini: 2200 poi 2800 Hz sale, 700 poi 400 Hz scende.</Text>
+                {numField('Ripeti tutto', draft.repeat, (v) => set({ repeat: v }), 'volte')}
                 {sound && sound.source.kind === 'tone' ? (
                   <Text style={styles.hint}>Durata totale {(toneDurationMs(sound.source.tone) / 1000).toLocaleString('it-IT')} s</Text>
                 ) : null}
@@ -656,6 +689,8 @@ const useStyles = makeStyles((t) => ({
   },
   unit: { fontSize: 14, color: t.colors.textSecondary, minWidth: 22 },
   numRow: { flexDirection: 'row', gap: 8 },
+  noteBox: { borderWidth: 1, borderColor: t.colors.borderLight, borderRadius: t.radius.chip, padding: 12, gap: 6 },
+  noteHead: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
   numField: { flex: 1, minWidth: 0 },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },

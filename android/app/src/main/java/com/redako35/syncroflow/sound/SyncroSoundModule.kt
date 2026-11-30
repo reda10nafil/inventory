@@ -5,9 +5,11 @@ package com.redako35.syncroflow.sound
 // quello prima, come il beep dei palmari.
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.MediaPlayer
 import android.media.Ringtone
@@ -17,6 +19,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
+import android.util.Log
 import com.facebook.react.bridge.ActivityEventListener
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.BaseActivityEventListener
@@ -35,6 +38,8 @@ class SyncroSoundModule(private val ctx: ReactApplicationContext) : ReactContext
   private var ringtone: Ringtone? = null
   private var stopTask: Runnable? = null
   private var pickPromise: Promise? = null
+  /** Cresce a ogni stop: il thread che scrive un tono si ferma se nel frattempo è partito un altro suono. */
+  @Volatile private var generation = 0
 
   private val listener: ActivityEventListener = object : BaseActivityEventListener() {
     override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
@@ -79,7 +84,27 @@ class SyncroSoundModule(private val ctx: ReactApplicationContext) : ReactContext
     return b.build()
   }
 
+  /** Nel logcat (tag SyncroSound) dove va il suono: uscita, modalità e volume del canale, per capire dal telefono
+   *  perché un suono si sente poco. */
+  private fun logTrack(t: AudioTrack, channel: String?, what: String) {
+    try {
+      val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      val stream = when (channel) {
+        "alarm" -> AudioManager.STREAM_ALARM
+        "notification" -> AudioManager.STREAM_NOTIFICATION
+        else -> AudioManager.STREAM_MUSIC
+      }
+      val perf = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) t.performanceMode else -1
+      Log.i(
+        TAG,
+        "$what: stato ${t.state}, uscita ${t.routedDevice?.type}, prestazioni $perf, " +
+          "volume ${am.getStreamVolume(stream)}/${am.getStreamMaxVolume(stream)} ($channel)",
+      )
+    } catch (_: Exception) {}
+  }
+
   private fun stopAll() {
+    generation += 1
     stopTask?.let { main.removeCallbacks(it) }
     stopTask = null
     track?.let {
@@ -142,16 +167,36 @@ class SyncroSoundModule(private val ctx: ReactApplicationContext) : ReactContext
           .setSampleRate(rate)
           .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
           .build()
-        val t = AudioTrack.Builder()
+        // Canale veloce (30/11): con MODE_STATIC il tono finiva sull'uscita «deep buffer» della musica, dove i Samsung
+        // applicano Dolby e SoundAlive, e a 4 metri non si sentiva. Le app generatore di frequenze usano bassa latenza
+        // e 48 kHz e suonano forte: si fa lo stesso, in streaming.
+        val minBuf = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val builder = AudioTrack.Builder()
           .setAudioAttributes(attributes(channel))
           .setAudioFormat(format)
-          .setTransferMode(AudioTrack.MODE_STATIC)
-          .setBufferSizeInBytes(samples.size * 2)
-          .build()
-        t.write(samples, 0, samples.size)
-        t.play()
+          .setTransferMode(AudioTrack.MODE_STREAM)
+          .setBufferSizeInBytes(maxOf(minBuf, 2048))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          builder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+        }
+        val t = builder.build()
         track = t
-        stopAfter(samples.size * 1000L / rate + 150)
+        t.play()
+        val gen = generation
+        Thread {
+          var off = 0
+          try {
+            while (off < samples.size && gen == generation) {
+              val n = t.write(samples, off, minOf(samples.size - off, 4096), AudioTrack.WRITE_BLOCKING)
+              if (n <= 0) break
+              off += n
+            }
+            if (gen == generation) t.stop() // suona quello che resta nel buffer, poi si ferma
+          } catch (_: Exception) {}
+          Log.i(TAG, "tono $key: scritti $off/${samples.size} a $rate Hz")
+        }.start()
+        logTrack(t, channel, "tono")
+        stopAfter(samples.size * 1000L / rate + 400)
         promise.resolve(true)
       } catch (e: Exception) {
         promise.reject("E_PLAY", e.message, e)
@@ -243,5 +288,6 @@ class SyncroSoundModule(private val ctx: ReactApplicationContext) : ReactContext
 
   companion object {
     private const val PICK_REQUEST = 47301
+    private const val TAG = "SyncroSound"
   }
 }

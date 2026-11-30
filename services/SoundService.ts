@@ -30,20 +30,19 @@ export const nativeSoundAvailable = () => !!Native;
 
 /** Chiave di un tono già calcolato: cambia se cambiano tono o volume. */
 function toneKey(tone: ToneSpec, volume: number): string {
-  const t = sanitizeTone(tone);
-  return `${t.waveform}|${t.shape}|${t.frequencies.join(',')}|${t.beepMs}|${t.count}|${t.gapMs}|${Math.round(volume * 100)}`;
+  return `${JSON.stringify(sanitizeTone(tone))}|${Math.round(volume * 100)}|${SAMPLE_RATE}`;
 }
 
 /** Vibrazione che segue i beep del tono (al massimo 4 colpi), o un colpo solo per suoni del telefono e file. */
 function vibrationPattern(sound: SoundDef): number[] {
   if (sound.source.kind !== 'tone') return [0, 400];
   const t = sanitizeTone(sound.source.tone);
-  const on = Math.min(t.beepMs, 600);
+  const beeps = Array.from({ length: t.repeat }, () => t.notes).flat().slice(0, 4);
   const out = [0];
-  for (let i = 0; i < Math.min(t.count, 4); i += 1) {
-    if (i > 0) out.push(Math.max(t.gapMs, 60));
-    out.push(on);
-  }
+  beeps.forEach((n, i) => {
+    if (i > 0) out.push(Math.max(beeps[i - 1].gapMs, 60));
+    out.push(Math.min(n.ms, 600));
+  });
   return out;
 }
 

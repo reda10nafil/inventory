@@ -6,7 +6,7 @@ import {
 
 const beep = (id: string, name = 'Mio'): SoundDef => ({
   id, name, vibrate: false, maxMs: 3000,
-  source: { kind: 'tone', tone: { waveform: 'square', shape: 'rising', frequencies: [1000, 4000], beepMs: 100, count: 3, gapMs: 50 } },
+  source: { kind: 'tone', tone: { waveform: 'square', notes: [{ hz: [1000], glideTo: 4000, ms: 100, gapMs: 50 }], repeat: 3 } },
 });
 
 describe('soundSettings (Suoni e notifiche)', () => {
