@@ -1,7 +1,7 @@
 // Scheda «Modulo» di Impostazioni › Campi (MOD1, ticket 24; era «Configura Layout Aggiungi», LayoutBuilderScreen).
 // Lavora sulla **bozza** che le passa `FieldsTabsScreen`: il modulo salvato cambia solo con «Salva» (P12, CAM-L1),
 // «Annulla» torna al salvato, uscendo con modifiche c'è la domanda (la fa la schermata). Regole (CAM-L3…L8): Posizione
-// sempre visibile; un solo modo di togliere una voce, l'occhio «Nascondi» (il campo resta nel registro); la sezione nuova
+// sempre visibile; 31/11: «Togli dal modulo» (anche più voci con «Seleziona») al posto di «Nascondi»; la sezione nuova
 // in fondo o sotto la voce scelta; «Sposta» in cima, in fondo, sotto una sezione; la dimensione solo dove Aggiungi la
 // rispetta; «Ripristina il modulo predefinito». Anteprima con lo stesso disegnatore di Aggiungi, sulla bozza.
 // MCAT mette qui in cima il selettore della categoria («Modulo per: …»).
@@ -17,7 +17,7 @@ import { DEFAULT_LAYOUT, sectionLabel, type FieldSize, type LayoutField } from '
 import { useFormModels } from '../../../hooks/useFormModels';
 import { ModelPickerSheet } from '../../../components/ModelPickerSheet';
 import {
-  addItem, addSection, canHide, moveBelowSection, moveItem, moveStep, moveTo, rowsOf, patchItem, removeSection, sectionsOf, setHidden, setSize, sizeRule,
+  addItem, addSection, canHide, moveBelowSection, moveItem, removeItems, moveStep, moveTo, rowsOf, patchItem, removeSection, sectionsOf, setHidden, setSize, sizeRule,
 } from '../../../utils/layoutOrder';
 import { LayoutCanvas } from '../../../components/LayoutCanvas';
 import { BASE_LOOK_FIELDS, baseLook, choiceLook, inputMode, isChoiceField } from '../../../utils/fieldValues';
@@ -57,9 +57,11 @@ interface Props {
   dirty: boolean;
   onSave: () => void;
   onCancel: () => void;
+  /** «Crea un campo nuovo»: apre l'editor dei campi e poi torna qui (il campo nuovo è già in fondo al modulo) */
+  onCreateField?: () => void;
 }
 
-export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) {
+export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateField }: Props) {
   const styles = useStyles();
   const t = useTheme();
   const { customFields } = useCustomFields();
@@ -71,13 +73,20 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
   const [preview, setPreview] = useState(false);
   // Voce scelta nella griglia (27/11): si sposta con le frecce e si allarga con 1/3, 1/2, Intera
   const [picked, setPicked] = useState<string | null>(null);
+  // Selezione multipla (31/11): «Seleziona», tocchi le voci, «Togli dal modulo»
+  const [marked, setMarked] = useState<Set<string> | null>(null);
 
   const fieldOf = (id: string) => customFields.find((cf) => cf.id === id);
-  const labelOf = (item: LayoutField) => (item.type === 'section' ? sectionLabel(item.label) || 'Sezione' : item.label || fieldOf(item.id)?.name || item.id);
-  const iconOf = (item: LayoutField) => item.icon || fieldOf(item.id)?.icon || 'tune';
+  // Voci Base che non sono nel registro dei campi (31/11: il Magazzino era fuori dal modulo)
+  const EXTRA: Record<string, { name: string; icon: string }> = { stock: { name: 'Magazzino (quantità, unità, scaffale)', icon: 'inventory' } };
+  const labelOf = (item: LayoutField) => (item.type === 'section' ? sectionLabel(item.label) || 'Sezione' : item.label || fieldOf(item.id)?.name || EXTRA[item.id]?.name || item.id);
+  const iconOf = (item: LayoutField) => item.icon || fieldOf(item.id)?.icon || EXTRA[item.id]?.icon || 'tune';
   const sections = sectionsOf(fields);
   // Campi del registro che il modulo non mostra (assenti o nascosti): «+ Campo» li rimette
-  const addable = customFields.filter((cf) => !cf.deletedAt && !fields.some((f) => f.id === cf.id && f.visible));
+  const addable = [
+    ...customFields.filter((cf) => !cf.deletedAt && !fields.some((f) => f.id === cf.id && f.visible)),
+    ...Object.entries(EXTRA).filter(([id]) => !fields.some((f) => f.id === id && f.visible)).map(([id, x]) => ({ id, name: x.name, icon: x.icon, isSystem: true })),
+  ];
 
   const move = (fn: (fs: LayoutField[]) => LayoutField[]) => { onChange(fn(fields)); setMoving(null); };
   /** Larghezza vera in Aggiungi: la grandezza scelta solo dove Aggiungi la rispetta, altrimenti la riga intera. */
@@ -97,6 +106,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
   const hintOf = (item: LayoutField): string | undefined => {
     const f = fieldOf(item.id);
     if (item.id === 'images') return 'foto';
+    if (item.id === 'stock') return 'quantità · unità · scaffale';
     if (!f) return undefined;
     if (isChoiceField(f) || BASE_LOOK_FIELDS.includes(f.id)) {
       const look = f.isSystem ? baseLook(f) : choiceLook(f);
@@ -169,11 +179,13 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
                 <AppIcon name={iconOf(item)} size={20} color={t.colors.accentInk} />
                 <Text style={styles.panelActionText}>Icona</Text>
               </Pressable>
-              {canHide(item.id) && (
-                <Pressable style={styles.panelAction} onPress={() => { onChange(setHidden(fields, item.id, true)); setPicked(null); }} accessibilityRole="button">
-                  <AppIcon name="visibility-off" size={20} color={t.colors.textSecondary} />
-                  <Text style={styles.panelActionText}>Nascondi</Text>
+              {canHide(item.id) ? (
+                <Pressable style={styles.panelAction} onPress={() => { onChange(removeItems(fields, [item.id])); setPicked(null); }} accessibilityRole="button">
+                  <AppIcon name="remove-circle-outline" size={20} color={t.colors.error} />
+                  <Text style={[styles.panelActionText, { color: t.colors.error }]}>Togli dal modulo</Text>
                 </Pressable>
+              ) : (
+                <Text style={styles.detailNote}>Posizione resta: serve per salvare il prodotto.</Text>
               )}
             </>
           )}
@@ -311,6 +323,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
           {pill(`Modello: ${formModels.active?.name ?? '…'}`, 'dashboard-customize', () => setTemplates(true), true)}
           {pill('Sezione', 'playlist-add', () => newSection(picked))}
           {pill('Campo', 'add', () => setAdding(true))}
+          {pill(marked ? 'Fine selezione' : 'Seleziona', 'checklist', () => { setMarked(marked ? null : new Set()); setPicked(null); }, !!marked)}
           {pill('Anteprima', 'visibility', () => setPreview(true))}
         </ScrollView>
 
@@ -321,19 +334,19 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
           labelOf={labelOf}
           iconOf={iconOf}
           hintOf={hintOf}
-          selected={picked}
-          onTap={(id) => setPicked(picked === id ? null : id)}
+          selected={marked ? null : picked}
+          marked={marked ?? undefined}
+          onTap={(id) => {
+            if (!marked) { setPicked(picked === id ? null : id); return; }
+            const next = new Set(marked);
+            if (next.has(id)) next.delete(id); else next.add(id);
+            setMarked(next);
+          }}
           onDrop={(id, targetId, where) => { onChange(moveItem(fields, id, targetId, where)); setPicked(id); }}
           scrollRef={scrollRef}
           scrollY={scrollY}
           setScrollEnabled={setScrollOn}
         />
-        {hiddenItems.length > 0 && (
-          <>
-            <Text style={styles.sheetGroup}>Nascosti ({hiddenItems.length})</Text>
-            {hiddenItems.map(renderRow)}
-          </>
-        )}
 
         <Pressable style={styles.restore} onPress={restore} accessibilityRole="button">
           <AppIcon name="restore" size={20} color={t.colors.error} />
@@ -341,7 +354,28 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
         </Pressable>
       </GestureScrollView>
 
-      {pickedItem ? renderBar(pickedItem) : null}
+      {marked ? (
+        <View style={styles.bar}>
+          <View style={styles.panelHead}>
+            <Text style={styles.panelTitle}>{marked.size ? `${marked.size} scelti` : 'Tocca i campi da togliere'}</Text>
+            <Pressable style={styles.rowButton} onPress={() => setMarked(null)} accessibilityRole="button" accessibilityLabel="Fine selezione">
+              <AppIcon name="close" size={20} color={t.colors.textSecondary} />
+            </Pressable>
+          </View>
+          <View style={styles.barActions}>
+            <Pressable
+              style={styles.panelAction}
+              disabled={!marked.size}
+              onPress={() => { onChange(removeItems(fields, [...marked])); setMarked(null); }}
+              accessibilityRole="button"
+            >
+              <AppIcon name="remove-circle-outline" size={20} color={marked.size ? t.colors.error : t.colors.textMuted} />
+              <Text style={[styles.panelActionText, { color: marked.size ? t.colors.error : t.colors.textMuted }]}>Togli dal modulo</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.detailNote}>I campi tolti restano in Campi: li rimetti con «+ Campo». Posizione resta sempre.</Text>
+        </View>
+      ) : pickedItem ? renderBar(pickedItem) : null}
       {/* R11: Salva e Annulla nella barra fissa in basso */}
       <BottomBar note={dirty ? 'Modifiche non salvate' : undefined}>
         <BarButton label="Annulla" onPress={onCancel} disabled={!dirty} />
@@ -382,6 +416,14 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
       </Sheet>
 
       <Sheet visible={adding} onClose={() => setAdding(false)} title="Aggiungi un campo al modulo">
+        {onCreateField && (
+          <Pressable style={styles.sheetRow} onPress={() => { setAdding(false); onCreateField(); }} accessibilityRole="button">
+            <AppIcon name="add-box" size={22} color={t.colors.accentInk} />
+            <Text style={[styles.sheetRowText, { color: t.colors.accentInk, fontWeight: '700' }]}>Crea un campo nuovo</Text>
+            <AppIcon name="chevron-right" size={22} color={t.colors.accentInk} />
+          </Pressable>
+        )}
+        <Text style={styles.sheetGroup}>Campi che hai già</Text>
         {addable.length === 0 ? (
           <Text style={styles.detailNote}>Tutti i campi sono già nel modulo.</Text>
         ) : addable.map((cf) => (

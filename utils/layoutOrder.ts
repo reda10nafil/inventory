@@ -177,7 +177,7 @@ export function sizeRule(item: Pick<LayoutField, 'id' | 'type'>, field?: CustomF
     if (item.id === 'location') return baseLook(field) === 'chips' ? 'rail' : 'respected';
     if (item.id === 'folder') return 'rail';
     // 30/11: Foto e Note tecniche con la grandezza scelta; Tipo di pelle resta a tutta riga (binario)
-    if (item.id === 'furType') return 'wide';
+    if (item.id === 'furType' || item.id === 'stock') return 'wide';
     return 'respected';
   }
   if (!field) return 'respected';
@@ -289,4 +289,11 @@ export function moveItem(fields: readonly LayoutField[], id: string, targetId: s
   // Dopo una sezione chiusa da un'altra sezione: «dopo» la sezione vuol dire in cima alle sue voci
   if (where === 'after') at += 1;
   return [...rest.slice(0, at), ...block, ...rest.slice(at)];
+}
+
+/** «Togli dal modulo» (31/11, al posto di «Nascondi»): le voci escono dal modulo; il campo resta in Campi e si rimette
+ *  con «+ Campo». Posizione non si toglie (serve per salvare); una sezione tolta lascia i suoi campi dove sono. */
+export function removeItems(fields: readonly LayoutField[], ids: readonly string[]): LayoutField[] {
+  const out = new Set(ids.filter((id) => canHide(id)));
+  return fields.filter((f) => !out.has(f.id));
 }

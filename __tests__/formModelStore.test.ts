@@ -18,7 +18,7 @@ describe('modelli del modulo', () => {
   it('nuovo modello attivo, nome libero; l\'attivo non si elimina', () => {
     let s = addModel(initStore([f('a')]), { name: 'Pellicce', fields: [f('z')] });
     expect(s.models[1].name).toBe('Pellicce 2');
-    expect(removeModel(s, s.active)).toBe(s);
+    expect(removeModel(s, s.active).active).toBe('pellicce');
     s = withActiveFields(s, [f('y')]);
     expect(s.models[1].fields[0].id).toBe('y');
     expect(freeName(s, ' ')).toBe('Nuovo modello');

@@ -10,7 +10,7 @@ import { missingModelFields, modelLayout } from '../constants/formModels';
 import { PREDEFINED_TEMPLATES } from '../lib/templates';
 import { matchTemplateFields } from '../utils/templateFields';
 import {
-  activeModel, addModel, chooseModel, EMPTY_MODEL_FIELDS, initStore, MODEL_STORE_KEY, readModelStore, removeModel, renameModel,
+  activeModel, addModel, chooseModel, EMPTY_MODEL_FIELDS, hideSector, initStore, MODEL_STORE_KEY, readModelStore, removeModel, renameModel, renameSector,
   withActiveFields, type ModelStore,
 } from '../utils/formModelStore';
 import type { CustomField } from '../types';
@@ -95,7 +95,7 @@ export function useFormModels() {
       if (existing) return apply(chooseModel(s, existing.id, layout.fields));
       const sector = SECTORS.find((x) => x.id === sectorId);
       const fields = await sectorFields(sectorId);
-      return apply(addModel(s, { name: sector?.name ?? 'Modello', icon: sector?.icon, from: sectorId, fields }, layout.fields));
+      return apply(addModel(s, { name: s.sectorNames?.[sectorId] ?? sector?.name ?? 'Modello', icon: sector?.icon, from: sectorId, fields }, layout.fields));
     },
     /** Modello nuovo, vuoto o copia di quello attivo. */
     create: async (name: string, copy: boolean) => {
@@ -103,7 +103,14 @@ export function useFormModels() {
       return apply(addModel(s, { name, icon: 'dashboard-customize', fields: copy ? layout.fields : EMPTY_MODEL_FIELDS }, layout.fields));
     },
     rename: async (id: string, name: string) => persist(renameModel(await load(), id, name)),
-    remove: async (id: string) => persist(removeModel(await load(), id)),
+    /** Elimina un modello; se era quello attivo, il modulo di Aggiungi diventa il primo degli altri. */
+    remove: async (id: string) => {
+      const s = await load();
+      const next = removeModel(s, id);
+      return next.active !== s.active ? apply(next) : persist(next);
+    },
+    renameSector: async (sectorId: string, name: string) => persist(renameSector(await load(), sectorId, name)),
+    hideSector: async (sectorId: string) => persist(hideSector(await load(), sectorId)),
     /** Dopo «Salva» del Layout Builder: il modulo va nel modello attivo. */
     syncActive: async (fields: LayoutField[]) => persist(withActiveFields(await load(), fields)),
   };

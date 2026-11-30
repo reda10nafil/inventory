@@ -41,7 +41,9 @@ export interface FormFieldContext {
   snapshotOf?: (fieldId: string) => CustomField | undefined;
   /** Aggiungi: lo SKU proposto se resta vuoto. */
   generateSKU?: () => string;
-  renderImages?: () => React.ReactNode;
+  renderImages?: (size?: FieldSize) => React.ReactNode;
+  /** Magazzino di Aggiungi (quantità, unità, scaffale): voce «stock» del modulo (31/11) */
+  renderStock?: () => React.ReactNode;
   /** Modifica di un articolo a quantità: posizione e giacenza in sola lettura al posto della scelta. */
   renderLocation?: () => React.ReactNode;
 }
@@ -123,7 +125,10 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
 
   switch (field.id) {
     case 'images':
-      return ctx.renderImages ? <View style={style}>{ctx.renderImages()}</View> : null;
+      return ctx.renderImages ? <View style={style}>{ctx.renderImages(field.size)}</View> : null;
+
+    case 'stock':
+      return ctx.renderStock ? <View style={{ width: '100%' }}>{ctx.renderStock()}</View> : null;
 
     case 'sku': {
       const input = (

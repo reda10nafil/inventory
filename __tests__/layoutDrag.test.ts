@@ -18,3 +18,11 @@ describe('trascinamento del Layout Builder', () => {
     expect(ids(moveItem(base, 'S1', 'b', 'after'))).toBe(ids(base));
   });
 });
+
+import { removeItems } from '../utils/layoutOrder';
+describe('togli dal modulo', () => {
+  it('toglie le voci scelte, non Posizione', () => {
+    const fs = [f('a'), f('location', { type: 'base' }), f('b')];
+    expect(removeItems(fs, ['a', 'location']).map((x) => x.id)).toEqual(['location', 'b']);
+  });
+});

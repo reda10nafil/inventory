@@ -424,7 +424,91 @@ export default function AddProductScreen() {
     tileWidth,
     flagged,
     generateSKU,
-    renderImages: () => (
+    // 31/11: Magazzino (quantità, unità, scorta, scaffale) è una voce del modulo: si sposta e si toglie nel Layout Builder
+    renderStock: () => (
+    <View style={[styles.stockBlock, { marginTop: 0 }]}>
+                <View style={[styles.section, styles.sectionItem]}>
+                  <Text style={styles.sectionTitle}>Magazzino</Text>
+                </View>
+                <View>
+                  <Text style={styles.label}>Quantità</Text>
+                  <View style={styles.inputBox}>
+                    <AppIcon name="inventory" size={18} color={t.colors.fieldIcon} />
+                    <TextInput
+                      style={styles.inputText}
+                      placeholder="Vuota = pezzo unico"
+                      placeholderTextColor={t.colors.placeholder}
+                      keyboardType="numeric"
+                      value={qtyText}
+                      onChangeText={setQtyText}
+                      accessibilityLabel="Quantità"
+                    />
+                    <Text style={styles.unit}>{unit}</Text>
+                  </View>
+                  <Text style={styles.stockHint}>
+                    Con una quantità il prodotto diventa articolo a quantità: la giacenza parte da qui, nella posizione scelta.
+                  </Text>
+                </View>
+                <View>
+                  <Text style={styles.label}>Unità</Text>
+                  <View style={styles.chipWrap}>
+                    {UNITS.map((u) => {
+                      const active = unit === u;
+                      return (
+                        <Pressable
+                          key={u}
+                          style={[styles.chip, styles.chipSmall, active && styles.chipActive]}
+                          onPress={() => setUnit(u)}
+                          accessibilityLabel={`Unità ${u}`}
+                        >
+                          {active && <GradientFill gradient={t.gradients.chipActive} style={{ borderRadius: t.radius.chip }} />}
+                          <Text style={[styles.chipText, styles.chipTextSmall, active && styles.chipTextActive]}>{u}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+                {qtyText.trim() ? (
+                  <View>
+                    <Text style={styles.label}>Scorta minima</Text>
+                    <View style={styles.inputBox}>
+                      <AppIcon name="warning" size={18} color={t.colors.fieldIcon} />
+                      <TextInput
+                        style={styles.inputText}
+                        placeholder="Vuota = nessun avviso"
+                        placeholderTextColor={t.colors.placeholder}
+                        keyboardType="numeric"
+                        value={minText}
+                        onChangeText={setMinText}
+                        accessibilityLabel="Scorta minima"
+                      />
+                      <Text style={styles.unit}>{unit}</Text>
+                    </View>
+                    <Text style={styles.stockHint}>
+                      Sotto questa quantità il prodotto finisce tra quelli che richiedono attenzione.
+                    </Text>
+                  </View>
+                ) : null}
+                {/* Scaffale (S1a): se la posizione scelta ne ha di adatti; con una quantità (S1b) la giacenza parte da lì */}
+                {shelfChoices.length > 0 ? (
+                  <View>
+                    <Text style={styles.label}>Scaffale</Text>
+                    <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} />
+                    <Text style={styles.stockHint}>
+                      {qtyText.trim()
+                        ? 'Facoltativo: la quantità iniziale va sullo scaffale scelto, generico o della categoria scelta.'
+                        : 'Facoltativo: gli scaffali di questa posizione generici o della categoria scelta.'}
+                    </Text>
+                  </View>
+                ) : null}
+                {/* S3: avviso del carico sotto lo Scaffale, con «Usa A2» se c'è un posto più libero */}
+                <LoadNotice
+                  check={loadCheck}
+                  onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
+                />
+          </View>
+    ),
+    renderImages: (size) => (
       <>
         <Text style={styles.label}>
           Foto prodotto <Text style={styles.labelMuted}>{images.length}/10</Text>
@@ -436,7 +520,7 @@ export default function AddProductScreen() {
           images={images}
           index={currentImageIndex}
           onIndexChange={setCurrentImageIndex}
-          width={imageWidth}
+          width={Math.floor(imageWidth * (size === 'small' ? 0.32 : size === 'medium' ? 0.48 : 1))}
           height={280}
           edit={{ onChange: (next, index) => { setImages(next.images); setCurrentImageIndex(index); } }}
           thumbnails
@@ -486,89 +570,7 @@ export default function AddProductScreen() {
           {/* Dynamic Form Fields - Rendered based on Layout Configuration */}
           <ProductFormRows items={visibleFields} ctx={formCtx} />
 
-          {/* Magazzino (M03): fuori dal layout, così c'è anche con un layout salvato prima */}
-          <View style={styles.stockBlock}>
-            <View style={[styles.section, styles.sectionItem]}>
-              <Text style={styles.sectionTitle}>Magazzino</Text>
-            </View>
-            <View>
-              <Text style={styles.label}>Quantità</Text>
-              <View style={styles.inputBox}>
-                <AppIcon name="inventory" size={18} color={t.colors.fieldIcon} />
-                <TextInput
-                  style={styles.inputText}
-                  placeholder="Vuota = pezzo unico"
-                  placeholderTextColor={t.colors.placeholder}
-                  keyboardType="numeric"
-                  value={qtyText}
-                  onChangeText={setQtyText}
-                  accessibilityLabel="Quantità"
-                />
-                <Text style={styles.unit}>{unit}</Text>
-              </View>
-              <Text style={styles.stockHint}>
-                Con una quantità il prodotto diventa articolo a quantità: la giacenza parte da qui, nella posizione scelta.
-              </Text>
-            </View>
-            <View>
-              <Text style={styles.label}>Unità</Text>
-              <View style={styles.chipWrap}>
-                {UNITS.map((u) => {
-                  const active = unit === u;
-                  return (
-                    <Pressable
-                      key={u}
-                      style={[styles.chip, styles.chipSmall, active && styles.chipActive]}
-                      onPress={() => setUnit(u)}
-                      accessibilityLabel={`Unità ${u}`}
-                    >
-                      {active && <GradientFill gradient={t.gradients.chipActive} style={{ borderRadius: t.radius.chip }} />}
-                      <Text style={[styles.chipText, styles.chipTextSmall, active && styles.chipTextActive]}>{u}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-            {qtyText.trim() ? (
-              <View>
-                <Text style={styles.label}>Scorta minima</Text>
-                <View style={styles.inputBox}>
-                  <AppIcon name="warning" size={18} color={t.colors.fieldIcon} />
-                  <TextInput
-                    style={styles.inputText}
-                    placeholder="Vuota = nessun avviso"
-                    placeholderTextColor={t.colors.placeholder}
-                    keyboardType="numeric"
-                    value={minText}
-                    onChangeText={setMinText}
-                    accessibilityLabel="Scorta minima"
-                  />
-                  <Text style={styles.unit}>{unit}</Text>
-                </View>
-                <Text style={styles.stockHint}>
-                  Sotto questa quantità il prodotto finisce tra quelli che richiedono attenzione.
-                </Text>
-              </View>
-            ) : null}
-            {/* Scaffale (S1a): se la posizione scelta ne ha di adatti; con una quantità (S1b) la giacenza parte da lì */}
-            {shelfChoices.length > 0 ? (
-              <View>
-                <Text style={styles.label}>Scaffale</Text>
-                <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} />
-                <Text style={styles.stockHint}>
-                  {qtyText.trim()
-                    ? 'Facoltativo: la quantità iniziale va sullo scaffale scelto, generico o della categoria scelta.'
-                    : 'Facoltativo: gli scaffali di questa posizione generici o della categoria scelta.'}
-                </Text>
-              </View>
-            ) : null}
-            {/* S3: avviso del carico sotto lo Scaffale, con «Usa A2» se c'è un posto più libero */}
-            <LoadNotice
-              check={loadCheck}
-              onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
-            />
-            {load.sheet}
-          </View>
+          {load.sheet}
 
           {/* Submit Button */}
           <PermissionNote text={addPerm.reason} style={{ marginTop: 16, marginBottom: 0 }} />

@@ -16,6 +16,10 @@ export interface FormModel {
 export interface ModelStore {
   active: string;
   models: FormModel[];
+  /** Modelli di settore tolti dall'elenco (31/11: anche quelli si eliminano) */
+  hiddenSectors?: string[];
+  /** Nomi dati dall'utente ai modelli di settore non ancora usati */
+  sectorNames?: Record<string, string>;
 }
 
 export const MODEL_STORE_KEY = 'syncro_form_models';
@@ -37,7 +41,11 @@ export function readModelStore(raw: unknown): ModelStore | null {
   const models = s.models.filter((m): m is FormModel => !!m && typeof m.id === 'string' && typeof m.name === 'string' && Array.isArray(m.fields));
   if (!models.length) return null;
   const active = models.some((m) => m.id === s.active) ? (s.active as string) : models[0].id;
-  return { active, models };
+  return {
+    active, models,
+    hiddenSectors: Array.isArray(s.hiddenSectors) ? s.hiddenSectors.filter((x) => typeof x === 'string') : [],
+    sectorNames: s.sectorNames && typeof s.sectorNames === 'object' ? s.sectorNames : {},
+  };
 }
 
 export const activeModel = (store: ModelStore): FormModel => store.models.find((m) => m.id === store.active) ?? store.models[0];
@@ -67,7 +75,7 @@ export function freeName(store: ModelStore, name: string): string {
 export function addModel(store: ModelStore, model: Omit<FormModel, 'id'> & { id?: string }, currentFields?: readonly LayoutField[]): ModelStore {
   const kept = currentFields ? withActiveFields(store, currentFields) : store;
   const id = model.id && !kept.models.some((m) => m.id === model.id) ? model.id : `model_${Date.now()}`;
-  return { active: id, models: [...kept.models, { ...model, id, name: freeName(kept, model.name), fields: clone(model.fields) }] };
+  return { ...kept, active: id, models: [...kept.models, { ...model, id, name: freeName(kept, model.name), fields: clone(model.fields) }] };
 }
 
 export const renameModel = (store: ModelStore, id: string, name: string): ModelStore => ({
@@ -75,16 +83,18 @@ export const renameModel = (store: ModelStore, id: string, name: string): ModelS
   models: store.models.map((m) => (m.id === id && name.trim() ? { ...m, name: name.trim() } : m)),
 });
 
-/** Elimina un modello che non è quello attivo (l'attivo è il modulo di Aggiungi: prima se ne sceglie un altro). */
+/** Elimina un modello (anche quello attivo: diventa attivo il primo degli altri). L'ultimo rimasto non si elimina. */
 export function removeModel(store: ModelStore, id: string): ModelStore {
-  if (id === store.active || store.models.length < 2) return store;
-  return { ...store, models: store.models.filter((m) => m.id !== id) };
+  if (store.models.length < 2 || !store.models.some((m) => m.id === id)) return store;
+  const models = store.models.filter((m) => m.id !== id);
+  return { ...store, models, active: store.active === id ? models[0].id : store.active };
 }
 
-/** Modulo di partenza minimo per un modello vuoto: foto, codice, posizione (sempre richiesta), categoria. */
-export const EMPTY_MODEL_FIELDS: LayoutField[] = [
-  { id: 'images', type: 'base', size: 'full', visible: true },
-  { id: 'sku', type: 'base', size: 'full', visible: true },
-  { id: 'location', type: 'base', size: 'medium', visible: true },
-  { id: 'folder', type: 'base', size: 'medium', visible: true },
-];
+/** Modello di settore ancora da usare: rinominato o tolto dall'elenco. */
+export const renameSector = (store: ModelStore, sectorId: string, name: string): ModelStore =>
+  name.trim() ? { ...store, sectorNames: { ...(store.sectorNames ?? {}), [sectorId]: name.trim() } } : store;
+export const hideSector = (store: ModelStore, sectorId: string): ModelStore =>
+  ({ ...store, hiddenSectors: [...new Set([...(store.hiddenSectors ?? []), sectorId])] });
+
+/** Modello vuoto (31/11, richiesta dell'utente): solo Posizione, che serve per salvare un prodotto. Il resto lo aggiunge lui. */
+export const EMPTY_MODEL_FIELDS: LayoutField[] = [{ id: 'location', type: 'base', size: 'full', visible: true }];

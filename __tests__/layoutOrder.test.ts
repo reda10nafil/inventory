@@ -60,7 +60,7 @@ describe('migrateLayout (CAM-L11)', () => {
     expect(m.fields.find((f) => f.id === 'sku')?.visible).toBe(false);
   });
   it("una version 4 resta com'è (stesso oggetto), chiavi sconosciute comprese", () => {
-    const cur = { version: 4, fields: [L('sku', 'base', true, { collapsed: true })], lateFields: ['height'], byCategory: { c1: [] } };
+    const cur = { version: 4, fields: [L('sku', 'base', true, { collapsed: true })], lateFields: ['height', 'stock'], byCategory: { c1: [] } };
     expect(migrateLayout(cur)).toBe(cur);
   });
   it('voci doppie o rotte si scartano in lettura', () => {
@@ -71,13 +71,13 @@ describe('migrateLayout (CAM-L11)', () => {
 
 describe('readLayout: S2 e Posizione (CAM-L3)', () => {
   it('Posizione nascosta si legge visibile; il resto non cambia', () => {
-    const r = readLayout({ version: 4, lateFields: ['height'], fields: [L('sku'), L('location', 'base', false), L('weight', 'base', false)] });
+    const r = readLayout({ version: 4, lateFields: ['height', 'stock'], fields: [L('sku'), L('location', 'base', false), L('weight', 'base', false)] });
     expect(r.fields.map((f) => [f.id, f.visible])).toEqual([['sku', true], ['location', true], ['weight', false]]);
   });
   it("l'Altezza nascosta o tolta dal Modulo non torna (lateFields)", () => {
-    const tolta = readLayout({ version: 4, lateFields: ['height'], fields: [L('location'), L('length'), L('weight')] });
+    const tolta = readLayout({ version: 4, lateFields: ['height', 'stock'], fields: [L('location'), L('length'), L('weight')] });
     expect(idsOf(tolta.fields)).not.toContain('height');
-    const nascosta = readLayout({ version: 4, lateFields: ['height'], fields: [L('location'), L('weight'), L('height', 'base', false)] });
+    const nascosta = readLayout({ version: 4, lateFields: ['height', 'stock'], fields: [L('location'), L('weight'), L('height', 'base', false)] });
     expect(nascosta.fields.find((f) => f.id === 'height')?.visible).toBe(false);
   });
   it("un layout migrato riceve l'Altezza una volta sola", () => {

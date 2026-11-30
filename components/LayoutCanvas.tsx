@@ -24,6 +24,8 @@ interface Props {
   /** Disegnino del controllo del campo (tendina, rotella…), sotto il nome */
   hintOf?: (item: LayoutField) => string | undefined;
   selected: string | null;
+  /** Selezione multipla: voci segnate con la spunta */
+  marked?: ReadonlySet<string>;
   onTap: (id: string) => void;
   onDrop: (id: string, targetId: string, where: 'before' | 'after') => void;
   scrollRef: React.RefObject<ScrollView | null>;
@@ -35,7 +37,7 @@ const PART: Record<FieldSize, `${number}%`> = { small: '33.333%', medium: '50%',
 const SIZE_SHORT: Record<FieldSize, string> = { small: '1/3', medium: '1/2', full: 'Intera' };
 const EDGE = 110;
 
-export function LayoutCanvas({ rows, widthOf, labelOf, iconOf, hintOf, selected, onTap, onDrop, scrollRef, scrollY, setScrollEnabled }: Props) {
+export function LayoutCanvas({ rows, widthOf, labelOf, iconOf, hintOf, selected, marked, onTap, onDrop, scrollRef, scrollY, setScrollEnabled }: Props) {
   const styles = useStyles();
   const t = useTheme();
   const { height: screenH } = useWindowDimensions();
@@ -163,7 +165,7 @@ export function LayoutCanvas({ rows, widthOf, labelOf, iconOf, hintOf, selected,
           onLayout={(e) => { rowY.current.set(row[0].id, e.nativeEvent.layout.y); }}
         >
           {row.map((item) => {
-            const on = item.id === selected;
+            const on = item.id === selected || !!marked?.has(item.id);
             const dragging = item.id === dragId;
             const mark = line(item.id);
             const w = item.type === 'section' ? 'full' : widthOf(item);
@@ -193,6 +195,7 @@ export function LayoutCanvas({ rows, widthOf, labelOf, iconOf, hintOf, selected,
                       <View style={styles.cellHead}>
                         <AppIcon name={iconOf(item)} size={15} color={on ? t.colors.accentInk : t.colors.textSecondary} />
                         <Text style={[styles.cellText, on && { color: t.colors.accentInk }]} numberOfLines={1}>{labelOf(item)}</Text>
+                        {marked && <AppIcon name={marked.has(item.id) ? 'check-box' : 'check-box-outline-blank'} size={18} color={marked.has(item.id) ? t.colors.accentInk : t.colors.textMuted} />}
                       </View>
                       <View style={styles.fakeInput}>
                         <Text style={styles.fakeInputText} numberOfLines={1}>{hint ?? ''}</Text>

@@ -27,6 +27,8 @@ export default function FieldsTabsScreen() {
   const formModels = useFormModels();
   const [tab, setTab] = useState<Tab>(route.name === 'SettingsLayoutBuilder' ? 'module' : 'fields');
   const [draft, setDraft] = useState<LayoutConfig | null>(null);
+  // «Crea un campo nuovo» del Layout Builder: apre l'editor dei campi; finito, si torna al Layout Builder
+  const [createKey, setCreateKey] = useState(0);
   const current = draft ?? layout;
   const dirty = draft !== null && !sameLayout(draft, layout);
 
@@ -67,7 +69,7 @@ export default function FieldsTabsScreen() {
       </View>
       <View style={styles.body}>
         {tab === 'fields' ? (
-          <CustomFieldsScreen />
+          <CustomFieldsScreen openNewKey={createKey} onBuilderDone={() => setTab('module')} />
         ) : loading ? null : (
           <ModuleTab
             fields={current.fields}
@@ -75,6 +77,7 @@ export default function FieldsTabsScreen() {
             dirty={dirty}
             onSave={save}
             onCancel={() => setDraft(null)}
+            onCreateField={() => { setTab('fields'); setCreateKey((k) => k + 1); }}
           />
         )}
       </View>

@@ -32,25 +32,34 @@ describe('withLateBaseFields (S2, «Altezza» nei layout salvati prima)', () => 
   const f = (id: string, type: 'base' | 'custom' | 'section' = 'base', visible = true) => ({ id, type, size: 'small' as const, visible });
   it('mette «Altezza» dopo l\'ultima misura che c\'è, in memoria', () => {
     const saved = [f('sku'), f('section_misure', 'section'), f('length'), f('width'), f('weight'), f('section_capo', 'section'), f('field_x', 'custom')];
-    expect(withLateBaseFields(saved).map((x) => x.id)).toEqual(['sku', 'section_misure', 'length', 'width', 'weight', 'height', 'section_capo', 'field_x']);
-    expect(withLateBaseFields(saved)[5]).toEqual({ id: 'height', type: 'base', size: 'small', visible: true });
+    expect(withLateBaseFields(saved, ['stock']).map((x) => x.id)).toEqual(['sku', 'section_misure', 'length', 'width', 'weight', 'height', 'section_capo', 'field_x']);
+    expect(withLateBaseFields(saved, ['stock'])[5]).toEqual({ id: 'height', type: 'base', size: 'small', visible: true });
     expect(saved.map((x) => x.id)).not.toContain('height'); // l'originale non cambia
     const moved = [f('weight'), f('sku'), f('length')];
-    expect(withLateBaseFields(moved).map((x) => x.id)).toEqual(['weight', 'sku', 'length', 'height']);
+    expect(withLateBaseFields(moved, ['stock']).map((x) => x.id)).toEqual(['weight', 'sku', 'length', 'height']);
   });
   it('un layout che ha già l\'Altezza (anche nascosta) o non ha misure resta lo stesso array', () => {
     const withHeight = [f('length'), f('height', 'base', false), f('weight')];
-    expect(withLateBaseFields(withHeight)).toBe(withHeight);
+    expect(withLateBaseFields(withHeight, ['stock'])).toBe(withHeight);
     const noMeasures = [f('sku'), f('technicalNotes')];
-    expect(withLateBaseFields(noMeasures)).toBe(noMeasures);
+    expect(withLateBaseFields(noMeasures, ['stock'])).toBe(noMeasures);
   });
   it('revisore di S2: tolta dall’utente non torna; con le misure tutte nascoste nasce nascosta', () => {
-    expect(LATE_BASE_FIELD_IDS).toEqual(['height']);
+    expect(LATE_BASE_FIELD_IDS).toEqual(['height', 'stock']);
     const removed = [f('length'), f('width'), f('weight')];
-    expect(withLateBaseFields(removed, ['height'])).toBe(removed);
+    expect(withLateBaseFields(removed, ['height', 'stock'])).toBe(removed);
     const hidden = [f('length', 'base', false), f('width', 'base', false), f('weight', 'base', false)];
-    expect(withLateBaseFields(hidden)[3]).toEqual({ id: 'height', type: 'base', size: 'small', visible: false });
+    expect(withLateBaseFields(hidden, ['stock'])[3]).toEqual({ id: 'height', type: 'base', size: 'small', visible: false });
     const oneVisible = [f('length', 'base', false), f('weight')];
-    expect(withLateBaseFields(oneVisible)[2].visible).toBe(true);
+    expect(withLateBaseFields(oneVisible, ['stock'])[2].visible).toBe(true);
+  });
+});
+
+describe('Magazzino nel modulo (31/11)', () => {
+  it('nei moduli salvati prima va dopo l\'ultima voce Base, una volta sola', () => {
+    const { withLateBaseFields: late } = require('../utils/templateFields');
+    const saved = [{ id: 'sku', type: 'base', size: 'full', visible: true }, { id: 'technicalNotes', type: 'base', size: 'full', visible: true }, { id: 'field_x', type: 'custom', size: 'full', visible: true }];
+    expect(late(saved, ['height']).map((x: { id: string }) => x.id)).toEqual(['sku', 'technicalNotes', 'stock', 'field_x']);
+    expect(late(saved, ['height', 'stock'])).toBe(saved);
   });
 });

@@ -153,7 +153,7 @@ function fieldSummary(field: CustomField): string {
   return parts.filter(Boolean).join(' · ');
 }
 
-export default function CustomFieldsScreen() {
+export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { openNewKey?: number; onBuilderDone?: () => void } = {}) {
   const styles = useStyles();
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -239,7 +239,20 @@ export default function CustomFieldsScreen() {
     setEditingField(null);
   };
 
-  const closeModal = () => { resetForm(); setShowAddModal(false); };
+  // Aperto da «Crea un campo nuovo» del Layout Builder (31/11): chiuso l'editor si torna là
+  const fromBuilder = React.useRef(false);
+  React.useEffect(() => {
+    if (!openNewKey) return;
+    fromBuilder.current = true;
+    resetForm();
+    setShowAddModal(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openNewKey]);
+  const closeModal = () => {
+    resetForm();
+    setShowAddModal(false);
+    if (fromBuilder.current) { fromBuilder.current = false; onBuilderDone?.(); }
+  };
 
   const rangeText = (dataset: unknown, fallback: { min: string; max: string; step: string }) => {
     const d = dataset && typeof dataset === 'object' && !Array.isArray(dataset) ? dataset as Record<string, unknown> : null;
@@ -462,7 +475,7 @@ export default function CustomFieldsScreen() {
       // Campo nuovo: nel registro e in fondo al modulo Aggiungi, così si vede subito (P11)
       const created = await addField(payload);
       await appendToLayout([created.id]);
-      Alert.alert('Successo', `Campo "${name}" creato e aggiunto in fondo al modulo Aggiungi. Puoi spostarlo dalla scheda Modulo.`);
+      Alert.alert('Successo', `Campo "${name}" creato e aggiunto in fondo al modulo Aggiungi. Lo trovi nel Layout Builder, dove puoi spostarlo.`);
       // IMP (DATI): dall'import si torna lì, con la colonna abbinata al campo nuovo
       if (fromImport) { closeModal(); navigation.goBack(); return; }
     }

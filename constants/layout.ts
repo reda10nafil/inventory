@@ -63,6 +63,8 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
         // Sezione Note
         { id: 'section_note', type: 'section', size: 'full', visible: true, label: 'NOTE' },
         { id: 'technicalNotes', type: 'base', size: 'full', visible: true },
+        // 31/11: Magazzino (quantità, unità di misura, scorta minima, scaffale) è una voce del modulo
+        { id: 'stock', type: 'base', size: 'full', visible: true },
     ],
     version: LAYOUT_VERSION, // Fix sku full per banda nera in Add
     lateFields: [...LATE_BASE_FIELD_IDS], // S2: l'Altezza c'è già qui sopra

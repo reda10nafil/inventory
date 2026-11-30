@@ -35,6 +35,8 @@ export function appendLayoutFields(current: readonly LayoutField[], ids: readonl
  */
 const LATE_BASE_FIELDS: { id: string; after: readonly string[]; size: FieldSize }[] = [
   { id: 'height', after: ['length', 'width', 'weight'], size: 'small' },
+  // 31/11: il Magazzino era fuori dal modulo; nei moduli salvati prima va in fondo, dopo l'ultima voce Base
+  { id: 'stock', after: ['images', 'sku', 'furType', 'location', 'folder', 'purchasePrice', 'sellPrice', 'length', 'width', 'weight', 'height', 'technicalNotes'], size: 'full' },
 ];
 /** Id dei campi Base nati dopo: il layout li ricorda in `lateFields` una volta proposti. */
 export const LATE_BASE_FIELD_IDS: readonly string[] = LATE_BASE_FIELDS.map((f) => f.id);
