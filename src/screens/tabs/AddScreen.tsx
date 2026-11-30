@@ -521,8 +521,8 @@ export default function AddProductScreen() {
                         </Text>
                       </>
                     ) : (
-                      <Pressable onPress={() => router.push('/settings/shelves')} accessibilityRole="button" style={[styles.inputBox, { justifyContent: 'space-between' }]}>
-                        <Text style={styles.stockHint} numberOfLines={2}>
+                      <Pressable onPress={() => router.push('/settings/shelves')} accessibilityRole="button" style={[styles.inputBox, { justifyContent: 'space-between', height: 'auto', minHeight: 52, paddingVertical: 8 }]}>
+                        <Text style={[styles.stockHint, { flex: 1 }]} numberOfLines={4}>
                           {!formData.location ? 'Scegli prima la posizione.'
                             : otherShelves.length ? `Gli scaffali di questa posizione sono per la categoria ${[...new Set(otherShelves.map((x) => shelfKind(x, libraries)))].join(', ')}: scegli la categoria.`
                               : 'Questa posizione non ha scaffali: tocca per crearli.'}
