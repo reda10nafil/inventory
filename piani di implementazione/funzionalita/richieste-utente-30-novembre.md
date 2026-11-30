@@ -65,6 +65,10 @@ Riassunto fedele del messaggio. Seguito dei punti A e B di `richieste-utente-27-
   Impostazioni › Scaffali) e nel modulo accanto a Posizione e Categoria (chiave `shelf@2`: una versione di prima lo
   segnava proposto senza metterlo); «Obbligatorio» nella barra del Layout Builder (`required` della voce, controllato
   in Aggiungi anche per le voci Base). Provato sul telefono: Scaffale 1/2 accanto a Categoria, barra con Obbligatorio.
+- **Consegna 1f fatta** (e7a2e59, APK sul Desktop): lo Scaffale si vede sempre in Aggiungi; senza posizione «Scegli prima
+  la posizione», con scaffali riservati ad altre categorie lo dice (es. «Rex» di Magazzino è per Pellicce), senza
+  scaffali porta a crearli. Provato sul telefono: Campi › Scelta ha Scaffale; Aggiungi › Magazzino + Pellicce mostra
+  «Nessuno · Rex · Pellicce» a scorrimento.
 - **Da fare, consegna 2 (editor, `FieldsScreen`)**: ordine fisso Nome → Che cos'è → Controllo → Funzioni → Anteprima,
   niente che si sposta; elenco dei tipi con Codice (text_short + input 'code', già fatto il controllo), Colore e Calcolo
   come voci a sé, senza allargare `CustomField['type']`; catalogo puro con test (crea → riapri = stesso tipo e
