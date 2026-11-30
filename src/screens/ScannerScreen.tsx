@@ -55,7 +55,6 @@ export default function ScannerScreen() {
   const tab: ScanTab = modes.tabs.includes(chosenTab) ? chosenTab : 'camera';
   const showCamera = tab === 'camera';
   const listenNfc = tab === 'nfc';
-  const [errorTimeoutRef, setErrorTimeoutRef] = React.useState<number | null>(null);
 
   // COD (ticket 22): fotocamera, «Inserisci Manualmente» e immagine dalla galleria passano tutte dal lettore unico
   // (`utils/codes.ts`): link GS1 (anche vecchi o con un altro dominio), SKU senza maiuscole, codici e tag di posizioni,
@@ -96,42 +95,43 @@ export default function ScannerScreen() {
 
   const NOT_FOUND = 'Nessun prodotto, posizione, categoria o scaffale corrisponde a questo codice.';
 
+  // 30/11 (prova dell'utente con un EAN-13 non in inventario): la fotocamera rilegge lo stesso codice più volte al
+  // secondo e ogni lettura faceva ripartire l'attesa dell'avviso, che compariva solo togliendo il codice dall'inquadratura.
+  // Ora lo stesso codice sconosciuto non fa ripartire l'attesa: «Codice non riconosciuto» arriva dopo 400 ms.
+  const pendingUnknown = React.useRef<{ data: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const clearPending = () => {
+    if (pendingUnknown.current) clearTimeout(pendingUnknown.current.timer);
+    pendingUnknown.current = null;
+  };
+  React.useEffect(() => clearPending, []);
+
   const handleBarCodeScanned = ({ data }: { type: string; data: string }) => {
     if (scanned) return;
 
-    // Clear any pending error
-    if (errorTimeoutRef) {
-      clearTimeout(errorTimeoutRef);
-      setErrorTimeoutRef(null);
-    }
-
     const result = read(data);
     if (result.status !== 'unknown') {
+      clearPending();
       setScanned(true);
       answer(result, true);
       setTimeout(() => setScanned(false), 2000);
       return;
     }
 
-    // Not Found - Delay error by 400ms to allow immediate valid scan
-    const timeout = setTimeout(() => {
+    // Sconosciuto: si aspetta 400 ms (un codice valido letto subito dopo vince), senza ripartire per lo stesso codice
+    if (pendingUnknown.current?.data === data) return;
+    clearPending();
+    const timer = setTimeout(() => {
+      pendingUnknown.current = null;
       setScanned(true);
       soundService.playBlockingError();
       Alert.alert(
         'Codice Non Riconosciuto',
         `Codice scansionato: ${data}\n\n${NOT_FOUND}`,
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              setScanned(false);
-              setErrorTimeoutRef(null);
-            },
-          },
-        ]
+        [{ text: 'OK', onPress: () => setScanned(false) }],
+        { cancelable: true, onDismiss: () => setScanned(false) },
       );
     }, 400);
-    setErrorTimeoutRef(timeout);
+    pendingUnknown.current = { data, timer };
   };
 
   const handleManualSearch = () => {
