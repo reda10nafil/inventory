@@ -5,9 +5,10 @@ import { RAIL_GAP, railGap, railLastPart, railOffsets, railOpenScroll } from '..
 // pillola a vista e porta in vista la scelta all'apertura.
 
 describe('riga intera per il binario (richiesta dell\'utente del 24)', () => {
-  it('il binario in una colonna da 1/2 o 1/3 si disegna su una riga intera', () => {
-    expect(choiceRowSize('medium', 'chips')).toBe('full');
-    expect(choiceRowSize('small', 'chips')).toBe('full');
+  // 31/11: il binario resta della grandezza scelta (in colonna si apre con un tocco in una scheda)
+  it('il binario resta nella colonna scelta', () => {
+    expect(choiceRowSize('medium', 'chips')).toBe('medium');
+    expect(choiceRowSize('small', 'chips')).toBe('small');
     expect(choiceRowSize('full', 'chips')).toBe('full');
   });
 

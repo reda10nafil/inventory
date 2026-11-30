@@ -172,21 +172,13 @@ export const sectionsOf = (fields: readonly LayoutField[]) => fields.filter((f) 
  * documenti personalizzati, sezioni).
  */
 export function sizeRule(item: Pick<LayoutField, 'id' | 'type'>, field?: CustomField): 'respected' | 'rail' | 'wide' {
+  // 31/11 (richiesta dell'utente): tutte le voci hanno la grandezza scelta, anche Tipo di pelle, Posizione, Categoria e
+  // le scelte; in una colonna stretta il controllo si apre con un tocco. Restano larghe solo le sezioni, il blocco
+  // Magazzino (più righe) e foto/documenti dei campi personalizzati.
   if (item.type === 'section') return 'wide';
-  if (item.type === 'base') {
-    if (item.id === 'location') return baseLook(field) === 'chips' ? 'rail' : 'respected';
-    if (item.id === 'folder') return 'rail';
-    // 30/11: Foto e Note tecniche con la grandezza scelta; Tipo di pelle resta a tutta riga (binario)
-    if (item.id === 'furType' || item.id === 'stock') return 'wide';
-    return 'respected';
-  }
+  if (item.type === 'base') return item.id === 'stock' ? 'wide' : 'respected';
   if (!field) return 'respected';
   if (field.type === 'images' || field.type === 'document' || field.uiType === 'document') return 'wide';
-  if (isChoiceField(field)) {
-    const look = choiceLook(field);
-    if (look === 'chips') return 'rail';
-    if (look === 'tiles') return 'wide';
-  }
   return 'respected';
 }
 
@@ -210,7 +202,7 @@ export const sameLayout = (a: unknown, b: unknown) => JSON.stringify(a) === JSON
 // Aggiungi mette i campi visibili uno dopo l'altro e va a capo quando la riga è piena (1/3, 1/2, intera). Queste
 // funzioni pure ricostruiscono le righe e spostano una voce a sinistra, a destra, nella riga sopra o sotto.
 
-const SIZE_PART: Record<FieldSize, number> = { small: 1 / 3, medium: 1 / 2, full: 1 };
+const SIZE_PART: Record<FieldSize, number> = { small: 1 / 3, medium: 1 / 2, large: 2 / 3, full: 1 };
 
 /** Righe delle voci visibili come le disegna Aggiungi. `widthOf` = la larghezza vera della voce (una sezione o un
  *  campo a tutta riga danno `full`). */

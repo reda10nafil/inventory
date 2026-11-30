@@ -37,12 +37,12 @@ import { useInventory } from '../contexts/InventoryContext';
 import { useFieldOptions } from '../hooks/useFieldOptions';
 import type { CustomField } from '../types';
 import {
-  choiceLabel, choiceList, choiceLook, choiceRowSize, freeText, inputMode, isChoiceField, isSelected, numberOf, optionNameError, optionOf, retiredNameError,
+  choiceLabel, choiceList, choiceLook, freeText, inputMode, isChoiceField, isSelected, numberOf, optionNameError, optionOf, retiredNameError,
   codeSettings, newCode, savesLabel, SHORT_TEXT_MAX, stepFrom, stepperRange, toggleOption, typedChoice, wheelValues, type FieldOption,
 } from '../utils/fieldValues';
 import { formatNumber } from '../utils/number';
 
-export type FieldSize = 'small' | 'medium' | 'full';
+export type FieldSize = 'small' | 'medium' | 'large' | 'full';
 
 /** Icona del campo: quella scelta nel modulo (layout builder), poi quella del campo, poi una per tipo. */
 export function fieldIcon(field: Pick<CustomField, 'icon' | 'type'>, layoutIcon?: string): string {
@@ -86,7 +86,8 @@ export function FieldInput({ field, value, onChange, snapshot, size: layoutSize 
   const [dateOpen, setDateOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
   // Misura con cui si disegna: una scelta col binario in una colonna prende la riga intera (UX1-0)
-  const size = isChoiceField(field) ? choiceRowSize(layoutSize, choiceLook(field)) : layoutSize;
+  // 31/11: ogni scelta resta della grandezza scelta; in colonna il controllo si apre in una scheda (`ChoicePicker`)
+  const size = layoutSize;
   const small = size === 'small';
   const full = size === 'full';
   const iconName = icon ?? fieldIcon(field);

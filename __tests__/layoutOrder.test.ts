@@ -124,22 +124,16 @@ describe('regole del Modulo', () => {
 
 describe('sizeRule (CAM-L5)', () => {
   const cf = (o: Partial<CustomField>) => ({ id: 'f', name: 'F', type: 'text_short', uiType: 'text', required: false, order: 0, ...o }) as CustomField;
+  // 31/11 (richiesta dell'utente): ogni voce ha la grandezza scelta; larghe solo sezioni, Magazzino e foto/documenti
   it('Base', () => {
-    expect(sizeRule(L('sku'))).toBe('respected');
-    expect(sizeRule(L('weight'))).toBe('respected');
-    expect(sizeRule(L('images'))).toBe('respected'); // 30/11: Foto e Note con la grandezza
-    expect(sizeRule(L('technicalNotes'))).toBe('respected');
-    expect(sizeRule(L('furType'))).toBe('wide');
-    expect(sizeRule(L('folder'))).toBe('rail');
-    expect(sizeRule(L('location'))).toBe('rail');
-    expect(sizeRule(L('location'), cf({ look: 'dropdown' }))).toBe('respected');
+    for (const id of ['sku', 'weight', 'images', 'technicalNotes', 'furType', 'folder', 'location', 'shelf']) expect(sizeRule(L(id))).toBe('respected');
+    expect(sizeRule(L('stock'))).toBe('wide');
   });
   it('personalizzati', () => {
     expect(sizeRule(L('f', 'custom'), cf({}))).toBe('respected');
     expect(sizeRule(L('f', 'custom'), cf({ type: 'images', uiType: 'images' as any }))).toBe('wide');
-    expect(sizeRule(L('f', 'custom'), cf({ type: 'single_choice', uiType: 'grid' }))).toBe('wide');
-    expect(sizeRule(L('f', 'custom'), cf({ type: 'single_choice', uiType: 'grid', look: 'chips' }))).toBe('rail');
-    expect(sizeRule(L('f', 'custom'), cf({ type: 'single_choice', uiType: 'picker' }))).toBe('respected');
+    expect(sizeRule(L('f', 'custom'), cf({ type: 'single_choice', uiType: 'grid' }))).toBe('respected');
+    expect(sizeRule(L('f', 'custom'), cf({ type: 'single_choice', uiType: 'grid', look: 'chips' }))).toBe('respected');
   });
 });
 

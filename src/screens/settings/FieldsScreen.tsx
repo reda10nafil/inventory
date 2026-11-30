@@ -757,7 +757,7 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
               <>
                 <Text style={styles.modalSectionTitle}>Come si vede?</Text>
                 <Text style={styles.subtextLarge}>
-                  Campo Base: nome e valori restano quelli di Impostazioni › Posizioni. Vale in Aggiungi e in Modifica. Nel Layout Builder lo scorrimento laterale prende la riga intera; a 1/2 o 1/3 gli altri controlli si aprono con un tocco dalla casella.
+                  Campo Base: nome e valori restano quelli di Impostazioni › Posizioni. Vale in Aggiungi e in Modifica. Nel Layout Builder scegli la grandezza (1/3, 1/2, 2/3, Intera): nelle colonne strette il controllo si apre con un tocco dalla casella.
                 </Text>
                 <View style={styles.chipWrap}>
                   {LOOKS.filter((l) => BASE_LOOKS.includes(l.id)).map((l) => pill(l.id, l.label, look === l.id, () => setLook(l.id)))}
@@ -928,7 +928,7 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
                     <View style={styles.chipWrap}>
                       {LOOKS.filter((l) => l.id !== 'wheel' || selectedBaseType === 'single_choice').map((l) => pill(l.id, l.label, look === l.id, () => setLook(l.id)))}
                     </View>
-                    <Text style={styles.subtextLarge}>Nel Layout Builder lo scorrimento laterale prende la riga intera; a 1/2 o 1/3 gli altri controlli si aprono con un tocco dalla casella.</Text>
+                    <Text style={styles.subtextLarge}>Nel Layout Builder scegli la grandezza (1/3, 1/2, 2/3, Intera): nelle colonne strette il controllo si apre con un tocco dalla casella.</Text>
                   </>
                 )}
                 {/* Anteprima (27/11): il campo come sarà in Aggiungi, col controllo scelto e la larghezza del Layout Builder */}
@@ -1049,7 +1049,7 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
             <View style={[styles.chipWrap, { marginBottom: 8 }]}>
               {LOOKS.filter((l) => BASE_LOOKS.includes(l.id)).map((l) => pill(l.id, l.label, baseLook(furTypeField) === l.id, () => setFurTypeLook(l.id), `Tipo di pelle: ${l.label}`))}
             </View>
-            <Text style={[styles.subtextLarge, { marginTop: 0, marginBottom: 16 }]}>Nel Layout Builder lo scorrimento laterale prende la riga intera; a 1/2 o 1/3 gli altri controlli si aprono con un tocco dalla casella.</Text>
+            <Text style={[styles.subtextLarge, { marginTop: 0, marginBottom: 16 }]}>Nel Layout Builder scegli la grandezza (1/3, 1/2, 2/3, Intera): nelle colonne strette il controllo si apre con un tocco dalla casella.</Text>
             {/* Finché la lista salvata non è letta si aspetta: un valore aggiunto partirebbe dai predefiniti */}
             {furTypesLoading ? <ActivityIndicator size="large" color={t.colors.accentInk} /> : <OptionsEditor
               options={furTypes}

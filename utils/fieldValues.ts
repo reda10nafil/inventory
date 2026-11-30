@@ -477,8 +477,9 @@ export function lookFields(look: ChoiceLook, current?: Pick<CustomField, 'uiType
  * colonna come prima (tendina; a capo, elenco verticale e ruota in colonna si vedono come tendina, `effectiveLook`; i
  * riquadri sono già larghi da soli). Solo presentazione: il modulo salvato non cambia (vincolo 1 di `map-3.md`).
  */
-export function choiceRowSize<S extends 'small' | 'medium' | 'full'>(size: S, look: ChoiceLook): S | 'full' {
-  return look === 'chips' ? 'full' : size;
+export function choiceRowSize<S extends string>(size: S, _look: ChoiceLook): S {
+  // 31/11 (richiesta dell'utente): anche il binario resta della grandezza scelta; in colonna si apre in una scheda
+  return size;
 }
 
 /** Campi Base con l'aspetto scelto nell'editor (richiesta dell'utente del 24): Posizione e Tipo di pelle. */

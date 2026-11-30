@@ -489,8 +489,16 @@ export default function AddProductScreen() {
                     </Text>
                   </View>
                 ) : null}
-                {/* Scaffale (S1a): se la posizione scelta ne ha di adatti; con una quantità (S1b) la giacenza parte da lì */}
-                {shelfChoices.length > 0 ? (
+                {/* S3: avviso del carico sotto lo Scaffale, con «Usa A2» se c'è un posto più libero */}
+                <LoadNotice
+                  check={loadCheck}
+                  onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
+                />
+          </View>
+    ),
+    // 31/11: Scaffale è una voce del modulo (grandezza e posto nel Layout Builder); c'è se la posizione ne ha
+    // Scaffale (S1a): se la posizione scelta ne ha di adatti; con una quantità (S1b) la giacenza parte da lì
+    renderShelf: () => (shelfChoices.length > 0 ? (
                   <View>
                     <Text style={styles.label}>Scaffale</Text>
                     <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} />
@@ -500,14 +508,7 @@ export default function AddProductScreen() {
                         : 'Facoltativo: gli scaffali di questa posizione generici o della categoria scelta.'}
                     </Text>
                   </View>
-                ) : null}
-                {/* S3: avviso del carico sotto lo Scaffale, con «Usa A2» se c'è un posto più libero */}
-                <LoadNotice
-                  check={loadCheck}
-                  onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
-                />
-          </View>
-    ),
+                    ) : null),
     renderImages: (size) => (
       <>
         <Text style={styles.label}>
@@ -520,7 +521,7 @@ export default function AddProductScreen() {
           images={images}
           index={currentImageIndex}
           onIndexChange={setCurrentImageIndex}
-          width={Math.floor(imageWidth * (size === 'small' ? 0.32 : size === 'medium' ? 0.48 : 1))}
+          width={Math.floor(imageWidth * (size === 'small' ? 0.32 : size === 'medium' ? 0.48 : size === 'large' ? 0.65 : 1))}
           height={280}
           edit={{ onChange: (next, index) => { setImages(next.images); setCurrentImageIndex(index); } }}
           thumbnails

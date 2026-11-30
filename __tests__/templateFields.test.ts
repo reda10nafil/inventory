@@ -45,7 +45,7 @@ describe('withLateBaseFields (S2, «Altezza» nei layout salvati prima)', () => 
     expect(withLateBaseFields(noMeasures, ['stock'])).toBe(noMeasures);
   });
   it('revisore di S2: tolta dall’utente non torna; con le misure tutte nascoste nasce nascosta', () => {
-    expect(LATE_BASE_FIELD_IDS).toEqual(['height', 'stock']);
+    expect(LATE_BASE_FIELD_IDS).toEqual(['height', 'stock', 'shelf']);
     const removed = [f('length'), f('width'), f('weight')];
     expect(withLateBaseFields(removed, ['height', 'stock'])).toBe(removed);
     const hidden = [f('length', 'base', false), f('width', 'base', false), f('weight', 'base', false)];
@@ -59,7 +59,7 @@ describe('Magazzino nel modulo (31/11)', () => {
   it('nei moduli salvati prima va dopo l\'ultima voce Base, una volta sola', () => {
     const { withLateBaseFields: late } = require('../utils/templateFields');
     const saved = [{ id: 'sku', type: 'base', size: 'full', visible: true }, { id: 'technicalNotes', type: 'base', size: 'full', visible: true }, { id: 'field_x', type: 'custom', size: 'full', visible: true }];
-    expect(late(saved, ['height']).map((x: { id: string }) => x.id)).toEqual(['sku', 'technicalNotes', 'stock', 'field_x']);
+    expect(late(saved, ['height']).map((x: { id: string }) => x.id)).toEqual(['sku', 'technicalNotes', 'stock', 'shelf', 'field_x']);
     expect(late(saved, ['height', 'stock'])).toBe(saved);
   });
 });

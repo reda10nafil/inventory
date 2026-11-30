@@ -33,8 +33,8 @@ interface Props {
   setScrollEnabled: (on: boolean) => void;
 }
 
-const PART: Record<FieldSize, `${number}%`> = { small: '33.333%', medium: '50%', full: '100%' };
-const SIZE_SHORT: Record<FieldSize, string> = { small: '1/3', medium: '1/2', full: 'Intera' };
+const PART: Record<FieldSize, `${number}%`> = { small: '33.333%', medium: '50%', large: '66.666%', full: '100%' };
+const SIZE_SHORT: Record<FieldSize, string> = { small: '1/3', medium: '1/2', large: '2/3', full: 'Intera' };
 const EDGE = 110;
 
 export function LayoutCanvas({ rows, widthOf, labelOf, iconOf, hintOf, selected, marked, onTap, onDrop, scrollRef, scrollY, setScrollEnabled }: Props) {

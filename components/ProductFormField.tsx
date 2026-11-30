@@ -13,10 +13,11 @@ import { CategoryPicker } from './CategoryPicker';
 import { ChoicePicker } from './ChoicePicker';
 import { FieldInput, fieldIcon } from './FieldInput';
 import { AppIcon } from './ui/AppIcon';
+import { Sheet } from './ui/Sheet';
 import { Text, TextInput } from './ui/Text';
 import { formStyles } from './ui/formStyles';
 import { makeStyles, useTheme } from '../contexts/ThemeContext';
-import { baseLook, baseMeasureField, choiceRowSize, fieldError, MEASURE_PLACEHOLDERS, measureText, type FlaggedFields } from '../utils/fieldValues';
+import { baseLook, baseMeasureField, fieldError, MEASURE_PLACEHOLDERS, measureText, type FlaggedFields } from '../utils/fieldValues';
 
 export type BaseFormData = {
   sku: string; furType: string; location: string; purchasePrice: string; sellPrice: string;
@@ -44,6 +45,8 @@ export interface FormFieldContext {
   renderImages?: (size?: FieldSize) => React.ReactNode;
   /** Magazzino di Aggiungi (quantità, unità, scaffale): voce «stock» del modulo (31/11) */
   renderStock?: () => React.ReactNode;
+  /** Scaffale di Aggiungi: voce «shelf» del modulo (31/11) */
+  renderShelf?: () => React.ReactNode;
   /** Modifica di un articolo a quantità: posizione e giacenza in sola lettura al posto della scelta. */
   renderLocation?: () => React.ReactNode;
 }
@@ -53,6 +56,7 @@ export const sizeStyle = (size: FieldSize) => {
   switch (size) {
     case 'small': return { width: '31%' as const }; // 31*3=93% +2*gap ~98%
     case 'medium': return { width: '48%' as const }; // 48*2=96% +gap ~100%
+    case 'large': return { width: '65%' as const }; // 2/3 (31/11): 65% + 31% + gap
     case 'full': return { width: '100%' as const };
   }
 };
@@ -127,6 +131,11 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
     case 'images':
       return ctx.renderImages ? <View style={style}>{ctx.renderImages(field.size)}</View> : null;
 
+    case 'shelf': {
+      const shelfNode = ctx.renderShelf?.();
+      return shelfNode ? <View style={style}>{shelfNode}</View> : null;
+    }
+
     case 'stock':
       return ctx.renderStock ? <View style={{ width: '100%' }}>{ctx.renderStock()}</View> : null;
 
@@ -184,10 +193,13 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
       const furTypeField = customFields.find((c) => c.id === 'furType');
       const chosen = ctx.furTypes.find((ft) => ft.id === formData.furType);
       return (
-        <View style={{ width: '100%' }}>
+        <View style={style}>
           {renderLabel()}
-          {/* Tipo di pelle (M01, C1): facoltativo, il secondo tocco toglie la scelta (anche in Modifica, MOD) */}
+          {/* Tipo di pelle (M01, C1): facoltativo, il secondo tocco toglie la scelta (anche in Modifica, MOD).
+              31/11: della grandezza scelta; in colonna il controllo si apre con un tocco */}
           <ChoicePicker
+            small={field.size === 'small'}
+            narrow={field.size !== 'full'}
             name={getFieldLabel('furType')}
             look={baseLook(furTypeField)}
             options={ctx.furTypes as { id: string; label: string; color?: string }[]}
@@ -206,7 +218,7 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
     case 'location': {
       if (ctx.renderLocation) return <View style={{ width: '100%' }}>{ctx.renderLocation()}</View>;
       const look = baseLook(customFields.find((c) => c.id === 'location'));
-      const drawn = choiceRowSize(field.size, look);
+      const drawn = field.size;
       const chosen = ctx.locations.find((l) => l.id === formData.location);
       return (
         <View style={sizeStyle(drawn)}>
@@ -230,14 +242,8 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
     }
 
     case 'folder':
-      // UX1-0: la Categoria ha solo il binario, quindi prende sempre la riga intera (`choiceRowSize`)
-      return (
-        <View style={sizeStyle(choiceRowSize(field.size, 'chips'))}>
-          {renderLabel()}
-          {/* C1: categoria e, se ne ha, sottocategoria; in Modifica «Nessuna» la toglie */}
-          <CategoryPicker categories={ctx.libraries} value={formData.libraryId} onChange={(id) => updateField('libraryId', id)} showNone={edit} />
-        </View>
-      );
+      // 31/11: della grandezza scelta; a 1/3, 1/2 o 2/3 una casella che apre le categorie in una scheda dal basso
+      return <FolderField size={field.size} label={renderLabel()} ctx={ctx} edit={edit} />;
 
     case 'purchasePrice':
     case 'sellPrice':
@@ -317,3 +323,31 @@ const useStyles = makeStyles((t) => ({
   // Titolo di sezione: 24 px sopra (16 della riga + 8)
   sectionItem: { width: '100%', marginTop: 8 },
 }));
+
+/** Categoria del modulo: a tutta riga le pillole di sempre; in colonna una casella con la scelta, che apre le pillole in
+ *  una scheda dal basso (31/11, richiesta dell'utente: grandezza scelta anche per la Categoria). */
+function FolderField({ size, label, ctx, edit }: { size: FieldSize; label: React.ReactNode; ctx: FormFieldContext; edit: boolean }) {
+  const t = useTheme();
+  const [open, setOpen] = React.useState(false);
+  const picker = (
+    <CategoryPicker categories={ctx.libraries} value={ctx.formData.libraryId} onChange={(id) => { ctx.updateField('libraryId', id); setOpen(false); }} showNone={edit} />
+  );
+  if (size === 'full') return <View style={sizeStyle(size)}>{label}{picker}</View>;
+  const chosen = ctx.libraries.find((l: { id: string }) => l.id === ctx.formData.libraryId) as { id: string; name?: string; label?: string } | undefined;
+  const text = chosen ? chosen.name ?? chosen.label ?? '' : (size === 'small' ? 'Scegli' : 'Seleziona...');
+  return (
+    <View style={sizeStyle(size)}>
+      {label}
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`Categoria: ${text}`}
+        style={{ minHeight: 48, borderRadius: t.radius.input ?? 12, borderWidth: 1, borderColor: t.colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}
+      >
+        <Text style={{ flex: 1, fontSize: size === 'small' ? 13 : 15, color: chosen ? t.colors.textPrimary : t.colors.placeholder }} numberOfLines={1}>{text}</Text>
+        <AppIcon name="keyboard-arrow-down" size={20} color={t.colors.textMuted} />
+      </Pressable>
+      <Sheet title="Categoria" visible={open} onClose={() => setOpen(false)}>{picker}</Sheet>
+    </View>
+  );
+}

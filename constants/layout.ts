@@ -3,7 +3,7 @@
 // Vincoli 1-3 di map-3: la `version` resta 4, gli id non si rinumerano, i moduli per categoria stanno qui (`byCategory`).
 import { LATE_BASE_FIELD_IDS } from '../utils/templateFields';
 
-export type FieldSize = 'small' | 'medium' | 'full'; // 33%, 50%, 100%
+export type FieldSize = 'small' | 'medium' | 'large' | 'full'; // 33%, 50%, 67% (31/11), 100%
 
 export interface LayoutField {
     id: string;           // e.g. 'sku', 'furType', 'field_xxx' (custom), 'section_xxx'
@@ -65,6 +65,7 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
         { id: 'technicalNotes', type: 'base', size: 'full', visible: true },
         // 31/11: Magazzino (quantità, unità di misura, scorta minima, scaffale) è una voce del modulo
         { id: 'stock', type: 'base', size: 'full', visible: true },
+        { id: 'shelf', type: 'base', size: 'full', visible: true },
     ],
     version: LAYOUT_VERSION, // Fix sku full per banda nera in Add
     lateFields: [...LATE_BASE_FIELD_IDS], // S2: l'Altezza c'è già qui sopra

@@ -34,7 +34,7 @@ export type PickOption = FieldOption & { a11y?: string };
 /** Aspetto che si disegna davvero: in una colonna binario, a capo, elenco verticale e ruota diventano tendina (R1). Il
  *  binario non ci arriva più in colonna: il campo prende la riga intera (`choiceRowSize`, UX1-0). */
 export function effectiveLook(look: ChoiceLook, narrow: boolean): ChoiceLook {
-  return narrow && (look === 'chips' || look === 'wrap' || look === 'list' || look === 'wheel') ? 'dropdown' : look;
+  return narrow && (look === 'chips' || look === 'wrap' || look === 'list' || look === 'wheel' || look === 'tiles') ? 'dropdown' : look;
 }
 
 /** Aspetti a tutta larghezza nel modulo di Aggiungi (i riquadri lo sono sempre). */

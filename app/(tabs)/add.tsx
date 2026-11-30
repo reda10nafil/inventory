@@ -277,7 +277,7 @@ export default function AddProductScreen() {
   };
 
   // Size to flex style mapping for dynamic fields
-  const getSizeStyle = (size: 'small' | 'medium' | 'full') => {
+  const getSizeStyle = (size: 'small' | 'medium' | 'large' | 'full') => {
     switch (size) {
       case 'small': return { width: '30%' as const }; // ~1/3 minus gap (16px)
       case 'medium': return { width: '47%' as const }; // ~1/2 minus gap (16px)

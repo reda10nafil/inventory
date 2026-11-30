@@ -34,9 +34,10 @@ import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 const SIZES: { id: FieldSize; label: string }[] = [
   { id: 'small', label: '1/3' },
   { id: 'medium', label: '1/2' },
+  { id: 'large', label: '2/3' },
   { id: 'full', label: 'Intera' },
 ];
-const SIZE_TEXT: Record<FieldSize, string> = { small: 'Un terzo di riga', medium: 'Metà riga', full: 'Riga intera' };
+const SIZE_TEXT: Record<FieldSize, string> = { small: 'Un terzo di riga', medium: 'Metà riga', large: 'Due terzi di riga', full: 'Riga intera' };
 
 // Icone proposte per una voce (l'icona del modulo vale in Aggiungi, Modifica e Scheda: CAM-L7)
 const ICONS = [
@@ -78,7 +79,10 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateF
 
   const fieldOf = (id: string) => customFields.find((cf) => cf.id === id);
   // Voci Base che non sono nel registro dei campi (31/11: il Magazzino era fuori dal modulo)
-  const EXTRA: Record<string, { name: string; icon: string }> = { stock: { name: 'Magazzino (quantità, unità, scaffale)', icon: 'inventory' } };
+  const EXTRA: Record<string, { name: string; icon: string }> = {
+    stock: { name: 'Magazzino (quantità e unità)', icon: 'inventory' },
+    shelf: { name: 'Scaffale', icon: 'shelves' },
+  };
   const labelOf = (item: LayoutField) => (item.type === 'section' ? sectionLabel(item.label) || 'Sezione' : item.label || fieldOf(item.id)?.name || EXTRA[item.id]?.name || item.id);
   const iconOf = (item: LayoutField) => item.icon || fieldOf(item.id)?.icon || EXTRA[item.id]?.icon || 'tune';
   const sections = sectionsOf(fields);
@@ -94,8 +98,6 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateF
   const rows = rowsOf(fields, widthOf);
   const hiddenItems = fields.filter((f) => !f.visible && f.type !== 'section');
   const pickedItem = fields.find((f) => f.id === picked && f.visible) ?? null;
-  const PART: Record<FieldSize, `${number}%`> = { small: '33.333%', medium: '50%', full: '100%' };
-  const SIZE_SHORT: Record<FieldSize, string> = { small: '1/3', medium: '1/2', full: 'Intera' };
 
   const [scrollOn, setScrollOn] = useState(true);
   const scrollRef = useRef<ScrollView>(null);
@@ -106,7 +108,9 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateF
   const hintOf = (item: LayoutField): string | undefined => {
     const f = fieldOf(item.id);
     if (item.id === 'images') return 'foto';
-    if (item.id === 'stock') return 'quantità · unità · scaffale';
+    if (item.id === 'folder') return 'categoria ▾';
+    if (item.id === 'stock') return 'quantità · unità';
+    if (item.id === 'shelf') return 'scaffale ▾';
     if (!f) return undefined;
     if (isChoiceField(f) || BASE_LOOK_FIELDS.includes(f.id)) {
       const look = f.isSystem ? baseLook(f) : choiceLook(f);
@@ -161,7 +165,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateF
         {item.type !== 'section' && (rule === 'respected' ? (
           <Segmented items={SIZES} value={item.size} onChange={(size) => onChange(setSize(fields, item.id, size))} label={`Grandezza di ${label}`} small />
         ) : (
-          <Text style={styles.detailNote}>{rule === 'rail' ? 'Riga intera perché scorre di lato: per 1/3 o 1/2 scegli un altro controllo in Campi.' : 'Prende sempre la riga intera.'}</Text>
+          <Text style={styles.detailNote}>{item.id === 'stock' ? 'Il Magazzino ha più caselle una sotto l\'altra (quantità, unità, scorta minima): occupa tutta la riga.' : 'Foto e documenti dei campi personalizzati occupano tutta la riga.'}</Text>
         ))}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.barActions} keyboardShouldPersistTaps="handled">
           {item.type === 'section' ? (
