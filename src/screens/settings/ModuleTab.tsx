@@ -8,6 +8,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { GestureHandlerRootView, ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { useCustomFields } from '../../../contexts/CustomFieldsContext';
 import { useFurTypes } from '../../../contexts/FurTypesContext';
 import { useInventory } from '../../../contexts/InventoryContext';
@@ -323,8 +324,8 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
   };
 
   return (
-    <View style={styles.container}>
-      <ScrollView
+    <GestureHandlerRootView style={styles.container}>
+      <GestureScrollView
         ref={scrollRef}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -370,7 +371,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
           <AppIcon name="restore" size={20} color={t.colors.error} />
           <Text style={styles.restoreText}>Ripristina il modulo predefinito</Text>
         </Pressable>
-      </ScrollView>
+      </GestureScrollView>
 
       {pickedItem ? renderBar(pickedItem) : null}
       {/* R11: Salva e Annulla nella barra fissa in basso */}
@@ -453,7 +454,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
       </Sheet>
 
       <ModulePreview visible={preview} onClose={() => setPreview(false)} fields={fields} />
-    </View>
+    </GestureHandlerRootView>
   );
 }
 

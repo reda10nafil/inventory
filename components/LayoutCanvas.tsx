@@ -1,10 +1,12 @@
 // Tela del Layout Builder (richiesta dell'utente del 30/11): l'anteprima del modulo di Aggiungi è anche il posto dove
 // lo si cambia. Tocco su un campo = lo sceglie (la barra in basso ne cambia la grandezza); tenere premuto e trascinare =
 // lo sposta, con una linea che dice dove andrà. Una sezione trascinata porta con sé i suoi campi (`moveItem`).
-// Solo `PanResponder` e `Animated` di React Native: nessuna libreria di gesti. Le posizioni sono nelle coordinate della
+// Gesti con react-native-gesture-handler (Pan dopo la pressione lunga): sul telefono il PanResponder perdeva il dito a
+// favore dello scorrimento della pagina. La pagina deve essere lo ScrollView di gesture-handler (`ModuleTab`). Le posizioni sono nelle coordinate della
 // tela (onLayout), quindi valgono anche mentre la pagina scorre; vicino ai bordi dello schermo la pagina scorre da sola.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Pressable, View, useWindowDimensions, type ScrollView } from 'react-native';
+import { Animated, Pressable, View, useWindowDimensions, type ScrollView } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import type { FieldSize, LayoutField } from '../constants/layout';
 import { AppIcon } from './ui/AppIcon';
 import { Text } from './ui/Text';
@@ -115,29 +117,29 @@ export function LayoutCanvas({ rows, widthOf, labelOf, iconOf, hintOf, selected,
 
   useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
 
-  const responder = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponderCapture: () => !!drag.current,
-    onMoveShouldSetPanResponderCapture: () => !!drag.current,
-    onMoveShouldSetPanResponder: () => !!drag.current,
-    onPanResponderTerminationRequest: () => !drag.current,
-    onShouldBlockNativeResponder: () => true,
-    onPanResponderMove: (_e, g) => update(g.moveX, g.moveY),
-    onPanResponderRelease: () => stop(true),
-    onPanResponderTerminate: () => stop(false),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [visibleIds, fullIds, screenH]);
+  /** Pressione lunga (280 ms) e poi trascinamento: vince sullo scorrimento della pagina. */
+  const dragGesture = (id: string) => Gesture.Pan()
+    .activateAfterLongPress(280)
+    .runOnJS(true)
+    .onStart((e) => startDrag(id, e.absoluteX, e.absoluteY))
+    .onUpdate((e) => update(e.absoluteX, e.absoluteY))
+    .onEnd(() => stop(true))
+    .onFinalize(() => { if (drag.current) stop(false); });
 
   const startDrag = (id: string, pageX: number, pageY: number) => {
     const r = rectOf(id);
     if (!r || !canvasRef.current) return;
+    // Subito, prima della misura (asincrona): le prime mosse non vanno perse
+    drag.current = { id, size: { w: r.w, h: r.h }, canvas: { x: 0, y: 0 }, scroll0: scrollY.current, lastX: pageX, lastY: pageY, grab: { x: 0, y: 0 } };
+    ghost.setValue({ x: r.x, y: r.y });
+    setScrollEnabled(false);
+    setDragId(id);
     canvasRef.current.measureInWindow((cx, cy) => {
-      drag.current = {
-        id, size: { w: r.w, h: r.h }, canvas: { x: cx, y: cy }, scroll0: scrollY.current, lastX: pageX, lastY: pageY,
-        grab: { x: pageX - cx - r.x, y: pageY - cy - r.y },
-      };
-      ghost.setValue({ x: r.x, y: r.y });
-      setScrollEnabled(false);
-      setDragId(id);
+      const d0 = drag.current;
+      if (!d0 || d0.id !== id) return;
+      d0.canvas = { x: cx, y: cy };
+      d0.scroll0 = scrollY.current;
+      d0.grab = { x: pageX - cx - r.x, y: pageY - cy - r.y };
       // Vicino ai bordi la pagina scorre da sola mentre si trascina
       timer.current = setInterval(() => {
         const d = drag.current;
@@ -153,7 +155,7 @@ export function LayoutCanvas({ rows, widthOf, labelOf, iconOf, hintOf, selected,
   const line = (id: string): 'before' | 'after' | null => (target && target.id === id ? target.where : null);
 
   return (
-    <View ref={canvasRef} style={styles.canvas} {...responder.panHandlers} collapsable={false}>
+    <View ref={canvasRef} style={styles.canvas} collapsable={false}>
       {rows.map((row) => (
         <View
           key={row[0].id}
@@ -172,10 +174,9 @@ export function LayoutCanvas({ rows, widthOf, labelOf, iconOf, hintOf, selected,
                 style={{ width: PART[w], padding: 3 }}
                 onLayout={(e) => { const l = e.nativeEvent.layout; cellIn.current.set(item.id, { x: l.x, y: l.y, w: l.width, h: l.height, row: row[0].id }); }}
               >
+                <GestureDetector gesture={dragGesture(item.id)}>
                 <Pressable
                   onPress={() => onTap(item.id)}
-                  onLongPress={(e) => startDrag(item.id, e.nativeEvent.pageX, e.nativeEvent.pageY)}
-                  delayLongPress={280}
                   style={[item.type === 'section' ? styles.section : styles.cell, on && styles.cellOn, dragging && styles.cellDragging]}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
@@ -200,6 +201,7 @@ export function LayoutCanvas({ rows, widthOf, labelOf, iconOf, hintOf, selected,
                     </>
                   )}
                 </Pressable>
+                </GestureDetector>
                 {mark && <View style={[styles.line, item.type === 'section' || w === 'full' ? (mark === 'before' ? styles.lineTop : styles.lineBottom) : (mark === 'before' ? styles.lineLeft : styles.lineRight)]} />}
               </View>
             );
