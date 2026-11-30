@@ -88,7 +88,7 @@ export default function ScanSellScreen() {
         // Debounce error for 400ms
         const timeout = setTimeout(() => {
             setShowScanner(false);
-            soundService.playBlockingError();
+            soundService.play('tpl.scan_sell.error');
             Alert.alert(
                 'Errore', 
                 'Prodotto non trovato.',
@@ -116,7 +116,7 @@ export default function ScanSellScreen() {
         setTotalRevenue(r => r + soldPrice);
         setLastSoldProduct(`${pendingProduct.sku} - ${formatPrice(soldPrice)}`);
 
-        soundService.playSuccess();
+        soundService.play('tpl.scan_sell.ok');
 
         setShowPriceModal(false);
         setPendingProduct(null);

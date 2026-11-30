@@ -150,8 +150,8 @@ const EVENT_DEFAULTS: Record<string, BaseSoundId> = Object.fromEntries(
 
 // ── Automazioni dell'utente: un suono per esito di ogni passo ─────
 
-export type StepOutcome = 'ok' | 'error';
-export const stepKey = (automationId: string, stepId: string, outcome: StepOutcome) => `auto.${automationId}.${stepId}.${outcome}`;
+export type StepSoundOutcome = 'ok' | 'error';
+export const stepKey = (automationId: string, stepId: string, outcome: StepSoundOutcome) => `auto.${automationId}.${stepId}.${outcome}`;
 /** Fine del giro (si torna a leggere il prossimo prodotto) o automazione completata. */
 export const automationDoneKey = (automationId: string) => `auto.${automationId}.done`;
 

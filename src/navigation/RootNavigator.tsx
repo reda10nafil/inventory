@@ -18,6 +18,7 @@ import FoldersScreen from '../screens/settings/FoldersScreen';
 import FieldsTabsScreen from '../screens/settings/FieldsTabsScreen';
 import Gs1ConfigScreen from '../screens/settings/Gs1ConfigScreen';
 import HardwareScreen from '../screens/settings/HardwareScreen';
+import SoundsScreen from '../screens/settings/SoundsScreen';
 import TrashScreen from '../screens/settings/TrashScreen';
 import ShareScreen from '../screens/settings/ShareScreen';
 import SectorTemplatesScreen from '../screens/settings/SectorTemplatesScreen';
@@ -51,6 +52,7 @@ export type RootStackParamList = {
   SettingsLayoutBuilder: undefined;
   SettingsGs1: undefined;
   SettingsHardware: undefined;
+  SettingsSounds: undefined;
   SettingsTrash: undefined;
   SettingsShare: undefined;
   SettingsSector: undefined;
@@ -114,6 +116,7 @@ export default function RootNavigator() {
       <Stack.Screen name="SettingsLayoutBuilder" component={FieldsTabsScreen} options={{ headerShown: true, headerTitle: 'Campi Personalizzati' }} />
       <Stack.Screen name="SettingsGs1" component={Gs1ConfigScreen} options={{ headerShown: true, headerTitle: 'GS1 Digital Link' }} />
       <Stack.Screen name="SettingsHardware" component={HardwareScreen} options={{ headerShown: true, headerTitle: 'Scanner e NFC' }} />
+      <Stack.Screen name="SettingsSounds" component={SoundsScreen} options={{ headerShown: true, headerTitle: 'Suoni e notifiche' }} />
       <Stack.Screen name="SettingsAppearance" component={AppearanceScreen} options={{ headerShown: true, headerTitle: 'Aspetto' }} />
       <Stack.Screen name="SettingsTrash" component={TrashScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsShare" component={ShareScreen} options={{ headerShown: false }} />

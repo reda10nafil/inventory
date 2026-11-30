@@ -23,6 +23,7 @@ export const PARENT_TAB: Record<string, 'index' | 'automations' | 'settings'> = 
   SettingsLayoutBuilder: 'settings', // MOD1: indirizzo vecchio, apre Campi › Modulo
   SettingsGs1: 'settings',
   SettingsHardware: 'settings',
+  SettingsSounds: 'settings', // Impostazioni › Suoni e notifiche (30/11)
   SettingsTrash: 'settings',
   SettingsShare: 'settings',
   SettingsAppearance: 'settings',
@@ -67,6 +68,7 @@ const config = {
     SettingsLayoutBuilder: 'settings/layout-builder',
     SettingsGs1: 'settings/gs1-config',
     SettingsHardware: 'settings/hardware',
+    SettingsSounds: 'settings/sounds',
     SettingsTrash: 'settings/trash',
     SettingsShare: 'settings/share',
     SettingsAppearance: 'settings/appearance',

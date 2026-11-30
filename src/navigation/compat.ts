@@ -38,6 +38,7 @@ function parseHref(href: Href): { name: string; params?: any } {
         '/settings/layout-builder': 'SettingsLayoutBuilder',
         '/settings/gs1-config': 'SettingsGs1',
         '/settings/hardware': 'SettingsHardware',
+        '/settings/sounds': 'SettingsSounds',
         '/settings/trash': 'SettingsTrash',
         '/settings/share': 'SettingsShare',
         '/settings/sector-templates': 'SettingsSector',

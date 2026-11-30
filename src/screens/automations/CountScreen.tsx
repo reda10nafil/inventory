@@ -24,6 +24,7 @@ import { formatQty, parseQty, round3 } from '../../../utils/stock';
 import { countDiffs, countRefusalText, countRows, uniqueAt, type CountResult } from '../../../utils/inventoryOps';
 import { countLeave, hasWrittenCounts, previousCountStep, type CountStep as Step } from '../../../utils/countBack';
 import { useLoadCheck } from '../../../hooks/useLoadCheck';
+import { soundService } from '../../../services/SoundService';
 import { OverLimitTag } from '../../../components/LoadNotice';
 import { overLimitText } from '../../../utils/shelves';
 
@@ -97,10 +98,12 @@ export default function CountScreen() {
 
   const toSummary = () => {
     if (invalid.length) {
+      void soundService.play('tpl.count.error');
       Alert.alert('Quantità non valide', `Correggi o svuota: ${invalid.join(', ')}. Si scrive un numero da 0 in su (es. 2,5).`);
       return;
     }
     if (!countedN) {
+      void soundService.play('tpl.count.anomaly');
       Alert.alert('Niente da riepilogare', 'Scrivi la quantità contata di almeno un articolo (anche 0).');
       return;
     }
@@ -108,7 +111,9 @@ export default function CountScreen() {
   };
 
   const confirm = () => {
-    setOutcome(countStock(at, counts));
+    const result = countStock(at, counts);
+    setOutcome(result);
+    void soundService.play(result.refused.length ? 'tpl.count.anomaly' : 'tpl.count.ok');
     setTexts({}); // registrate: uscendo non si perde nulla, «Nuova conta» riparte da vuoto
     setStep('done');
   };

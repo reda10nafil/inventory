@@ -2,7 +2,7 @@
 // ESE (ticket 29): un intruso riletto resta intruso (AU-V08); tutte le posizioni, con la ricerca oltre 6 (AU-V09);
 // dall'Azione rapida di una posizione l'Audit parte da lì (`locationId`, AU-N17).
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { View, StyleSheet, Pressable, Vibration, ScrollView, Alert, FlatList } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Alert, FlatList } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from '../../navigation/compat';
 import { useInventory } from '../../../contexts/InventoryContext';
@@ -156,7 +156,7 @@ export default function AuditScreen() {
             const newItems = [...auditItems];
             newItems[index].status = 'found';
             setAuditItems(newItems);
-            Vibration.vibrate();
+            void soundService.play('tpl.audit.ok');
 
             // Auto-reopen scanner
             setTimeout(() => setShowScanner(true), 1000);
@@ -228,7 +228,7 @@ export default function AuditScreen() {
 
         // Debounce error
         const timeout = setTimeout(() => {
-            soundService.playBlockingError();
+            soundService.play('tpl.audit.error');
             Alert.alert('Errore', 'Prodotto sconosciuto (non in database).', [{ text: 'OK', onPress: () => setErrorTimeoutRef(null) }]);
         }, 400);
         setErrorTimeoutRef(timeout);
@@ -245,7 +245,7 @@ export default function AuditScreen() {
             },
             ...prev
         ]);
-        Vibration.vibrate();
+        void soundService.play('tpl.audit.anomaly');
     };
 
     const renderAuditItem = ({ item }: { item: AuditItem }) => {

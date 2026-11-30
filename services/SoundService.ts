@@ -162,18 +162,30 @@ class SoundService {
     }
   }
 
-  /** Il suono assegnato a un evento (`utils/soundSettings.ts`: `scanner.camera`, `tpl.audit.error`, passi…). */
-  async play(eventKey: string) {
+  /** Fino a quando suona il suono partito per ultimo (ms dall'epoca): serve a `after`. */
+  private busyUntil = 0;
+
+  private async start(sound: SoundDef, after: boolean) {
+    const now = Date.now();
+    const wait = after ? Math.max(0, this.busyUntil - now) : 0;
+    this.busyUntil = now + wait + soundDurationMs(sound);
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    await this.playSound(sound);
+  }
+
+  /** Il suono assegnato a un evento (`utils/soundSettings.ts`: `scanner.camera`, `tpl.audit.error`, passi…).
+   *  Un suono nuovo ferma quello di prima, come sui palmari; con `after` aspetta invece che finisca. */
+  async play(eventKey: string, opts: { after?: boolean } = {}) {
     await this.ready;
     const sound = resolveSound(this.settings, eventKey);
-    if (sound) await this.playSound(sound);
+    if (sound) await this.start(sound, !!opts.after);
   }
 
   /** Uno dei tre suoni pronti, senza evento. */
   async playBase(id: BaseSoundId) {
     await this.ready;
     const sound = this.settings.sounds.find((s) => s.id === id);
-    if (sound) await this.playSound(sound);
+    if (sound) await this.start(sound, false);
   }
 
   stop() {

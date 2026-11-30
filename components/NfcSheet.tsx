@@ -17,6 +17,7 @@ import { makeStyles, useTheme } from '../contexts/ThemeContext';
 import { useTagLinks } from '../hooks/useTagLinks';
 import { nfcService } from '../utils/nfcService';
 import type { NfcOutcome } from '../utils/nfcCore';
+import { soundService } from '../services/SoundService';
 import type { CodeRef } from '../utils/codes';
 import {
   formatUid, linkStep, outcomeText, readStep, testText, textMessage, writeStep, type NfcFailure, type NfcSheetMode,
@@ -59,10 +60,13 @@ export function NfcSheet({ visible, mode, onClose, code = '', self, onRead, onDo
   const fail = (id: number, o: NfcFailure) => {
     const text = outcomeText(o, mode, canLink);
     if (text == null) { if (alive.current && run.current === id) onClose(); return; }
+    // Suoni e notifiche (30/11): scrittura o collegamento non riusciti
+    if (current(id) && (mode === 'scrivi' || mode === 'collega')) void soundService.play('tag.failed');
     show(id, { kind: 'fine', text, retry: o.esito !== 'non-disponibile' && o.esito !== 'assente' && o.esito !== 'non-ndef' });
   };
 
   const finish = (id: number, text: string, line: string) => {
+    if (current(id)) void soundService.play('tag.written');
     show(id, { kind: 'fatto', text: line });
     setTimeout(() => { if (alive.current && run.current === id) onDone?.(text); }, 600);
   };
@@ -86,7 +90,7 @@ export function NfcSheet({ visible, mode, onClose, code = '', self, onRead, onDo
     // un prodotto appena aggiunto può non essere ancora nell'elenco: si scrive lo stesso il suo SKU
     const me = self ?? { kind: 'product' as const, id: '' };
     const step = writeStep(opened.tag, code, me, sources, { writable: opened.writable, capacity: opened.capacity }, canLink);
-    if (step.kind === 'readonly') { await nfcService.cancel(); return show(id, { kind: 'fine', text: step.text, retry: true }); }
+    if (step.kind === 'readonly') { await nfcService.cancel(); if (current(id)) void soundService.play('tag.failed'); return show(id, { kind: 'fine', text: step.text, retry: true }); }
     // stesso tag già confermato (con l'UID: due tag senza UID non si riconoscono, si chiede di nuovo)
     if (step.kind === 'write' || (confirmed != null && step.uid === confirmed)) return doWrite(id, step.uid, step.clear);
     if (!nfcService.holdsTagWhileAsking) await nfcService.cancel(); // iOS: il pannello di sistema coprirebbe la domanda

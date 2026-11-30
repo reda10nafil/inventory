@@ -28,6 +28,7 @@ import { useLoadCheck } from '../../../hooks/useLoadCheck';
 import { useLoadBlock } from '../../../components/LoadBlockSheet';
 import { loadBlockTitle, loadWarningText, placeWithShelf } from '../../../utils/shelves';
 import { soundService } from '../../../services/SoundService';
+import { stepKey, automationDoneKey, type StepSoundOutcome } from '../../../utils/soundSettings';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Text, TextInput } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
@@ -49,6 +50,12 @@ export default function CustomRunnerScreen() {
     const { customFields } = useCustomFields();
 
     const automation = getAutomationById(id as string);
+    // Suoni e notifiche (30/11): ogni passo ha il suo suono di «riuscito» e di «errore» (Impostazioni › Suoni)
+    // `after`: aspetta che finisca il suono di prima (i passi d'azione arrivano subito dopo la lettura)
+    const stepSound = (stepId: string | undefined, outcome: StepSoundOutcome, after = false) => {
+        if (automation && stepId) void soundService.play(stepKey(automation.id, stepId, outcome), { after });
+        else void soundService.playBase(outcome);
+    };
 
     const [currentStepIndex, setCurrentStepIndex] = useState(0);
     const [showScanner, setShowScanner] = useState(false);
@@ -108,7 +115,7 @@ export default function CustomRunnerScreen() {
             const pickProduct = (productId: string) => {
                 const product = products.find((p) => p.id === productId);
                 if (!product) return;
-                soundService.playSuccess();
+                stepSound(currentStep.id, 'ok');
                 setScannedProductId(product.id);
                 showFeedback(`✅ ${product.sku}`);
 
@@ -122,14 +129,14 @@ export default function CustomRunnerScreen() {
             } else if (read.status === 'choose') {
                 choose(read.candidates, (ref) => pickProduct(ref.id));
             } else if (read.status === 'trashed') {
-                soundService.playBlockingError();
+                stepSound(currentStep.id, 'error');
                 showFeedback(`❌ ${products.find((p) => p.id === read.id)?.sku ?? 'Il prodotto'} è nel cestino`, true);
             } else if (read.status === 'other') {
                 showFeedback(`❌ ${isText(data, read.ref)} Scansiona un prodotto.`, true);
             } else {
                 // Debounce error
                 const timeout = setTimeout(() => {
-                    soundService.playBlockingError();
+                    stepSound(currentStep.id, 'error');
                     showFeedback(`❌ Non trovato: ${data}`, true);
                 }, 400);
                 setErrorTimeoutRef(timeout);
@@ -142,7 +149,7 @@ export default function CustomRunnerScreen() {
                     showFeedback('❌ Posizione non trovata', true);
                     return;
                 }
-                soundService.playSuccess();
+                stepSound(currentStep.id, 'ok');
                 setScannedLocationId(loc.id);
                 const found = place.status === 'location' && place.shelfId ? sources.shelves?.find((x) => x.id === place.shelfId && x.locationId === loc.id) : undefined;
                 const shelf: ScannedShelf = found ? { id: found.id, name: found.name } : null;
@@ -160,7 +167,7 @@ export default function CustomRunnerScreen() {
             } else if (place.status === 'unknown') {
                 // Debounce error
                 const timeout = setTimeout(() => {
-                    soundService.playBlockingError();
+                    stepSound(currentStep.id, 'error');
                     showFeedback(`❌ Posizione non trovata`, true);
                 }, 400);
                 setErrorTimeoutRef(timeout);
@@ -172,7 +179,7 @@ export default function CustomRunnerScreen() {
 
     // ── Rifiuto: il motivo sul lettore, e si torna alla lettura del prodotto (la catena di questo prodotto si ferma)
     const refuse = (text: string, at: number) => {
-        soundService.playBlockingError();
+        stepSound(steps[at]?.id, 'error');
         showFeedback(`❌ ${text}`, true);
         setCurrentStepIndex(resumeIndex(steps, at));
     };
@@ -200,10 +207,13 @@ export default function CustomRunnerScreen() {
     // ── Passi d'azione in fila fino alla lettura dopo (o alla fine) ───
     const runFrom = (fromIndex: number, productId: string | null, locationId: string | null, shelf: ScannedShelf = null) => {
         let warning: string | null = null;
+        // L'ultimo passo d'azione riuscito: il suo suono di «riuscito» quando la catena si ferma su una lettura
+        let lastDone: string | null = null;
         for (let idx = fromIndex; idx < steps.length; idx += 1) {
             const step = steps[idx];
             if (isScanStep(step)) {
                 // Reached a scan step — stop and wait for user
+                if (lastDone) stepSound(lastDone, 'ok', true);
                 setCurrentStepIndex(idx);
                 return;
             }
@@ -219,7 +229,7 @@ export default function CustomRunnerScreen() {
                 const result = checkMove(product, out.to);
                 if (result.level === 'blocco') {
                     setCurrentStepIndex(idx);
-                    soundService.playBlockingError();
+                    stepSound(step.id, 'error');
                     load.show({
                         check: result,
                         onUse: (p) => {
@@ -250,6 +260,7 @@ export default function CustomRunnerScreen() {
                 refuse(refused, idx);
                 return;
             }
+            lastDone = step.id;
             setCompletedCount((c) => c + 1);
         }
 
@@ -257,10 +268,11 @@ export default function CustomRunnerScreen() {
         const loop = loopIndex(steps);
         if (loop !== -1) {
             setCurrentStepIndex(loop);
-            soundService.playSuccess();
+            if (automation) void soundService.play(automationDoneKey(automation.id), { after: true });
             showFeedback(warning ? `✅ Fatto! ${warning}.` : `✅ Fatto! Scansiona il prossimo...`);
         } else {
             setCurrentStepIndex(steps.length); // Complete
+            if (automation) void soundService.play(automationDoneKey(automation.id), { after: true });
         }
     };
 
@@ -286,7 +298,7 @@ export default function CustomRunnerScreen() {
             refuse(refusalText(r.ok ? 'not_allowed' : r.reason, product?.sku), pending.index);
             return;
         }
-        soundService.playSuccess();
+        stepSound(steps[pending.index]?.id, 'ok');
         showFeedback(`💰 Venduto! ${formatPrice(price.price ?? product?.sellPrice ?? 0)}`);
         setCompletedCount(c => c + 1);
 

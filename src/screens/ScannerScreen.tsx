@@ -33,6 +33,10 @@ import { CAMERA_BARCODE_TYPES, readStep, scannerTabs, type ScanTab } from '../..
 // scelto qui resta finché l'app è aperta.
 let lastTab: ScanTab | null = null;
 
+/** Da dove arriva un codice letto: fotocamera, tag NFC, o a mano (`null`, senza suono). */
+type ReadVia = 'camera' | 'nfc' | null;
+const readEvent = (via: 'camera' | 'nfc') => (via === 'nfc' ? 'scanner.nfc' : 'scanner.camera');
+
 export default function ScannerScreen() {
   const t = useTheme();
   const styles = useStyles();
@@ -59,20 +63,18 @@ export default function ScannerScreen() {
   // COD (ticket 22): fotocamera, «Inserisci Manualmente» e immagine dalla galleria passano tutte dal lettore unico
   // (`utils/codes.ts`): link GS1 (anche vecchi o con un altro dominio), SKU senza maiuscole, codici e tag di posizioni,
   // scaffali e categorie, `AUTO:`. Le tre strade aprono le stesse cose; i suoni restano della fotocamera e della foto.
-  const openRef = (ref: CodeRef, withSound: boolean) => {
+  // Suoni e notifiche (30/11): `via` dice da dove arriva il codice (fotocamera o tag NFC), ognuno col suo suono;
+  // scaffali e posizioni hanno il loro, il prodotto fragile il suo. A mano nessun suono, come prima.
+  const openRef = (ref: CodeRef, via: ReadVia) => {
     if (ref.kind === 'product') {
       const product = products.find((p) => p.id === ref.id);
-      if (withSound) {
-        // Fragile check logic
-        if (product?.isFragile) soundService.playSuccess().then(() => soundService.playFragileAlert());
-        else soundService.playSuccess();
-      }
+      if (via) void soundService.play(product?.isFragile ? 'scanner.fragile' : readEvent(via));
       // «scansionato» in cronologia anche dalla fotocamera, come a mano (P26)
       scanProduct(ref.id);
       router.push({ pathname: '/scanner-action', params: { type: 'product', id: ref.id } });
       return;
     }
-    if (withSound) soundService.playSuccess();
+    if (via) void soundService.play(ref.kind === 'location' || ref.kind === 'shelf' ? 'place.read' : readEvent(via));
     if (ref.kind === 'automation') {
       router.push({ pathname: '/automations/custom-runner', params: { id: ref.id } } as any);
       return;
@@ -81,15 +83,15 @@ export default function ScannerScreen() {
   };
 
   // Un risultato del lettore che non è «sconosciuto»: apre, rifiuta il cestino o chiede quale (mai il primo a caso)
-  const answer = (result: CodeResult, withSound: boolean) => {
+  const answer = (result: CodeResult, via: ReadVia) => {
     if (result.status === 'trashed') {
       // Un prodotto nel cestino non si apre per spostarlo o venderlo (P06)
-      if (withSound) soundService.playBlockingError();
+      if (via) void soundService.play('scanner.unknown');
       Alert.alert('Nel cestino', `${name(result)} è nel cestino: ripristinalo da Impostazioni › Cestino.`);
     } else if (result.status === 'ambiguous') {
-      choose(result.candidates, (ref) => openRef(ref, withSound));
+      choose(result.candidates, (ref) => openRef(ref, via));
     } else if (result.status === 'found') {
-      openRef(result, withSound);
+      openRef(result, via);
     }
   };
 
@@ -112,7 +114,7 @@ export default function ScannerScreen() {
     if (result.status !== 'unknown') {
       clearPending();
       setScanned(true);
-      answer(result, true);
+      answer(result, 'camera');
       setTimeout(() => setScanned(false), 2000);
       return;
     }
@@ -123,7 +125,7 @@ export default function ScannerScreen() {
     const timer = setTimeout(() => {
       pendingUnknown.current = null;
       setScanned(true);
-      soundService.playBlockingError();
+      void soundService.play('scanner.unknown');
       Alert.alert(
         'Codice Non Riconosciuto',
         `Codice scansionato: ${data}\n\n${NOT_FOUND}`,
@@ -150,25 +152,25 @@ export default function ScannerScreen() {
       Alert.alert('Codice Non Riconosciuto', `Codice inserito: ${code}\n\n${NOT_FOUND}`, [{ text: 'OK' }]);
       return;
     }
-    answer(result, false);
+    answer(result, null);
   };
 
   // N1 (NG16): il codice del tag (UID collegato, poi il testo) passa dal lettore unico come ogni altro codice
   const handleTagRead = (code: string) => {
     const result = read(code);
     if (result.status === 'unknown') {
-      soundService.playBlockingError();
+      void soundService.play('scanner.unknown');
       Alert.alert('Codice Non Riconosciuto', `Tag letto: ${code}\n\n${NOT_FOUND}`, [{ text: 'OK' }]);
       return;
     }
-    answer(result, true);
+    answer(result, 'nfc');
   };
 
   // Tag avvicinato con lo Scanner aperto: UID collegato o testo del tag, poi come un codice della fotocamera
   const handleTag = (tag: NfcTagEvent) => {
     const step = readStep(tag, sources);
     if (step.kind === 'nothing') {
-      soundService.playBlockingError();
+      void soundService.play('scanner.unknown');
       Alert.alert('Tag letto', step.text, [{ text: 'OK' }]);
       return;
     }
@@ -218,7 +220,7 @@ export default function ScannerScreen() {
 
             const result = read(scannedCode);
             if (result.status !== 'unknown') {
-              answer(result, true);
+              answer(result, 'camera');
             } else {
               console.log('⚠️  No code matches the scanned image');
               Alert.alert(

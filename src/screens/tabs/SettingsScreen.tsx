@@ -303,6 +303,25 @@ export default function SettingsScreen() {
           <AppIcon name="chevron-right" size={24} color={t.colors.textSecondary} />
         </Pressable>
 
+        {/* 30/11: suoni dei palmari, uno per evento e per passo delle automazioni */}
+        <Pressable
+          style={styles.settingRow}
+          onPress={() => openSetting('/settings/sounds')}
+        >
+          <View style={styles.settingLeft}>
+            <View style={[styles.iconContainer, { backgroundColor: '#EC4899' }]}>
+              <AppIcon name="volume-up" size={24} color={t.colors.onData} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingTitle}>Suoni e notifiche</Text>
+              <Text style={styles.settingDescription}>
+                Toni, suonerie e a quale evento vanno
+              </Text>
+            </View>
+          </View>
+          <AppIcon name="chevron-right" size={24} color={t.colors.textSecondary} />
+        </Pressable>
+
         </Dimmed>
 
         {/* GESTIONE INVENTARIO */}

@@ -1,6 +1,6 @@
 // FurInventory Pro - Batch Move Automation
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, Pressable, Vibration, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from '../../navigation/compat';
 import { soundService } from '../../../services/SoundService';
@@ -63,7 +63,7 @@ export default function BatchMoveScreen() {
 
     // Sound effects - use global service
     async function playSuccessSound() {
-        soundService.playSuccess();
+        soundService.play('tpl.batch_move.ok');
     }
 
     const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
@@ -144,7 +144,7 @@ export default function BatchMoveScreen() {
         const potentialLoc = place.status === 'location' ? locations.find((l) => l.id === place.id) : undefined;
         if (!potentialLoc) return;
         setShowScanner(false); // Pause scanner immediately to avoid spam
-        Vibration.vibrate(100);
+        void soundService.play('tpl.batch_move.anomaly');
         const shelfId = place.status === 'location' ? place.shelfId : undefined;
         Alert.alert(
             'Cambio Destinazione',
@@ -190,7 +190,7 @@ export default function BatchMoveScreen() {
         }
         const result = tried.ok ? checkMove(product, targetLocation.key) : null;
         if (result?.level === 'blocco') {
-            soundService.playBlockingError();
+            soundService.play('tpl.batch_move.error');
             setShowScanner(false);
             load.show({
                 check: result,
@@ -247,7 +247,7 @@ export default function BatchMoveScreen() {
 
         // Debounce error feedback by 400ms
         const timeout = setTimeout(() => {
-            soundService.playBlockingError();
+            soundService.play('tpl.batch_move.error');
             feedback(`Prodotto non trovato: ${data}`, 2000);
         }, 400);
         setErrorTimeoutRef(timeout);

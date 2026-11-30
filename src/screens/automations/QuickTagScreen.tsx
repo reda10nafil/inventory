@@ -65,7 +65,7 @@ export default function QuickTagScreen() {
     const tagProduct = (scanned: Product) => {
         const product = latestProduct(scanned.id) ?? scanned;
         if (product.deletedAt) {
-            soundService.playBlockingError();
+            soundService.play('tpl.tagging.error');
             feedback(`${product.sku} è nel cestino: ripristinalo da Impostazioni › Cestino.`, 2000);
             return;
         }
@@ -80,7 +80,7 @@ export default function QuickTagScreen() {
 
         setTaggedCount(c => c + 1);
         setLastTaggedProduct(`${product.sku}`);
-        soundService.playSuccess();
+        soundService.play('tpl.tagging.ok');
 
         // Overlay feedback
         feedback(`${product.sku} Taggato!`, 1000);
@@ -104,7 +104,7 @@ export default function QuickTagScreen() {
             return;
         }
         if (read.status === 'trashed') {
-            soundService.playBlockingError();
+            soundService.play('tpl.tagging.error');
             feedback(`${byId(read.id)?.sku ?? 'Il prodotto'} è nel cestino: ripristinalo da Impostazioni › Cestino.`, 2000);
             return;
         }
@@ -119,7 +119,7 @@ export default function QuickTagScreen() {
 
         // Debounce error
         const timeout = setTimeout(() => {
-            soundService.playBlockingError();
+            soundService.play('tpl.tagging.error');
             feedback(`Non trovato: ${data}`, 2000);
         }, 400);
         setErrorTimeoutRef(timeout);
