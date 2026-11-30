@@ -2,7 +2,7 @@
 
 Richiesta dell'utente del 30/11: scegliere il suono di ogni evento come sui palmari e sugli scanner industriali.
 Stato: **realizzata il 30/11** sul branch `claude/suoni-notifiche` (non ancora su `main`), APK
-`Desktop\APK\SyncroFlow-suoni-30nov.apk` (c736350) installato sul telefono. Lavoro da una sessione sola: per la regola
+`Desktop\APK\SyncroFlow-suoni-30nov.apk` (9b2b877) installato sul telefono. Lavoro da una sessione sola: per la regola
 di Wayfinder («se non c'è nebbia non serve una mappa») decisioni e ordine stanno qui, senza ticket in `issues/`.
 
 ## Com'è fatta (dopo la risposta dell'utente)
@@ -25,10 +25,12 @@ ed Errore sono solo i primi tre, modificabili e non cancellabili, e fanno da pre
   per gruppi; «Modelli pronti»; «Le tue automazioni» con Riuscito ed Errore per ogni passo e il suono di fine giro.
 - Collegati: Scanner (fotocamera, NFC, fragile, sconosciuto, posizioni e scaffali), `NfcSheet` (tag scritto o collegato,
   scrittura non riuscita), Spostamento rapido, Vendita flash, Audit, Tagging, Conta, automazioni dell'utente, batteria.
+- Automazioni: una lettura riuscita fa un beep solo. I passi d'azione riusciti (sposta, vendi, tag, campo) e la fine
+  del giro sono muti di base (`stepDefault`): due OK di fila sembravano un avviso. Suonano se l'utente sceglie un suono.
 - Errore: 3000 Hz da 0,8 s come chiesto (nessuna risposta sulla frequenza: si cambia dalla schermata).
 - Notifiche: solo «Batteria bassa», l'unico avviso che oggi suona; gli altri si aggiungono quando esisteranno.
 
-Verifiche: tsc 0 errori; jest 55 suite, 807 test verdi. APK compilato e installato.
+Verifiche: tsc 0 errori; jest 55 suite, 808 test verdi. APK compilato e installato.
 **Non provato sul telefono**: l'utente lo stava usando, nessuna prova da adb. Da provare: i tre suoni con «Prova»,
 un tono nuovo, una suoneria Samsung dal selettore, un file audio, una lettura nello Scanner e in un'automazione.
 
