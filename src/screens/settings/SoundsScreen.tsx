@@ -129,8 +129,10 @@ export default function SoundsScreen() {
   const [assignKey, setAssignKey] = useState<{ key: string; label: string } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
 
-  // Le scelte dei passi e delle automazioni cancellati si tolgono
+  // Le scelte dei passi e delle automazioni cancellati si tolgono. Con l'elenco ancora vuoto (in caricamento) no:
+  // si perderebbero tutte; le scelte rimaste dopo aver cancellato l'ultima automazione non fanno nulla
   useEffect(() => {
+    if (automations.length === 0) return;
     const pruned = pruneAutomationSounds(settings, automations);
     if (pruned !== settings) save(pruned);
     // eslint-disable-next-line react-hooks/exhaustive-deps
