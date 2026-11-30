@@ -24,13 +24,14 @@ import { useHardwareConfig } from '../../contexts/HardwareConfigContext';
 import { useNfcListen } from '../../hooks/useNfcListen';
 import { useNfcUsable } from '../../hooks/useNfcUsable';
 import type { NfcTagEvent } from '../../utils/nfcCore';
-import { readerSources, readStep } from '../../utils/nfcTag';
+import { CAMERA_BARCODE_TYPES, readStep, scannerTabs, type ScanTab } from '../../utils/nfcTag';
 
 // 26/11: sul telefono di prova (Samsung) con la fotocamera accesa il sistema spegne la lettura NFC («active polling is
-// forced to disable now» nel log): con «Tutti e due» lo Scanner ha due modi, Fotocamera e NFC; in NFC la fotocamera si
-// spegne e il tag si legge da solo. Il modo scelto resta finché l'app è aperta.
-type ScanTab = 'camera' | 'nfc';
-let lastTab: ScanTab = 'camera';
+// forced to disable now» nel log): lo Scanner ha due modi, Fotocamera e NFC; in NFC la fotocamera si spegne e il tag si
+// legge da solo. 30/11 (richiesta dell'utente): i due pulsanti ci sono sempre se il telefono ha l'NFC (prima con «NFC»
+// salvato in Impostazioni la fotocamera spariva); la preferenza dice solo da quale si parte (`scannerTabs`). Il modo
+// scelto qui resta finché l'app è aperta.
+let lastTab: ScanTab | null = null;
 
 export default function ScannerScreen() {
   const t = useTheme();
@@ -47,12 +48,13 @@ export default function ScannerScreen() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   // N1: lettori secondo Scanner e NFC (sul web e senza NFC sempre la fotocamera, NG11)
   const { hwConfig } = useHardwareConfig();
-  const reader = readerSources(hwConfig.scanMode, useNfcUsable());
-  const both = reader.camera && reader.nfc;
-  const [tab, setTabState] = useState<ScanTab>(lastTab);
+  const modes = scannerTabs(hwConfig.scanMode, useNfcUsable());
+  const both = modes.tabs.length > 1;
+  const [chosenTab, setTabState] = useState<ScanTab>(lastTab ?? modes.start);
   const setTab = (next: ScanTab) => { lastTab = next; setTabState(next); };
-  const showCamera = reader.camera && (!both || tab === 'camera');
-  const listenNfc = reader.nfc && (!both || tab === 'nfc');
+  const tab: ScanTab = modes.tabs.includes(chosenTab) ? chosenTab : 'camera';
+  const showCamera = tab === 'camera';
+  const listenNfc = tab === 'nfc';
   const [errorTimeoutRef, setErrorTimeoutRef] = React.useState<number | null>(null);
 
   // COD (ticket 22): fotocamera, «Inserisci Manualmente» e immagine dalla galleria passano tutte dal lettore unico
@@ -278,10 +280,12 @@ export default function ScannerScreen() {
         <Pressable style={styles.closeButton} onPress={() => router.back()} accessibilityLabel="Chiudi" hitSlop={8}>
           <AppIcon name="close" size={24} color={t.colors.textPrimary} />
         </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>Scanner QR/Barcode</Text>
+        <Text style={styles.headerTitle} numberOfLines={1}>{showCamera ? 'Scanner QR/Barcode' : 'Scanner NFC'}</Text>
         <Pressable
-          style={styles.flashButton}
+          style={[styles.flashButton, !showCamera && { opacity: 0 }]}
           onPress={() => setFlashOn(!flashOn)}
+          disabled={!showCamera}
+          accessibilityLabel={flashOn ? 'Spegni la torcia' : 'Accendi la torcia'}
         >
           <AppIcon
             name={flashOn ? 'flash-on' : 'flash-off'}
@@ -314,14 +318,25 @@ export default function ScannerScreen() {
       ) : null}
 
       <View style={styles.cameraContainer}>
-        {showCamera ? (
+        {showCamera && permission && !permission.granted ? (
+          // 30/11: il permesso della fotocamera si chiede qui (prima mai: con il permesso tolto restava un riquadro nero)
+          <View style={[styles.camera, styles.permissionContainer]}>
+            <AppIcon name="photo-camera" size={48} color={t.colors.accentInk} />
+            <Text style={styles.permissionTitle}>Serve la fotocamera</Text>
+            <Text style={styles.permissionText}>Per leggere QR code e barcode lo Scanner usa la fotocamera.</Text>
+            <Pressable style={styles.permissionButton} onPress={() => { void requestPermission(); }} accessibilityRole="button">
+              <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} />
+              <Text style={styles.permissionButtonText}>Consenti la fotocamera</Text>
+            </Pressable>
+          </View>
+        ) : showCamera ? (
         <CameraView
           style={styles.camera}
           facing="back"
           enableTorch={flashOn}
           onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
           barcodeScannerSettings={{
-            barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39'],
+            barcodeTypes: [...CAMERA_BARCODE_TYPES],
           }}
         >
           {/* Scanning Frame */}
@@ -367,7 +382,7 @@ export default function ScannerScreen() {
 
       {/* Action Buttons */}
       <View style={styles.actionsContainer}>
-        {reader.camera ? (
+        {showCamera ? (
         <Pressable
           style={styles.actionButton}
           onPress={pickQRImage}

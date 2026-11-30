@@ -56,6 +56,23 @@ export function readerSources(mode: ScanMode | undefined, nfcAvailable: boolean)
   return { camera: true, nfc: true };
 }
 
+/** Modo di lettura di un lettore: la fotocamera o l'NFC, mai insieme (con la fotocamera accesa il Samsung spegne l'NFC). */
+export type ScanTab = 'camera' | 'nfc';
+
+/** Codici che la fotocamera legge: QR, i barcode dei prodotti (EAN, UPC) e quelli delle etichette (Code 128, 39, 93…). */
+export const CAMERA_BARCODE_TYPES = ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'code93', 'itf14', 'codabar', 'datamatrix', 'pdf417', 'aztec'] as const;
+
+/**
+ * 30/11 (richiesta dell'utente): lo Scanner e i lettori delle automazioni hanno sempre i due pulsanti Fotocamera e NFC,
+ * separati, quando il telefono ha l'NFC. Prima con «NFC» salvato in Impostazioni la fotocamera spariva e lo Scanner
+ * «QR/Barcode» leggeva solo i tag. La preferenza ora dice solo con quale modo si apre (Tutti e due = la fotocamera).
+ * Senza NFC (web, telefono senza sensore) solo la fotocamera.
+ */
+export function scannerTabs(mode: ScanMode | undefined, nfcAvailable: boolean): { tabs: ScanTab[]; start: ScanTab } {
+  if (!nfcAvailable) return { tabs: ['camera'], start: 'camera' };
+  return { tabs: ['camera', 'nfc'], start: mode === 'nfc_only' ? 'nfc' : 'camera' };
+}
+
 /**
  * L'NFC si può usare: sul telefono (non sul web) e con un sensore che risponde. Un telefono senza NFC, o con la
  * libreria che non parte (NG20), vale come il web: con «NFC» salvato lo Scanner non resta senza fotocamera. Stato non

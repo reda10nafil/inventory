@@ -3,7 +3,7 @@
 import Ndef from 'react-native-nfc-manager/ndef-lib';
 import {
   DEFAULT_HARDWARE_CONFIG, formatUid, linkStep, nfcStateText, nfcUsable, offerTagWrite, outcomeText, parseHardwareConfig,
-  readStep, readerSources, tagCode, tagContent, testText, textMessage, writeStep, type TagData,
+  readStep, readerSources, scannerTabs, CAMERA_BARCODE_TYPES, tagCode, tagContent, testText, textMessage, writeStep, type TagData,
 } from '../utils/nfcTag';
 import { resolveCode, tagOwners, type CodeSources } from '../utils/codes';
 
@@ -38,6 +38,18 @@ describe('Scanner e NFC: le preferenze si rispettano (NG11 = D19)', () => {
     expect(readerSources('both', true)).toEqual({ camera: true, nfc: true });
     for (const mode of ['qr_only', 'nfc_only', 'both'] as const) expect(readerSources(mode, false)).toEqual({ camera: true, nfc: false });
     expect(readerSources(undefined, true)).toEqual({ camera: true, nfc: true });
+  });
+
+  it("scannerTabs (30/11): con l'NFC sempre Fotocamera e NFC separati; la preferenza sceglie solo il modo di partenza", () => {
+    expect(scannerTabs('nfc_only', true)).toEqual({ tabs: ['camera', 'nfc'], start: 'nfc' });
+    expect(scannerTabs('qr_only', true)).toEqual({ tabs: ['camera', 'nfc'], start: 'camera' });
+    expect(scannerTabs('both', true)).toEqual({ tabs: ['camera', 'nfc'], start: 'camera' });
+    expect(scannerTabs(undefined, true)).toEqual({ tabs: ['camera', 'nfc'], start: 'camera' });
+    for (const mode of ['qr_only', 'nfc_only', 'both'] as const) expect(scannerTabs(mode, false)).toEqual({ tabs: ['camera'], start: 'camera' });
+  });
+
+  it('CAMERA_BARCODE_TYPES: QR, EAN, UPC e i barcode delle etichette (Code 128)', () => {
+    for (const type of ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39']) expect(CAMERA_BARCODE_TYPES).toContain(type);
   });
 
   it('nfcUsable: sul web no; sul telefono sì, salvo un telefono senza NFC (o con la libreria che non parte)', () => {

@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHardwareConfig } from '../../../contexts/HardwareConfigContext';
 import { nfcService } from '../../../utils/nfcService';
 import type { NfcState } from '../../../utils/nfcCore';
-import { nfcStateText, readerSources, SCAN_MODES } from '../../../utils/nfcTag';
+import { nfcStateText, SCAN_MODES } from '../../../utils/nfcTag';
 import { NfcSheet } from '../../../components/NfcSheet';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -42,7 +42,8 @@ export default function HardwareSettingsScreen() {
   const statusText = !web && state === null ? 'Controllo l\'NFC…' : status.text;
   const dot = web || state === null ? t.colors.textMuted : status.tone === 'ok' ? t.colors.success : status.tone === 'warn' ? t.colors.warning : t.colors.textMuted;
   const hasNfc = !web && state !== 'assente';
-  const nfcOn = hasNfc && readerSources(hwConfig.scanMode, true).nfc;
+  // 30/11: l'NFC c'è sempre nello Scanner (pulsante «NFC»): la prova del tag e la proposta dopo un prodotto nuovo pure
+  const nfcOn = hasNfc;
 
   // Pannello rapido dell'NFC (Android 10+), se no la pagina NFC delle impostazioni, se no le impostazioni dell'app.
   // Al ritorno lo stato si rilegge da solo (`refresh` su AppState «active»).
@@ -57,8 +58,9 @@ export default function HardwareSettingsScreen() {
     thumbColor: value ? t.colors.accent : t.colors.textMuted,
   });
 
+  // 30/11: due scelte, il modo con cui si apre lo Scanner. «Fotocamera» salva `both` (i due pulsanti ci sono sempre)
   const modeChip = (id: typeof SCAN_MODES[number]['id'], label: string) => {
-    const active = hwConfig.scanMode === id;
+    const active = id === 'nfc_only' ? hwConfig.scanMode === 'nfc_only' : hwConfig.scanMode !== 'nfc_only';
     return (
       <Pressable
         key={id}
@@ -112,15 +114,17 @@ export default function HardwareSettingsScreen() {
 
         {hasNfc ? (
           <>
-            <Text style={styles.sectionTitle}>Come si leggono i codici</Text>
+            <Text style={styles.sectionTitle}>Lo Scanner si apre su</Text>
             <View style={styles.card}>
               <View style={styles.segments} accessibilityRole="radiogroup">
-                {SCAN_MODES.map((m) => modeChip(m.id, m.label))}
+                {modeChip('both', 'Fotocamera')}
+                {modeChip('nfc_only', 'NFC')}
               </View>
               <Text style={styles.hint}>
-                {hwConfig.scanMode === 'qr_only' ? 'Solo la fotocamera: nessun pulsante NFC.'
-                  : hwConfig.scanMode === 'nfc_only' ? 'Solo i tag: lo Scanner non apre la fotocamera.'
-                    : 'Fotocamera e tag, in ogni lettore.'}
+                {/* 30/11: lo Scanner e i lettori delle automazioni hanno sempre i due pulsanti Fotocamera e NFC (`scannerTabs`) */}
+                {hwConfig.scanMode === 'nfc_only' ? "Lo Scanner parte da NFC; in alto c'è sempre anche «Fotocamera»."
+                  : "Lo Scanner parte dalla fotocamera; in alto c'è sempre anche «NFC»."}
+                {' I due modi sono separati: con la fotocamera accesa il telefono non legge i tag.'}
               </Text>
             </View>
 
