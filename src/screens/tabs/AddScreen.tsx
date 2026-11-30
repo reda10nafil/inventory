@@ -33,7 +33,7 @@ import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { DEFAULT_UNIT, parseQty, UNITS } from '../../../utils/stock';
 import { parseMinStock } from '../../../utils/alerts';
 import { useShelves } from '../../../contexts/ShelvesContext';
-import { shelvesFor } from '../../../utils/shelves';
+import { shelfKind, shelvesFor } from '../../../utils/shelves';
 import { ShelfPicker } from '../../../components/ShelfPicker';
 // S3 (ticket 15): avviso e blocco del carico
 import { useLoadCheck } from '../../../hooks/useLoadCheck';
@@ -93,6 +93,8 @@ export default function AddProductScreen() {
   const [shelfId, setShelfId] = useState('');
   const shelfChoices = shelvesFor(shelves, libraries, { location: formData.location, libraryId: formData.libraryId || undefined });
   const chosenShelf = shelfChoices.some((s) => s.id === shelfId) ? shelfId : '';
+  // Scaffali della posizione riservati ad altre categorie: lo Scaffale lo dice invece di sembrare vuoto
+  const otherShelves = formData.location && !shelfChoices.length ? shelves.filter((s) => s.locationId === formData.location) : [];
 
   // S3 (ticket 15): il carico iniziale (la quantità, o 1 per un pezzo unico) sullo scaffale scelto o nella posizione
   // con capienza: avviso in linea sotto lo Scaffale, blocco al salvataggio con la proposta
@@ -521,9 +523,11 @@ export default function AddProductScreen() {
                     ) : (
                       <Pressable onPress={() => router.push('/settings/shelves')} accessibilityRole="button" style={[styles.inputBox, { justifyContent: 'space-between' }]}>
                         <Text style={styles.stockHint} numberOfLines={2}>
-                          {formData.location ? 'Questa posizione non ha scaffali: tocca per crearli.' : 'Scegli prima la posizione.'}
+                          {!formData.location ? 'Scegli prima la posizione.'
+                            : otherShelves.length ? `Gli scaffali di questa posizione sono per la categoria ${[...new Set(otherShelves.map((x) => shelfKind(x, libraries)))].join(', ')}: scegli la categoria.`
+                              : 'Questa posizione non ha scaffali: tocca per crearli.'}
                         </Text>
-                        {formData.location ? <AppIcon name="add-circle-outline" size={20} color={t.colors.accentInk} /> : null}
+                        {formData.location && !otherShelves.length ? <AppIcon name="add-circle-outline" size={20} color={t.colors.accentInk} /> : null}
                       </Pressable>
                     )}
                   </View>
