@@ -110,6 +110,39 @@ Parole dell'utente riassunte. Il prodotto di prova è l'ultimo creato (Home › 
    Galleria, campo Fotocamera, «Foto principale» per scegliere quale foto è la principale). Riprodurre sul telefono
    prima di correggere (forse il selettore aperto da dentro la galleria o il `renderImages(size)` di Aggiungi).
 
+**Consegna 1h** (branch `claude/scheda-modifica-foto`, da 9aedfab; commit 174d7e2):
+1. Scheda: sotto la Posizione, riquadri con la cornice colorata per Categoria (blu), Tipo di pelle (colore del tipo, se
+   no arancio) e Scaffale (colore della posizione) con la barra del riempimento; due per riga, l'ultimo da solo a riga
+   intera. Tolte le scritte piccole sotto lo SKU e la riga «Scaffale …» nel riquadro Posizione. Il grande «Spazio sullo
+   scaffale» resta solo per gli articoli a quantità.
+2. Scheda: la sezione Giacenza («Pezzo unico · 1 pz» + Movimenta, che apriva la scheda dei movimenti) c'è solo per gli
+   articoli a quantità. Un pezzo unico si movimenta ancora dallo Scanner.
+3. Aggiungi salva col prodotto `form` (id e nome del modello, voci visibili in forma leggera); Modifica disegna quello
+   (`utils/productForm.ts`, test in `__tests__/productForm.test.ts`) e controlla gli obbligatori su quello, non sul
+   modello attivo (prima un obbligatorio del modello attivo bloccava il salvataggio: probabile «errore»). Prodotti di
+   prima: il modello (dell'utente o Borse del 27/11) con più campi personalizzati del prodotto, poi «Pellicce», poi il
+   modulo attuale; le voci Base con un valore e la Posizione ci sono sempre. Lo Scaffale va al suo posto se il modulo
+   ha la voce, altrimenti sotto.
+4. Foto: `components/PhotoField.tsx` è la parte foto di Aggiungi e Modifica (Galleria, Fotocamera, Foto principale);
+   in Aggiungi via «Importa» con l'avviso a 4 pulsanti (Android ne mostra 3). Ogni errore del selettore ora si dice con
+   un avviso.
+
+Prove sul telefono (APK 174d7e2, in `Desktop\APK\SyncroFlow-scheda-modifica-foto-30nov.apk`), nessun dato salvato:
+- Prima dell'installazione, con l'APK vecchio, in Modifica il tocco su Galleria chiamava il selettore (nel log
+  l'avviso di `MediaTypeOptions`), ma non partiva nessuna Activity e non compariva nessun errore. Causa esatta non
+  isolata: probabilmente l'opzione vecchia `mediaTypes: 'Images'`, con l'errore perso (promessa rifiutata senza
+  avviso). Ora `PhotoField` passa `['images']` e dice gli errori.
+- Con l'APK nuovo, in Modifica: Galleria apre il selettore di sistema e la foto arriva (2/10); Fotocamera apre la
+  fotocamera e lo scatto arriva (3/10); poi Annulla.
+- In Aggiungi: Galleria e Fotocamera come in Modifica; 2 foto aggiunte, «Metti come principale» porta la foto in
+  testa («Foto principale»); poi foto eliminate.
+- Scheda di LOG-2026-004: riquadri Categoria Pellicce, Tipo di pelle Visone, Scaffale Rex al 30%; niente Giacenza.
+- Modello Camicia attivo in Aggiungi, poi Modifica di LOG-2026-004 (prodotto di prima, senza `form`): modulo Pellicce
+  completo (anche Prezzo Acquisto vuoto, Scaffale al suo posto), nessun errore nel log; poi Annulla e Pellicce di
+  nuovo attivo.
+- Non provato sul telefono: un prodotto nuovo salvato con `form` e il salvataggio da Modifica con un altro modello
+  attivo (servirebbe salvare dati); coperti dai test di `productForm`.
+
 Stato di partenza: branch `claude/campi-layout-04259a` (ultimo commit della sessione campi-layout), APK installato e in
 `Desktop\APK\SyncroFlow-layout-builder-30nov.apk`. Telefono: adb `192.168.8.100:5555` (mDNS
 `adb-R5CY13ZW30M-zWHtGy`), build in `D:\tmp\sf-apk` (detached HEAD sul commit), comando in memoria
