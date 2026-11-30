@@ -50,6 +50,12 @@ Riassunto fedele del messaggio. Seguito dei punti A e B di `richieste-utente-27-
   un modello invece di aggiungere campi in fondo; stessa lista nel pulsante Modello di Aggiungi; tolto «Modelli di
   settore» da Impostazioni; «Salva» scrive nel modello attivo. Provato sul telefono: Borse e ritorno a Pellicce.
   «Sezione» era già scritto giusto (la richiesta diceva «sessione» per la dettatura).
+- **Consegna 1c fatta** (ada688e, stesso APK sul Desktop), richieste del 31/11: «Nuovo modello › Vuoto» con solo
+  Posizione; tutti i modelli (anche quello in uso e i modelli di settore pronti) si rinominano e si eliminano; Layout
+  Builder con «Togli dal modulo» (al posto di «Nascondi»), «Seleziona» per toglierne più insieme, «+ Campo › Crea un
+  campo nuovo» (apre l'editor, chiuso torna al Layout Builder); il blocco Magazzino di Aggiungi (quantità, unità di
+  misura, scorta minima, scaffale) è la voce «stock» del modulo (nei moduli salvati prima entra dopo l'ultima voce
+  Base, una volta). Provato sul telefono: Crea un campo nuovo e ritorno; Magazzino dentro il modulo «Camicia».
 - **Da fare, consegna 2 (editor, `FieldsScreen`)**: ordine fisso Nome → Che cos'è → Controllo → Funzioni → Anteprima,
   niente che si sposta; elenco dei tipi con Codice (text_short + input 'code', già fatto il controllo), Colore e Calcolo
   come voci a sé, senza allargare `CustomField['type']`; catalogo puro con test (crea → riapri = stesso tipo e
