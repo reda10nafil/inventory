@@ -19,8 +19,12 @@ di frequenze, sullo stesso telefono, a 3000 Hz era assordante.
 - **Correzione (commit 246366e).** `SyncroSoundModule.playTone` ora usa streaming, `PERFORMANCE_MODE_LOW_LATENCY` e
   48 kHz, come il generatore. Nel logcat il tag `SyncroSound` registra uscita, modalità e volume del canale.
 - **Volume dei beep.** Ogni beep arriva a fondo scala; la quadra non è più abbassata (polyBLEP contro le note false).
-- **Da verificare sul telefono.** Che i beep si sentano davvero forti, e con `dumpsys media.audio_flinger` che la
-  traccia del pid dell'app sia su AudioOut_1D con flag F.
+- **Prova sul telefono (30/11, 12:53, APK 246366e).** L'utente: «Si sente forte».
+  - Logcat `SyncroSound`: uscita 2 (altoparlante), 16 800 campioni a 48 kHz scritti tutti, uscita «Allarme» 15/15.
+  - Le prestazioni risultano 0: Android **non** ha concesso la bassa latenza.
+  - Il beep forte potrebbe quindi venire dall'uscita Allarme (scelta dall'utente), che non passa per Dolby. Non è
+    provato che la bassa latenza serva.
+  - Con l'uscita «Media» non ancora riprovato.
 
 Editor dei toni rifatto sulle indicazioni dell'utente: come fanno i palmari, con frequenze discrete, multifrequenza,
 salita e discesa, banda larga.
