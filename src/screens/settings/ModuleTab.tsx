@@ -108,9 +108,9 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateF
   const hintOf = (item: LayoutField): string | undefined => {
     const f = fieldOf(item.id);
     if (item.id === 'images') return 'foto';
-    if (item.id === 'folder') return 'categoria ▾';
+    if (item.id === 'folder') return '‹ scorri ›';
     if (item.id === 'stock') return 'quantità · unità';
-    if (item.id === 'shelf') return 'scaffale ▾';
+    if (item.id === 'shelf') return '‹ scorri ›';
     if (!f) return undefined;
     if (isChoiceField(f) || BASE_LOOK_FIELDS.includes(f.id)) {
       const look = f.isSystem ? baseLook(f) : choiceLook(f);
