@@ -69,6 +69,14 @@ Riassunto fedele del messaggio. Seguito dei punti A e B di `richieste-utente-27-
   la posizione», con scaffali riservati ad altre categorie lo dice (es. «Rex» di Magazzino è per Pellicce), senza
   scaffali porta a crearli. Provato sul telefono: Campi › Scelta ha Scaffale; Aggiungi › Magazzino + Pellicce mostra
   «Nessuno · Rex · Pellicce» a scorrimento.
+- **Consegna 1g fatta** (0ab7b12, APK sul Desktop), richieste del 31/11 sera: Posizione, Categoria, Scaffale e Tipo di
+  pelle sempre insieme (un modello che non li ha tutti, es. «Camicia», riceve i mancanti accanto, della grandezza che
+  completa la riga: `group@3`); avviso di capienza sotto lo Scaffale anche oltre il limite («Non entra in Rex: …» con
+  «Usa …» se c'è un altro scaffale), pillole col riempimento («Rex · Pellicce · 20%», «pieno»); blocco Magazzino
+  (quantità, unità) tolto dai moduli (`stock-off@4`), si rimette con «+ Campo». Provato sul telefono: Aggiungi
+  (Pellicce) con i 4 campi e senza Magazzino; Rex al 20%; «Magazzino (quantità e unità)» in «+ Campo». Non provati sul
+  telefono (l'utente lo stava usando): modello «Camicia» e l'avviso oltre il limite (coperti dai test).
+- **Da fare (automazioni, punto C)**: se lo scaffale è pieno, l'automazione assegna da sola un altro scaffale.
 - **Da fare, consegna 2 (editor, `FieldsScreen`)**: ordine fisso Nome → Che cos'è → Controllo → Funzioni → Anteprima,
   niente che si sposta; elenco dei tipi con Codice (text_short + input 'code', già fatto il controllo), Colore e Calcolo
   come voci a sé, senza allargare `CustomField['type']`; catalogo puro con test (crea → riapri = stesso tipo e
