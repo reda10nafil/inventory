@@ -12,13 +12,25 @@ export function isEmptyValue(value: unknown): boolean {
   return false;
 }
 
+/**
+ * 31/11: «Obbligatorio» si sceglie anche nel Layout Builder (`required` della voce): se c'è vale quello, altrimenti
+ * quello del campo. Con `baseValues` (Aggiungi) contano anche le voci Base segnate obbligatorie.
+ */
 export function missingRequiredFields(
-  layoutFields: Pick<LayoutField, 'id' | 'type' | 'visible'>[],
+  layoutFields: Pick<LayoutField, 'id' | 'type' | 'visible' | 'required'>[],
   customFields: CustomField[],
   values: Record<string, unknown>,
+  baseValues?: Record<string, unknown>,
 ): CustomField[] {
-  return layoutFields
-    .filter((lf) => lf.type === 'custom' && lf.visible)
-    .map((lf) => customFields.find((cf) => cf.id === lf.id && !cf.deletedAt))
-    .filter((cf): cf is CustomField => !!cf && cf.required && isEmptyValue(values[cf.id]));
+  const out: CustomField[] = [];
+  for (const lf of layoutFields) {
+    if (!lf.visible || lf.type === 'section') continue;
+    const cf = customFields.find((c) => c.id === lf.id && !c.deletedAt);
+    if (!cf) continue;
+    const required = typeof lf.required === 'boolean' ? lf.required : cf.required;
+    if (lf.type === 'custom') { if (required && isEmptyValue(values[cf.id])) out.push(cf); continue; }
+    // Base: solo quelle segnate nel Layout Builder (gli obbligatori di sempre, come Posizione, li controlla Aggiungi)
+    if (baseValues && lf.required === true && isEmptyValue(baseValues[lf.id])) out.push(cf);
+  }
+  return out;
 }

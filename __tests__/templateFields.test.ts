@@ -45,7 +45,7 @@ describe('withLateBaseFields (S2, «Altezza» nei layout salvati prima)', () => 
     expect(withLateBaseFields(noMeasures, ['stock'])).toBe(noMeasures);
   });
   it('revisore di S2: tolta dall’utente non torna; con le misure tutte nascoste nasce nascosta', () => {
-    expect(LATE_BASE_FIELD_IDS).toEqual(['height', 'stock', 'shelf']);
+    expect(LATE_BASE_FIELD_IDS).toEqual(['height', 'stock', 'shelf@2']);
     const removed = [f('length'), f('width'), f('weight')];
     expect(withLateBaseFields(removed, ['height', 'stock'])).toBe(removed);
     const hidden = [f('length', 'base', false), f('width', 'base', false), f('weight', 'base', false)];
@@ -69,5 +69,18 @@ describe('Scaffale nel modulo (31/11)', () => {
     const { withLateBaseFields: late } = require('../utils/templateFields');
     const saved = [{ id: 'location', type: 'base', size: 'medium', visible: true }, { id: 'folder', type: 'base', size: 'medium', visible: true }, { id: 'sellPrice', type: 'base', size: 'medium', visible: true }];
     expect(late(saved, ['height', 'stock']).map((x: { id: string }) => x.id)).toEqual(['location', 'folder', 'shelf', 'sellPrice']);
+  });
+});
+
+describe('Scaffale accanto a Posizione e Categoria (seconda volta)', () => {
+  it('segnato proposto da prima ma assente, o in fondo: va accanto, visibile', () => {
+    const { withLateBaseFields: late } = require('../utils/templateFields');
+    const L = (id: string, visible = true) => ({ id, type: 'base', size: 'medium', visible });
+    expect(late([L('location'), L('folder'), L('sellPrice')], ['height', 'stock', 'shelf']).map((x: { id: string }) => x.id)).toEqual(['location', 'folder', 'shelf', 'sellPrice']);
+    const moved = late([L('location'), L('folder'), L('stock'), L('shelf', false)], ['height', 'stock', 'shelf']);
+    expect(moved.map((x: { id: string }) => x.id)).toEqual(['location', 'folder', 'shelf', 'stock']);
+    expect(moved[2].visible).toBe(true);
+    const tolto = [L('location'), L('folder')];
+    expect(late(tolto, ['height', 'stock', 'shelf@2'])).toBe(tolto);
   });
 });

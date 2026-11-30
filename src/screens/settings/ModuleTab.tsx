@@ -167,6 +167,25 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateF
         ) : (
           <Text style={styles.detailNote}>{item.id === 'stock' ? 'Il Magazzino ha più caselle una sotto l\'altra (quantità, unità, scorta minima): occupa tutta la riga.' : 'Foto e documenti dei campi personalizzati occupano tutta la riga.'}</Text>
         ))}
+        {item.type !== 'section' && (() => {
+          // 31/11: «Obbligatorio» nel Layout Builder (vale per questo modello; Posizione lo è sempre)
+          const field = fieldOf(item.id);
+          const always = item.id === 'location';
+          const on = always || (typeof item.required === 'boolean' ? item.required : !!field?.required);
+          return (
+            <Pressable
+              style={styles.requiredRow}
+              disabled={always}
+              onPress={() => onChange(patchItem(fields, item.id, { required: !on }))}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: on, disabled: always }}
+              accessibilityLabel={`Obbligatorio: ${label}`}
+            >
+              <AppIcon name={on ? 'check-box' : 'check-box-outline-blank'} size={22} color={on ? t.colors.accentInk : t.colors.textSecondary} />
+              <Text style={styles.panelActionText}>{always ? 'Obbligatorio (sempre: serve per salvare)' : 'Obbligatorio'}</Text>
+            </Pressable>
+          );
+        })()}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.barActions} keyboardShouldPersistTaps="handled">
           {item.type === 'section' ? (
             <Pressable style={styles.panelAction} onPress={() => { onChange(removeSection(fields, item.id)); setPicked(null); }} accessibilityRole="button">
@@ -554,5 +573,6 @@ const useStyles = makeStyles((t) => ({
   panelActionText: { fontSize: 14, fontWeight: '600', color: t.colors.textSecondary },
   bar: { ...cardSurface(t), marginHorizontal: 8, marginBottom: 4, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, borderColor: t.colors.accent },
   barActions: { gap: 16, paddingTop: 6 },
+  requiredRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8 },
   iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingVertical: 8 },
 }));

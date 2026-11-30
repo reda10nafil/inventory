@@ -33,15 +33,17 @@ export function appendLayoutFields(current: readonly LayoutField[], ids: readonl
  * Campi Base nati dopo i layout già salvati (S2, ticket 14: «Altezza»): vanno subito dopo l'ultima delle misure che ci
  * sono (lunghezza, larghezza, peso). Un layout senza nessuna di quelle (misure tolte dall'utente) resta com'è.
  */
-const LATE_BASE_FIELDS: { id: string; after: readonly string[]; size: FieldSize }[] = [
+const LATE_BASE_FIELDS: { id: string; key?: string; move?: boolean; after: readonly string[]; size: FieldSize }[] = [
   { id: 'height', after: ['length', 'width', 'weight'], size: 'small' },
   // 31/11: il Magazzino era fuori dal modulo; nei moduli salvati prima va in fondo, dopo l'ultima voce Base
   { id: 'stock', after: ['images', 'sku', 'furType', 'location', 'folder', 'purchasePrice', 'sellPrice', 'length', 'width', 'weight', 'height', 'technicalNotes'], size: 'full' },
   // 31/11: lo Scaffale era dentro il Magazzino; ora è una voce sua, subito dopo
-  { id: 'shelf', after: ['location', 'folder'], size: 'medium' },
+  // 31/11 (seconda volta, `shelf@2`): una versione di prima lo segnava proposto senza metterlo; ora va accanto a Posizione e
+  // Categoria, visibile, anche se c'era già altrove o nascosto. Tolto dopo dall'utente, non torna.
+  { id: 'shelf', key: 'shelf@2', move: true, after: ['location', 'folder'], size: 'medium' },
 ];
 /** Id dei campi Base nati dopo: il layout li ricorda in `lateFields` una volta proposti. */
-export const LATE_BASE_FIELD_IDS: readonly string[] = LATE_BASE_FIELDS.map((f) => f.id);
+export const LATE_BASE_FIELD_IDS: readonly string[] = LATE_BASE_FIELDS.map((f) => f.key ?? f.id);
 
 /**
  * Layout letto con i campi Base nuovi, **solo in memoria**: chi lo chiama non lo riscrive e la `version` non cambia
@@ -52,11 +54,15 @@ export const LATE_BASE_FIELD_IDS: readonly string[] = LATE_BASE_FIELDS.map((f) =
 export function withLateBaseFields(fields: LayoutField[], offered: readonly string[] = []): LayoutField[] {
   let out = fields;
   for (const late of LATE_BASE_FIELDS) {
-    if (offered.includes(late.id) || out.some((f) => f.id === late.id)) continue;
+    if (offered.includes(late.key ?? late.id)) continue;
+    if (out.some((f) => f.id === late.id)) {
+      if (!late.move) continue;
+      out = out.filter((f) => f.id !== late.id);
+    }
     let at = -1;
     out.forEach((f, i) => { if (late.after.includes(f.id)) at = i; });
     if (at < 0) continue;
-    const visible = out.some((f) => late.after.includes(f.id) && f.visible);
+    const visible = late.move ? true : out.some((f) => late.after.includes(f.id) && f.visible);
     out = [...out.slice(0, at + 1), { id: late.id, type: 'base', size: late.size, visible }, ...out.slice(at + 1)];
   }
   return out;

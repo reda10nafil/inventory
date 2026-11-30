@@ -87,7 +87,7 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
   // Etichetta sopra il controllo, al massimo due righe
   const renderLabel = (labelOverride?: string, required?: boolean) => (
     <Text style={styles.label} numberOfLines={2}>
-      {labelOverride || getFieldLabel(field.id)}{required && <Text style={styles.required}> *</Text>}
+      {labelOverride || getFieldLabel(field.id)}{(required ?? field.required === true) && <Text style={styles.required}> *</Text>}
     </Text>
   );
 
@@ -113,7 +113,7 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
     if (!customField) return null;
     return (
       <FieldInput
-        field={customField}
+        field={typeof field.required === 'boolean' ? { ...customField, required: field.required } : customField}
         value={ctx.values[field.id]}
         onChange={(value) => ctx.setValue(field.id, value)}
         snapshot={ctx.snapshotOf?.(field.id)}
@@ -268,7 +268,7 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
       const key = field.id as 'length' | 'width' | 'weight' | 'height';
       return (
         <FieldInput
-          field={baseMeasureField([...customFields], key)}
+          field={{ ...baseMeasureField([...customFields], key), required: field.required === true }}
           value={formData[key]}
           onChange={(value) => updateField(key, measureText(value))}
           size={field.size}

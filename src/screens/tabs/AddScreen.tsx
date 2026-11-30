@@ -260,7 +260,14 @@ export default function AddProductScreen() {
     }
 
     // D24: anche i campi personalizzati segnati come obbligatori
-    const missing = missingRequiredFields(getVisibleFields(), customFields, values);
+    // 31/11: anche le voci Base segnate «Obbligatorio» nel Layout Builder
+    const baseValues: Record<string, unknown> = {
+      images: images.length ? images : undefined, sku: formData.sku, furType: formData.furType, location: formData.location,
+      folder: formData.libraryId, purchasePrice: formData.purchasePrice, sellPrice: formData.sellPrice, length: formData.length,
+      width: formData.width, weight: formData.weight, height: formData.height, technicalNotes: formData.technicalNotes,
+      stock: qtyText, shelf: shelfId,
+    };
+    const missing = missingRequiredFields(getVisibleFields(), customFields, values, baseValues);
     if (missing.length > 0) {
       setFlagged({ missing: missing.map((f) => f.id), wrong: [] });
       Alert.alert('Campi obbligatori', `Compila anche: ${missing.map((f) => f.name).join(', ')}`);

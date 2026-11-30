@@ -71,7 +71,7 @@ describe('migrateLayout (CAM-L11)', () => {
 
 describe('readLayout: S2 e Posizione (CAM-L3)', () => {
   it('Posizione nascosta si legge visibile; il resto non cambia', () => {
-    const r = readLayout({ version: 4, lateFields: ['height', 'stock', 'shelf'], fields: [L('sku'), L('location', 'base', false), L('weight', 'base', false)] });
+    const r = readLayout({ version: 4, lateFields: ['height', 'stock', 'shelf@2'], fields: [L('sku'), L('location', 'base', false), L('weight', 'base', false)] });
     expect(r.fields.map((f) => [f.id, f.visible])).toEqual([['sku', true], ['location', true], ['weight', false]]);
   });
   it("l'Altezza nascosta o tolta dal Modulo non torna (lateFields)", () => {

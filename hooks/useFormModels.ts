@@ -59,9 +59,11 @@ export function useFormModels() {
 
   /** Rende attivo il modello e ne salva il modulo come modulo di Aggiungi. */
   const apply = async (next: ModelStore) => {
-    // Le voci Base nate dopo (Magazzino, Scaffale) entrano anche nei modelli salvati prima, una volta
-    const offered = (layout.lateFields ?? []).filter((id) => activeModel(next).fields.some((f) => f.id === id) || !LATE_BASE_FIELD_IDS.includes(id));
-    const fields = withLateBaseFields(activeModel(next).fields, offered.filter((id) => !['stock', 'shelf'].includes(id) || activeModel(next).fields.some((f) => f.id === id)));
+    // Le voci Base nate dopo (Magazzino, Scaffale) entrano anche nei modelli salvati prima, una volta: per questo
+    // modello contano come già proposte solo quelle che ci sono (la chiave `shelf@2` è dello Scaffale)
+    const modelFields = activeModel(next).fields;
+    const offered = (layout.lateFields ?? []).filter((key) => !LATE_BASE_FIELD_IDS.includes(key) || modelFields.some((f) => f.id === key.split('@')[0]));
+    const fields = withLateBaseFields(modelFields, offered);
     await saveLayoutConfig({ ...layout, fields, lateFields: [...new Set([...offered, ...LATE_BASE_FIELD_IDS])] });
     return persist(next);
   };

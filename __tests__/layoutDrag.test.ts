@@ -26,3 +26,14 @@ describe('togli dal modulo', () => {
     expect(removeItems(fs, ['a', 'location']).map((x) => x.id)).toEqual(['location', 'b']);
   });
 });
+
+import { missingRequiredFields } from '../utils/formValidation';
+describe('obbligatorio dal Layout Builder (31/11)', () => {
+  const cf = (id: string, required = false, isSystem = false) => ({ id, name: id, type: 'text_short', uiType: 'text', required, order: 0, isSystem }) as any;
+  it('la voce decide; le Base solo se segnate', () => {
+    const fields = [cf('a', true), cf('b'), cf('sku', false, true)];
+    const layout = [f('a', { required: false }), f('b', { required: true }), f('sku', { type: 'base', required: true })];
+    expect(missingRequiredFields(layout, fields, {}, { sku: '' }).map((x) => x.id)).toEqual(['b', 'sku']);
+    expect(missingRequiredFields(layout, fields, {}).map((x) => x.id)).toEqual(['b']);
+  });
+});
