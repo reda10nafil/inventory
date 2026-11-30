@@ -148,3 +148,26 @@ Stato di partenza: branch `claude/campi-layout-04259a` (ultimo commit della sess
 `adb-R5CY13ZW30M-zWHtGy`), build in `D:\tmp\sf-apk` (detached HEAD sul commit), comando in memoria
 `syncro-flow-apk-telefono`. L'utente usa il telefono mentre si lavora: non toccarlo mentre lo usa; prove con
 uiautomator (`MSYS_NO_PATHCONV=1 adb shell uiautomator dump`) e nessun salvataggio di dati veri.
+
+## Scanner, 30/11 (dopo la consegna 1h)
+
+Richiesta: lo Scanner della Home e delle automazioni leggeva solo l'NFC (in Impostazioni era salvato «NFC», che toglieva
+la fotocamera); nei passi delle automazioni fotocamera e «Leggi un tag» stavano insieme e non funzionava né l'uno né
+l'altro.
+
+- `scannerTabs` (`utils/nfcTag.ts`, test): con l'NFC i due pulsanti Fotocamera | NFC ci sono sempre, separati; la
+  preferenza dice solo da quale si parte. Impostazioni › Scanner e NFC: «Lo Scanner si apre su» Fotocamera | NFC.
+- `BarcodeScanner` (Spostamento rapido, Vendita flash, Audit, Tagging, passi Scansiona posizione/prodotto, campo
+  Codice, Posizioni, Scaffali, Rete): Fotocamera | NFC in alto; in NFC il tag si legge da solo (`useNfcListen`).
+- Fotocamera: QR, EAN-13/8, UPC-A/E, Code 128/39/93, ITF-14, Codabar, DataMatrix, PDF417, Aztec. Lo Scanner chiede il
+  permesso della fotocamera se manca.
+- Scanner: un codice sconosciuto tenuto nell'inquadratura faceva ripartire a ogni lettura l'attesa dell'avviso, che
+  arrivava solo togliendolo (fdf6367).
+
+Provato sul telefono (APK fdf6367, `Desktop\APK\SyncroFlow-scanner-30nov.apk`): Scanner della Home con i due pulsanti;
+Spostamento rapido › Scansiona Posizione con i due pulsanti, NFC in ascolto; l'utente ha inquadrato dal PC un QR
+(LOG-2026-004) e un Code 128 (LOG-2026-003), aperti subito, e un EAN-13 non in inventario, avviso subito.
+Da sapere: negli automatismi con un codice sconosciuto l'avviso si ripete a ogni lettura (ogni 0,5-2 s) finché resta
+inquadrato.
+
+Prossimo: automazioni (i passi non funzionano più) e automazioni mancanti.
