@@ -5,7 +5,7 @@
 // in fondo o sotto la voce scelta; «Sposta» in cima, in fondo, sotto una sezione; la dimensione solo dove Aggiungi la
 // rispetta; «Ripristina il modulo predefinito». Anteprima con lo stesso disegnatore di Aggiungi, sulla bozza.
 // MCAT mette qui in cima il selettore della categoria («Modulo per: …»).
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useCustomFields } from '../../../contexts/CustomFieldsContext';
@@ -16,8 +16,10 @@ import { DEFAULT_LAYOUT, sectionLabel, type FieldSize, type LayoutField } from '
 import { PREDEFINED_TEMPLATES } from '../../../lib/templates';
 import { useInstallFields } from '../../../hooks/useInstallFields';
 import {
-  addItem, addSection, canHide, moveBelowSection, moveRow, moveSide, moveStep, moveTo, rowsOf, patchItem, removeSection, sectionsOf, setHidden, setSize, sizeRule,
+  addItem, addSection, canHide, moveBelowSection, moveItem, moveStep, moveTo, rowsOf, patchItem, removeSection, sectionsOf, setHidden, setSize, sizeRule,
 } from '../../../utils/layoutOrder';
+import { LayoutCanvas } from '../../../components/LayoutCanvas';
+import { BASE_LOOK_FIELDS, baseLook, choiceLook, inputMode, isChoiceField } from '../../../utils/fieldValues';
 import { ProductFormRows, type BaseFormData, type FormFieldContext } from '../../../components/ProductFormField';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { BarButton, BottomBar } from '../../../components/ui/BottomBar';
@@ -88,109 +90,96 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
   const PART: Record<FieldSize, `${number}%`> = { small: '33.333%', medium: '50%', full: '100%' };
   const SIZE_SHORT: Record<FieldSize, string> = { small: '1/3', medium: '1/2', full: 'Intera' };
 
-  const renderGrid = () => (
-    <View style={styles.grid} accessibilityLabel="Modulo di Aggiungi, righe e campi">
-      {rows.map((row, r) => (
-        <View key={row[0].id} style={styles.gridRow}>
-          {row[0].type !== 'section' ? <Text style={styles.gridRowNum}>{rows.slice(0, r + 1).filter((x) => x[0].type !== 'section').length}</Text> : null}
-          <View style={styles.gridRowCells}>
-            {row.map((item) => {
-              const on = item.id === picked;
-              if (item.type === 'section') {
-                return (
-                  <Pressable key={item.id} style={[styles.gridSection, on && styles.gridCellOn]} onPress={() => setPicked(on ? null : item.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Sezione ${labelOf(item)}`}>
-                    <AppIcon name="segment" size={16} color={t.colors.textSecondary} />
-                    <Text style={styles.gridSectionText} numberOfLines={1}>{labelOf(item)}</Text>
-                  </Pressable>
-                );
-              }
-              const w = widthOf(item);
-              return (
-                <View key={item.id} style={{ width: PART[w], padding: 3 }}>
-                  <Pressable style={[styles.gridCell, on && styles.gridCellOn]} onPress={() => setPicked(on ? null : item.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${labelOf(item)}, ${SIZE_TEXT[w]}`}>
-                    <AppIcon name={iconOf(item)} size={16} color={on ? t.colors.accentInk : t.colors.textSecondary} />
-                    <Text style={[styles.gridCellText, on && { color: t.colors.accentInk }]} numberOfLines={2}>{labelOf(item)}</Text>
-                    <Text style={styles.gridCellSize}>{SIZE_SHORT[w]}</Text>
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-      ))}
-    </View>
-  );
+  const [scrollOn, setScrollOn] = useState(true);
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollY = useRef(0);
+  const [iconsFor, setIconsFor] = useState<LayoutField | null>(null);
 
-  const arrow = (icon: string, label: string, onPress: () => void) => (
-    <Pressable key={label} style={styles.arrow} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
-      <AppIcon name={icon} size={24} color={t.colors.accentInk} />
-    </Pressable>
-  );
+  /** Che controllo ha il campo, scritto nella casella finta della tela (riferimento visivo). */
+  const hintOf = (item: LayoutField): string | undefined => {
+    const f = fieldOf(item.id);
+    if (item.id === 'images') return 'foto';
+    if (!f) return undefined;
+    if (isChoiceField(f) || BASE_LOOK_FIELDS.includes(f.id)) {
+      const look = f.isSystem ? baseLook(f) : choiceLook(f);
+      return ({ chips: '‹ scorri ›', wrap: 'pulsanti', tiles: 'pulsanti', list: 'elenco ↕', dropdown: 'tendina ▾', sheet: 'scheda ▴', wheel: 'rotella ⟳' } as Record<string, string>)[look];
+    }
+    const mode = inputMode(f);
+    if (mode === 'wheel') return 'rotella ⟳';
+    if (mode === 'stepper') return '−  +';
+    if (mode === 'code') return f.code?.kind === 'barcode' ? 'codice a barre' : 'QR';
+    if (f.type === 'date') return 'gg/mm/aaaa';
+    if (f.type === 'boolean') return 'Sì · No';
+    if (f.type === 'document') return 'documento';
+    if (f.type === 'images') return 'foto';
+    if (f.type === 'currency') return '€';
+    return f.unit ? `… ${f.unit}` : 'scrivi…';
+  };
 
-  const renderPicked = (item: LayoutField) => {
+  /** Sezione nuova subito (30/11): sopra il campo scelto, altrimenti in fondo; si sceglie per darle il nome. */
+  const newSection = (aboveId?: string | null) => {
+    const id = `section_${Date.now()}`;
+    let next = addSection(fields, 'Nuova sezione', id);
+    if (aboveId && aboveId !== id) next = moveItem(next, id, aboveId, 'before');
+    onChange(next);
+    setPicked(id);
+  };
+
+  /** Barra della voce scelta, fissa sopra Salva: grandezza e azioni senza scendere in fondo alla pagina. */
+  const renderBar = (item: LayoutField) => {
     const label = labelOf(item);
     const rule = sizeRule(item, fieldOf(item.id));
     return (
-      <View style={styles.panel}>
+      <View style={styles.bar}>
         <View style={styles.panelHead}>
-          <Text style={styles.panelTitle} numberOfLines={1}>{item.type === 'section' ? `Sezione «${label}»` : label}</Text>
+          {item.type === 'section' ? (
+            <TextInput
+              style={[styles.sectionInput, { flex: 1 }]}
+              value={sectionLabel(item.label)}
+              onChangeText={(text) => onChange(patchItem(fields, item.id, { label: text }))}
+              placeholder="Nome della sezione"
+              placeholderTextColor={t.colors.placeholder}
+              accessibilityLabel="Nome della sezione"
+              autoFocus={item.label === 'Nuova sezione'}
+              selectTextOnFocus
+            />
+          ) : (
+            <Text style={styles.panelTitle} numberOfLines={1}>{label}</Text>
+          )}
           <Pressable style={styles.rowButton} onPress={() => setPicked(null)} accessibilityRole="button" accessibilityLabel="Chiudi">
             <AppIcon name="close" size={20} color={t.colors.textSecondary} />
           </Pressable>
         </View>
-        {item.type === 'section' ? (
-          <TextInput
-            style={styles.sectionInput}
-            value={sectionLabel(item.label)}
-            onChangeText={(text) => onChange(patchItem(fields, item.id, { label: text }))}
-            placeholder="Nome sezione"
-            placeholderTextColor={t.colors.placeholder}
-            accessibilityLabel={`Nome della sezione ${label}`}
-          />
-        ) : null}
-        <Text style={styles.detailLabel}>Posizione</Text>
-        <View style={styles.arrows}>
-          {item.type !== 'section' && arrow('arrow-back', `Sposta ${label} a sinistra`, () => onChange(moveSide(fields, item.id, -1)))}
-          {arrow('arrow-upward', `Sposta ${label} nella riga sopra`, () => onChange(moveRow(fields, item.id, -1, widthOf)))}
-          {arrow('arrow-downward', `Sposta ${label} nella riga sotto`, () => onChange(moveRow(fields, item.id, 1, widthOf)))}
-          {item.type !== 'section' && arrow('arrow-forward', `Sposta ${label} a destra`, () => onChange(moveSide(fields, item.id, 1)))}
-          {arrow('more-horiz', `Altri spostamenti di ${label}`, () => setMoving(item))}
-        </View>
-        {item.type !== 'section' && (
-          <>
-            <Text style={[styles.detailLabel, { marginTop: 12 }]}>Grandezza</Text>
-            {rule === 'respected' ? (
-              <Segmented items={SIZES} value={item.size} onChange={(size) => onChange(setSize(fields, item.id, size))} label={`Grandezza di ${label}`} small />
-            ) : (
-              <Text style={styles.detailNote}>
-                {rule === 'rail' ? 'Prende la riga intera perché scorre di lato: per 1/3 o 1/2 cambia il controllo in Campi (per esempio Menu a tendina).' : 'Prende sempre la riga intera.'}
-              </Text>
-            )}
-            <Text style={[styles.detailLabel, { marginTop: 12 }]}>Icona</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {ICONS.map((icon) => (
-                <Pressable key={icon} onPress={() => onChange(patchItem(fields, item.id, { icon }))} style={[styles.iconTile, iconOf(item) === icon && styles.iconTileSelected]} accessibilityRole="button" accessibilityLabel={`Icona ${icon}`}>
-                  <AppIcon name={icon} size={20} color={iconOf(item) === icon ? t.colors.tileSelectedText : t.colors.textSecondary} />
-                </Pressable>
-              ))}
-            </ScrollView>
-          </>
-        )}
-        <View style={styles.panelActions}>
+        {item.type !== 'section' && (rule === 'respected' ? (
+          <Segmented items={SIZES} value={item.size} onChange={(size) => onChange(setSize(fields, item.id, size))} label={`Grandezza di ${label}`} small />
+        ) : (
+          <Text style={styles.detailNote}>{rule === 'rail' ? 'Riga intera perché scorre di lato: per 1/3 o 1/2 scegli un altro controllo in Campi.' : 'Prende sempre la riga intera.'}</Text>
+        ))}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.barActions} keyboardShouldPersistTaps="handled">
           {item.type === 'section' ? (
             <Pressable style={styles.panelAction} onPress={() => { onChange(removeSection(fields, item.id)); setPicked(null); }} accessibilityRole="button">
               <AppIcon name="delete-outline" size={20} color={t.colors.error} />
               <Text style={[styles.panelActionText, { color: t.colors.error }]}>Togli la sezione</Text>
             </Pressable>
-          ) : canHide(item.id) ? (
-            <Pressable style={styles.panelAction} onPress={() => { onChange(setHidden(fields, item.id, true)); setPicked(null); }} accessibilityRole="button">
-              <AppIcon name="visibility-off" size={20} color={t.colors.textSecondary} />
-              <Text style={styles.panelActionText}>Nascondi dal modulo</Text>
-            </Pressable>
           ) : (
-            <Text style={styles.detailNote}>Sempre visibile.</Text>
+            <>
+              <Pressable style={styles.panelAction} onPress={() => newSection(item.id)} accessibilityRole="button">
+                <AppIcon name="playlist-add" size={20} color={t.colors.accentInk} />
+                <Text style={styles.panelActionText}>Sezione sopra</Text>
+              </Pressable>
+              <Pressable style={styles.panelAction} onPress={() => setIconsFor(item)} accessibilityRole="button">
+                <AppIcon name={iconOf(item)} size={20} color={t.colors.accentInk} />
+                <Text style={styles.panelActionText}>Icona</Text>
+              </Pressable>
+              {canHide(item.id) && (
+                <Pressable style={styles.panelAction} onPress={() => { onChange(setHidden(fields, item.id, true)); setPicked(null); }} accessibilityRole="button">
+                  <AppIcon name="visibility-off" size={20} color={t.colors.textSecondary} />
+                  <Text style={styles.panelActionText}>Nascondi</Text>
+                </Pressable>
+              )}
+            </>
           )}
-        </View>
+        </ScrollView>
       </View>
     );
   };
@@ -335,17 +324,17 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {/* CAM-L12: che cosa decide il modulo */}
-        <View style={styles.intro}>
-          <AppIcon name="info-outline" size={18} color={t.colors.accentInk} />
-          <Text style={styles.introText}>
-            Il modulo decide campi, ordine e sezioni di Aggiungi, Modifica e Scheda. Le modifiche valgono solo con «Salva».
-          </Text>
-        </View>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        scrollEnabled={scrollOn}
+        onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+        scrollEventThrottle={16}
+      >
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.actions}>
           {pill('Anteprima', 'visibility', () => setPreview(true), true)}
-          {pill('Sezione', 'playlist-add', () => onChange(addSection(fields, 'Nuova sezione', `section_${Date.now()}`)))}
+          {pill('Sezione', 'playlist-add', () => newSection(picked))}
           {pill('Campo', 'add', () => setAdding(true))}
           {pill('Modelli', 'auto-awesome', () => setTemplates(true))}
         </ScrollView>
@@ -356,9 +345,20 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
             <Text style={styles.introText}>In Aggiungi adesso è scelto il modello «Borse»: questo modulo si vede quando in Aggiungi scegli «Pellicce» col pulsante Modello.</Text>
           </View>
         ) : null}
-        <Text style={styles.gridHint}>Tocca un campo, poi spostalo con le frecce o cambia la grandezza. Ogni riga è come in Aggiungi.</Text>
-        {renderGrid()}
-        {pickedItem ? renderPicked(pickedItem) : null}
+        <Text style={styles.gridHint}>Tocca un campo per la grandezza. Tienilo premuto e trascinalo dove vuoi: la linea colorata dice dove va. Le modifiche valgono con «Salva».</Text>
+        <LayoutCanvas
+          rows={rows}
+          widthOf={widthOf}
+          labelOf={labelOf}
+          iconOf={iconOf}
+          hintOf={hintOf}
+          selected={picked}
+          onTap={(id) => setPicked(picked === id ? null : id)}
+          onDrop={(id, targetId, where) => { onChange(moveItem(fields, id, targetId, where)); setPicked(id); }}
+          scrollRef={scrollRef}
+          scrollY={scrollY}
+          setScrollEnabled={setScrollOn}
+        />
         {hiddenItems.length > 0 && (
           <>
             <Text style={styles.sheetGroup}>Nascosti ({hiddenItems.length})</Text>
@@ -372,6 +372,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
         </Pressable>
       </ScrollView>
 
+      {pickedItem ? renderBar(pickedItem) : null}
       {/* R11: Salva e Annulla nella barra fissa in basso */}
       <BottomBar note={dirty ? 'Modifiche non salvate' : undefined}>
         <BarButton label="Annulla" onPress={onCancel} disabled={!dirty} />
@@ -439,6 +440,16 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel }: Props) 
             </View>
           </Pressable>
         ))}
+      </Sheet>
+
+      <Sheet visible={!!iconsFor} onClose={() => setIconsFor(null)} title={iconsFor ? `Icona di «${labelOf(iconsFor)}»` : ''}>
+        <View style={styles.iconGrid}>
+          {iconsFor && ICONS.map((icon) => (
+            <Pressable key={icon} onPress={() => { onChange(patchItem(fields, iconsFor.id, { icon })); setIconsFor(null); }} style={[styles.iconTile, iconOf(iconsFor) === icon && styles.iconTileSelected]} accessibilityRole="button" accessibilityLabel={`Icona ${icon}`}>
+              <AppIcon name={icon} size={22} color={iconOf(iconsFor) === icon ? t.colors.tileSelectedText : t.colors.textSecondary} />
+            </Pressable>
+          ))}
+        </View>
       </Sheet>
 
       <ModulePreview visible={preview} onClose={() => setPreview(false)} fields={fields} />
@@ -537,4 +548,7 @@ const useStyles = makeStyles((t) => ({
   panelActions: { marginTop: 12, flexDirection: 'row' },
   panelAction: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   panelActionText: { fontSize: 14, fontWeight: '600', color: t.colors.textSecondary },
+  bar: { ...cardSurface(t), marginHorizontal: 8, marginBottom: 4, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, borderColor: t.colors.accent },
+  barActions: { gap: 16, paddingTop: 6 },
+  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingVertical: 8 },
 }));

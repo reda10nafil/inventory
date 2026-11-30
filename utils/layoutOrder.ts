@@ -263,3 +263,29 @@ export function moveRow(fields: readonly LayoutField[], id: string, delta: -1 | 
   if (!target) return [...fields];
   return placeNear(fields, id, target[target.length - 1].id, 'after');
 }
+
+/** Blocco che si sposta trascinando: una voce, oppure una sezione con le voci sotto (fino alla sezione dopo). */
+function blockOf(fields: readonly LayoutField[], id: string): LayoutField[] {
+  const at = fields.findIndex((f) => f.id === id);
+  if (at < 0) return [];
+  if (fields[at].type !== 'section') return [fields[at]];
+  let end = at + 1;
+  while (end < fields.length && fields[end].type !== 'section') end += 1;
+  return fields.slice(at, end);
+}
+
+/**
+ * Trascinamento del Layout Builder (30/11): la voce `id` va subito prima o subito dopo `targetId`. Una sezione porta con
+ * sé le sue voci; lasciarla dentro se stessa non cambia nulla. Le voci nascoste restano dove sono rispetto alle altre.
+ */
+export function moveItem(fields: readonly LayoutField[], id: string, targetId: string, where: 'before' | 'after'): LayoutField[] {
+  const block = blockOf(fields, id);
+  if (!block.length || block.some((f) => f.id === targetId)) return [...fields];
+  const moving = new Set(block.map((f) => f.id));
+  const rest = fields.filter((f) => !moving.has(f.id));
+  let at = rest.findIndex((f) => f.id === targetId);
+  if (at < 0) return [...fields];
+  // Dopo una sezione chiusa da un'altra sezione: «dopo» la sezione vuol dire in cima alle sue voci
+  if (where === 'after') at += 1;
+  return [...rest.slice(0, at), ...block, ...rest.slice(at)];
+}

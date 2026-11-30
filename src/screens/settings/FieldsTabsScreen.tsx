@@ -16,7 +16,7 @@ import CustomFieldsScreen from './FieldsScreen';
 import { ModuleTab } from './ModuleTab';
 
 type Tab = 'fields' | 'module';
-const TABS: { id: Tab; label: string }[] = [{ id: 'fields', label: 'Campi' }, { id: 'module', label: 'Modulo' }];
+const TABS: { id: Tab; label: string }[] = [{ id: 'fields', label: 'Campi' }, { id: 'module', label: 'Layout Builder' }];
 
 export default function FieldsTabsScreen() {
   const styles = useStyles();
