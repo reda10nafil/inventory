@@ -505,17 +505,29 @@ export default function AddProductScreen() {
     ),
     // 31/11: Scaffale è una voce del modulo (grandezza e posto nel Layout Builder); c'è se la posizione ne ha
     // Scaffale (S1a): se la posizione scelta ne ha di adatti; con una quantità (S1b) la giacenza parte da lì
-    renderShelf: (shelfBleed?: number) => (shelfChoices.length > 0 ? (
+    // 31/11: lo Scaffale si vede sempre (era nascosto se la posizione non ne aveva): senza scaffali lo dice e porta a crearli
+    renderShelf: (shelfBleed?: number) => (
                   <View>
                     <Text style={styles.label}>Scaffale</Text>
-                    <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} bleed={shelfBleed} />
-                    <Text style={styles.stockHint}>
-                      {qtyText.trim()
-                        ? 'Facoltativo: la quantità iniziale va sullo scaffale scelto, generico o della categoria scelta.'
-                        : 'Facoltativo: gli scaffali di questa posizione generici o della categoria scelta.'}
-                    </Text>
+                    {shelfChoices.length > 0 ? (
+                      <>
+                        <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} bleed={shelfBleed} />
+                        <Text style={styles.stockHint}>
+                          {qtyText.trim()
+                            ? 'Facoltativo: la quantità iniziale va sullo scaffale scelto, generico o della categoria scelta.'
+                            : 'Facoltativo: gli scaffali di questa posizione generici o della categoria scelta.'}
+                        </Text>
+                      </>
+                    ) : (
+                      <Pressable onPress={() => router.push('/settings/shelves')} accessibilityRole="button" style={[styles.inputBox, { justifyContent: 'space-between' }]}>
+                        <Text style={styles.stockHint} numberOfLines={2}>
+                          {formData.location ? 'Questa posizione non ha scaffali: tocca per crearli.' : 'Scegli prima la posizione.'}
+                        </Text>
+                        {formData.location ? <AppIcon name="add-circle-outline" size={20} color={t.colors.accentInk} /> : null}
+                      </Pressable>
+                    )}
                   </View>
-                    ) : null),
+    ),
     renderImages: (size) => (
       <>
         <Text style={styles.label}>
