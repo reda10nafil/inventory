@@ -41,14 +41,17 @@ export default function ScanSellScreen() {
     const sellFlow = (product: Product) => {
         setShowScanner(false);
         if (product.status === 'sold') {
+            void soundService.play('tpl.scan_sell.anomaly');
             Alert.alert('Info', 'Questo prodotto risulta già venduto.');
             return;
         }
         if (product.deletedAt) {
+            void soundService.play('tpl.scan_sell.error');
             Alert.alert('Info', 'Questo prodotto è nel cestino: ripristinalo da Impostazioni › Cestino.');
             return;
         }
         if (isOutOfStock(product)) {
+            void soundService.play('tpl.scan_sell.anomaly');
             Alert.alert('Info', `${product.sku} è esaurito: non c'è giacenza da vendere.`);
             return;
         }
@@ -81,6 +84,7 @@ export default function ScanSellScreen() {
         }
         if (read.status === 'other') {
             setShowScanner(false);
+            void soundService.play('tpl.scan_sell.anomaly');
             Alert.alert('Non è un prodotto', `${isText(data, read.ref)} Scansiona un prodotto da vendere.`);
             return;
         }

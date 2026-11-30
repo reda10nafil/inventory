@@ -175,9 +175,9 @@ class SoundService {
 
   /** Il suono assegnato a un evento (`utils/soundSettings.ts`: `scanner.camera`, `tpl.audit.error`, passi…).
    *  Un suono nuovo ferma quello di prima, come sui palmari; con `after` aspetta invece che finisca. */
-  async play(eventKey: string, opts: { after?: boolean } = {}) {
+  async play(eventKey: string, opts: { after?: boolean; def?: string } = {}) {
     await this.ready;
-    const sound = resolveSound(this.settings, eventKey);
+    const sound = resolveSound(this.settings, eventKey, opts.def);
     if (sound) await this.start(sound, !!opts.after);
   }
 

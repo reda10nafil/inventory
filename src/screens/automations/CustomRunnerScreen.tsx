@@ -28,7 +28,7 @@ import { useLoadCheck } from '../../../hooks/useLoadCheck';
 import { useLoadBlock } from '../../../components/LoadBlockSheet';
 import { loadBlockTitle, loadWarningText, placeWithShelf } from '../../../utils/shelves';
 import { soundService } from '../../../services/SoundService';
-import { stepKey, automationDoneKey, type StepSoundOutcome } from '../../../utils/soundSettings';
+import { stepKey, stepDefault, automationDoneKey, type StepSoundOutcome } from '../../../utils/soundSettings';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Text, TextInput } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
@@ -51,10 +51,13 @@ export default function CustomRunnerScreen() {
 
     const automation = getAutomationById(id as string);
     // Suoni e notifiche (30/11): ogni passo ha il suo suono di «riuscito» e di «errore» (Impostazioni › Suoni)
-    // `after`: aspetta che finisca il suono di prima (i passi d'azione arrivano subito dopo la lettura)
+    // `after`: aspetta che finisca il suono di prima (i passi d'azione arrivano subito dopo la lettura).
+    // Predefinito: lettura riuscita OK, passo d'azione riuscito muto, errore Errore (`stepDefault`)
     const stepSound = (stepId: string | undefined, outcome: StepSoundOutcome, after = false) => {
-        if (automation && stepId) void soundService.play(stepKey(automation.id, stepId, outcome), { after });
-        else void soundService.playBase(outcome);
+        const step = automation?.steps.find((x) => x.id === stepId);
+        if (automation && step) {
+            void soundService.play(stepKey(automation.id, step.id, outcome), { after, def: stepDefault(isScanStep(step), outcome) });
+        } else void soundService.playBase(outcome);
     };
 
     const [currentStepIndex, setCurrentStepIndex] = useState(0);
@@ -266,6 +269,7 @@ export default function CustomRunnerScreen() {
 
         // Fine del flusso: si torna all'ultimo «Scansiona Prodotto» (lettura in fila), altrimenti è completata
         const loop = loopIndex(steps);
+        if (lastDone) stepSound(lastDone, 'ok', true);
         if (loop !== -1) {
             setCurrentStepIndex(loop);
             if (automation) void soundService.play(automationDoneKey(automation.id), { after: true });

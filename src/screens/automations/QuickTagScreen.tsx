@@ -72,6 +72,7 @@ export default function QuickTagScreen() {
         // Append tag to technical notes, avoid duplicates
         const newNotes = notesWithTag(product.technicalNotes, activeTag);
         if (newNotes == null) {
+            void soundService.play('tpl.tagging.anomaly');
             feedback(`${product.sku} già taggato`, 1000);
             return;
         }
@@ -113,6 +114,7 @@ export default function QuickTagScreen() {
             return;
         }
         if (read.status === 'other') {
+            void soundService.play('tpl.tagging.anomaly');
             feedback(`${isText(data, read.ref)} Scansiona un prodotto.`, 2000);
             return;
         }

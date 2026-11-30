@@ -12,10 +12,11 @@ import { soundService, nativeSoundAvailable } from '../../../services/SoundServi
 import {
   EVENT_GROUPS, CHANNELS, NONE, MAX_PLAY_MS, assignedSoundId, assignSound, upsertSound, removeSound, resetBaseSound,
   isBaseSound, eventsUsing, describeSound, newSoundId, stepKey, automationDoneKey, pruneAutomationSounds,
-  defaultSoundFor, type SoundDef, type SoundSettings, type SoundSource,
+  defaultSoundFor, stepDefault, type SoundDef, type SoundSettings, type SoundSource,
 } from '../../../utils/soundSettings';
 import { WAVEFORMS, TONE_SHAPES, TONE_LIMITS, sanitizeTone, toneDurationMs, type ToneShape, type Waveform } from '../../../utils/tone';
 import { useAutomations, stepMeta } from '../../../contexts/AutomationsContext';
+import { isScanStep } from '../../../utils/automationRun';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
 import { GradientFill } from '../../../components/ui/GradientFill';
@@ -126,7 +127,7 @@ export default function SoundsScreen() {
   const [settings, save] = useSoundSettings();
   const { automations } = useAutomations();
   const [open, setOpen] = useState<Record<string, boolean>>({ scanner: true });
-  const [assignKey, setAssignKey] = useState<{ key: string; label: string } | null>(null);
+  const [assignKey, setAssignKey] = useState<{ key: string; label: string; def: string } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
 
   // Le scelte dei passi e delle automazioni cancellati si tolgono. Con l'elenco ancora vuoto (in caricamento) no:
@@ -140,8 +141,8 @@ export default function SoundsScreen() {
 
   const nameOf = (id: string) => (id === NONE ? 'Nessun suono' : settings.sounds.find((s) => s.id === id)?.name ?? '—');
   const test = (s: SoundDef) => void soundService.playSound(s, true);
-  const testEvent = (key: string) => {
-    const id = assignedSoundId(settings, key);
+  const testEvent = (key: string, def: string) => {
+    const id = assignedSoundId(settings, key, def);
     const s = settings.sounds.find((x) => x.id === id);
     if (s) test(s);
   };
@@ -165,19 +166,19 @@ export default function SoundsScreen() {
     </Pressable>
   );
 
-  const eventRow = (key: string, label: string) => {
-    const id = assignedSoundId(settings, key);
-    const custom = id !== defaultSoundFor(key);
+  const eventRow = (key: string, label: string, def: string = defaultSoundFor(key)) => {
+    const id = assignedSoundId(settings, key, def);
+    const custom = id !== def;
     return (
       <View key={key} style={styles.row}>
-        <Pressable style={styles.rowMain} onPress={() => setAssignKey({ key, label })} accessibilityRole="button" accessibilityLabel={`${label}: ${nameOf(id)}. Cambia suono`}>
+        <Pressable style={styles.rowMain} onPress={() => setAssignKey({ key, label, def })} accessibilityRole="button" accessibilityLabel={`${label}: ${nameOf(id)}. Cambia suono`}>
           <View style={styles.rowText}>
             <Text style={styles.rowTitle}>{label}</Text>
             <Text style={[styles.rowSub, custom && { color: t.colors.accentInk }]}>{nameOf(id)}</Text>
           </View>
           <AppIcon name="chevron-right" size={20} color={t.colors.textMuted} />
         </Pressable>
-        {id !== NONE ? playButton(() => testEvent(key), `Prova ${label}`) : null}
+        {id !== NONE ? playButton(() => testEvent(key, def), `Prova ${label}`) : null}
       </View>
     );
   };
@@ -286,8 +287,8 @@ export default function SoundsScreen() {
                     return (
                       <View key={st.id} style={styles.stepBlock}>
                         <Text style={styles.stepTitle}>{label}</Text>
-                        {eventRow(stepKey(a.id, st.id, 'ok'), 'Riuscito')}
-                        {eventRow(stepKey(a.id, st.id, 'error'), 'Errore')}
+                        {eventRow(stepKey(a.id, st.id, 'ok'), 'Riuscito', stepDefault(isScanStep(st), 'ok'))}
+                        {eventRow(stepKey(a.id, st.id, 'error'), 'Errore', stepDefault(isScanStep(st), 'error'))}
                       </View>
                     );
                   })}
@@ -304,7 +305,7 @@ export default function SoundsScreen() {
         settings={settings}
         onClose={() => setAssignKey(null)}
         onPick={(id) => {
-          if (assignKey) save(assignSound(settings, assignKey.key, id));
+          if (assignKey) save(assignSound(settings, assignKey.key, id, assignKey.def));
           setAssignKey(null);
         }}
         onTest={test}
@@ -333,7 +334,7 @@ export default function SoundsScreen() {
 
 // ── Scelta del suono di un evento ──
 function AssignSheet({ target, settings, onClose, onPick, onTest }: {
-  target: { key: string; label: string } | null;
+  target: { key: string; label: string; def: string } | null;
   settings: SoundSettings;
   onClose: () => void;
   onPick: (id: string) => void;
@@ -342,7 +343,7 @@ function AssignSheet({ target, settings, onClose, onPick, onTest }: {
   const styles = useStyles();
   const t = useTheme();
   if (!target) return null;
-  const current = assignedSoundId(settings, target.key);
+  const current = assignedSoundId(settings, target.key, target.def);
   const option = (id: string, title: string, sub: string, sound?: SoundDef) => {
     const active = current === id;
     return (
@@ -350,7 +351,7 @@ function AssignSheet({ target, settings, onClose, onPick, onTest }: {
         <Pressable style={styles.rowMain} onPress={() => onPick(id)} accessibilityRole="radio" aria-checked={active} accessibilityLabel={title}>
           <AppIcon name={active ? 'radio-button-checked' : 'radio-button-unchecked'} size={22} color={active ? t.colors.accentInk : t.colors.textMuted} />
           <View style={styles.rowText}>
-            <Text style={styles.rowTitle}>{title}{id === defaultSoundFor(target.key) ? ' (predefinito)' : ''}</Text>
+            <Text style={styles.rowTitle}>{title}{id === target.def ? ' (predefinito)' : ''}</Text>
             <Text style={styles.rowSub} numberOfLines={1}>{sub}</Text>
           </View>
         </Pressable>

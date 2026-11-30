@@ -90,6 +90,7 @@ export default function BatchMoveScreen() {
     const applyPlace = (place: PlaceRead) => {
         const loc = place.status === 'location' ? locations.find((l) => l.id === place.id) : undefined;
         if (!loc) {
+            void soundService.play('place.unknown');
             Alert.alert('Errore', 'Posizione non trovata nel database.');
             return;
         }

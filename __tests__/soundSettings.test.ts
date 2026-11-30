@@ -1,7 +1,7 @@
 import {
   defaultSettings, sanitizeSettings, resolveSound, assignedSoundId, assignSound, upsertSound, removeSound,
   resetBaseSound, pruneAutomationSounds, defaultSoundFor, stepKey, automationDoneKey, templateKey, eventsUsing,
-  soundDurationMs, describeSound, newSoundId, EVENT_GROUPS, NONE, type SoundDef,
+  soundDurationMs, describeSound, newSoundId, stepDefault, EVENT_GROUPS, NONE, type SoundDef,
 } from '../utils/soundSettings';
 
 const beep = (id: string, name = 'Mio'): SoundDef => ({
@@ -30,8 +30,23 @@ describe('soundSettings (Suoni e notifiche)', () => {
   it('predefinito di eventi sconosciuti e dei passi', () => {
     expect(defaultSoundFor(stepKey('a1', 'p1', 'ok'))).toBe('ok');
     expect(defaultSoundFor(stepKey('a1', 'p1', 'error'))).toBe('error');
-    expect(defaultSoundFor(automationDoneKey('a1'))).toBe('ok');
+    expect(defaultSoundFor(automationDoneKey('a1'))).toBe(NONE);
     expect(defaultSoundFor('futuro.qualcosa')).toBe('ok');
+  });
+
+  it("una lettura riuscita in un'automazione fa un beep solo: passi d'azione e fine giro muti di base", () => {
+    const s = defaultSettings();
+    expect(stepDefault(true, 'ok')).toBe('ok');
+    expect(stepDefault(false, 'ok')).toBe(NONE);
+    expect(stepDefault(false, 'error')).toBe('error');
+    expect(resolveSound(s, stepKey('a1', 'move', 'ok'), stepDefault(false, 'ok'))).toBeNull();
+    expect(resolveSound(s, stepKey('a1', 'scan', 'ok'), stepDefault(true, 'ok'))?.id).toBe('ok');
+    expect(resolveSound(s, automationDoneKey('a1'))).toBeNull();
+    // scelto dall'utente: suona; rimesso «Nessun suono» (il predefinito) non si salva
+    let t = assignSound(s, stepKey('a1', 'move', 'ok'), 'anomaly', stepDefault(false, 'ok'));
+    expect(resolveSound(t, stepKey('a1', 'move', 'ok'), stepDefault(false, 'ok'))?.id).toBe('anomaly');
+    t = assignSound(t, stepKey('a1', 'move', 'ok'), NONE, stepDefault(false, 'ok'));
+    expect(t.assign).toEqual({});
   });
 
   it('assegnare, spegnere, tornare al predefinito', () => {

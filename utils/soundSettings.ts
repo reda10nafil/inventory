@@ -155,9 +155,17 @@ export const stepKey = (automationId: string, stepId: string, outcome: StepSound
 /** Fine del giro (si torna a leggere il prossimo prodotto) o automazione completata. */
 export const automationDoneKey = (automationId: string) => `auto.${automationId}.done`;
 
-/** Suono predefinito di un evento qualunque, anche di un'automazione o di un evento che questa versione non conosce. */
-export function defaultSoundFor(key: string): BaseSoundId {
+/** Predefinito di un passo: una lettura riuscita fa OK; un passo d'azione riuscito (sposta, vendi, tag, campo) è muto,
+ *  perché arriva subito dopo il beep della lettura e due OK di fila sembrerebbero un avviso. Errore sempre Errore. */
+export function stepDefault(isScanStep: boolean, outcome: StepSoundOutcome): string {
+  return outcome === 'ok' && !isScanStep ? NONE : outcome;
+}
+
+/** Suono predefinito di un evento qualunque, anche di un'automazione o di un evento che questa versione non conosce.
+ *  La fine del giro di un'automazione è muta: il beep l'ha già fatto la lettura. */
+export function defaultSoundFor(key: string): string {
   if (EVENT_DEFAULTS[key]) return EVENT_DEFAULTS[key];
+  if (/^auto\..+\.done$/.test(key)) return NONE;
   if (key.endsWith('.error')) return 'error';
   if (key.endsWith('.anomaly')) return 'anomaly';
   return 'ok';
@@ -236,25 +244,26 @@ export function sanitizeSettings(raw: unknown): SoundSettings {
   return { version: 1, enabled: r.enabled !== false, volume, channel, sounds, assign };
 }
 
-/** Id del suono assegnato all'evento (`NONE` se l'utente l'ha spento). */
-export function assignedSoundId(settings: SoundSettings, key: string): string {
+/** Id del suono assegnato all'evento (`NONE` se muto). `def`: il predefinito, se non è quello della chiave
+ *  (passi delle automazioni, `stepDefault`). */
+export function assignedSoundId(settings: SoundSettings, key: string, def: string = defaultSoundFor(key)): string {
   const id = settings.assign[key];
   if (id === NONE) return NONE;
   if (id && settings.sounds.some((s) => s.id === id)) return id;
-  return defaultSoundFor(key);
+  return def;
 }
 
 /** Il suono da fare per un evento, o `null` se l'evento è senza suono. */
-export function resolveSound(settings: SoundSettings, key: string): SoundDef | null {
-  const id = assignedSoundId(settings, key);
+export function resolveSound(settings: SoundSettings, key: string, def: string = defaultSoundFor(key)): SoundDef | null {
+  const id = assignedSoundId(settings, key, def);
   if (id === NONE) return null;
-  return settings.sounds.find((s) => s.id === id) ?? settings.sounds.find((s) => s.id === defaultSoundFor(key)) ?? null;
+  return settings.sounds.find((s) => s.id === id) ?? null;
 }
 
 /** Assegna un suono a un evento; il suono predefinito non si scrive (l'evento segue i cambi dei predefiniti). */
-export function assignSound(settings: SoundSettings, key: string, soundId: string): SoundSettings {
+export function assignSound(settings: SoundSettings, key: string, soundId: string, def: string = defaultSoundFor(key)): SoundSettings {
   const assign = { ...settings.assign };
-  if (soundId === defaultSoundFor(key)) delete assign[key];
+  if (soundId === def) delete assign[key];
   else assign[key] = soundId;
   return { ...settings, assign };
 }
