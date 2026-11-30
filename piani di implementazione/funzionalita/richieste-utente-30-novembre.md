@@ -43,6 +43,13 @@ Riassunto fedele del messaggio. Seguito dei punti A e B di `richieste-utente-27-
   Intera, Sezione sopra, Icona, Nascondi); tenere premuto e trascinare con react-native-gesture-handler (Pan dopo
   280 ms; la pagina è lo ScrollView di gesture-handler dentro `GestureHandlerRootView`); la sezione si porta dietro i
   campi (`moveItem`, test `layoutDrag.test.ts`). Provato sul telefono: SKU trascinato sotto Posizione, poi Annulla.
+- **Consegna 1b fatta** (b754d10, stesso APK sul Desktop): Foto e Note tecniche con 1/3, 1/2, Intera; **modelli del
+  modulo nel Layout Builder** (`utils/formModelStore.ts`, `hooks/useFormModels.ts`, `components/ModelPickerSheet.tsx`):
+  un modello è un modulo intero; si sceglie (diventa il modulo di Aggiungi), si crea (vuoto o copia), si rinomina, si
+  elimina; i modelli di settore (Pellicce, Borse, Abbigliamento, Elettronica) creano i campi che mancano e diventano
+  un modello invece di aggiungere campi in fondo; stessa lista nel pulsante Modello di Aggiungi; tolto «Modelli di
+  settore» da Impostazioni; «Salva» scrive nel modello attivo. Provato sul telefono: Borse e ritorno a Pellicce.
+  «Sezione» era già scritto giusto (la richiesta diceva «sessione» per la dettatura).
 - **Da fare, consegna 2 (editor, `FieldsScreen`)**: ordine fisso Nome → Che cos'è → Controllo → Funzioni → Anteprima,
   niente che si sposta; elenco dei tipi con Codice (text_short + input 'code', già fatto il controllo), Colore e Calcolo
   come voci a sé, senza allargare `CustomField['type']`; catalogo puro con test (crea → riapri = stesso tipo e
