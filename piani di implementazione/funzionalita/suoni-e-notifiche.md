@@ -5,6 +5,40 @@ Stato: **realizzata il 30/11** sul branch `claude/suoni-notifiche` (non ancora s
 `Desktop\APK\SyncroFlow-suoni-30nov.apk` (9b2b877) installato sul telefono. Lavoro da una sessione sola: per la regola
 di Wayfinder («se non c'è nebbia non serve una mappa») decisioni e ordine stanno qui, senza ticket in `issues/`.
 
+## Beep troppo deboli: causa e correzione (30/11 pomeriggio)
+
+L'utente ha provato l'APK 9b2b877: il beep a 3000 Hz quasi non si sentiva, a 4 metri per niente. Un'app generatore
+di frequenze, sullo stesso telefono, a 3000 Hz era assordante.
+
+- **Il tono era giusto.** Era a 0,9 del fondo scala (i vecchi `beep_*.wav` erano a 0,5, cioè −6 dB), 3000 Hz.
+- **Anche il volume era giusto.** `dumpsys media.audio_flinger` mostrava altoparlante, guadagno 0 dB e volume media
+  15/15.
+- **La differenza era nel percorso audio.** Il nostro AudioTrack `MODE_STATIC` a 22 050 Hz finiva sull'uscita
+  `DEEP_BUFFER` della musica (AudioOut_15), dove Samsung applica Dolby_FX, SoundAlivePlus e SoundBooster. Il
+  generatore usa un AudioTrack a bassa latenza e 48 kHz, che va sull'uscita `FAST` (AudioOut_1D).
+- **Correzione (commit 246366e).** `SyncroSoundModule.playTone` ora usa streaming, `PERFORMANCE_MODE_LOW_LATENCY` e
+  48 kHz, come il generatore. Nel logcat il tag `SyncroSound` registra uscita, modalità e volume del canale.
+- **Volume dei beep.** Ogni beep arriva a fondo scala; la quadra non è più abbassata (polyBLEP contro le note false).
+- **Da verificare sul telefono.** Che i beep si sentano davvero forti, e con `dumpsys media.audio_flinger` che la
+  traccia del pid dell'app sia su AudioOut_1D con flag F.
+
+Editor dei toni rifatto sulle indicazioni dell'utente: come fanno i palmari, con frequenze discrete, multifrequenza,
+salita e discesa, banda larga.
+
+- **Un tono è una lista di beep.** Ogni beep ha:
+  - una o più frequenze insieme (accordo);
+  - «Scivola fino a» (crescente o decrescente);
+  - durata e pausa dopo.
+
+  Beep diversi in fila fanno i gradini (2200 poi 2800 Hz sale, 700 poi 400 Hz scende). «Ripeti tutto» ripete la
+  lista.
+- **Forme d'onda.** Quadra, sinusoidale, triangolare, dente di sega e **Banda larga**, un fruscio filtrato attorno
+  alla frequenza per gli errori gravi.
+- **Modelli da cui partire.** Beep, Doppio beep, Gradini su, Gradini giù, Scivolata su, Scivolata giù, Accordo,
+  Banda larga, Ronzio.
+- **Toni salvati prima.** Restano validi: la forma {andamento, frequenze, n. beep} viene convertita.
+- **Non fatto.** La salita progressiva a ogni conferma nella packing list: il modello Packing list non esiste ancora.
+
 ## Com'è fatta (dopo la risposta dell'utente)
 
 L'utente (30/11): «dovrei poterlo configurare io», con tanti suoni suoi come nei palmari e nei WMS, e assegnarli alle
