@@ -41,7 +41,9 @@ import { canMoveStock as canMoveStockRule } from '../../../utils/productRules';
 import { useShelves } from '../../../contexts/ShelvesContext';
 import { usePlaceLabel } from '../../../hooks/usePlaceLabel';
 import { UNKNOWN_SHELF } from '../../../utils/shelves';
-import { ShelfSpace } from '../../../components/ShelfSpace';
+import { ShelfSpace, useShelfSpace } from '../../../components/ShelfSpace';
+import { ShelfFill } from '../../../components/ShelfFill';
+import { useFurTypes } from '../../../contexts/FurTypesContext';
 import { Dimmed, PermissionNote } from '../../../components/PermissionNote';
 import { usePermission } from '../../../contexts/ProfileContext';
 
@@ -58,6 +60,7 @@ export default function ProductDetailScreen() {
   const kindOf = useProductKind();
   const { labelOf: contactLabel } = useContacts();
   const { shelfOf, shelves } = useShelves();
+  const { furTypes } = useFurTypes();
   // S1b: «Magazzino › A1» per le chiavi della giacenza con lo scaffale (movimenti, Cronologia dettagliata)
   const placeLabel = usePlaceLabel();
   const { customFields, allFieldsIncludingDeleted } = useCustomFields();
@@ -80,6 +83,9 @@ export default function ProductDetailScreen() {
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false); // ETI: finestra «Codice ed etichetta»
   const [showMovement, setShowMovement] = useState(false);
+
+  // 31/11: riempimento dello scaffale per il riquadro Scaffale (hook prima del ritorno anticipato)
+  const shelfSpace = useShelfSpace(product);
 
   // IND-P6 (ticket 28): con «Torna all'inventario», non più una pagina senza uscita
   if (!product) return <ProductNotFound />;
@@ -358,8 +364,6 @@ export default function ProductDetailScreen() {
           <View style={styles.titleRow}>
             <View style={styles.titleLeft}>
               <Text style={styles.sku}>{product.sku}</Text>
-              {!!kind.path && <Text style={styles.furType}>{kind.path}</Text>}
-              {!!kind.furType && <Text style={styles.kindDetail}>Tipo di pelle: {kind.furType}</Text>}
             </View>
             <Pressable style={styles.shareButton} onPress={handleShare} accessibilityRole="button" accessibilityLabel="Condividi">
               <AppIcon name="share" size={20} color={t.colors.accentInk} />
@@ -379,12 +383,52 @@ export default function ProductDetailScreen() {
             <View style={styles.locationContent}>
               <Text style={styles.locationLabel}>{stocked ? 'Posizione principale' : 'Posizione attuale'}</Text>
               <Text style={styles.locationValue}>{location?.label || product.location}</Text>
-              {shelf && <Text style={styles.locationShelf}>Scaffale {shelf.name}</Text>}
             </View>
           </View>
 
+          {/* 31/11 (richiesta dell'utente): Categoria, Tipo di pelle e Scaffale come la Posizione, riquadri con la cornice
+              colorata da leggere a colpo d'occhio (prima scritte piccole sotto lo SKU e uno Scaffale grande a parte).
+              Due per riga; l'ultimo da solo prende la riga intera */}
+          {(() => {
+            const furColor = furTypes.find((f) => f.id === product.furType)?.color;
+            const tiles: { key: string; icon: string; label: string; value: string; color: string; extra?: React.ReactNode }[] = [];
+            if (kind.path) tiles.push({ key: 'categoria', icon: 'folder', label: 'Categoria', value: kind.path, color: t.colors.info });
+            if (kind.furType) tiles.push({ key: 'pelle', icon: 'checkroom', label: 'Tipo di pelle', value: kind.furType, color: furColor || t.colors.warning });
+            if (shelf) {
+              const space = shelfSpace.find((r) => r.shelf.id === shelf.id);
+              tiles.push({
+                key: 'scaffale', icon: 'shelves', label: 'Scaffale', value: shelf.name, color: location?.color || t.colors.success,
+                extra: space?.fill ? <ShelfFill fill={space.fill} name={shelf.name} /> : null,
+              });
+            }
+            if (!tiles.length) return null;
+            return (
+              <View style={styles.kindGrid}>
+                {tiles.map((tile, i) => (
+                  <View
+                    key={tile.key}
+                    style={[styles.kindTile, { borderColor: tile.color }, i === tiles.length - 1 && tiles.length % 2 === 1 ? styles.kindTileFull : null]}
+                    accessible
+                    accessibilityLabel={`${tile.label}: ${tile.value}`}
+                  >
+                    <View style={styles.kindTileHead}>
+                      <View style={[styles.kindIconWrap, { backgroundColor: withAlpha(tile.color, 0.16) }]}>
+                        <AppIcon name={tile.icon} size={18} color={tile.color} />
+                      </View>
+                      <Text style={styles.locationLabel} numberOfLines={1}>{tile.label}</Text>
+                    </View>
+                    <Text style={styles.kindValue} numberOfLines={2}>{tile.value}</Text>
+                    {tile.extra}
+                  </View>
+                ))}
+              </View>
+            );
+          })()}
+
           {/* Giacenza (M03): totale e quantità per posizione; «Movimenta» per carico, scarico, trasferimento, rettifica (M04) */}
-          {(stocked || canMoveStock) && (
+          {/* 31/11 (richiesta dell'utente): niente Giacenza per un pezzo unico («Pezzo unico · 1 pz» e Movimenta, che apriva
+              una scheda di movimenti che l'utente non ha chiesto); un pezzo unico si movimenta dallo Scanner */}
+          {stocked && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Giacenza</Text>
               <View style={styles.stockCard}>
@@ -435,14 +479,12 @@ export default function ProductDetailScreen() {
                   </Dimmed>
                 )}
               </View>
-              {!stocked && canMoveStock && (
-                <Text style={styles.stockHint}>Con un carico o un altro movimento diventa un articolo a quantità.</Text>
-              )}
             </View>
           )}
 
           {/* S2 (ticket 14 e 15): riempimento dello scaffale del prodotto e quanti ne entrano ancora come questo */}
-          <ShelfSpace product={product} />
+          {/* Pezzo unico: il riempimento è nel riquadro Scaffale qui sopra (31/11); qui solo gli articoli a quantità */}
+          {stocked && <ShelfSpace product={product} />}
 
           {/* Prezzi: anche 0 è un prezzo (CSV-I6: con `&&` sul numero restava uno «0» isolato, e a 0 e 0 la sezione spariva) */}
           {(product.purchasePrice != null || product.sellPrice != null) && (
@@ -881,18 +923,6 @@ const useStyles = makeStyles((t) => ({
     letterSpacing: t.title.tracking,
     color: t.colors.textPrimary,
   },
-  furType: {
-    marginTop: 2,
-    fontSize: 15,
-    lineHeight: 20,
-    color: t.colors.textSecondary,
-  },
-  kindDetail: {
-    marginTop: 2,
-    fontSize: 13,
-    lineHeight: 18,
-    color: t.colors.textSecondary,
-  },
   shareButton: {
     width: 44,
     height: 44,
@@ -912,6 +942,42 @@ const useStyles = makeStyles((t) => ({
     gap: 12,
     paddingVertical: 14,
     paddingHorizontal: 16,
+  },
+  // 31/11: riquadri Categoria, Tipo di pelle, Scaffale (come la Posizione, due per riga)
+  kindGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  kindTile: {
+    ...tileSurface(t),
+    ...t.shadows.card,
+    width: '48.5%',
+    flexGrow: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    gap: 6,
+  },
+  kindTileFull: {
+    width: '100%',
+  },
+  kindTileHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  kindIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: t.radius.iconWrap,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kindValue: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: t.weights.strong,
+    color: t.colors.textPrimary,
   },
   locationIconWrap: {
     width: 36,
@@ -933,13 +999,6 @@ const useStyles = makeStyles((t) => ({
     lineHeight: 22,
     fontWeight: t.weights.strong,
     color: t.colors.textPrimary,
-  },
-  locationShelf: {
-    fontSize: 14,
-    lineHeight: 19,
-    fontWeight: '500',
-    color: t.colors.textSecondary,
-    marginTop: 2,
   },
   section: {
     gap: 10,

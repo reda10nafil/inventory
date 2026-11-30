@@ -6,9 +6,6 @@ import { ModelPickerSheet } from '../../../components/ModelPickerSheet';
 import { View, Pressable, ScrollView, KeyboardAvoidingView, Platform, Alert, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from '../../navigation/compat';
-import * as ImagePicker from '../../lib/imagePicker';
-import * as DocumentPicker from '../../lib/documentPicker';
-import { ActionSheetIOS } from 'react-native';
 import { useInventory } from '../../../contexts/InventoryContext';
 import { parseNumber } from '../../../utils/number';
 import { useLocations } from '../../../contexts/LocationsContext';
@@ -28,7 +25,8 @@ import { ProductFormRows, type FormFieldContext } from '../../../components/Prod
 import { ChoicePicker } from '../../../components/ChoicePicker';
 import { useFieldOptions } from '../../../hooks/useFieldOptions';
 import { baseLook, baseMeasureField, choiceRowSize, fieldError, initialValues, invalidNumberFields, isChoiceField, MEASURE_PLACEHOLDERS, measureText, NO_FLAGS, savedValue, valueText, type FlaggedFields } from '../../../utils/fieldValues';
-import { PhotoGallery } from '../../../components/PhotoGallery';
+import { PhotoField } from '../../../components/PhotoField';
+import { snapshotForm } from '../../../utils/productForm';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { DEFAULT_UNIT, parseQty, UNITS } from '../../../utils/stock';
 import { parseMinStock } from '../../../utils/alerts';
@@ -43,7 +41,6 @@ import { Dimmed, PermissionNote } from '../../../components/PermissionNote';
 import { usePermission } from '../../../contexts/ProfileContext';
 import { stockKey } from '../../../utils/stock';
 import { useTagOffer } from '../../../hooks/useTagOffer'; // N1: «Proponi di scrivere il tag» di Scanner e NFC
-import { toWebFormat } from '../../../utils/photoCloud';
 
 
 export default function AddProductScreen() {
@@ -140,92 +137,6 @@ export default function AddProductScreen() {
   const updateField = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
-
-  const showImageSourcePicker = () => {
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          options: ['Annulla', 'Galleria Foto', 'Scatta Foto', 'Sfoglia File'],
-          cancelButtonIndex: 0,
-          title: 'Seleziona Origine Immagine',
-          message: 'Scegli da dove importare le immagini',
-        },
-        (buttonIndex) => {
-          if (buttonIndex === 1) pickImages();
-          else if (buttonIndex === 2) takePhoto();
-          else if (buttonIndex === 3) pickFromFiles();
-        }
-      );
-    } else {
-      // Android - use Alert as ActionSheet
-      Alert.alert(
-        'Seleziona Origine Immagine',
-        'Scegli da dove importare le immagini',
-        [
-          { text: 'Galleria Foto', onPress: pickImages },
-          { text: 'Scatta Foto', onPress: takePhoto },
-          { text: 'Sfoglia File', onPress: pickFromFiles },
-          { text: 'Annulla', style: 'cancel' },
-        ]
-      );
-    }
-  };
-
-  const pickImages = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permesso Negato', 'Abilita accesso alla galleria nelle impostazioni');
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsMultipleSelection: true,
-      quality: 0.8,
-      selectionLimit: 10 - images.length,
-    });
-
-    if (!result.canceled) {
-      const newImages = await toWebFormat(result.assets.map((asset) => asset.uri)); // 26/11: WebP subito
-      setImages((prev) => [...prev, ...newImages].slice(0, 10));
-    }
-  };
-
-  const pickFromFiles = async () => {
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: 'image/*',
-        multiple: true,
-        copyToCacheDirectory: true,
-      });
-
-      if (!result.canceled && result.assets) {
-        const newImages = await toWebFormat(result.assets.map((asset) => asset.uri)); // 26/11: WebP subito
-        setImages((prev) => [...prev, ...newImages].slice(0, 10));
-      }
-    } catch (error) {
-      console.error('Error picking files:', error);
-      Alert.alert('Errore', 'Impossibile selezionare i file');
-    }
-  };
-
-  const takePhoto = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permesso Negato', 'Abilita accesso alla fotocamera nelle impostazioni');
-      return;
-    }
-
-    const result = await ImagePicker.launchCameraAsync({
-      quality: 0.8,
-    });
-
-    if (!result.canceled) {
-      const [photo] = await toWebFormat([result.assets[0].uri]); // 26/11: WebP subito
-      setImages((prev) => [...prev, photo].slice(0, 10));
-    }
-  };
-
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   // ACC1 (ticket 32): «Aggiungi all'Inventario» spento col motivo per un ruolo che non aggiunge (blocco a sé)
@@ -350,6 +261,8 @@ export default function AddProductScreen() {
         technicalNotes: formData.technicalNotes || undefined,
         libraryId: formData.libraryId || undefined,
         gs1DigitalLink,
+        // 31/11: il modulo di questo momento (modello e voci), che Modifica userà anche se poi si sceglie un altro modello
+        form: snapshotForm(layout.fields, formModels.active),
         // VAL: scelte con l'id dell'opzione, numeri come numero (un numero vuoto non si salva), contatori col minimo
         customData: Object.keys(values)
           .filter((fieldId) => visibleCustom.some((cf) => cf.id === fieldId)) // solo i campi del modulo
@@ -534,30 +447,15 @@ export default function AddProductScreen() {
                     />
                   </View>
     ),
+    // 31/11: la stessa parte foto di Modifica (Galleria, Fotocamera, Foto principale), al posto di «Importa»
     renderImages: (size) => (
-      <>
-        <Text style={styles.label}>
-          Foto prodotto <Text style={styles.labelMuted}>{images.length}/10</Text>
-        </Text>
-        {/* Galleria (GAL): la miniatura porta alla foto; Sposta, principale ed Elimina valgono per la foto scelta
-            (prima il cestino su ogni foto cancellava quella che si vedeva, CSV-G1) */}
-        <PhotoGallery
-          variant="modulo"
-          images={images}
-          index={currentImageIndex}
-          onIndexChange={setCurrentImageIndex}
-          width={Math.floor(imageWidth * (size === 'small' ? 0.32 : size === 'medium' ? 0.48 : size === 'large' ? 0.65 : 1))}
-          height={280}
-          edit={{ onChange: (next, index) => { setImages(next.images); setCurrentImageIndex(index); } }}
-          thumbnails
-          thumbnailsExtra={images.length < 10 && (
-            <Pressable style={styles.photoAdd} onPress={showImageSourcePicker}>
-              <AppIcon name="add-a-photo" size={26} color={t.colors.accentInk} />
-              <Text style={styles.photoAddText}>Importa</Text>
-            </Pressable>
-          )}
-        />
-      </>
+      <PhotoField
+        photos={{ images }}
+        onChange={(next) => setImages(next.images)}
+        index={currentImageIndex}
+        onIndexChange={setCurrentImageIndex}
+        width={Math.floor(imageWidth * (size === 'small' ? 0.32 : size === 'medium' ? 0.48 : size === 'large' ? 0.65 : 1))}
+      />
     ),
   };
 

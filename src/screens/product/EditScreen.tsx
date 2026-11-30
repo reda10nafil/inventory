@@ -4,7 +4,6 @@ import { View, Pressable, ScrollView, KeyboardAvoidingView, Platform, Alert, use
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from '../../navigation/compat';
 import { ProductNotFound } from '../../components/ProductNotFound';
-import * as ImagePicker from '../../lib/imagePicker';
 import { useInventory } from '../../../contexts/InventoryContext';
 import { formatNumberInput, parseNumber } from '../../../utils/number';
 import { DEFAULT_UNIT, formatQty, isStocked, stockOf, totalStock } from '../../../utils/stock';
@@ -15,8 +14,9 @@ import { CategoryPicker } from '../../../components/CategoryPicker';
 import { useCustomFields } from '../../../contexts/CustomFieldsContext';
 import { useLayout } from '../../../contexts/LayoutContext';
 import { editLayout } from '../../../utils/layoutOrder';
-import { FORM_MODELS, modelLayout } from '../../../constants/formModels';
-import { toWebFormat } from '../../../utils/photoCloud';
+import { modelLayout } from '../../../constants/formModels';
+import { productFormFields, type FormCandidate } from '../../../utils/productForm';
+import { useFormModels } from '../../../hooks/useFormModels';
 import type { Product } from '../../../types';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -38,8 +38,8 @@ import { useLoadCheck } from '../../../hooks/useLoadCheck';
 import { useLoadBlock } from '../../../components/LoadBlockSheet';
 import { LoadNotice } from '../../../components/LoadNotice';
 import { stockKey } from '../../../utils/stock';
-import { PhotoGallery } from '../../../components/PhotoGallery';
-import { addPhotos, photosPatch, type Photos } from '../../../utils/photos';
+import { PhotoField } from '../../../components/PhotoField';
+import { photosPatch, type Photos } from '../../../utils/photos';
 
 // Il modulo nasce solo quando il prodotto c'è. Aperta dall'indirizzo o ricaricata, la schermata partiva prima
 // che i prodotti fossero letti e il modulo restava vuoto: salvando si sovrascriveva il prodotto (P04).
@@ -68,7 +68,9 @@ function EditProductForm({ product }: { product: Product }) {
   const placeLabel = usePlaceLabel();
 
   const { customFields } = useCustomFields();
-  const { layout, getVisibleFields } = useLayout();
+  const { layout } = useLayout();
+  // 31/11: i modelli del modulo, per i prodotti salvati prima che il modulo si salvasse col prodotto
+  const formModels = useFormModels();
 
   // Valori dei campi personalizzati nel modulo (i numeri salvati scritti con la virgola, il resto com'è) e quelli di
   // partenza: un campo che non si tocca resta com'era, valore e copia del campo (VAL: nessuna riscrittura dei prodotti)
@@ -138,43 +140,6 @@ function EditProductForm({ product }: { product: Product }) {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const pickImages = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permesso Negato', 'Abilita accesso alla galleria nelle impostazioni');
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsMultipleSelection: true,
-      quality: 0.8,
-      selectionLimit: 10 - images.length,
-    });
-
-    if (!result.canceled) {
-      const newImages = await toWebFormat(result.assets.map((asset) => asset.uri)); // 26/11: WebP subito
-      setPhotos((prev) => addPhotos(prev, newImages));
-    }
-  };
-
-  const takePhoto = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permesso Negato', 'Abilita accesso alla fotocamera nelle impostazioni');
-      return;
-    }
-
-    const result = await ImagePicker.launchCameraAsync({
-      quality: 0.8,
-    });
-
-    if (!result.canceled) {
-      const newImages = await toWebFormat([result.assets[0].uri]); // 26/11: WebP subito
-      setPhotos((prev) => addPhotos(prev, newImages));
-    }
-  };
-
   // `withoutPhoto === true` solo dalla conferma qui sotto (onPress passa l'evento, che non è `true`)
   // S3: `place` è il posto proposto dalla finestra del blocco
   const handleSave = (withoutPhoto?: unknown, place?: { location: string; shelfId: string }) => {
@@ -196,8 +161,9 @@ function EditProductForm({ product }: { product: Product }) {
     const previous = new Map((product.customData || []).map((entry) => [entry.fieldSnapshot?.id, entry]));
     const untouched = (fieldId: string) => previous.has(fieldId) && JSON.stringify(customFieldValues[fieldId]) === JSON.stringify(initialValues[fieldId]);
 
-    // VAL (CAM-F4): gli obbligatori come in Aggiungi, sui campi personalizzati che il modulo mostra
-    const missing = missingRequiredFields(getVisibleFields(), customFields, customFieldValues);
+    // VAL (CAM-F4): gli obbligatori come in Aggiungi, sui campi personalizzati che il modulo mostra. 31/11: il modulo
+    // del prodotto (`editItems`), non quello scelto adesso in Aggiungi, che poteva chiedere campi che qui non ci sono
+    const missing = missingRequiredFields(editItems, customFields, customFieldValues);
     if (missing.length > 0) {
       setFlagged({ missing: missing.map((f) => f.id), wrong: [] });
       Alert.alert('Campi obbligatori', `Compila anche: ${missing.map((f) => f.name).join(', ')}`);
@@ -296,20 +262,44 @@ function EditProductForm({ product }: { product: Product }) {
     weight: product.weight, height: product.height, technicalNotes: product.technicalNotes, location: product.location,
   };
   const hasValue = (fieldId: string) => (entries.has(fieldId) ? true : baseValue[fieldId] != null && baseValue[fieldId] !== '');
-  // 27/11: prodotto creato con un modello (Borse): il modulo del modello, coi suoi gruppi e anche i campi vuoti
+  // 31/11 (richiesta dell'utente): il modulo con cui il prodotto è stato salvato, anche i campi vuoti, qualunque modello
+  // sia scelto adesso in Aggiungi. Per i prodotti di prima il modello con più campi del prodotto (anche Borse, 27/11),
+  // poi «Pellicce», poi il modulo attuale (`utils/productForm.ts`). Le voci Base con un valore ci sono sempre
   const productIds = [...entries.keys()].filter((fid): fid is string => !!fid);
-  const modelItems = FORM_MODELS.map((m) => modelLayout(m.id, customFields))
-    .find((l) => !!l && l.some((f) => f.type === 'custom' && productIds.includes(f.id))) ?? null;
-  // I campi Base che il modello non elenca (SKU, foto, lunghezza…) restano, in fondo, come nel modulo salvato
-  const modelIdSet = new Set(modelItems?.map((f) => f.id) ?? []);
-  const itemsToEdit = modelItems ? [...modelItems, ...layout.fields.filter((f) => f.type === 'base' && !modelIdSet.has(f.id))] : layout.fields;
-  const editItems = editLayout(itemsToEdit, hasValue, [...entries.keys()].filter((fid): fid is string => !!fid && active.has(fid)))
+  const storeModels = formModels.store?.models ?? [];
+  const activeId = formModels.store?.active;
+  const borse = storeModels.some((m) => m.from === 'borse') ? null : modelLayout('borse', customFields);
+  const candidates: FormCandidate[] = [
+    ...[...storeModels].sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId)),
+    // Borse del 27/11 (prima dei modelli): coi campi Base del modulo attuale che non elenca, in fondo
+    ...(borse ? [{ id: 'borse-27-11', name: 'Borse', fields: [...borse, ...layout.fields.filter((f) => f.type === 'base' && !borse.some((b) => b.id === f.id))] }] : []),
+  ];
+  const productForm = productFormFields(product, { current: layout.fields, models: candidates, hasBaseValue: (fid) => baseValue[fid] != null && baseValue[fid] !== '' });
+  const editItems = editLayout(productForm.fields, hasValue, productIds.filter((fid) => active.has(fid)))
     // Un campo nel cestino non è più tra i campi attivi: il suo valore resta con la sua scheda di prima (P02)
     .filter((f) => f.type !== 'custom' || active.has(f.id));
+  const shelfInForm = editItems.some((f) => f.id === 'shelf');
+
+  // Scaffale (S1a) e avviso del carico (S3): al suo posto nel modulo, se il modulo ha la voce, altrimenti sotto
+  const shelfBlock = shelfChoices.length > 0 ? (
+    <View>
+      {renderLabel('Scaffale (facoltativo)')}
+      <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} />
+      <LoadNotice
+        check={editLoad}
+        onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
+      />
+    </View>
+  ) : (
+    <LoadNotice
+      check={editLoad}
+      onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
+    />
+  );
 
   const formCtx: FormFieldContext = {
     mode: 'edit',
-    items: layout.fields,
+    items: editItems,
     customFields,
     formData,
     updateField: (key, value) => updateField(key, value),
@@ -321,37 +311,17 @@ function EditProductForm({ product }: { product: Product }) {
     tileWidth,
     flagged,
     snapshotOf: (fieldId) => entries.get(fieldId)?.fieldSnapshot,
+    // 31/11: la stessa parte foto di Aggiungi (`PhotoField`): Galleria, Fotocamera, Foto principale
     renderImages: () => (
-      <>
-        <Text style={styles.label}>
-          Foto prodotto <Text style={styles.labelMuted}>{images.length}/10</Text>
-        </Text>
-        {/* Galleria (GAL): la miniatura porta alla foto; sotto la foto i comandi per quella scelta (Sposta, principale,
-            Elimina con conferma), al posto del cestino su ogni foto che cancellava quella che si vedeva (CSV-G1) */}
-        <PhotoGallery
-          variant="modulo"
-          images={images}
-          index={currentImageIndex}
-          onIndexChange={setCurrentImageIndex}
-          width={imageWidth}
-          height={280}
-          edit={{ paths: photos.storageImagePaths, onChange: (next, index) => { setPhotos(next); setCurrentImageIndex(index); } }}
-          thumbnails
-          thumbnailsExtra={images.length < 10 && (
-            <>
-              <Pressable style={styles.photoAdd} onPress={pickImages}>
-                <AppIcon name="add-photo-alternate" size={26} color={t.colors.accentInk} />
-                <Text style={styles.photoAddText}>Galleria</Text>
-              </Pressable>
-              <Pressable style={styles.photoAdd} onPress={takePhoto}>
-                <AppIcon name="camera-alt" size={26} color={t.colors.accentInk} />
-                <Text style={styles.photoAddText}>Fotocamera</Text>
-              </Pressable>
-            </>
-          )}
-        />
-      </>
+      <PhotoField
+        photos={photos}
+        onChange={setPhotos}
+        index={currentImageIndex}
+        onIndexChange={setCurrentImageIndex}
+        width={imageWidth}
+      />
     ),
+    ...(shelfInForm && { renderShelf: () => shelfBlock }),
     // Articolo a quantità (M03): posizione e giacenza in sola lettura, con la scorta minima
     renderLocation: stocked ? () => (
       <>
@@ -402,17 +372,8 @@ function EditProductForm({ product }: { product: Product }) {
               (`editLayout`), così nessun valore si perde. Scaffale e avviso del carico sotto il modulo */}
           <ProductFormRows items={editItems} ctx={formCtx} />
 
-          {shelfChoices.length > 0 && (
-            <View style={styles.inputGroup}>
-              {renderLabel('Scaffale (facoltativo)')}
-              <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} />
-            </View>
-          )}
-          {/* S3: avviso del carico sotto lo Scaffale */}
-          <LoadNotice
-            check={editLoad}
-            onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
-          />
+          {/* Scaffale e avviso del carico sotto il modulo, se il modulo non ha la voce Scaffale */}
+          {!shelfInForm && <View style={styles.inputGroup}>{shelfBlock}</View>}
           {load.sheet}
         </ScrollView>
 

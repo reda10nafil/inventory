@@ -13,16 +13,22 @@ import { Text } from './ui/Text';
 import { ShelfFill } from './ShelfFill';
 import { capacityText, fillLevel, fitCount, fitCountText, hasMeasures, shelfLoad, shelvesOfProduct } from '../utils/shelves';
 
-export function ShelfSpace({ product }: { product: Product }) {
-  const styles = useStyles();
+/** Scaffali con misure o limiti su cui sta il prodotto: riempimento e quanti ne entrano ancora. 31/11: anche per il
+ *  riquadro Scaffale della Scheda (pezzo unico). Senza prodotto, nessuno. */
+export function useShelfSpace(product: Product | undefined) {
   const { shelves } = useShelves();
   const { products } = useInventory();
-  const rows = useMemo(() => shelvesOfProduct(product, shelves)
+  return useMemo(() => (!product ? [] : shelvesOfProduct(product, shelves)
     .filter((shelf) => shelf.kind === 'barra' || hasMeasures(shelf))
     .map((shelf) => {
       const load = shelfLoad(shelf, products);
       return { shelf, fill: fillLevel(shelf, load), text: fitCountText(fitCount(shelf, product, load), shelf.name) };
-    }), [product, shelves, products]);
+    })), [product, shelves, products]);
+}
+
+export function ShelfSpace({ product }: { product: Product }) {
+  const styles = useStyles();
+  const rows = useShelfSpace(product);
 
   if (!rows.length) return null;
   return (

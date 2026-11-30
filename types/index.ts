@@ -51,6 +51,19 @@ export interface Product {
    * Si legge con `productShelfId` (uno scaffale che non torna si ignora) e si scrive passando da `keptShelfId`.
    */
   shelfId?: string;
+  /**
+   * Modulo con cui il prodotto è nato in Aggiungi (31/11, richiesta dell'utente): modello scelto allora e copia delle
+   * sue voci visibili. Modifica disegna questo, qualunque modello sia attivo adesso; Modifica non lo riscrive mai.
+   * Assente nei prodotti salvati prima: `utils/productForm.ts` sceglie il modulo più vicino.
+   */
+  form?: ProductForm;
+}
+
+/** Copia del modulo salvata col prodotto (`utils/productForm.ts`). */
+export interface ProductForm {
+  modelId?: string;
+  modelName?: string;
+  fields: import('../constants/layout').LayoutField[];
 }
 
 export interface ProductCustomData {
