@@ -528,6 +528,7 @@ export default function AddProductScreen() {
                     {/* S3 (31/11 sotto lo Scaffale): «Rex sarà pieno all'85%», con «Usa …» se c'è un posto più libero; al
                         salvataggio uno scaffale pieno blocca e propone un altro posto */}
                     <LoadNotice
+                      showBlock
                       check={loadCheck}
                       onUseProposal={(p) => { if (p.locationId !== formData.location) updateField('location', p.locationId); setShelfId(p.shelfId ?? ''); }}
                     />

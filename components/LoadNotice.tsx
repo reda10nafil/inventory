@@ -7,14 +7,14 @@ import { Pressable, View } from 'react-native';
 import { AppIcon } from './ui/AppIcon';
 import { Text } from './ui/Text';
 import { makeStyles, useTheme } from '../contexts/ThemeContext';
-import { loadWarningText, OVER_LIMIT, overLimitText, type LoadCheck, type LoadProposal } from '../utils/shelves';
+import { loadBlockTitle, loadWarningText, OVER_LIMIT, overLimitText, type LoadCheck, type LoadProposal } from '../utils/shelves';
 
 /** Riga dell'avviso; niente se il controllo non dà l'avviso. */
-export function LoadNotice({ check, onUseProposal }: { check: LoadCheck | null | undefined; onUseProposal?: (proposal: LoadProposal) => void }) {
+export function LoadNotice({ check, onUseProposal, showBlock = false }: { check: LoadCheck | null | undefined; onUseProposal?: (proposal: LoadProposal) => void; /** 31/11 (Aggiungi): anche «Non entra in Rex» subito, con la proposta */ showBlock?: boolean }) {
   const styles = useStyles();
   const t = useTheme();
-  if (!check || check.level !== 'avviso') return null;
-  const text = loadWarningText(check);
+  if (!check || !(check.level === 'avviso' || (showBlock && check.level === 'blocco'))) return null;
+  const text = check.level === 'blocco' ? `${loadBlockTitle(check)}${check.reason ? `: ${check.reason.charAt(0).toLowerCase()}${check.reason.slice(1)}` : ''}` : loadWarningText(check);
   const proposal = check.proposal;
   return (
     <View style={styles.box} accessible={!proposal || !onUseProposal} accessibilityLabel={`Avviso: ${text}`} testID="avviso-carico">
