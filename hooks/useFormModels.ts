@@ -24,14 +24,20 @@ export const SECTORS: { id: string; name: string; icon: string; description: str
 
 const LEGACY_MODEL_KEY = 'syncro_add_form_model';
 
+// Un magazzino solo per tutta l'app: Layout Builder, la sua finestra dei modelli e Aggiungi vedono lo stesso modello
+let shared: ModelStore | null = null;
+const listeners = new Set<(s: ModelStore) => void>();
+const publish = (s: ModelStore) => { shared = s; listeners.forEach((l) => l(s)); };
+
 export function useFormModels() {
   const { layout, saveLayoutConfig } = useLayout();
   const { customFields, addField } = useCustomFields();
-  const [store, setStore] = useState<ModelStore | null>(null);
+  const [store, setStore] = useState<ModelStore | null>(shared);
+  useEffect(() => { listeners.add(setStore); return () => { listeners.delete(setStore); }; }, []);
 
   const persist = async (next: ModelStore) => {
     await AsyncStorage.setItem(MODEL_STORE_KEY, JSON.stringify(next));
-    setStore(next);
+    publish(next);
     return next;
   };
 
@@ -49,7 +55,7 @@ export function useFormModels() {
     return persist(init);
   };
 
-  useEffect(() => { load().then(setStore).catch(() => undefined); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { load().then(publish).catch(() => undefined); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   /** Rende attivo il modello e ne salva il modulo come modulo di Aggiungi. */
   const apply = async (next: ModelStore) => {
