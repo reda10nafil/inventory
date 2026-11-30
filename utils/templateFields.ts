@@ -35,8 +35,6 @@ export function appendLayoutFields(current: readonly LayoutField[], ids: readonl
  */
 const LATE_BASE_FIELDS: { id: string; key?: string; move?: boolean; after: readonly string[]; size: FieldSize }[] = [
   { id: 'height', after: ['length', 'width', 'weight'], size: 'small' },
-  // 31/11: il Magazzino era fuori dal modulo; nei moduli salvati prima va in fondo, dopo l'ultima voce Base
-  { id: 'stock', after: ['images', 'sku', 'furType', 'location', 'folder', 'purchasePrice', 'sellPrice', 'length', 'width', 'weight', 'height', 'technicalNotes'], size: 'full' },
   // 31/11: lo Scaffale era dentro il Magazzino; ora è una voce sua, subito dopo
   // 31/11 (seconda volta, `shelf@2`): una versione di prima lo segnava proposto senza metterlo; ora va accanto a Posizione e
   // Categoria, visibile, anche se c'era già altrove o nascosto. Tolto dopo dall'utente, non torna.
@@ -45,7 +43,12 @@ const LATE_BASE_FIELDS: { id: string; key?: string; move?: boolean; after: reado
 /** Id dei campi Base nati dopo: il layout li ricorda in `lateFields` una volta proposti. */
 /** Chiave del gruppo Posizione · Categoria · Scaffale · Tipo di pelle (31/11) */
 export const PLACE_GROUP_KEY = 'group@3';
-export const LATE_BASE_FIELD_IDS: readonly string[] = [...LATE_BASE_FIELDS.map((f) => f.key ?? f.id), PLACE_GROUP_KEY];
+/** 31/11 (richiesta dell'utente): il blocco Magazzino (quantità, unità) non era richiesto: esce dai moduli una volta e
+ *  resta da aggiungere nel Layout Builder con «+ Campo». `stock` resta tra le chiavi perché non torni da solo. */
+export const STOCK_OFF_KEY = 'stock-off@4';
+/** Chiavi che sono un'azione fatta una volta (non un campo da proporre): restano anche cambiando modello. */
+export const ONE_TIME_KEYS: readonly string[] = [PLACE_GROUP_KEY, STOCK_OFF_KEY];
+export const LATE_BASE_FIELD_IDS: readonly string[] = [...LATE_BASE_FIELDS.map((f) => f.key ?? f.id), 'stock', ...ONE_TIME_KEYS];
 
 /**
  * Layout letto con i campi Base nuovi, **solo in memoria**: chi lo chiama non lo riscrive e la `version` non cambia
@@ -92,6 +95,7 @@ function withPlaceGroup(fields: LayoutField[]): LayoutField[] {
 
 export function withLateBaseFields(fields: LayoutField[], offered: readonly string[] = []): LayoutField[] {
   let out = fields;
+  if (!offered.includes(STOCK_OFF_KEY) && out.some((f) => f.id === 'stock')) out = out.filter((f) => f.id !== 'stock');
   if (!offered.includes(PLACE_GROUP_KEY)) out = withPlaceGroup(out);
   for (const late of LATE_BASE_FIELDS) {
     if (offered.includes(late.key ?? late.id)) continue;

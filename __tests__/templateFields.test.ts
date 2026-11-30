@@ -45,7 +45,7 @@ describe('withLateBaseFields (S2, «Altezza» nei layout salvati prima)', () => 
     expect(withLateBaseFields(noMeasures, ['stock'])).toBe(noMeasures);
   });
   it('revisore di S2: tolta dall’utente non torna; con le misure tutte nascoste nasce nascosta', () => {
-    expect(LATE_BASE_FIELD_IDS).toEqual(['height', 'stock', 'shelf@2', 'group@3']);
+    expect(LATE_BASE_FIELD_IDS).toEqual(['height', 'shelf@2', 'stock', 'group@3', 'stock-off@4']);
     const removed = [f('length'), f('width'), f('weight')];
     expect(withLateBaseFields(removed, ['height', 'stock'])).toBe(removed);
     const hidden = [f('length', 'base', false), f('width', 'base', false), f('weight', 'base', false)];
@@ -55,12 +55,12 @@ describe('withLateBaseFields (S2, «Altezza» nei layout salvati prima)', () => 
   });
 });
 
-describe('Magazzino nel modulo (31/11)', () => {
-  it('nei moduli salvati prima va dopo l\'ultima voce Base, una volta sola', () => {
+describe('Magazzino fuori dal modulo (31/11, non richiesto)', () => {
+  it('esce una volta; poi, rimesso con «+ Campo», resta', () => {
     const { withLateBaseFields: late } = require('../utils/templateFields');
-    const saved = [{ id: 'sku', type: 'base', size: 'full', visible: true }, { id: 'technicalNotes', type: 'base', size: 'full', visible: true }, { id: 'field_x', type: 'custom', size: 'full', visible: true }];
-    expect(late(saved, ['height']).map((x: { id: string }) => x.id)).toEqual(['sku', 'technicalNotes', 'stock', 'field_x']);
-    expect(late(saved, ['height', 'stock', 'group@3'])).toBe(saved);
+    const saved = [{ id: 'sku', type: 'base', size: 'full', visible: true }, { id: 'stock', type: 'base', size: 'full', visible: true }];
+    expect(late(saved, ['height', 'shelf@2', 'stock', 'group@3']).map((x: { id: string }) => x.id)).toEqual(['sku']);
+    expect(late(saved, ['height', 'shelf@2', 'stock', 'group@3', 'stock-off@4'])).toBe(saved);
   });
 });
 
@@ -77,7 +77,7 @@ describe('Scaffale accanto a Posizione e Categoria (seconda volta)', () => {
     const { withLateBaseFields: late } = require('../utils/templateFields');
     const L = (id: string, visible = true) => ({ id, type: 'base', size: 'medium', visible });
     expect(late([L('location'), L('folder'), L('sellPrice')], ['height', 'stock', 'shelf', 'group@3']).map((x: { id: string }) => x.id)).toEqual(['location', 'folder', 'shelf', 'sellPrice']);
-    const moved = late([L('location'), L('folder'), L('stock'), L('shelf', false)], ['height', 'stock', 'shelf', 'group@3']);
+    const moved = late([L('location'), L('folder'), L('stock'), L('shelf', false)], ['height', 'stock', 'shelf', 'group@3', 'stock-off@4']);
     expect(moved.map((x: { id: string }) => x.id)).toEqual(['location', 'folder', 'shelf', 'stock']);
     expect(moved[2].visible).toBe(true);
     const tolto = [L('location'), L('folder')];

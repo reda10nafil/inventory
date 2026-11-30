@@ -8,7 +8,7 @@ import { useCustomFields } from '../contexts/CustomFieldsContext';
 import { DEFAULT_LAYOUT, type LayoutField } from '../constants/layout';
 import { missingModelFields, modelLayout } from '../constants/formModels';
 import { PREDEFINED_TEMPLATES } from '../lib/templates';
-import { LATE_BASE_FIELD_IDS, matchTemplateFields, withLateBaseFields } from '../utils/templateFields';
+import { LATE_BASE_FIELD_IDS, matchTemplateFields, ONE_TIME_KEYS, withLateBaseFields } from '../utils/templateFields';
 import {
   activeModel, addModel, chooseModel, EMPTY_MODEL_FIELDS, hideSector, initStore, MODEL_STORE_KEY, readModelStore, removeModel, renameModel, renameSector,
   withActiveFields, type ModelStore,
@@ -62,7 +62,7 @@ export function useFormModels() {
     // Le voci Base nate dopo (Magazzino, Scaffale) entrano anche nei modelli salvati prima, una volta: per questo
     // modello contano come già proposte solo quelle che ci sono (la chiave `shelf@2` è dello Scaffale)
     const modelFields = activeModel(next).fields;
-    const offered = (layout.lateFields ?? []).filter((key) => !LATE_BASE_FIELD_IDS.includes(key) || modelFields.some((f) => f.id === key.split('@')[0]));
+    const offered = (layout.lateFields ?? []).filter((key) => !LATE_BASE_FIELD_IDS.includes(key) || ONE_TIME_KEYS.includes(key) || key === 'stock' || modelFields.some((f) => f.id === key.split('@')[0]));
     const fields = withLateBaseFields(modelFields, offered);
     await saveLayoutConfig({ ...layout, fields, lateFields: [...new Set([...offered, ...LATE_BASE_FIELD_IDS])] });
     return persist(next);
