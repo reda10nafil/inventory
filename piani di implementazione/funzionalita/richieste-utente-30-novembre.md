@@ -171,3 +171,8 @@ Da sapere: negli automatismi con un codice sconosciuto l'avviso si ripete a ogni
 inquadrato.
 
 Prossimo: automazioni (i passi non funzionano più) e automazioni mancanti.
+
+## Suoni e notifiche, 30/11
+
+Richiesta: scegliere il suono di ogni evento come sui palmari. Realizzata sul branch `claude/suoni-notifiche`
+(non su `main`): vedi [`suoni-e-notifiche.md`](suoni-e-notifiche.md). Non ancora provata sul telefono.

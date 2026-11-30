@@ -1,8 +1,36 @@
 # Suoni e notifiche — proposta (30/11/2026)
 
 Richiesta dell'utente del 30/11: scegliere il suono di ogni evento come sui palmari e sugli scanner industriali.
-Stato: **proposta, in attesa del sì dell'utente**. Lavoro da una sessione sola: per la regola di Wayfinder
-(«se non c'è nebbia non serve una mappa») le decisioni aperte e l'ordine stanno qui, senza ticket in `issues/`.
+Stato: **realizzata il 30/11** sul branch `claude/suoni-notifiche` (non ancora su `main`), APK
+`Desktop\APK\SyncroFlow-suoni-30nov.apk` (c736350) installato sul telefono. Lavoro da una sessione sola: per la regola
+di Wayfinder («se non c'è nebbia non serve una mappa») decisioni e ordine stanno qui, senza ticket in `issues/`.
+
+## Com'è fatta (dopo la risposta dell'utente)
+
+L'utente (30/11): «dovrei poterlo configurare io», con tanti suoni suoi come nei palmari e nei WMS, e assegnarli alle
+funzioni. Quindi al posto di tre suoni fissi c'è una **libreria di suoni dell'utente** (quanti ne vuole); OK, Anomalia
+ed Errore sono solo i primi tre, modificabili e non cancellabili, e fanno da predefiniti.
+
+- `utils/tone.ts`: campioni del tono (onda sinusoidale, quadra, triangolare, dente di sega; andamento singolo,
+  multifrequenza, crescente, decrescente, sequenza; frequenze 100–8000 Hz, durata del beep, numero, pausa; attacco e
+  rilascio di 5 ms). Test `__tests__/tone.test.ts`.
+- `utils/soundSettings.ts`: libreria, eventi, assegnazioni, predefiniti, pulizia. Test `__tests__/soundSettings.test.ts`.
+  Salvato per telefono (non per spazio) in AsyncStorage `furinventory_sound_settings`.
+- `android/.../sound/SyncroSoundModule.kt`: toni con AudioTrack (in memoria per chiave), selettore delle suonerie
+  (`RingtoneManager`), suonerie con `Ringtone`, file con `MediaPlayer`, tempo massimo. Registrato in `MainApplication.kt`.
+- `services/SoundService.ts`: `play(evento)`, `playBase`, «Prova»; un suono nuovo ferma il precedente, `after` lo mette
+  in coda (passi d'azione e fine giro delle automazioni). Le vecchie `playSuccess`… restano come scorciatoie.
+- `src/screens/settings/SoundsScreen.tsx`: Impostazioni › Suoni e notifiche (dopo «Scanner & NFC»): suoni attivi,
+  volume (25–100%), uscita (Media, Notifiche, Allarme); «I tuoi suoni» con Prova e «Nuovo suono»; «Quando suonano»
+  per gruppi; «Modelli pronti»; «Le tue automazioni» con Riuscito ed Errore per ogni passo e il suono di fine giro.
+- Collegati: Scanner (fotocamera, NFC, fragile, sconosciuto, posizioni e scaffali), `NfcSheet` (tag scritto o collegato,
+  scrittura non riuscita), Spostamento rapido, Vendita flash, Audit, Tagging, Conta, automazioni dell'utente, batteria.
+- Errore: 3000 Hz da 0,8 s come chiesto (nessuna risposta sulla frequenza: si cambia dalla schermata).
+- Notifiche: solo «Batteria bassa», l'unico avviso che oggi suona; gli altri si aggiungono quando esisteranno.
+
+Verifiche: tsc 0 errori; jest 55 suite, 807 test verdi. APK compilato e installato.
+**Non provato sul telefono**: l'utente lo stava usando, nessuna prova da adb. Da provare: i tre suoni con «Prova»,
+un tono nuovo, una suoneria Samsung dal selettore, un file audio, una lettura nello Scanner e in un'automazione.
 
 ## Perché oggi non si sente niente
 

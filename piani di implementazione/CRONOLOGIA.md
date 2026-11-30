@@ -2,6 +2,13 @@
 
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
+
+## 30 novembre 2026 — Suoni e notifiche
+
+- Branch `claude/suoni-notifiche` (worktree `vibrant-hofstadter-9ddd56`), base `54eb5d5`; commit 2fa9a53 (proposta), 9e815a6, db65239, 722ff5d, c736350. Non su `main`.
+- Causa del silenzio: dal commit 6ba8575 (1 settembre) `SoundService` non caricava più i beep e faceva solo vibrare.
+- Libreria di suoni dell'utente (toni generati, suonerie del telefono, file) assegnabili a ogni evento e a ogni passo delle automazioni; modulo nativo `SyncroSound` (Kotlin). Dettagli in `funzionalita/suoni-e-notifiche.md`.
+- Verifiche: tsc 0, jest 807 verdi; APK `Desktop\APK\SyncroFlow-suoni-30nov.apk` installato. Non provato sul telefono (in uso dall'utente).
 ## 25 novembre 2026 — Unione 2: S3 e ACC1 (corsia B), ETI e N1 (corsia C) in `funzioni/magazzino`
 
 - Esecutore dell'Unione 2 per l'orchestratore 6, worktree `inventory-stili`, base `129d9ed` (UX1-0). Merge `1d2deb0` (S3 + ACC1, `1e17dd7` di `funzioni/scaffali`; conflitto in `issues/32`: tenuti l'allargamento del 24 e la sezione ACC1) e `8f1617b` (ETI + N1, `e327186` di `funzioni/codici`; conflitti di righe vicine in `prova/cat1-categorie.cjs`, `prova/collaudo.cjs`, `DetailScreen.tsx`, `AddScreen.tsx`: tenuti i due lati), adattamenti in `8155dd5`. Le voci delle quattro fette sono qui sotto.
