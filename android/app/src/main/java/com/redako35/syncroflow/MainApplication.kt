@@ -18,6 +18,8 @@ class MainApplication : Application(), ReactApplication {
   override val reactNativeHost: ReactNativeHost = object : DefaultReactNativeHost(this) {
     override fun getPackages(): List<ReactPackage> =
         PackageList(this).packages.apply {
+          // Suoni e notifiche (30/11): toni, selettore delle suonerie, suoni del telefono
+          add(com.redako35.syncroflow.sound.SyncroSoundPackage())
         }
 
     override fun getJSMainModuleName(): String = "index"
