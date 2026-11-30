@@ -35,3 +35,24 @@ Riassunto fedele del messaggio. Seguito dei punti A e B di `richieste-utente-27-
 1. Layout Builder: anteprima con tocco (barra in basso) e trascinamento, sezioni subito.
 2. Editor: ordine fisso, controlli con disegno, Codice, Colore e Calcolo nell'elenco dei tipi, segnaposto per tipo.
 3. Funzioni: foto e documenti con anteprima nella Scheda, promemoria della data, calcoli, colori a sfumatura.
+
+## Stato al 30/11 (sessione campi-layout)
+
+- **Consegna 1 fatta** (branch `claude/campi-layout-04259a`, e3a0982; APK in `Desktop\APK\SyncroFlow-layout-builder-30nov.apk`):
+  scheda «Layout Builder» come anteprima (`components/LayoutCanvas.tsx`); tocco = barra fissa sopra Salva (1/3, 1/2,
+  Intera, Sezione sopra, Icona, Nascondi); tenere premuto e trascinare con react-native-gesture-handler (Pan dopo
+  280 ms; la pagina è lo ScrollView di gesture-handler dentro `GestureHandlerRootView`); la sezione si porta dietro i
+  campi (`moveItem`, test `layoutDrag.test.ts`). Provato sul telefono: SKU trascinato sotto Posizione, poi Annulla.
+- **Da fare, consegna 2 (editor, `FieldsScreen`)**: ordine fisso Nome → Che cos'è → Controllo → Funzioni → Anteprima,
+  niente che si sposta; elenco dei tipi con Codice (text_short + input 'code', già fatto il controllo), Colore e Calcolo
+  come voci a sé, senza allargare `CustomField['type']`; catalogo puro con test (crea → riapri = stesso tipo e
+  controllo); carte dei controlli con disegnino; segnaposto e descrizione per tipo (Foto, Sì/No); più controlli: numero
+  e prezzo (scrivo, contatore, rotella, cursore: `inputMode` oggi dà 'write' ai prezzi, cambiare anche `defaultOf`),
+  Sì/No (due pulsanti, interruttore, spunta).
+- **Da fare, consegna 3 (funzioni)**: Foto (riprodurre prima: l'anteprima dell'editor apre il selettore dentro un
+  Modal), Foto e documenti insieme; Documento copiato nella memoria dell'app (oggi resta l'URI della cache) e anteprima
+  nella Scheda (immagine; PDF da provare sul telefono); Colore con `colors: string[]` (controllare `fieldOptions`,
+  `normalizeField`, `appendOption`, `onStyle` che oggi perdono le chiavi in più); Calcolo con `calcValue` puro e test,
+  calcolato nel contesto del modulo; Data con promemoria (expo-notifications non è usato da nessuna parte: provare
+  permesso, canale e consegna ad app chiusa; programmare al salvataggio con id prodotto + campo); Codice: `newCode` con
+  i codici già usati e disegno anche nella Scheda.
