@@ -90,3 +90,28 @@ Riassunto fedele del messaggio. Seguito dei punti A e B di `richieste-utente-27-
   calcolato nel contesto del modulo; Data con promemoria (expo-notifications non è usato da nessuna parte: provare
   permesso, canale e consegna ad app chiusa; programmare al salvataggio con id prodotto + campo); Codice: `newCode` con
   i codici già usati e disegno anche nella Scheda.
+
+## Richieste del 31/11, dopo la prova di un prodotto creato (da fare, nella prossima sessione)
+
+Parole dell'utente riassunte. Il prodotto di prova è l'ultimo creato (Home › prodotti recenti).
+
+1. **Scheda prodotto**: Categoria, Tipo di pelle e Scaffale sono solo scritte piccole, difficili da vedere. Li vuole
+   **come il campo «Posizione attuale: Magazzino»** (riquadro con la cornice colorata), per leggerli a colpo d'occhio.
+   Lo Scaffale oggi è troppo grosso.
+2. **«Giacenza media / pezzo unico»** compare nella Scheda tra quei campi senza che l'abbia scelto; toccandolo apre una
+   scheda piena di campi che non capisce. **Da togliere** dalla Scheda (pezzo unico).
+3. **Modifica = il modulo con cui il prodotto è stato salvato**: in Modifica deve comparire il modulo (modello e
+   Layout Builder) del momento del salvataggio, anche i campi lasciati vuoti, qualunque modello sia scelto ora in
+   Aggiungi. Oggi con un altro modello scelto in Aggiungi non lo mostra e «dà errore». Idea: salvare col prodotto il
+   modulo (o l'id del modello e una copia dei suoi campi) e usarlo in Modifica (`editLayout`), senza perdere i
+   prodotti di prima (che non l'hanno: modello Borse riconosciuto da `modelLayout`, altrimenti modulo attuale).
+4. **Foto**: in Aggiungi e in Modifica non si riescono ad aggiungere immagini (Galleria e Fotocamera non rispondono).
+   In Aggiungi compare una **schermata vecchia** non configurata: la vuole **uguale a quella di Modifica** (campo
+   Galleria, campo Fotocamera, «Foto principale» per scegliere quale foto è la principale). Riprodurre sul telefono
+   prima di correggere (forse il selettore aperto da dentro la galleria o il `renderImages(size)` di Aggiungi).
+
+Stato di partenza: branch `claude/campi-layout-04259a` (ultimo commit della sessione campi-layout), APK installato e in
+`Desktop\APK\SyncroFlow-layout-builder-30nov.apk`. Telefono: adb `192.168.8.100:5555` (mDNS
+`adb-R5CY13ZW30M-zWHtGy`), build in `D:\tmp\sf-apk` (detached HEAD sul commit), comando in memoria
+`syncro-flow-apk-telefono`. L'utente usa il telefono mentre si lavora: non toccarlo mentre lo usa; prove con
+uiautomator (`MSYS_NO_PATHCONV=1 adb shell uiautomator dump`) e nessun salvataggio di dati veri.
