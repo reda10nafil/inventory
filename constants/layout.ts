@@ -46,6 +46,7 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
         { id: 'furType', type: 'base', size: 'full', visible: true },
         { id: 'location', type: 'base', size: 'medium', visible: true },
         { id: 'folder', type: 'base', size: 'medium', visible: true },
+        { id: 'shelf', type: 'base', size: 'full', visible: true },
 
         // Sezione Dati Economici
         { id: 'section_economici', type: 'section', size: 'full', visible: true, label: 'DATI ECONOMICI' },
@@ -65,7 +66,6 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
         { id: 'technicalNotes', type: 'base', size: 'full', visible: true },
         // 31/11: Magazzino (quantità, unità di misura, scorta minima, scaffale) è una voce del modulo
         { id: 'stock', type: 'base', size: 'full', visible: true },
-        { id: 'shelf', type: 'base', size: 'full', visible: true },
     ],
     version: LAYOUT_VERSION, // Fix sku full per banda nera in Add
     lateFields: [...LATE_BASE_FIELD_IDS], // S2: l'Altezza c'è già qui sopra

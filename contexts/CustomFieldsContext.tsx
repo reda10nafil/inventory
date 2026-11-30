@@ -22,6 +22,8 @@ export const SYSTEM_FIELDS: CustomField[] = [
     { id: 'furType', name: 'Tipo di pelle', type: 'text_short', uiType: 'text', required: false, order: 2, isSystem: true, icon: 'category' },
     { id: 'location', name: 'Posizione', type: 'text_short', uiType: 'text', required: true, order: 3, isSystem: true, icon: 'place' },
     { id: 'folder', name: 'Categoria', type: 'text_short', uiType: 'text', required: false, order: 4, isSystem: true, icon: 'folder' },
+    // 31/11: lo Scaffale è un campo Base come Posizione e Categoria (gli scaffali si creano in Impostazioni › Scaffali)
+    { id: 'shelf', name: 'Scaffale', type: 'text_short', uiType: 'text', required: false, order: 4.5, isSystem: true, icon: 'shelves' },
     { id: 'purchasePrice', name: 'Prezzo Acquisto', type: 'currency', uiType: 'text', required: false, order: 5, isSystem: true, icon: 'shopping-cart' },
     { id: 'sellPrice', name: 'Prezzo Vendita', type: 'currency', uiType: 'text', required: false, order: 6, isSystem: true, icon: 'sell' },
     { id: 'length', name: 'Lunghezza', type: 'number', uiType: 'text', required: false, order: 7, isSystem: true, icon: 'straighten', unit: 'cm' },

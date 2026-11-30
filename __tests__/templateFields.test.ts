@@ -59,7 +59,15 @@ describe('Magazzino nel modulo (31/11)', () => {
   it('nei moduli salvati prima va dopo l\'ultima voce Base, una volta sola', () => {
     const { withLateBaseFields: late } = require('../utils/templateFields');
     const saved = [{ id: 'sku', type: 'base', size: 'full', visible: true }, { id: 'technicalNotes', type: 'base', size: 'full', visible: true }, { id: 'field_x', type: 'custom', size: 'full', visible: true }];
-    expect(late(saved, ['height']).map((x: { id: string }) => x.id)).toEqual(['sku', 'technicalNotes', 'stock', 'shelf', 'field_x']);
+    expect(late(saved, ['height']).map((x: { id: string }) => x.id)).toEqual(['sku', 'technicalNotes', 'stock', 'field_x']);
     expect(late(saved, ['height', 'stock'])).toBe(saved);
+  });
+});
+
+describe('Scaffale nel modulo (31/11)', () => {
+  it('accanto a Posizione e Categoria', () => {
+    const { withLateBaseFields: late } = require('../utils/templateFields');
+    const saved = [{ id: 'location', type: 'base', size: 'medium', visible: true }, { id: 'folder', type: 'base', size: 'medium', visible: true }, { id: 'sellPrice', type: 'base', size: 'medium', visible: true }];
+    expect(late(saved, ['height', 'stock']).map((x: { id: string }) => x.id)).toEqual(['location', 'folder', 'shelf', 'sellPrice']);
   });
 });

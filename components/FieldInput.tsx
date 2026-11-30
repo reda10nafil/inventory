@@ -116,7 +116,7 @@ export function FieldInput({ field, value, onChange, snapshot, size: layoutSize 
       : (chosen.length ? choiceLabel(chosen[0], options, snapshot) : placeholderText);
     // In una colonna (1/2, 1/3) a capo, elenco e ruota diventano tendina (R1 di UX0); binario (UX1-0) e riquadri prendono
     // la riga intera
-    wide = isWideLook(effectiveLook(look, !full));
+    wide = full && isWideLook(effectiveLook(look, !full));
     const choices = (
       <ChoicePicker
         name={field.name}

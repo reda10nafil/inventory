@@ -2,6 +2,7 @@
 // (`shelvesFor`: della posizione, della categoria del prodotto o di una sopra, poi i generici). Il valore è l'id dello
 // scaffale ('' = nessuno). Modifica non lo mostra per gli articoli a quantità (posizione e giacenza cambiano solo coi
 // movimenti); Aggiungi sì (S1b): con una quantità lo scaffale scelto è dove va la giacenza iniziale.
+import { ChoiceRail } from './ui/ChoiceRail';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { AppIcon } from './ui/AppIcon';
@@ -18,15 +19,17 @@ interface Props {
   categories: readonly CategoryNode[];
   value: string;
   onChange: (id: string) => void;
+  /** In una colonna del modulo: lo scorrimento resta dentro la colonna */
+  bleed?: number;
 }
 
-export function ShelfPicker({ shelves, categories, value, onChange }: Props) {
+export function ShelfPicker({ shelves, categories, value, onChange, bleed }: Props) {
   const styles = useStyles();
   const t = useTheme();
   const chip = (key: string, label: string, icon: string, active: boolean, onPress: () => void, a11y: string) => (
     <Pressable
       key={key}
-      style={[styles.chip, styles.chipSmall, styles.chipGrow, active && styles.chipActive]}
+      style={[styles.chip, active && styles.chipActive]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={a11y}
@@ -34,19 +37,20 @@ export function ShelfPicker({ shelves, categories, value, onChange }: Props) {
     >
       {active && <GradientFill gradient={t.gradients.chipActive} style={{ borderRadius: t.radius.chip }} />}
       <AppIcon name={icon} size={16} color={active ? t.colors.chipActiveText : t.colors.textMuted} />
-      <Text style={[styles.chipText, styles.chipTextSmall, active && styles.chipTextActive]} numberOfLines={3}>{label}</Text>
+      <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
   const selected = shelves.some((s) => s.id === value) ? value : '';
   return (
-    <View style={styles.chipWrap}>
+    // 31/11 (richiesta dell'utente): scorrimento laterale come la Posizione
+    <ChoiceRail label="Scaffali" selected={selected ? shelves.findIndex((s) => s.id === selected) + 1 : 0} bleed={bleed}>
       {chip('none', 'Nessuno', 'layers-clear', !selected, () => onChange(''), 'Nessuno scaffale')}
       {shelves.map((shelf) => {
         const kind = shelf.libraryId ? categoryName(categories, shelf.libraryId) : '';
         const label = kind ? `${shelf.name} · ${kind}` : shelf.name;
         return chip(shelf.id, label, 'shelves', selected === shelf.id, () => onChange(shelf.id), `Scaffale ${shelf.name}`);
       })}
-    </View>
+    </ChoiceRail>
   );
 }
 

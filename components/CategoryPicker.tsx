@@ -24,9 +24,11 @@ interface Props {
   showNone?: boolean;
   /** Testo della pillola senza categoria (S1a: «Generico» per gli scaffali). */
   noneLabel?: string;
+  /** In una colonna del modulo (31/11): lo scorrimento resta dentro la colonna */
+  bleed?: number;
 }
 
-export function CategoryPicker({ categories, value, onChange, showNone = false, noneLabel }: Props) {
+export function CategoryPicker({ categories, value, onChange, showNone = false, noneLabel, bleed }: Props) {
   const styles = useStyles();
   const t = useTheme();
   const roots = rootCategories(categories);
@@ -57,7 +59,7 @@ export function CategoryPicker({ categories, value, onChange, showNone = false, 
       {roots.length === 0 && !showNone ? (
         <Text style={styles.chipEmpty}>Nessuna categoria</Text>
       ) : (
-        <ChoiceRail label="Categorie" selected={rootSelected}>
+        <ChoiceRail label="Categorie" selected={rootSelected} bleed={bleed}>
           {showNone && chip('none', noneLabel ?? 'Nessuna', 'folder-off', !value, () => onChange(''), noneLabel ?? 'Nessuna categoria')}
           {roots.map((root) => {
             const active = picker.rootId === root.id;
@@ -71,7 +73,7 @@ export function CategoryPicker({ categories, value, onChange, showNone = false, 
         <>
           <Text style={styles.subLabel}>Sottocategoria</Text>
           {/* Le sottocategorie di un'altra principale ripartono da capo: binario nuovo (misure e scelta in vista) */}
-          <ChoiceRail key={picker.rootId} label="Sottocategorie" selected={picker.children.findIndex((child) => child.id === picker.childId)}>
+          <ChoiceRail key={picker.rootId} bleed={bleed} label="Sottocategorie" selected={picker.children.findIndex((child) => child.id === picker.childId)}>
             {picker.children.map((child) => {
               const active = picker.childId === child.id;
               return chip(child.id, child.name, child.icon || 'subdirectory-arrow-right', active, () => onChange(active ? picker.rootId! : child.id), `Sottocategoria ${child.name}`);

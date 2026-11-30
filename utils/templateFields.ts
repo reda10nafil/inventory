@@ -38,7 +38,7 @@ const LATE_BASE_FIELDS: { id: string; after: readonly string[]; size: FieldSize 
   // 31/11: il Magazzino era fuori dal modulo; nei moduli salvati prima va in fondo, dopo l'ultima voce Base
   { id: 'stock', after: ['images', 'sku', 'furType', 'location', 'folder', 'purchasePrice', 'sellPrice', 'length', 'width', 'weight', 'height', 'technicalNotes'], size: 'full' },
   // 31/11: lo Scaffale era dentro il Magazzino; ora è una voce sua, subito dopo
-  { id: 'shelf', after: ['stock'], size: 'full' },
+  { id: 'shelf', after: ['location', 'folder'], size: 'medium' },
 ];
 /** Id dei campi Base nati dopo: il layout li ricorda in `lateFields` una volta proposti. */
 export const LATE_BASE_FIELD_IDS: readonly string[] = LATE_BASE_FIELDS.map((f) => f.id);

@@ -13,7 +13,6 @@ import { CategoryPicker } from './CategoryPicker';
 import { ChoicePicker } from './ChoicePicker';
 import { FieldInput, fieldIcon } from './FieldInput';
 import { AppIcon } from './ui/AppIcon';
-import { Sheet } from './ui/Sheet';
 import { Text, TextInput } from './ui/Text';
 import { formStyles } from './ui/formStyles';
 import { makeStyles, useTheme } from '../contexts/ThemeContext';
@@ -46,7 +45,7 @@ export interface FormFieldContext {
   /** Magazzino di Aggiungi (quantità, unità, scaffale): voce «stock» del modulo (31/11) */
   renderStock?: () => React.ReactNode;
   /** Scaffale di Aggiungi: voce «shelf» del modulo (31/11) */
-  renderShelf?: () => React.ReactNode;
+  renderShelf?: (bleed?: number) => React.ReactNode;
   /** Modifica di un articolo a quantità: posizione e giacenza in sola lettura al posto della scelta. */
   renderLocation?: () => React.ReactNode;
 }
@@ -132,7 +131,7 @@ export function ProductFormField({ field, ctx }: { field: LayoutField; ctx: Form
       return ctx.renderImages ? <View style={style}>{ctx.renderImages(field.size)}</View> : null;
 
     case 'shelf': {
-      const shelfNode = ctx.renderShelf?.();
+      const shelfNode = ctx.renderShelf?.(field.size === 'full' ? undefined : 0);
       return shelfNode ? <View style={style}>{shelfNode}</View> : null;
     }
 
@@ -327,27 +326,11 @@ const useStyles = makeStyles((t) => ({
 /** Categoria del modulo: a tutta riga le pillole di sempre; in colonna una casella con la scelta, che apre le pillole in
  *  una scheda dal basso (31/11, richiesta dell'utente: grandezza scelta anche per la Categoria). */
 function FolderField({ size, label, ctx, edit }: { size: FieldSize; label: React.ReactNode; ctx: FormFieldContext; edit: boolean }) {
-  const t = useTheme();
-  const [open, setOpen] = React.useState(false);
-  const picker = (
-    <CategoryPicker categories={ctx.libraries} value={ctx.formData.libraryId} onChange={(id) => { ctx.updateField('libraryId', id); setOpen(false); }} showNone={edit} />
-  );
-  if (size === 'full') return <View style={sizeStyle(size)}>{label}{picker}</View>;
-  const chosen = ctx.libraries.find((l: { id: string }) => l.id === ctx.formData.libraryId) as { id: string; name?: string; label?: string } | undefined;
-  const text = chosen ? chosen.name ?? chosen.label ?? '' : (size === 'small' ? 'Scegli' : 'Seleziona...');
+  // 31/11: lo scorrimento di sempre anche in colonna (dentro la colonna)
   return (
     <View style={sizeStyle(size)}>
       {label}
-      <Pressable
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={`Categoria: ${text}`}
-        style={{ minHeight: 48, borderRadius: t.radius.input ?? 12, borderWidth: 1, borderColor: t.colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}
-      >
-        <Text style={{ flex: 1, fontSize: size === 'small' ? 13 : 15, color: chosen ? t.colors.textPrimary : t.colors.placeholder }} numberOfLines={1}>{text}</Text>
-        <AppIcon name="keyboard-arrow-down" size={20} color={t.colors.textMuted} />
-      </Pressable>
-      <Sheet title="Categoria" visible={open} onClose={() => setOpen(false)}>{picker}</Sheet>
+      <CategoryPicker categories={ctx.libraries} value={ctx.formData.libraryId} onChange={(id) => ctx.updateField('libraryId', id)} showNone={edit} bleed={size === 'full' ? undefined : 0} />
     </View>
   );
 }

@@ -117,7 +117,7 @@ const GROUPS: { id: string; label: string }[] = [
 /** Gruppo di un campo: Posizione, Tipo di pelle e Categoria sono scelte; le misure Base e i numeri con l'unità o la
  *  ruota sono misure. */
 function groupOf(field: CustomField): string {
-  if (field.isSystem && ['furType', 'location', 'folder'].includes(field.id)) return 'choice';
+  if (field.isSystem && ['furType', 'location', 'folder', 'shelf'].includes(field.id)) return 'choice';
   if (field.isSystem && BASE_MEASURES.includes(field.id)) return 'measure';
   if (field.type === 'number') return field.unit || inputMode(field) === 'wheel' ? 'measure' : 'number';
   if (isChoiceField(field)) return 'choice';
@@ -138,7 +138,7 @@ const compileOf = (field: CustomField): Compile => {
 
 /** Riga sotto il nome nell'elenco: tipo, modo, aspetto, unità, card (al posto di «(UI: grid)», CAM-F9). */
 function fieldSummary(field: CustomField): string {
-  const baseChoice = field.isSystem && ['furType', 'location', 'folder'].includes(field.id);
+  const baseChoice = field.isSystem && ['furType', 'location', 'folder', 'shelf'].includes(field.id);
   const parts = [baseChoice ? FIELD_TYPE_INFO.single_choice.label : FIELD_TYPE_INFO[field.type]?.label ?? field.type];
   const compile = compileOf(field);
   if (compile === 'barcode') parts.push('col lettore');
@@ -666,6 +666,20 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
                       onPress={() => openBaseLook(field)}
                       accessibilityRole="button"
                       accessibilityLabel={`Come si vede ${field.name}`}
+                    >
+                      <AppIcon name="edit" size={18} color={t.colors.accentInk} />
+                    </Pressable>
+                  </View>
+                )}
+
+                {/* Scaffale (31/11): la matita apre Impostazioni › Scaffali, dove si creano e si cambiano */}
+                {field.isSystem && field.id === 'shelf' && (
+                  <View style={styles.fieldActions}>
+                    <Pressable
+                      style={styles.editButton}
+                      onPress={() => navigation.navigate('SettingsShelves' as never)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Modifica gli scaffali"
                     >
                       <AppIcon name="edit" size={18} color={t.colors.accentInk} />
                     </Pressable>

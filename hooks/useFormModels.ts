@@ -8,7 +8,7 @@ import { useCustomFields } from '../contexts/CustomFieldsContext';
 import { DEFAULT_LAYOUT, type LayoutField } from '../constants/layout';
 import { missingModelFields, modelLayout } from '../constants/formModels';
 import { PREDEFINED_TEMPLATES } from '../lib/templates';
-import { matchTemplateFields } from '../utils/templateFields';
+import { LATE_BASE_FIELD_IDS, matchTemplateFields, withLateBaseFields } from '../utils/templateFields';
 import {
   activeModel, addModel, chooseModel, EMPTY_MODEL_FIELDS, hideSector, initStore, MODEL_STORE_KEY, readModelStore, removeModel, renameModel, renameSector,
   withActiveFields, type ModelStore,
@@ -59,7 +59,10 @@ export function useFormModels() {
 
   /** Rende attivo il modello e ne salva il modulo come modulo di Aggiungi. */
   const apply = async (next: ModelStore) => {
-    await saveLayoutConfig({ ...layout, fields: activeModel(next).fields });
+    // Le voci Base nate dopo (Magazzino, Scaffale) entrano anche nei modelli salvati prima, una volta
+    const offered = (layout.lateFields ?? []).filter((id) => activeModel(next).fields.some((f) => f.id === id) || !LATE_BASE_FIELD_IDS.includes(id));
+    const fields = withLateBaseFields(activeModel(next).fields, offered.filter((id) => !['stock', 'shelf'].includes(id) || activeModel(next).fields.some((f) => f.id === id)));
+    await saveLayoutConfig({ ...layout, fields, lateFields: [...new Set([...offered, ...LATE_BASE_FIELD_IDS])] });
     return persist(next);
   };
 

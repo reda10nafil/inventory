@@ -34,7 +34,8 @@ export type PickOption = FieldOption & { a11y?: string };
 /** Aspetto che si disegna davvero: in una colonna binario, a capo, elenco verticale e ruota diventano tendina (R1). Il
  *  binario non ci arriva più in colonna: il campo prende la riga intera (`choiceRowSize`, UX1-0). */
 export function effectiveLook(look: ChoiceLook, narrow: boolean): ChoiceLook {
-  return narrow && (look === 'chips' || look === 'wrap' || look === 'list' || look === 'wheel' || look === 'tiles') ? 'dropdown' : look;
+  // 31/11: lo scorrimento laterale resta tale anche in colonna (dentro la colonna); gli altri si aprono con un tocco
+  return narrow && (look === 'wrap' || look === 'list' || look === 'wheel' || look === 'tiles') ? 'dropdown' : look;
 }
 
 /** Aspetti a tutta larghezza nel modulo di Aggiungi (i riquadri lo sono sempre). */
@@ -203,7 +204,7 @@ export function ChoicePicker({ name, look: chosenLook, options, selected, onPick
   };
 
   // Binario (R1): all'apertura la scelta entra in vista (`ChoiceRail`)
-  if (look === 'chips') return <ChoiceRail label={`Scelte di ${name}`} selected={options.findIndex(selected)}>{options.map(pill)}</ChoiceRail>;
+  if (look === 'chips') return <ChoiceRail label={`Scelte di ${name}`} selected={options.findIndex(selected)} bleed={narrow ? 0 : undefined}>{options.map(pill)}</ChoiceRail>;
   if (look === 'wrap') return <View style={styles.wrapRow}>{options.map(pill)}</View>;
 
   if (look === 'list') {

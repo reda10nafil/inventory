@@ -189,7 +189,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateF
                   <Text style={[styles.panelActionText, { color: t.colors.error }]}>Togli dal modulo</Text>
                 </Pressable>
               ) : (
-                <Text style={styles.detailNote}>Posizione resta: serve per salvare il prodotto.</Text>
+                <Text style={styles.panelActionText}>Sempre presente</Text>
               )}
             </>
           )}

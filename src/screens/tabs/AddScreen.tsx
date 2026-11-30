@@ -498,10 +498,10 @@ export default function AddProductScreen() {
     ),
     // 31/11: Scaffale è una voce del modulo (grandezza e posto nel Layout Builder); c'è se la posizione ne ha
     // Scaffale (S1a): se la posizione scelta ne ha di adatti; con una quantità (S1b) la giacenza parte da lì
-    renderShelf: () => (shelfChoices.length > 0 ? (
+    renderShelf: (shelfBleed?: number) => (shelfChoices.length > 0 ? (
                   <View>
                     <Text style={styles.label}>Scaffale</Text>
-                    <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} />
+                    <ShelfPicker shelves={shelfChoices} categories={libraries} value={chosenShelf} onChange={setShelfId} bleed={shelfBleed} />
                     <Text style={styles.stockHint}>
                       {qtyText.trim()
                         ? 'Facoltativo: la quantità iniziale va sullo scaffale scelto, generico o della categoria scelta.'
