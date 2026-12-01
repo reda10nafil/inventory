@@ -26,6 +26,8 @@ import { formatPrice } from '../../../utils/price';
 import { PhotoPlaceholder } from '../../../components/ui/PhotoPlaceholder';
 import { PermissionNote } from '../../../components/PermissionNote';
 import { usePermission } from '../../../contexts/ProfileContext';
+import { useChatUnread } from '../../../contexts/ChatContext';
+import { badgeText } from '../../../utils/chat/view';
 import { matchesFilter, matchesSearch } from '../../../utils/inventoryFilter';
 import { formatQty, isOutOfStock, isStocked, storedTotal } from '../../../utils/stock';
 import { useCustomFields } from '../../../contexts/CustomFieldsContext';
@@ -60,6 +62,8 @@ export default function HomeScreen() {
   const { products, alerts, filterProducts, deleteProduct, updateProduct, libraries } = useInventory();
   // ACC1 (ticket 32): Elimina della selezione spento col motivo per un ruolo che non elimina
   const deletePerm = usePermission('eliminare');
+  // CHAT2 (ticket 37): la Chat dalla Home, col numero dei messaggi non letti
+  const chatUnread = useChatUnread();
   const { locations } = useLocations();
   const { furTypes } = useFurTypes();
   const kindOf = useProductKind();
@@ -359,6 +363,19 @@ export default function HomeScreen() {
             </>
           ) : (
             <>
+              <Pressable
+                style={styles.iconButton}
+                onPress={() => router.push('/chat')}
+                accessibilityRole="button"
+                accessibilityLabel={chatUnread ? `Chat, ${chatUnread} messaggi non letti` : 'Chat'}
+                hitSlop={4}
+                testID="home-chat"
+              >
+                <AppIcon name="chat-bubble-outline" size={22} color={t.colors.textPrimary} />
+                {chatUnread > 0 && (
+                  <View style={styles.chatBadge}><Text style={styles.chatBadgeText}>{badgeText(chatUnread)}</Text></View>
+                )}
+              </Pressable>
               {/* 26/11: lo Scanner (fotocamera e NFC) a un tocco dalla Home, accanto alla ricerca */}
               <Pressable
                 style={styles.iconButton}
@@ -953,6 +970,11 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'center',
     zIndex: 10,
   },
+  chatBadge: {
+    position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.accent, borderWidth: 2, borderColor: t.colors.background,
+  },
+  chatBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: '700', color: t.colors.onAccent },
   headerActions: {
     flexDirection: 'row',
     gap: 8,

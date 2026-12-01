@@ -27,7 +27,11 @@ import StoreNetworkScreen from '../screens/settings/StoreNetworkScreen';
 import AccessScreen from '../screens/settings/AccessScreen';
 import AppearanceScreen from '../screens/settings/AppearanceScreen';
 import ImportScreen from '../screens/settings/ImportScreen'; // IMP (DATI)
-import ChatScreen from '../screens/ChatScreen';
+// CHAT2 (ticket 37): la chat vera, al posto della demo di prima (ChatScreen)
+import ChatListScreen from '../screens/chat/ChatListScreen';
+import ChatThreadScreen from '../screens/chat/ChatThreadScreen';
+import ChatPairScreen from '../screens/chat/ChatPairScreen';
+import ChatGroupScreen from '../screens/chat/ChatGroupScreen';
 
 import AutomationFlowScreen from '../screens/automations/AutomationFlowScreen';
 import CustomRunnerScreen from '../screens/automations/CustomRunnerScreen';
@@ -62,6 +66,9 @@ export type RootStackParamList = {
   SettingsAppearance: undefined;
   SettingsImport: undefined; // IMP (DATI)
   Chat: undefined;
+  ChatThread: { id: string };
+  ChatPair: { code?: string } | undefined;
+  ChatGroup: { id?: string } | undefined;
   SettingsAutomationBuilder: { editId?: string } | undefined;
   AutomationFlow: { id: string } | undefined;
   CustomRunner: { id: string } | undefined;
@@ -128,7 +135,10 @@ export default function RootNavigator() {
       <Stack.Screen name="SettingsAccess" component={AccessScreen} options={{ headerShown: true, headerTitle: 'Accesso' }} />
       {/* IMP (DATI, ticket 26): Impostazioni › Dati e backup › Importa prodotti */}
       <Stack.Screen name="SettingsImport" component={ImportScreen} options={{ headerShown: true, headerTitle: 'Importa prodotti', title: 'Importa prodotti' }} />
-      <Stack.Screen name="Chat" component={ChatScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Chat" component={ChatListScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ChatThread" component={ChatThreadScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ChatPair" component={ChatPairScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ChatGroup" component={ChatGroupScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsAutomationBuilder" component={AutomationBuilderScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AutomationFlow" component={AutomationFlowScreen} options={{ headerShown: false }} />
       <Stack.Screen name="CustomRunner" component={CustomRunnerScreen} options={{ headerShown: false }} />

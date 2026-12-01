@@ -1,0 +1,331 @@
+// Chat (ticket 37, CHAT2): una conversazione, a due o di gruppo, come nelle app di messaggi.
+// - Bolle: le mie a destra sul colore d'accento leggero, le altre a sinistra; nei gruppi il nome sopra il primo
+//   messaggio di fila di una persona. Ora e spunte in basso a destra nella bolla.
+// - Giorni separati («Oggi», «Ieri»…), righe di servizio al centro («Hai creato il gruppo»).
+// - Tenere premuto un messaggio: «Rispondi» (la citazione va sopra lo scritto) o «Copia».
+// - L'elenco è capovolto: si apre sull'ultimo messaggio e la tastiera non lo copre.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from '../../navigation/compat';
+import { AppIcon } from '../../../components/ui/AppIcon';
+import { Avatar } from '../../../components/ui/Avatar';
+import { Backdrop } from '../../../components/ui/Backdrop';
+import { Sheet } from '../../../components/ui/Sheet';
+import { Text, TextInput } from '../../../components/ui/Text';
+import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
+import { useChat } from '../../../contexts/ChatContext';
+import { withAlpha } from '../../../utils/color';
+import { setStringAsync } from '../../lib/clipboard';
+import { clock, contactName, statusLabel, threadItems, threadSubtitle, titleOf, type ThreadItem } from '../../../utils/chat/view';
+import { LIMITS } from '../../../utils/chat/wire';
+import type { Message } from '../../../utils/chat/types';
+import { StatusTicks } from './StatusTicks';
+
+export default function ChatThreadScreen() {
+  const t = useTheme();
+  const styles = useStyles();
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const chat = useChat();
+  const [text, setText] = useState('');
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [picked, setPicked] = useState<Message | null>(null);
+  const inputRef = useRef<TextInput>(null);
+  const convId = typeof id === 'string' ? id : '';
+  const conv = chat.state?.convs[convId];
+  const list = chat.messages[convId];
+  const { setOpen } = chat;
+
+  // A video: i messaggi si leggono da soli finché la conversazione è aperta
+  useEffect(() => {
+    if (!conv) return undefined;
+    setOpen(convId);
+    return () => setOpen(null);
+  }, [convId, !!conv, setOpen]);
+
+  const now = Date.now();
+  const items = useMemo(() => (conv && chat.state ? threadItems(conv, list ?? [], chat.state, now).reverse() : []),
+    [conv, list, chat.state?.contacts, Math.floor(now / 60_000)]);
+
+  if (!conv || !chat.state) {
+    return (
+      <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
+        <Backdrop />
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Indietro">
+            <AppIcon name="arrow-back" size={24} color={t.colors.textPrimary} />
+          </Pressable>
+          <Text style={styles.headerTitle}>Chat</Text>
+        </View>
+        <View style={styles.center}>
+          <Text style={styles.centerText}>{chat.status === 'ready' ? 'Questa conversazione non c’è su questo telefono.' : 'Apro la chat…'}</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const state = chat.state;
+  const title = titleOf(conv, state.contacts);
+  const pendingPair = conv.kind === 'direct' && state.contacts[conv.id]?.state === 'pending';
+  const canWrite = !conv.left;
+  const canSend = canWrite && text.trim().length > 0;
+  const isAdmin = conv.kind === 'group' && conv.admin === state.me.id && !conv.left;
+
+  const send = () => {
+    if (!canSend) return;
+    if (chat.sendText(convId, text, replyTo?.id)) {
+      setText('');
+      setReplyTo(null);
+    }
+  };
+
+  const renderItem = ({ item }: { item: ThreadItem }) => {
+    if (item.type === 'day') return <View style={styles.dayWrap}><Text style={styles.day}>{item.label}</Text></View>;
+    if (item.type === 'system') return <View style={styles.dayWrap}><Text style={styles.system}>{item.text}</Text></View>;
+    const m = item.message;
+    const who = contactName(state.contacts, m.from, state.me.id);
+    return (
+      <View style={[styles.bubbleRow, item.mine ? styles.rowMine : styles.rowTheirs, item.tail && styles.rowFirst]}>
+        <Pressable
+          onLongPress={() => setPicked(m)}
+          delayLongPress={300}
+          style={[styles.bubble, item.mine ? styles.bubbleMine : styles.bubbleTheirs, item.tail && (item.mine ? styles.tailMine : styles.tailTheirs)]}
+          accessibilityLabel={`${item.mine ? 'Tu' : who}: ${m.text}. ${clock(m.at)}${item.status ? `. ${statusLabel(item.status)}` : ''}`}
+          accessibilityHint="Tieni premuto per rispondere o copiare"
+        >
+          {item.showName && <Text style={[styles.sender, { color: senderColor(m.from) }]} numberOfLines={1}>{who}</Text>}
+          {item.quote && (
+            <View style={styles.quote}>
+              <Text style={styles.quoteName} numberOfLines={1}>{item.quote.name}</Text>
+              <Text style={styles.quoteText} numberOfLines={2}>{item.quote.text}</Text>
+            </View>
+          )}
+          <Text style={styles.body} selectable={false}>
+            {m.text}
+            {/* spazio per l'ora in basso a destra, come nelle app di messaggi */}
+            <Text style={styles.spacer}>{item.mine ? '     ' : '   '}</Text>
+          </Text>
+          <View style={styles.meta}>
+            <Text style={styles.time}>{clock(m.at)}</Text>
+            {item.status && <StatusTicks status={item.status} size={15} />}
+          </View>
+        </Pressable>
+      </View>
+    );
+  };
+
+  const senderColor = (peer: string) => {
+    const palette = [t.colors.accentInk, '#0F766E', '#B45309', '#1D4ED8', '#9D174D', '#6D28D9'];
+    let h = 0;
+    for (let i = 0; i < peer.length; i += 1) h = (h * 31 + peer.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
+  };
+
+  return (
+    <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
+      <Backdrop />
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Indietro">
+          <AppIcon name="arrow-back" size={24} color={t.colors.textPrimary} />
+        </Pressable>
+        <Pressable
+          style={styles.headerWho}
+          disabled={conv.kind !== 'group'}
+          onPress={() => router.push({ pathname: '/chat/group', params: { id: conv.id } })}
+          accessibilityRole={conv.kind === 'group' ? 'button' : 'header'}
+          accessibilityLabel={conv.kind === 'group' ? `${title}, informazioni del gruppo` : title}
+        >
+          <Avatar id={conv.id} name={title} group={conv.kind === 'group'} size={40} />
+          <View style={styles.headerTexts}>
+            <Text style={styles.headerName} numberOfLines={1}>{title}</Text>
+            <Text style={styles.headerSub} numberOfLines={1}>
+              {chat.link !== 'online' ? 'Senza collegamento: i messaggi partono appena torna' : threadSubtitle(conv, state)}
+            </Text>
+          </View>
+        </Pressable>
+        {isAdmin && (
+          <Pressable onPress={() => router.push({ pathname: '/chat/group', params: { id: conv.id } })} hitSlop={8} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Modifica il gruppo">
+            <AppIcon name="group-add" size={24} color={t.colors.accentInk} />
+          </Pressable>
+        )}
+      </View>
+
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <FlatList
+          style={styles.flex}
+          data={items}
+          inverted
+          keyExtractor={(i) => i.key}
+          renderItem={renderItem}
+          contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
+          ListFooterComponent={(
+            <View style={styles.lockWrap}>
+              <View style={styles.lock}>
+                <AppIcon name="lock" size={14} color={t.colors.onWarningSurface} />
+                <Text style={styles.lockText}>
+                  {pendingPair
+                    ? `Collegamento in attesa: ${title} deve avere la chat aperta. Puoi già scrivere, i messaggi partono quando conferma.`
+                    : 'I messaggi sono cifrati da telefono a telefono: chi li trasporta non li può leggere.'}
+                </Text>
+              </View>
+            </View>
+          )}
+        />
+
+        {canWrite ? (
+          <View style={styles.composerWrap}>
+            {replyTo && (
+              <View style={styles.replyBar}>
+                <View style={styles.replyAccent} />
+                <View style={styles.flex}>
+                  <Text style={styles.quoteName} numberOfLines={1}>{contactName(state.contacts, replyTo.from, state.me.id)}</Text>
+                  <Text style={styles.quoteText} numberOfLines={1}>{replyTo.text}</Text>
+                </View>
+                <Pressable onPress={() => setReplyTo(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Non rispondere">
+                  <AppIcon name="close" size={20} color={t.colors.textSecondary} />
+                </Pressable>
+              </View>
+            )}
+            <View style={styles.composer}>
+              <View style={styles.inputWrap}>
+                <TextInput
+                  ref={inputRef}
+                  value={text}
+                  onChangeText={setText}
+                  placeholder="Messaggio"
+                  placeholderTextColor={t.colors.placeholder}
+                  style={styles.input}
+                  multiline
+                  maxLength={LIMITS.text}
+                  accessibilityLabel="Scrivi un messaggio"
+                />
+              </View>
+              <Pressable
+                onPress={send}
+                disabled={!canSend}
+                style={[styles.sendBtn, !canSend && styles.sendOff]}
+                accessibilityRole="button"
+                accessibilityLabel="Invia"
+                hitSlop={6}
+              >
+                <AppIcon name="send" size={22} color={t.colors.onAccent} />
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.leftBar}><Text style={styles.leftText}>Non fai più parte di questo gruppo.</Text></View>
+        )}
+      </KeyboardAvoidingView>
+
+      <Sheet visible={!!picked} onClose={() => setPicked(null)} title="Messaggio">
+        {picked && (
+          <>
+            {picked.from === state.me.id && picked.to && (
+              <View style={styles.detail}>
+                {Object.entries(picked.to).map(([peer, st]) => (
+                  <View key={peer} style={styles.detailRow}>
+                    <StatusTicks status={st} size={18} />
+                    <Text style={styles.detailText}>{contactName(state.contacts, peer)}: {statusLabel(st).toLowerCase()}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {canWrite && (
+              <Pressable
+                style={styles.menuRow}
+                onPress={() => { setReplyTo(picked); setPicked(null); setTimeout(() => inputRef.current?.focus(), 250); }}
+                accessibilityRole="button"
+              >
+                <AppIcon name="reply" size={22} color={t.colors.accentInk} />
+                <Text style={styles.menuText}>Rispondi</Text>
+              </Pressable>
+            )}
+            <Pressable style={styles.menuRow} onPress={() => { void setStringAsync(picked.text); setPicked(null); }} accessibilityRole="button">
+              <AppIcon name="content-copy" size={22} color={t.colors.accentInk} />
+              <Text style={styles.menuText}>Copia il testo</Text>
+            </Pressable>
+          </>
+        )}
+      </Sheet>
+    </SafeAreaView>
+  );
+}
+
+const useStyles = makeStyles((t) => {
+  const mine = t.dark ? withAlpha(t.colors.accent, 0.28) : withAlpha(t.colors.accent, 0.16);
+  return {
+    container: { flex: 1, backgroundColor: t.colors.background },
+    flex: { flex: 1 },
+    header: {
+      flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 60, paddingHorizontal: 4,
+      borderBottomWidth: 1, borderBottomColor: t.colors.borderLight, backgroundColor: t.colors.background,
+    },
+    headerBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
+    headerTitle: { flex: 1, fontSize: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+    headerWho: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+    headerTexts: { flex: 1, minWidth: 0 },
+    headerName: { fontSize: 17, lineHeight: 22, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+    headerSub: { fontSize: 12.5, lineHeight: 17, color: t.colors.textSecondary },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
+    centerText: { fontSize: 15, lineHeight: 22, color: t.colors.textSecondary, textAlign: 'center' },
+    listContent: { paddingHorizontal: 10, paddingVertical: 8 },
+    lockWrap: { alignItems: 'center', paddingVertical: 10, paddingHorizontal: 24 },
+    lock: {
+      flexDirection: 'row', gap: 6, alignItems: 'flex-start', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
+      backgroundColor: t.colors.warningSurface, borderWidth: 1, borderColor: t.colors.warningSurfaceBorder, maxWidth: 420,
+    },
+    lockText: { flexShrink: 1, fontSize: 12.5, lineHeight: 17, color: t.colors.onWarningSurface, textAlign: 'center' },
+    dayWrap: { alignItems: 'center', marginVertical: 8 },
+    day: {
+      fontSize: 12.5, lineHeight: 16, fontWeight: '600', color: t.colors.textSecondary, overflow: 'hidden',
+      backgroundColor: t.colors.surface, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: t.colors.borderLight,
+    },
+    system: { fontSize: 12.5, lineHeight: 17, color: t.colors.textSecondary, textAlign: 'center', paddingHorizontal: 24 },
+    bubbleRow: { flexDirection: 'row', marginTop: 2 },
+    rowFirst: { marginTop: 8 },
+    rowMine: { justifyContent: 'flex-end', paddingLeft: 48 },
+    rowTheirs: { justifyContent: 'flex-start', paddingRight: 48 },
+    bubble: {
+      maxWidth: '100%', borderRadius: 16, paddingHorizontal: 11, paddingTop: 7, paddingBottom: 7,
+      ...t.shadows.small,
+    },
+    bubbleMine: { backgroundColor: mine, borderWidth: 1, borderColor: withAlpha(t.colors.accent, 0.25) },
+    bubbleTheirs: { backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.borderLight },
+    tailMine: { borderTopRightRadius: 4 },
+    tailTheirs: { borderTopLeftRadius: 4 },
+    sender: { fontSize: 13, lineHeight: 18, fontWeight: '700', marginBottom: 2 },
+    body: { fontSize: 16, lineHeight: 22, color: t.colors.textPrimary },
+    spacer: { fontSize: 12, color: 'transparent' },
+    meta: { position: 'absolute', right: 9, bottom: 5, flexDirection: 'row', alignItems: 'center', gap: 3 },
+    time: { fontSize: 11, lineHeight: 14, color: t.colors.textMuted },
+    quote: {
+      borderLeftWidth: 3, borderLeftColor: t.colors.accent, backgroundColor: withAlpha(t.colors.textPrimary, 0.05),
+      borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginBottom: 5,
+    },
+    quoteName: { fontSize: 13, lineHeight: 17, fontWeight: '700', color: t.colors.accentInk },
+    quoteText: { fontSize: 13, lineHeight: 18, color: t.colors.textSecondary },
+    composerWrap: { borderTopWidth: 1, borderTopColor: t.colors.borderLight, backgroundColor: t.colors.background, paddingTop: 6, paddingBottom: 8 },
+    replyBar: {
+      flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 10, marginBottom: 6, padding: 8, borderRadius: 10,
+      backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.borderLight,
+    },
+    replyAccent: { width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: t.colors.accent },
+    composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10 },
+    inputWrap: {
+      flex: 1, minHeight: 48, justifyContent: 'center', backgroundColor: t.colors.input, borderRadius: 24, borderWidth: 1,
+      borderColor: t.colors.inputBorder === t.colors.input ? t.colors.border : t.colors.inputBorder, paddingHorizontal: 16, paddingVertical: 6,
+    },
+    input: { color: t.colors.inputText, fontSize: 16, lineHeight: 21, maxHeight: 120, paddingVertical: 4 },
+    sendBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.accent },
+    sendOff: { opacity: 0.4 },
+    leftBar: { padding: 16, alignItems: 'center', borderTopWidth: 1, borderTopColor: t.colors.borderLight },
+    leftText: { fontSize: 14, color: t.colors.textSecondary },
+    detail: { gap: 6, marginBottom: 8 },
+    detailRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    detailText: { fontSize: 14, color: t.colors.textSecondary },
+    menuRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 },
+    menuText: { fontSize: 16, color: t.colors.textPrimary, fontWeight: '500' },
+  };
+});

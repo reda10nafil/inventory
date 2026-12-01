@@ -274,16 +274,16 @@ export default function StoreNetworkScreen() {
         {/* CHE COSA PASSA: detto com'è (AR01) */}
         <Text style={styles.sectionTitle}>Che cosa passa</Text>
         <View style={styles.card}>
-          <Text style={styles.rowSub}>Per ora passano solo i messaggi della Chat; l'inventario non passa ancora.</Text>
+          <Text style={styles.rowSub}>La Chat ha una sua strada, cifrata (CHAT2); qui l'inventario non passa ancora.</Text>
           <View style={styles.rowLine} />
-          {/* Fino a CHAT1, che mette la Chat in Home */}
+          {/* Dal 2/12 la Chat è anche in Home (CHAT2): questa voce resta come scorciatoia */}
           <Pressable style={styles.choice} onPress={() => router.push('/chat')} accessibilityRole="button">
             <View style={styles.iconWrap}><AppIcon name="chat-bubble-outline" size={20} color={t.colors.textSecondary} /></View>
             <View style={styles.rowTexts}><Text style={styles.rowTitle}>Apri la Chat</Text></View>
             <AppIcon name="chevron-right" size={22} color={t.colors.textSecondary} />
           </Pressable>
         </View>
-        <Text style={styles.hint}>Usala solo sulla rete Wi-Fi del negozio: i messaggi passano senza cifratura.</Text>
+        <Text style={styles.hint}>Dal 2 dicembre la Chat è anche in Home, cifrata da telefono a telefono, e non passa più da qui.</Text>
       </ScrollView>
 
       <Modal visible={scanning} animationType="slide" onRequestClose={() => setScanning(false)}>

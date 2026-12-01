@@ -19,6 +19,7 @@ import { GS1ConfigProvider } from './contexts/GS1ConfigContext';
 import { HardwareConfigProvider } from './contexts/HardwareConfigContext';
 import { ProfileProvider } from './contexts/ProfileContext';
 import { StoreNetworkProvider } from './contexts/StoreNetworkContext';
+import { ChatProvider } from './contexts/ChatContext';
 import { soundService } from './services/SoundService';
 import RootNavigator from './src/navigation/RootNavigator';
 import { linking } from './src/navigation/linking';
@@ -134,9 +135,12 @@ function SignedInApp() {
                   <BatteryMonitor />
                   {/* RETE0: la connessione della Rete del negozio vive sopra la navigazione (nome del telefono dal profilo) */}
                   <StoreNetworkProvider>
+                  {/* CHAT2 (ticket 37): la chat cifrata vive sopra la navigazione (messaggi anche a Chat chiusa, non letti in Home) */}
+                  <ChatProvider>
                   <NavigationContainer linking={linking as any} fallback={null} theme={navTheme}>
                     <RootNavigator />
                   </NavigationContainer>
+                  </ChatProvider>
                   </StoreNetworkProvider>
                 </InventoryProvider>
                 </ProfileProvider>

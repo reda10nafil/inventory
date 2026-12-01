@@ -6,7 +6,7 @@ import { getStateFromPath as defaultGetStateFromPath } from '@react-navigation/n
 
 /**
  * Scheda madre di ogni schermata: quella da cui si apre nei menu, non il prefisso dell'indirizzo (Crea automazione è
- * sotto `settings/` ma si apre da Automazioni; la Chat si apre da Team, che sta in Impostazioni). Una schermata nuova
+ * sotto `settings/` ma si apre da Automazioni). Dal 2/12 (CHAT2) la Chat si apre dalla Home. Una schermata nuova
  * va scritta qui e in `config.screens`; NotFound non ne ha (sotto resta la Home).
  */
 export const PARENT_TAB: Record<string, 'index' | 'automations' | 'settings'> = {
@@ -32,7 +32,10 @@ export const PARENT_TAB: Record<string, 'index' | 'automations' | 'settings'> = 
   SettingsTeam: 'settings', // indirizzo vecchio della Rete del negozio (RETE0: stessa schermata)
   SettingsAccess: 'settings', // Impostazioni › Persone e telefoni › Accesso (ACC1)
   SettingsImport: 'settings', // Impostazioni › Dati e backup › Importa prodotti (IMP)
-  Chat: 'settings', // Rete del negozio › Apri la Chat
+  Chat: 'index', // CHAT2: Home › Chat
+  ChatThread: 'index',
+  ChatPair: 'index', // anche dal link `syncroflow://chat/pair?code=…`
+  ChatGroup: 'index',
   SettingsAutomationBuilder: 'automations', // Automazioni › Crea Nuova; Flusso di un'automazione › modifica
   Audit: 'automations',
   BatchMove: 'automations',
@@ -78,6 +81,9 @@ const config = {
     SettingsAccess: 'settings/access',
     SettingsImport: 'settings/import',
     Chat: 'chat',
+    ChatThread: 'chat/thread',
+    ChatPair: 'chat/pair',
+    ChatGroup: 'chat/group',
     SettingsAutomationBuilder: 'settings/automation-builder',
     Audit: 'automations/audit',
     BatchMove: 'automations/batch-move',

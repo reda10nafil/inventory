@@ -34,7 +34,9 @@ describe('linking (C2)', () => {
   it('scheda madre dai menu, non dal prefisso dell\'indirizzo', () => {
     expect(brief(getStateFromPath('settings/automation-builder?editId=a1', linking.config as any))).toBe('(tabs){automations} > SettingsAutomationBuilder');
     expect(getStateFromPath('settings/automation-builder?editId=a1', linking.config as any)?.routes[1].params).toEqual({ editId: 'a1' });
-    expect(brief(getStateFromPath('chat', linking.config as any))).toBe('(tabs){settings} > Chat');
+    // CHAT2 (2/12): la Chat si apre dalla Home
+    expect(brief(getStateFromPath('chat', linking.config as any))).toBe('(tabs){index} > Chat');
+    expect(getStateFromPath('chat/pair?code=SFCHAT1.x', linking.config as any)?.routes[1].params).toEqual({ code: 'SFCHAT1.x' });
     expect(brief(getStateFromPath('product/cmp-1', linking.config as any))).toBe('(tabs){index} > ProductDetail');
   });
 
