@@ -1,0 +1,98 @@
+// Trasporto della chat (ticket 37, CHAT2 — scelta del 2 dicembre 2026 dopo le prove di NET0): Supabase Realtime
+// «broadcast» su canali pubblici, con la sola chiave pubblica già nell'app. Nessuna tabella, funzione o impostazione
+// sul progetto remoto.
+// - Ogni telefono ASCOLTA la sua casella (un canale col nome ricavato dalla sua chiave pubblica) su un websocket.
+// - Per MANDARE si fa una richiesta HTTP alla casella dell'altro: risposta 202 = «presa dal trasporto».
+// - Il trasporto NON conserva niente: se l'altro telefono non è in ascolto la busta si perde. Per questo il motore
+//   (`utils/chat/engine.ts`) tiene la fila e riprova finché non arriva la conferma dell'altro telefono.
+// - Passano solo buste chiuse (`Envelope`): chi trasporta non può leggerle.
+// Sta dietro `ChatTransport`: quando arriveranno le strade comuni (NET1-3, ticket 36) si sostituisce questo file.
+// Usa un client Realtime tutto suo, senza sessione: l'accesso con Google e il canale dell'inventario non lo toccano.
+import { RealtimeClient, type RealtimeChannel } from '@supabase/supabase-js';
+import type { Envelope } from '../../../utils/chat/types';
+
+export type TransportStatus = 'connecting' | 'online' | 'offline';
+
+export interface ChatTransport {
+  /** Comincia ad ascoltare la mia casella. */
+  start(topic: string, onEnvelope: (raw: unknown) => void, onStatus: (status: TransportStatus) => void): void;
+  /** Consegna una busta alla casella di un altro telefono: true se il trasporto l'ha presa. */
+  post(topic: string, envelope: Envelope): Promise<boolean>;
+  /** L'app torna in primo piano o torna la rete: ricollega se serve. */
+  wake(): void;
+  stop(): void;
+}
+
+export interface BroadcastConfig {
+  url: string;
+  key: string;
+  fetch?: typeof fetch;
+  /** fuori dal telefono e dal browser (prove in Node): il costruttore di WebSocket da usare */
+  webSocket?: unknown;
+  timeoutMs?: number;
+}
+
+const EVENT = 'env';
+
+export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
+  const base = cfg.url.replace(/\/+$/, '');
+  const doFetch = cfg.fetch ?? fetch;
+  const timeoutMs = cfg.timeoutMs ?? 10_000;
+  let client: RealtimeClient | null = null;
+  let channel: RealtimeChannel | null = null;
+  let stopped = false;
+
+  return {
+    start(topic, onEnvelope, onStatus) {
+      stopped = false;
+      onStatus('connecting');
+      client = new RealtimeClient(`${base.replace(/^http/, 'ws')}/realtime/v1`, {
+        params: { apikey: cfg.key },
+        ...(cfg.webSocket ? { transport: cfg.webSocket as any } : {}),
+      });
+      channel = client.channel(topic, { config: { broadcast: { self: false, ack: false } } });
+      channel.on('broadcast', { event: EVENT }, (message) => {
+        if (stopped) return;
+        try { onEnvelope(message?.payload); } catch { /* una busta rotta non ferma l'ascolto */ }
+      });
+      channel.subscribe((status) => {
+        if (stopped) return;
+        onStatus(status === 'SUBSCRIBED' ? 'online' : 'offline');
+      });
+    },
+
+    async post(topic, envelope) {
+      const abort = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = setTimeout(() => abort?.abort(), timeoutMs);
+      try {
+        const res = await doFetch(`${base}/realtime/v1/api/broadcast`, {
+          method: 'POST',
+          headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: [{ topic, event: EVENT, payload: envelope }] }),
+          ...(abort && { signal: abort.signal }),
+        });
+        return res.status >= 200 && res.status < 300;
+      } catch {
+        return false;
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+
+    wake() {
+      if (stopped || !client) return;
+      try { if (!client.isConnected()) client.connect(); } catch { /* riprova da solo */ }
+    },
+
+    stop() {
+      stopped = true;
+      const c = client;
+      client = null;
+      channel = null;
+      if (c) {
+        try { void c.removeAllChannels().catch(() => {}); } catch { /* già chiuso */ }
+        try { void c.disconnect().catch(() => {}); } catch { /* già chiuso */ }
+      }
+    },
+  };
+}
