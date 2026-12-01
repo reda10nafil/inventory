@@ -41,7 +41,7 @@ l'elenco «Fette di prima assorbite o ancora aperte», che dice anche **che cosa
 - Prove sul telefono: non toccarlo mentre l'utente lo usa; `uiautomator`, nessun dato vero salvato. I blocchi di rete,
   chat, chiamate e navigatore **non si possono dire fatti senza due telefoni veri**.
 - **Nomi delle fette nuove** (nessuna collisione): OP1-2, NET0-4, CHAT2-5, CALL0-4, CRO1-3, RUN1-2, PASSI+, PRONTE,
-  NODI, DOC1-6, NAV0-8, LOG1-3, NOT1-4, CLI1-5, CRU1, VEL1-4, IA0-2, SHOP0-3.
+  NODI, DOC1-6, NAV0-11, LOG1-3, NOT1-4, CLI1-5, CRU1, VEL1-4, IA0-2, SHOP0-3; NAV9-11 aggiunte nel pomeriggio.
 
 ## Decisions so far
 
@@ -60,7 +60,8 @@ Decisioni dell'utente del 1° dicembre (i ticket sono aperti: queste sono le sce
 - [Ordini e documenti](issues/41-ordini-e-documenti.md): picking list, packing list, documenti di spedizione, con la
   loro cronologia.
 - [Navigatore del magazzino](issues/42-navigatore-del-magazzino.md): mappa 3D, operatori in tempo reale, segnalazioni,
-  guida allo scaffale dal documento, ricalcolo con una lettura, poca batteria.
+  guida allo scaffale dal documento, ricalcolo con una lettura, poca batteria. Nel pomeriggio: **2D e 3D tutti e due**, una
+  mappa per luogo, piani e ripiani, algoritmi che correggono; **si fa più avanti, dopo uno studio più attento**.
 - [Registro degli errori e dell'uso](issues/43-registro-errori-e-uso.md): anche dove si preme e dove si inciampa.
 - **I sedici consigli di Claude: tutti approvati** (ticket 41, 43-49).
 - **Ordine**: l'utente pensa di cominciare da telefoni collegati e chat; la scelta finale la dà lui.
@@ -92,7 +93,7 @@ Ordine proposto. I blocchi 1 e 2 sono quelli indicati dall'utente.
 | 19 | **DOC1-6** | 41 | Ordini, picking list, packing list, spedizione, archivio, arrivi | FLU1; risposte dell'utente |
 | 20 | **PRONTE** | 40 | Prelievo, Imballo, Spedizione e le altre automazioni pronte | DOC2, PASSI+ |
 | 21 | **NAV0-3** | 42 | Ricerca, pianta del magazzino, percorso, «dove sono» con le letture | — |
-| 22 | **NAV4-8** | 42 | Passi e bussola, giro di prelievo, operatori e segnalazioni, 3D, Wi-Fi | NAV3; NAV5 dopo DOC2; NAV6 dopo NET2 |
+| 22 | **NAV4-11** | 42 | Passi e direzione, giro di prelievo, operatori e segnalazioni, 3D, Wi-Fi o Bluetooth, apprendimento dall'uso, fotocamera, vista del titolare | NAV3; NAV5 dopo DOC2; NAV6 dopo NET2 |
 | 23 | **NOT2-4** | 44 | Promemoria della data, riepilogo del mattino, notifiche ad app chiusa | NOT1 |
 | 24 | **CLI1-5** | 45 | Scheda cliente, prenotato e in visione, storia dei prezzi, catalogo, manutenzione | FLU1 |
 | 25 | **CRU1** | 46 | Cruscotto del titolare | — |
@@ -180,7 +181,7 @@ Le domande stanno in fondo a ogni ticket. Quelle che servono per cominciare il p
 | E. Profilo dell'operatore rifatto, visibile, con la foto | 35 | OP1-2 |
 | F. Cronologia col nome, esportabile anche per operatore | 39 | CRO1-3 |
 | G. Registro degli errori, dei tocchi e degli inciampi | 43 | LOG1-3 |
-| H. Navigatore del magazzino | 42 | NAV0-8 |
+| H. Navigatore del magazzino (con le aggiunte del pomeriggio) | 42 | NAV0-11 |
 | 1. Cruscotto del titolare (e valore di magazzino) | 46 | CRU1 |
 | 2. Prenotato / in visione | 45 | CLI2 |
 | 3. Scheda cliente | 45 | CLI1 |

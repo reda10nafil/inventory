@@ -68,6 +68,24 @@ Parole dell'utente, riassunte; lui stesso dice che è «solamente uno spunto» d
   sono e come raggiungere l'obiettivo.
 - Da fare «in modo che non sprechi neanche tanta energia».
 
+### Navigatore, terzo messaggio (stesso giorno, dopo aver letto il piano)
+
+- **2D e 3D vanno bene tutti e due**: «è quello che avevo pensato anch'io».
+- La cartina si **disegna su una griglia**: magazzino, negozio, «quello che è». **Più di una mappa**: ogni Posizione
+  (magazzino, negozio, un altro magazzino) ha la sua.
+- Deve capire **gli scaffali, i ripiani degli scaffali e i piani dell'edificio**.
+- «Dovrebbe essere studiata molto più attentamente, per cui **la faremo più avanti**».
+- Forse ci sono **altri modi o altre tecnologie già nei telefoni, tramite i nodi**, per farla più accurata.
+- Servono «qualche tipo di intelligenza o degli **algoritmi che correggono** il tutto» mentre si usa. Esempio: devo
+  arrivare in una posizione ma sulla mappa risulta più avanti; quando verifico il prodotto o lo scaffale, il navigatore
+  **ricalcola e si corregge**.
+- **Segnalazioni** degli operatori (pavimento bagnato) e **percorsi calcolati sulla mappa** che evitano blocchi e
+  pavimenti bagnati.
+- Obiettivo: «super intelligente e super preciso come Google Maps, però per i magazzini e per gli operatori».
+- Domanda a Claude: che cos'altro aggiungere, quali tecnologie e quali stack, per renderlo «perfetto e super preciso».
+
+Sui piani: «salva solamente Suoni e notifiche» (già su `main` dal mattino); i piani restano sul branch.
+
 ## I. Consigli di Claude, tutti approvati
 
 «Mi piacciono veramente, veramente molto. Tutti quelli che hai menzionato.»

@@ -11,6 +11,8 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
 - **Tre letture del codice in sola lettura** (rete e accesso, chat, automazioni e scaffali); gli esiti sono nella sezione «Che cosa c'è adesso» dei ticket. Correzioni a cose dette prima: il cloud non è spento (dal 26/11 «Accedi con Google» nelle Impostazioni lo accende, mai provato su due telefoni); l'autore in Cronologia c'è già nel codice (ACC1), va riprodotto sul telefono perché l'utente non lo vede; sulla rete locale passa solo la chat; la Chat è una demo su un telefono solo.
 - **Non fatto**: nessun codice dell'app cambiato, nessuna prova sul telefono, nessuna delle ricerche NET0, CALL0, NAV0, NOT4, IA0, SHOP0.
 - **Dove sono i piani**: branch `claude/suoni-notifiche`, non su `main` finché l'utente non lo dice.
+- **Navigatore, pomeriggio**: l'utente conferma 2D e 3D insieme, una mappa per luogo, piani e ripiani, algoritmi che correggono con le letture; dice di farlo più avanti, dopo uno studio più attento. Ticket 42 ampliato (scala delle tecnologie, correzioni, percorsi, extra, fette NAV9-11): progetto, niente verificato.
+- **Piani**: restano sul branch («salva solamente Suoni e notifiche», che è già su `main`).
 - **Aperto**: l'utente sceglie il blocco da cui cominciare (pensa a telefoni collegati e chat). NET0 vuole due telefoni veri.
 
 ## 30 novembre 2026 — Suoni e notifiche

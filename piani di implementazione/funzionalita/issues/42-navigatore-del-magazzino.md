@@ -79,10 +79,14 @@ intervalli; vista 2D di base; schermo che si abbassa mentre si cammina.
 | **NAV6** operatori e segnalazioni | Posizione e attività degli altri in tempo reale, anche da lontano; segnalazioni con foto e scadenza; percorso che le evita | NAV3, NET2, OP2 |
 | **NAV7** 3D | La pianta alzata in 3D, ripiani colorati per riempimento, visuale che segue | NAV1, NAV0 |
 | **NAV8** Wi-Fi o Bluetooth | Solo se NAV0 dice che conviene | NAV4, NAV0 |
+| **NAV9** impara dall'uso | Taratura del passo per operatore, mappa dei segnali costruita dalle letture, proposta di correzione della mappa, tempi veri di percorrenza | NAV4 |
+| **NAV10** fotocamera | Posizione precisa e frecce sul pavimento con la fotocamera accesa; solo se NAV0 dice che conviene | NAV3, NAV0 |
+| **NAV11** vista del titolare | Mappa dal vivo anche dal computer, giornata rivista, mappa di calore, consigli su dove mettere la merce | NAV6 |
 
-**Proposta di ordine**: prima la pianta 2D e la guida con le letture (NAV1-NAV3), che danno già un navigatore che
-funziona e non dipende da nessun hardware; poi i passi, il giro di prelievo, gli operatori; il 3D sopra la stessa
-mappa. L'utente ha chiesto il 3D: è nel piano, cambia solo quando arriva. **Da confermare.**
+**Ordine** (confermato dall'utente il 1/12: «2D e 3D vanno bene tutte e due»): prima la pianta 2D e la guida con le
+letture (NAV1-NAV3), che danno già un navigatore che funziona e non dipende da nessun hardware; poi i passi, il giro di
+prelievo, gli operatori; il 3D sopra la stessa mappa. **Il navigatore si fa più avanti, dopo uno studio più attento**
+(utente, 1/12): la ricerca NAV0 viene prima di qualunque codice.
 
 ## Verifica
 
@@ -98,4 +102,102 @@ mappa. L'utente ha chiesto il 3D: è nel piano, cambia solo quando arriva. **Da 
 - Marca e modello dei telefoni degli operatori e dei nodi Wi-Fi.
 - Adesivi QR o NFC come punti di riferimento nelle corsie: vanno bene? E i trasmettitori Bluetooth, se servono?
 - Vedere dove sono gli operatori: sempre durante il lavoro, o solo quando navigano.
-- Prima la pianta 2D con la guida, poi il 3D (proposta), oppure il 3D subito.
+- ~~Prima la pianta 2D con la guida, poi il 3D, oppure il 3D subito.~~ **Risposto** il 1/12: tutti e due, 2D e 3D.
+- Si può comprare un po' di hardware per la precisione (trasmettitori Bluetooth, ancore UWB, nodi Wi-Fi adatti), o deve
+  bastare quello che c'è già.
+
+## Aggiornamento del 1° dicembre: come renderlo preciso e che cos'altro aggiungere
+
+Dopo il terzo messaggio dell'utente (testo nelle richieste del giorno). Tutto quello che segue è **progetto, non
+ancora verificato**: numeri e disponibilità sui telefoni dell'utente sono il compito di NAV0.
+
+### 1. Mappe, piani e ripiani
+
+- **Una mappa per ogni luogo**: ogni Posizione che è un luogo vero (magazzino, negozio, un altro magazzino) ha la sua
+  mappa. Le Posizioni piccole (vetrina, retro) sono zone dentro una mappa.
+- **Tre livelli d'altezza**: i **piani dell'edificio** (con scale, ascensore, montacarichi come passaggi); gli
+  **scaffali** sul pavimento; i **ripiani** di ogni scaffale, con l'altezza da terra. La guida finisce con «ripiano 4,
+  a 1,80 m: serve la scala».
+- **Griglia** in metri (maglia di 25 o 50 cm): muri, porte, scaffali, zone, corridoi a senso unico, passaggi stretti
+  dove il carrello non entra.
+- Tra due luoghi lontani (negozio e magazzino in strade diverse) la guida passa la mano a Google Maps e riprende
+  all'ingresso.
+
+### 2. La scala delle tecnologie per sapere dove sono
+
+Dalla più sicura alla più costosa. Si sommano: ogni gradino migliora il precedente.
+
+| Gradino | Che cosa dà | Precisione attesa (da misurare) | Che cosa serve | Batteria |
+| --- | --- | --- | --- | --- |
+| Letture: scaffale, prodotto, tag NFC, adesivo in corsia | Il punto esatto, ogni volta | Esatto nel punto letto | Niente di nuovo | Nulla |
+| Passi e direzione del telefono, tenuti sui corridoi | Il movimento tra due letture | 1-3 m, peggiora camminando senza letture | Niente di nuovo (`expo-sensors`) | Poca |
+| Barometro del telefono | Capisce il cambio di piano | Il piano giusto | Telefono col barometro | Poca |
+| Trasmettitori Bluetooth a batteria | Corregge la deriva nei punti chiave | 2-4 m | Trasmettitori da pochi euro, una libreria Bluetooth | Poca |
+| Wi-Fi con misura della distanza dai nodi | Posizione continua senza letture | 1-2 m | Telefoni e nodi che lo supportano: **da verificare** | Media |
+| Wi-Fi con la potenza del segnale | Zona approssimata | 3-8 m | Niente, ma Android limita le letture | Media |
+| Fotocamera che segue il movimento (realtà aumentata) | Movimento molto preciso, frecce sul pavimento | Decimetri su tratti brevi | Fotocamera accesa, telefono compatibile | Alta |
+| UWB (radio a banda ultralarga) | La posizione più precisa | 10-30 cm | Ancore sui muri e telefoni con UWB | Media |
+
+Da sapere: gli scaffali di metallo disturbano la bussola. Per la direzione si usa il giroscopio, corretto dalle letture
+e dai corridoi, e non la bussola da sola. Tecnologie più nuove (misura della distanza via Bluetooth di ultima
+generazione, Wi-Fi di nuova generazione) vanno guardate in NAV0: esistono solo sui telefoni più recenti.
+
+### 3. L'intelligenza che corregge
+
+1. **Fusione dei segnali.** Un calcolo tiene insieme tante ipotesi di «dove sono» e le pesa con tutto quello che
+   arriva: passi, direzione, segnali, muri e scaffali che non si attraversano. Una lettura le azzera tutte sul punto
+   certo.
+2. **Taratura della persona.** Tra due letture la distanza vera si sa dalla mappa: l'app impara la lunghezza del passo
+   di ogni operatore e l'errore di direzione del suo telefono, e migliora da sola.
+3. **La mappa si corregge.** È l'esempio dell'utente: la mappa dice che lo scaffale è più avanti, ma io lo leggo qui.
+   Subito la guida si riallinea. Se succede più volte, da più persone, l'app propone: «Rex sembra 2 m più indietro
+   rispetto alla mappa: correggo?». Stessa cosa per un prodotto trovato su uno scaffale diverso da quello registrato.
+4. **I segnali si imparano dall'uso.** A ogni lettura l'app sa dov'è con certezza e annota che cosa «sente» lì (Wi-Fi,
+   Bluetooth). Dopo qualche giorno di lavoro normale ha una mappa dei segnali fatta da sola, senza un rilievo apposta.
+5. **Tempi veri.** L'app misura quanto ci si mette davvero in ogni corridoio e usa quei tempi per scegliere il
+   percorso e dire tra quanto si arriva.
+6. **Fiducia dichiarata.** Il punto blu ha un alone: stretto quando la posizione è sicura, largo quando non lo è.
+   Quando è troppo largo l'app chiede una lettura, invece di fingere.
+
+### 4. Percorsi
+
+- Strada più corta sulla griglia, che evita scaffali, muri, **segnalazioni** (pavimento bagnato, corsia bloccata,
+  carrello) e, se serve, i corridoi dove c'è già un collega.
+- Profili: a piedi, col carrello (niente passaggi stretti né scale), con la scala.
+- Più fermate: ordine che fa camminare meno; più ordini prelevati in un giro solo.
+- Ricalcolo quando esco dal percorso, quando arriva una segnalazione sulla strada, quando una lettura mi sposta.
+- Le segnalazioni scadono da sole o le chiude chi passa («È ancora bagnato?»).
+
+### 5. Altre cose da aggiungere
+
+- **Foto di ogni scaffale** sulla mappa, per riconoscerlo a colpo d'occhio.
+- **Frecce in realtà aumentata** sul pavimento, e il ripiano giusto evidenziato sullo scaffale (NAV10).
+- **Guida a voce** e con la vibrazione, col telefono in tasca.
+- **Vista del titolare** dal computer: tutti i luoghi dal vivo, chi fa che cosa, la giornata rivista (NAV11).
+- **Mappa di calore**: dove si cammina di più, dove ci si ferma; da lì i **consigli su dove mettere la merce** (quello
+  che esce spesso vicino all'uscita).
+- **«Dove lo metto?»** con la guida fino allo scaffale libero adatto.
+- **Automazioni che partono dal posto**: entro nella zona Vetrina e l'app propone il controllo della vetrina.
+- **Sicurezza**: pulsante di aiuto con la posizione; avviso se un operatore non si muove da troppo tempo.
+- **Per chi è nuovo**: «Portami a…» qualunque cosa (bagno, uscita, cassa, estintore).
+- **Mappa rilevata camminando**: fare il giro dei muri col telefono per disegnare la pianta (da studiare).
+
+### 6. Con che cosa costruirlo (proposta, da confermare in NAV0)
+
+- **Pianta 2D ed editor**: Skia, che è già nell'app.
+- **3D**: un motore 3D sopra `expo-gl` (già nell'app) oppure uno nativo; NAV0 prova quale regge meglio su un telefono
+  medio.
+- **Sensori**: `expo-sensors` (già nell'app) per passi, giroscopio, barometro.
+- **Calcoli** (percorso, fusione, taratura): funzioni pure in TypeScript con test; in codice nativo solo se il telefono
+  fatica.
+- **Bluetooth, misura della distanza Wi-Fi, UWB, fotocamera**: moduli nativi nuovi, uno per gradino, aggiunti solo
+  quando il gradino è scelto.
+- **Posizioni degli altri e segnalazioni**: le stesse strade dei telefoni collegati (ticket 36).
+
+### 7. Quanto può essere preciso, detto onestamente
+
+- **Sempre**: esatto a ogni lettura, e il lavoro di magazzino è fatto di letture.
+- **Senza hardware nuovo**: tra una lettura e l'altra si sa in che corridoio si è, con un errore di qualche metro che
+  la lettura dopo azzera. È il livello di Google Maps all'aperto.
+- **Al decimetro in continuo**: solo con hardware apposta (UWB) o con la fotocamera accesa. Si decide dopo aver visto
+  quanto basta il resto.
