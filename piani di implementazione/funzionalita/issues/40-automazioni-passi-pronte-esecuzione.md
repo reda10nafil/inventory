@@ -33,7 +33,9 @@ punto C del 27/11; «scaffale pieno» del 30/11. Il piano delle fette **FLU1, CO
    un **riepilogo** (quanti, quali, anomalie). Suoni da Suoni e notifiche. Le 5 automazioni pronte prendono la stessa
    forma.
 2. **RUN2 — storia delle esecuzioni**: chi, quando, quale automazione, quanti capi, anomalie; si apre dalla scheda
-   dell'automazione e compare in Cronologia (ticket 39). Un'esecuzione interrotta si può riprendere.
+   dell'automazione e compare in Cronologia (ticket 39). Un'esecuzione interrotta si può riprendere. Dalla sera del
+   1/12: la può riprendere **anche un altro operatore**, con quello che manca (fetta LAV4 del ticket
+   [`53`](53-compiti-assegnati-e-passati.md)). Oggi un'esecuzione lasciata a metà si perde.
 3. **FLU1** — Ricevimento merce, Uscita a cliente, Trasferimento con quantità (ticket 29).
 4. **CON** — Conta col lettore, Audit salvato, «Posizioni da verificare» (ticket 29).
 5. **FLU2** — passi Carico, Scarico, Trasferimento, Chiedi conferma (ticket 29).

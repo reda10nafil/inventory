@@ -148,3 +148,37 @@ Ticket nuovi: [`50`](issues/50-arrivo-merce-anagrafica-e-sistemazione.md) (arriv
 «Penso che è meglio cominciare dal **collegamento tra più telefoni tramite internet e offline first** e la **chat**
 per il momento, e poi passeremo a tutte le altre funzionalità sopra elencate.» La scelta finale la dà lui all'inizio
 della prossima sessione.
+
+## Sesto messaggio (sera, sessione nuova): chat, chiamate, compiti, lavoro a distanza
+
+Parole dell'utente, intere:
+
+> «La chat. Come ti avevo detto, io avevo in mente di fare l'applicazione anche in stile WhatsApp, oltre alle
+> automazioni e le altre cose, cioè poter mandare audio, poter mandare prodotto, poter mandare immagine, messaggio
+> scritto, poter chiamare, poter fare videochiamata, poter registrare un piccolo video, pop-up, eccetera. In base agli
+> operatori, cioè chiamare solo un operatore oppure creare una con più operatori, cioè una chat di gruppo oppure chat
+> collettiva per i compiti e per lavoro, eccetera. Per cui bisognerà configurarlo abbastanza bene e dovrebbe essere
+> end-to-end, che funziona offline first e anche su internet. Ovviamente l'intera applicazione deve poter funzionare
+> offline first e anche a distanza. Magari, non so, qualche modo che potrebbe permettere all'app di collegarsi al
+> magazzino anche a distanza. Esempio, il proprietario vuole collegarsi a distanza, oppure un operatore che deve
+> collegarsi a distanza per fare dei lavori sull'app, eccetera. E la chat dovrebbe poter permettere certe cose. Oppure
+> permettere anche di passare i compiti mancanti di un operatore a un altro, eccetera. Non so se metterla sull'app,
+> cioè sulla chat, oppure sono delle funzionalità da mettere da qualche altra parte con i compiti da fare durante le
+> operazioni in magazzino.»
+
+Che cosa c'è di nuovo rispetto ai messaggi di prima:
+
+- **Chat**: oltre a testo, audio, immagini e prodotti, «**registrare un piccolo video**». Ticket 37.
+- «**pop-up**»: parola non spiegata. Può essere l'avviso che compare quando arriva un messaggio o una chiamata, oppure
+  la finestrella del video che resta sopra mentre si lavora. **Da chiedere**, non interpretata.
+- **Con chi**: «chiamare solo un operatore» oppure con più operatori; «una **chat di gruppo** oppure **chat collettiva
+  per i compiti e per lavoro**». Ticket 37 e 38.
+- «dovrebbe essere **end-to-end**»: nel contesto di WhatsApp vuol dire probabilmente messaggi che legge solo chi è
+  nella conversazione (lettura di Claude, **da confermare**). Ticket 37, ricerca in NET0 e CALL0.
+- **Offline first e a distanza per tutta l'app**, ribadito, con due esempi nuovi: il **proprietario** che si collega da
+  lontano e un **operatore** che lavora sull'app da lontano. Già nel ticket 36 (NET2).
+- «La chat dovrebbe poter permettere certe cose»: non dice quali. Lettura di Claude: le azioni fatte dalla chat, come
+  quella della frase dopo.
+- **Compiti**: «passare i **compiti mancanti** di un operatore a un altro». Domanda dell'utente a Claude: metterli nella
+  chat o «da qualche altra parte con i compiti da fare durante le operazioni in magazzino». Ticket nuovo
+  [`53`](issues/53-compiti-assegnati-e-passati.md).

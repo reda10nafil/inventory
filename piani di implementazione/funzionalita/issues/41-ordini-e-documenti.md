@@ -37,7 +37,9 @@ Ogni passaggio muove la merce davvero (prenotata, prelevata, imballata, uscita) 
 - **DOC1 — ordine**: elenco, nuovo ordine, righe dall'Inventario o dallo Scanner, stati, la merce dell'ordine risulta
   **prenotata** (legato al ticket 45).
 - **DOC2 — picking list**: PDF e schermata di prelievo guidata (automazione «Prelievo» del ticket 40), righe ordinate
-  per posizione e scaffale, «non trovato» come anomalia, prelievo di più ordini insieme.
+  per posizione e scaffale, «non trovato» come anomalia, prelievo di più ordini insieme. Una lista si dà a un
+  operatore, si divide tra due e si passa a metà a un collega: è un **compito** (ticket
+  [`53`](53-compiti-assegnati-e-passati.md), fetta LAV4; richiesta della sera del 1/12).
 - **DOC3 — packing list**: colli, controllo alla lettura, etichetta del collo, PDF.
 - **DOC4 — documento di spedizione**: PDF con numerazione, dati del negozio e logo, corriere, firma; condivisione.
 - **DOC5 — archivio dei documenti**: elenco con filtri, stato, **storia** di ogni documento (creato, prelevato da,

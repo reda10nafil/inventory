@@ -1,7 +1,8 @@
 # Mappa Wayfinder 4 — richieste dell'utente del 1° dicembre
 
 Quarta mappa, dopo [`map.md`](map.md) (ticket 01-10), [`map-2.md`](map-2.md) (11-20) e [`map-3.md`](map-3.md) (21-34).
-Tracker locale: questa mappa e un file per ticket in `issues/` (**35-52**; 50, 51 e 52 aggiunti la sera). Scritta il 1° dicembre 2026 dopo tre
+Tracker locale: questa mappa e un file per ticket in `issues/` (**35-53**; 50, 51 e 52 aggiunti la sera, 53 nella
+sessione dopo). Scritta il 1° dicembre 2026 dopo tre
 letture del codice in sola lettura (rete e accesso, chat, automazioni e scaffali) e le richieste dell'utente
 ([`richieste-utente-1-dicembre.md`](richieste-utente-1-dicembre.md)). **Niente è stato costruito né provato sul
 telefono in questa sessione: sono piani.**
@@ -21,9 +22,10 @@ l'elenco «Fette di prima assorbite o ancora aperte», che dice anche **che cosa
   la tabella delle fette. Le domande all'utente si fanno **una alla volta, quando la loro fetta è la prossima**.
 - **Quanto è dettagliato ogni ticket.** Piano completo: 35 (operatore), 36 (telefoni collegati), 37 (chat), 39
   (cronologia), 42 (navigatore). **Schema** (che cosa c'è, fette, dipendenze, domande; il dettaglio si scrive quando
-  tocca a loro): 38, 40, 41, 43-49. Il 40 rimanda al piano del ticket 29 per le fette già scritte.
+  tocca a loro): 38, 40, 41, 43-49, 53. Il 40 rimanda al piano del ticket 29 per le fette già scritte.
 - **Ricerche non ancora fatte** (si fanno all'inizio del loro blocco, non prima): NET0, CALL0, NAV0, NOT4, IA0, SHOP0, e
-  la stampa Bluetooth (VEL4). Fino ad allora librerie, servizi e limiti di Android **non sono decisi**.
+  la stampa Bluetooth (VEL4). Fino ad allora librerie, servizi e limiti di Android **non sono decisi**. Dalla sera del
+  1/12 NET0 e CALL0 studiano anche i messaggi e le chiamate «end-to-end».
 - **Correzioni a cose dette o scritte prima** (dalle letture del 1/12):
   1. **Il cloud non è spento.** `LOGIN_ENABLED = false` vuol dire solo che nessuno è obbligato ad accedere: dal 26/11
      «Accedi con Google» nelle Impostazioni del telefono accende il cloud dello spazio. Mai provato su due telefoni. La
@@ -41,7 +43,10 @@ l'elenco «Fette di prima assorbite o ancora aperte», che dice anche **che cosa
 - Prove sul telefono: non toccarlo mentre l'utente lo usa; `uiautomator`, nessun dato vero salvato. I blocchi di rete,
   chat, chiamate e navigatore **non si possono dire fatti senza due telefoni veri**.
 - **Nomi delle fette nuove** (nessuna collisione): OP1-2, NET0-4, CHAT2-5, CALL0-4, CRO1-3, RUN1-2, PASSI+, PRONTE,
-  NODI, DOC1-6, NAV0-11, LOG1-3, NOT1-4, CLI1-5, CRU1, VEL1-4, IA0-2, SHOP0-3; NAV9-11 aggiunte nel pomeriggio; ANA1-4, SIS1, HW1-3, IOS1, IMX1-5 la sera.
+  NODI, DOC1-6, NAV0-11, LOG1-3, NOT1-4, CLI1-5, CRU1, VEL1-4, IA0-2, SHOP0-3; NAV9-11 aggiunte nel pomeriggio; ANA1-4, SIS1, HW1-3, IOS1, IMX1-5 la sera; LAV1-5 (compiti) nella sessione dopo.
+- **Correzione della sera del 1/12 (ticket 37)**: nei messaggi il posto per il mittente c'è (`sender_id`), ma nessuno
+  lo riempie; la schermata e il centro della rete locale scrivono in due archivi diversi; niente è cifrato.
+- **Un'automazione lasciata a metà oggi si perde** (ticket 53): nessuna schermata salva l'esecuzione in corso.
 
 ## Decisions so far
 
@@ -71,6 +76,14 @@ Decisioni dell'utente del 1° dicembre (i ticket sono aperti: queste sono le sce
 - [Import ed export](issues/52-import-ed-export-chiari.md) (sera): l'import non funziona e va rifatto chiaro, con i
   campi del CSV abbinati, creati sul momento o lasciati fuori.
 - **Prima Android, poi iPhone** (sera).
+- **Chat, sesto messaggio** (sera, sessione nuova): anche un piccolo video registrato; chiamare un operatore solo o
+  più operatori; chat di gruppo e «chat collettiva per i compiti e per lavoro»; deve essere «end-to-end» (parola da
+  confermare: letta come «lo leggono solo le persone della conversazione»); «pop-up» da chiarire.
+- [Compiti](issues/53-compiti-assegnati-e-passati.md) (sera, sessione nuova): passare i compiti mancanti di un
+  operatore a un altro. L'utente chiede se metterli nella chat o altrove; **proposta di Claude, non ancora approvata**:
+  una schermata «Compiti» a sé, e in chat la card del compito.
+- **Tutta l'app offline first e a distanza**, ribadito: il proprietario e un operatore che si collegano da lontano
+  (ticket 36, NET2).
 - **I sedici consigli di Claude: tutti approvati** (ticket 41, 43-49).
 - **Ordine**: l'utente pensa di cominciare da telefoni collegati e chat; la scelta finale la dà lui.
 
@@ -113,9 +126,14 @@ Ordine proposto. I blocchi 1 e 2 sono quelli indicati dall'utente.
 | 31 | **HW1-3** | 51 | Schermata Hardware a pezzi, tag sicuri, tag Bluetooth sui capi | — |
 | 32 | **IOS1** | 51 | Versione iPhone | dopo Android (utente, 1/12) |
 | 33 | **IMX1-5** | 52 | Import che funziona, in tre passi, con i campi creati sul momento; export e funzioni chiare. **È un difetto per l'utente: IMX1 conviene farla presto** | un CSV vero dell'utente |
+| 34 | **LAV1-5** | 53 | Compiti: a mano su un telefono, tra operatori (assegnare, passare, accettare), in chat, lavoro lasciato a metà ripreso da un altro, vista del titolare. **Va col blocco della chat**: LAV1 con CHAT2 (stesso prototipo), LAV3 dopo CHAT4 | LAV1 dopo OP1; LAV2 dopo OP2 e NET2 o NET3; LAV3 dopo CHAT4; LAV4 dopo RUN2 e DOC2; LAV5 con CRU1 e NAV6 |
 
 Le fette senza dipendenze (LOG1, RUN1, NAV1, CRU1, VEL1-3) possono andare in una corsia a parte mentre il blocco 1
-aspetta le prove su due telefoni.
+aspetta le prove su due telefoni. LAV1 chiede solo OP1.
+
+**Cambiato la sera del 1/12 nelle righe già scritte**: NET0 (riga 1) studia anche i messaggi «end-to-end», e la scelta
+va fatta **prima di CHAT2** (riga 10); CHAT2 comprende le conversazioni a due e i gruppi; CHAT3 (riga 11) il piccolo
+video registrato; CALL0 (riga 14) le chiamate «end-to-end» e la finestrella del video.
 
 ## Fette di prima assorbite o ancora aperte
 
@@ -163,6 +181,11 @@ Le domande stanno in fondo a ogni ticket. Quelle che servono per cominciare il p
 - Il magazzino ha internet sempre? Marca e modello di modem e nodi Wi-Fi. Quanti telefoni, e chi lavora da lontano.
 - Più operatori sullo stesso telefono, col PIN: sì o no.
 - ~~Versione iPhone: subito o dopo Android.~~ **Risposto** il 1/12 sera: **prima Android, poi iPhone**.
+- **Chieste all'utente la sera del 1/12, in attesa di risposta**: che cosa intende con «end-to-end» e con «pop-up»
+  (ticket 37); se va bene la schermata «Compiti» a sé con la card in chat (ticket 53).
+- Se «end-to-end» è la busta chiusa: il titolare deve poter leggere tutte le chat di lavoro, o solo quelle in cui è
+  dentro (ticket 37, punto 4). Serve prima di CHAT2.
+- Chi può dare un compito a un altro, e se un compito passato va accettato (ticket 53).
 
 ## Not yet specified
 
@@ -217,6 +240,14 @@ Le domande stanno in fondo a ogni ticket. Quelle che servono per cominciare il p
 | Fotocamera con le frecce, a pulsante (sera) | 42 | NAV10 |
 | Tag NFC sicuri e Bluetooth per l'alta gamma (sera) | 51 | HW2, HW3 |
 | Import che non funziona; mappare i campi, crearli sul momento, scegliere quali importare (sera) | 52 | IMX1-5 |
+| Chat: piccolo video registrato (sesto messaggio) | 37 | CHAT3 |
+| Chat di gruppo e «chat collettiva per i compiti e per lavoro» (sesto messaggio) | 37, 53 | CHAT2, LAV3 |
+| Chiamare un operatore solo o più operatori (sesto messaggio) | 38 | CALL1, CALL3 |
+| Chat e chiamate «end-to-end» (sesto messaggio; parola da confermare) | 37, 36, 38 | NET0, CHAT2, CALL0 |
+| «Pop-up» (sesto messaggio; **da chiarire**, due letture) | 37, 38 | CHAT5 o CALL0 |
+| Tutta l'app offline first e a distanza: proprietario e operatore da lontano (sesto messaggio) | 36 | NET1, NET2 |
+| Passare i compiti mancanti di un operatore a un altro (sesto messaggio) | 53 | LAV2, LAV4 |
+| Compiti: nella chat o in un posto loro (sesto messaggio, domanda dell'utente) | 53 | LAV1, LAV3 |
 | Scaffale pieno → un altro scaffale da solo (30/11) | 40 | PASSI+ |
 | Packing list col suono che sale (Suoni e notifiche) | 40, 41 | PRONTE, DOC3 |
 

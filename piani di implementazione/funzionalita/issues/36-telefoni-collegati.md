@@ -15,6 +15,15 @@ punto B. Viene da [`32-accesso-e-rete-del-negozio.md`](32-accesso-e-rete-del-neg
 
 L'interfaccia di oggi è «da rifare completamente».
 
+Ribadito la sera del 1/12 (sesto messaggio), con due esempi nuovi:
+
+> «Ovviamente l'intera applicazione deve poter funzionare offline first e anche a distanza. Magari, non so, qualche
+> modo che potrebbe permettere all'app di collegarsi al magazzino anche a distanza. Esempio, il proprietario vuole
+> collegarsi a distanza, oppure un operatore che deve collegarsi a distanza per fare dei lavori sull'app.»
+
+È la fetta NET2 qui sotto: niente di nuovo da costruire, due casi in più per la prova (il titolare da lontano, un
+operatore da lontano). Nello stesso messaggio chiede la chat «end-to-end»: vedi il punto 5 di NET0.
+
 ## Che cosa c'è adesso (letto nel codice il 1/12, **niente provato su due telefoni**)
 
 **Internet (Supabase).**
@@ -70,6 +79,11 @@ Due telefoni veri. Si annota ogni esito, anche con i log.
    del realtime di Supabase per questo uso, accesso senza Google (invito col QR).
 4. **Decisione che ne esce**: tenere l'unione dell'inventario intero o passare al registro delle operazioni (proposta);
    quale accesso serve agli operatori.
+5. **Ricerca aggiunta la sera del 1/12 — messaggi «end-to-end»** (ticket 37): come fare in modo che un messaggio lo
+   leggano solo i telefoni delle persone della conversazione, su tutte e due le strade; dove nascono e come si
+   scambiano le chiavi (l'invito col QR può portarle); che cosa succede col telefono perso, con l'operatore nuovo e
+   con quello tolto. Esce con una proposta e le scelte da far fare all'utente. Vale per la chat; l'inventario resta
+   protetto per spazio di lavoro.
 
 ### NET1 — registro delle operazioni e unione (dopo NET0)
 
