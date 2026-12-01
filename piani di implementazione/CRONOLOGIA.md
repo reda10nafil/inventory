@@ -14,6 +14,7 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
 - **Navigatore, pomeriggio**: l'utente conferma 2D e 3D insieme, una mappa per luogo, piani e ripiani, algoritmi che correggono con le letture; dice di farlo più avanti, dopo uno studio più attento. Ticket 42 ampliato (scala delle tecnologie, correzioni, percorsi, extra, fette NAV9-11): progetto, niente verificato.
 - **Piani**: sono sul branch; portarli su `main` è una domanda ancora aperta (l'utente ha detto «salva solamente Suoni e notifiche», che era già su `main`).
 - **Sera**: risposte dell'utente sul navigatore (deve bastare il telefono, hardware in più facoltativo e configurabile; iPhone 15 in su e Android 16-17; fotocamera con le frecce a pulsante; un modem Wi-Fi 6, nodi forse più avanti) e idea dell'arrivo merce. Ticket 42 aggiornato; ticket nuovi 50 (anagrafica veloce e sistemazione guidata) e 51 (hardware facoltativo, versione iPhone, tag sicuri e Bluetooth per l'alta gamma). Da sapere: l'app oggi è costruita e provata solo su Android.
+- **Sera, ultimo messaggio**: prima Android, poi iPhone. L'utente segnala che l'import dei prodotti non funziona e che import ed export non si capiscono: ticket nuovo 52 (riprodurre sul telefono con un suo CSV, import in tre passi con i campi abbinati, creati sul momento o lasciati fuori). Si continua in una sessione nuova.
 - **Aperto**: l'utente sceglie il blocco da cui cominciare (pensa a telefoni collegati e chat). NET0 vuole due telefoni veri.
 
 ## 30 novembre 2026 — Suoni e notifiche

@@ -48,6 +48,6 @@ quarto messaggio. Tocca i ticket 42 (navigatore), 47 (stampa Bluetooth), 22 (NFC
 
 ## Da confermare con l'utente
 
-- La versione iPhone: subito o dopo che Android è a posto.
+- ~~La versione iPhone: subito o dopo che Android è a posto.~~ **Risposto** il 1/12 sera: **dopo Android**.
 - I tag sicuri servono per la **vendita** (certificato di autenticità al cliente) o solo per l'uso interno.
 - Quali apparecchi ha già o pensa di comprare per primi.

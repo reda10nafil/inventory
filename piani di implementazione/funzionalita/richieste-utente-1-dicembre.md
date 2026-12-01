@@ -110,6 +110,18 @@ prima (`debf229`). Se portare su `main` anche i piani resta **da chiedere**.
 Ticket nuovi: [`50`](issues/50-arrivo-merce-anagrafica-e-sistemazione.md) (arrivo merce) e
 [`51`](issues/51-hardware-facoltativo-e-capi-di-alta-gamma.md) (hardware facoltativo, iPhone, alta gamma).
 
+### iPhone, import ed export: quinto messaggio (sera)
+
+- **iPhone dopo Android**: «per il momento pensiamo solamente a fare l'applicazione su Android e poi penseremo a farla
+  anche sull'iPhone».
+- Non ha capito perché l'iPhone dovrebbe essere diverso da Android per usare l'app: «non ha senso». Da spiegare meglio:
+  l'app è la stessa; cambiano solo i sensori e le radio che ogni telefono mette a disposizione.
+- **Import ed export**: esportare funziona, **importare no**, «bisogna farlo». Tante funzioni di questa parte non si
+  capisce a che cosa servono. Importare da un CSV vuol dire **mappare i prodotti e i campi**: i campi del CSV che non
+  esistono si devono poter **creare sul momento**; di quelli che esistono si scelgono **quali importare**. «Bisognerà
+  configurarla al meglio.» Ticket nuovo: [`52`](issues/52-import-ed-export-chiari.md).
+- **Sessione nuova**: questa è troppo piena; delle funzionalità si continua a parlare nella prossima.
+
 ## I. Consigli di Claude, tutti approvati
 
 «Mi piacciono veramente, veramente molto. Tutti quelli che hai menzionato.»
