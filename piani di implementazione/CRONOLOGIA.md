@@ -3,6 +3,16 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 1° dicembre 2026 — Suoni e notifiche su `main`; mappa 4 e piani (ticket 35-49)
+
+- **Suoni e notifiche su `main`** (sì dell'utente): `main` su GitHub portato a `debf229`, avanzamento diretto di `claude/suoni-notifiche` senza commit di unione. Il `main` locale della cartella principale non è stato toccato (ha file modificati che non sono di questa sessione).
+- **Richieste dell'utente del 1° dicembre** in `funzionalita/richieste-utente-1-dicembre.md`: chat come WhatsApp con le chiamate, telefoni collegati anche a distanza (offline first), automazioni che spiegano, documenti di magazzino, profilo dell'operatore, cronologia col nome e l'export, registro dell'uso, navigatore del magazzino; approvati tutti i sedici consigli.
+- **Mappa 4** (`funzionalita/map-4.md`) con l'ordine dei lavori e la tabella di copertura; **ticket 35-49** in `funzionalita/issues/`. Piano completo per 35, 36, 37, 39 e 42; schema per gli altri. Puntatori aggiunti nei ticket 29, 30, 32.
+- **Tre letture del codice in sola lettura** (rete e accesso, chat, automazioni e scaffali); gli esiti sono nella sezione «Che cosa c'è adesso» dei ticket. Correzioni a cose dette prima: il cloud non è spento (dal 26/11 «Accedi con Google» nelle Impostazioni lo accende, mai provato su due telefoni); l'autore in Cronologia c'è già nel codice (ACC1), va riprodotto sul telefono perché l'utente non lo vede; sulla rete locale passa solo la chat; la Chat è una demo su un telefono solo.
+- **Non fatto**: nessun codice dell'app cambiato, nessuna prova sul telefono, nessuna delle ricerche NET0, CALL0, NAV0, NOT4, IA0, SHOP0.
+- **Dove sono i piani**: branch `claude/suoni-notifiche`, non su `main` finché l'utente non lo dice.
+- **Aperto**: l'utente sceglie il blocco da cui cominciare (pensa a telefoni collegati e chat). NET0 vuole due telefoni veri.
+
 ## 30 novembre 2026 — Suoni e notifiche
 
 - Branch `claude/suoni-notifiche` (worktree `vibrant-hofstadter-9ddd56`), base `54eb5d5`; commit 2fa9a53 (proposta), 9e815a6, db65239, 722ff5d, c736350, 9b2b877. Non su `main`.

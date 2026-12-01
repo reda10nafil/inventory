@@ -6,6 +6,7 @@ Punto di riferimento per decisioni, stato verificato, lavoro da fare e cronologi
 
 - [Piano di implementazione](PIANO_IMPLEMENTAZIONE.md): requisiti, baseline, fasi, dipendenze, rischi e criteri di accettazione.
 - [Cronologia](CRONOLOGIA.md): registro progressivo e aggiornabile delle attività e verifiche.
+- [Mappa 4](funzionalita/map-4.md): ordine dei lavori dal 1° dicembre 2026 (ticket 35-49 in `funzionalita/issues/`); le mappe di prima e le richieste dell'utente giorno per giorno sono in `funzionalita/`.
 
 ## Decisioni confermate il 20 ottobre 2026
 

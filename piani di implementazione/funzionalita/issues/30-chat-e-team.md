@@ -2,6 +2,8 @@
 
 Tipo: grilling + research (verifica). Stato: **verificato** il 23 novembre 2026 mattina (solo lettura del codice: i server erano spenti, le prove sono pronte e non lanciate) e **deciso dall'utente** in quattro risposte. Fette: **CHAT1**, **RETE1**, **RETE2**, **RIC1**, **RIC2**, **RIC3**. Riapre il ticket 10 (sincronizzazione). Mappa: [`../map-3.md`](../map-3.md). Verifica completa: [`../ricerche/verifiche-23/verifica-chat-team.md`](../ricerche/verifiche-23/verifica-chat-team.md) (difetti `CT01…CT19`), prove pronte in `../ricerche/verifiche-23/script/chat-team/ct-chat-team.cjs`.
 
+**Dal 1° dicembre 2026**: la Chat si rifà da zero. Le fette CHAT1, RIC1, RIC2 e RIC3 sono assorbite da [`37-chat-come-whatsapp.md`](37-chat-come-whatsapp.md), RETE1 e RETE2 da [`36-telefoni-collegati.md`](36-telefoni-collegati.md), le chiamate sono in [`38-chiamate-audio-e-video.md`](38-chiamate-audio-e-video.md); mappa [`../map-4.md`](../map-4.md). Questo ticket resta come elenco dei difetti verificati (CT01…).
+
 ## Question
 
 Come devono funzionare Chat e Team perché gli operatori possano inviare, ricevere e gestire uno o più prodotti tra loro (e le automazioni), dove si aprono, e su quale rete viaggiano i dati?

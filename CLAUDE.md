@@ -23,9 +23,11 @@ Puntatore sottile: requisiti, stato verificato e cronologia stanno in `piani di 
 - 2026-11-21 — Web: `index.js` usa `registerRootComponent` solo su web; WatermelonDB con `src/db/adapter.ts` (SQLite) / `adapter.web.ts` (LokiJS); il client Supabase ricade su `app.json` quando `expo-constants` è vuoto.
 
 - 2026-11-21 — Login Google disattivato (`LOGIN_ENABLED = false` in `contexts/AuthContext.tsx`): app solo locale, spazio `local`, nessuna sync cloud.
+- 2026-11-26 — Accesso facoltativo: «Accedi con Google» nelle Impostazioni del telefono accende il cloud dello spazio (unione dell'inventario intero, foto online, backup su Drive). `LOGIN_ENABLED` resta `false`: nessun obbligo di accesso. Mai provato su due telefoni (ticket 36 in `piani di implementazione/funzionalita/issues/`).
 
 ## Roadmap e stato
 - Vedi `piani di implementazione/PIANO_IMPLEMENTAZIONE.md`.
+- Dal 1° dicembre 2026 l'ordine dei lavori è in `piani di implementazione/funzionalita/map-4.md` (ticket 35-49).
 - Da verificare: Android, NFC e mesh su dispositivo reale.
 
 ## Strumenti e MCP del progetto

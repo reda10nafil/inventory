@@ -2,6 +2,8 @@
 
 Tipo: grilling + research (verifica). Stato: **verificato** il 23 novembre 2026 mattina; piano proposto; due domande aperte. **Le parti di COD sono fatte il 23** (AU-V07, AU-V14, P26, inserimento a mano nelle automazioni; ticket 22, fetta COD). **ESE fatta il 23** (esecuzione corretta: AU-V01-V06, AU-V08, AU-V09, AU-V12, AU-N13, AU-N17, P16, P17; prova `prova/ese-automazioni.cjs`, collaudo CF-F7 e parte ESE di CF-E3). Fette: **ESE** (esecuzione corretta, presto: rovina dati), **FLU1** (ricevimento, uscita a cliente, trasferimento con quantità), **CON** (conta col lettore e audit salvato), **FLU2** (passi nuovi del costruttore), **RIO** (riordino), **RES** (reso), **VOCI** (voci «Prossimamente»); le etichette in serie stanno nella fetta ETI (ticket 22), **fatta il 24** (AU-A8, AU-V16; vedi sotto). Mappa: [`../map-3.md`](../map-3.md). Verifica completa: [`../ricerche/verifiche-23/verifica-automazioni.md`](../ricerche/verifiche-23/verifica-automazioni.md) (difetti `AU-V01…V16`, `AU-N13`, `AU-N17`, proposte `AU-A0…A9`), script in `../ricerche/verifiche-23/script/automazioni/`.
 
+**Dal 1° dicembre 2026**: l'ordine delle fette e quello che si aggiunge (esecuzione che spiega, storia delle esecuzioni, altri passi, altre automazioni pronte) sono in [`40-automazioni-passi-pronte-esecuzione.md`](40-automazioni-passi-pronte-esecuzione.md) e in [`../map-4.md`](../map-4.md). Il piano di FLU1, CON, FLU2, RIO, RES e VOCI resta qui.
+
 **Nota del 23 mattina**: il resoconto dice per gli scaffali «avviso, mai blocco». È superato dalla risposta dell'utente (ticket 15): avviso dall'80% e **blocco** quando il prodotto non entra.
 
 ## Question

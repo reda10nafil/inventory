@@ -2,6 +2,8 @@
 
 Tipo: research (A0, fatta il 24 novembre 2026) + task. Stato: **piano pronto, separazione da confermare con l'utente**. Fette: **ACC1**, **RETE0**, **ACC3** (nuove); **RETE2a / RETE2b** (RETE2 divisa); cambiano CHAT1 e L1 (ticket 20, 30). Difetti: `AR01…AR23` e i `CT..` della verifica del 23. Mappa: [`../map-3.md`](../map-3.md). Richieste del giorno: [`../richieste-utente-24-novembre.md`](../richieste-utente-24-novembre.md). Esiti, script e piano completo di A0: `side-session-notes/local_e2f2734a…/a0/` (`difetti.md`, `piano.md`, `serve-dall-utente.md`).
 
+**Dal 1° dicembre 2026**: ACC3 è assorbita da [`35-operatore-profilo-e-identita.md`](35-operatore-profilo-e-identita.md) (OP2), RETE2a e RETE2b da [`36-telefoni-collegati.md`](36-telefoni-collegati.md); «Accesso» e «Rete del negozio» si rifanno in una schermata sola («Persone e telefoni», fetta NET4); mappa [`../map-4.md`](../map-4.md). Questo ticket resta per ACC1, RETE0 e i difetti AR01….
+
 ## Richiesta dell'utente (24 novembre)
 
 «Accesso Multi-Utente» va **rifatto da zero**: non funziona, è pieno di difetti e contiene **due funzionalità diverse**, da separare.

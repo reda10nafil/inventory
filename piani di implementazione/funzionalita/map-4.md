@@ -1,0 +1,192 @@
+# Mappa Wayfinder 4 — richieste dell'utente del 1° dicembre
+
+Quarta mappa, dopo [`map.md`](map.md) (ticket 01-10), [`map-2.md`](map-2.md) (11-20) e [`map-3.md`](map-3.md) (21-34).
+Tracker locale: questa mappa e un file per ticket in `issues/` (**35-49**). Scritta il 1° dicembre 2026 dopo tre
+letture del codice in sola lettura (rete e accesso, chat, automazioni e scaffali) e le richieste dell'utente
+([`richieste-utente-1-dicembre.md`](richieste-utente-1-dicembre.md)). **Niente è stato costruito né provato sul
+telefono in questa sessione: sono piani.**
+
+## Destination
+
+Tutte le richieste del 1° dicembre e tutto quello che restava nei piani di prima, in un ordine solo, ognuno con il suo
+ticket: operatori e telefoni collegati (anche da lontano), chat come WhatsApp con le chiamate, cronologia con autore ed
+export, automazioni che spiegano, documenti di magazzino, navigatore del magazzino, registro dell'uso, e i sedici
+consigli approvati. Tabella di copertura in fondo: nessun pezzo perso.
+
+## Notes
+
+- Regole dell'utente che restano: «il modo più giusto e corretto e semplificato»; «non puoi perdere pezzi in giro».
+- **Differenza da Wayfinder puro**, come nelle mappe 2 e 3: i ticket portano anche il piano e la verifica, e la mappa ha
+  la tabella delle fette. Le domande all'utente si fanno **una alla volta, quando la loro fetta è la prossima**.
+- **Quanto è dettagliato ogni ticket.** Piano completo: 35 (operatore), 36 (telefoni collegati), 37 (chat), 39
+  (cronologia), 42 (navigatore). **Schema** (che cosa c'è, fette, dipendenze, domande; il dettaglio si scrive quando
+  tocca a loro): 38, 40, 41, 43-49. Il 40 rimanda al piano del ticket 29 per le fette già scritte.
+- **Ricerche non ancora fatte** (si fanno all'inizio del loro blocco, non prima): NET0, CALL0, NAV0, NOT4, IA0, SHOP0, e
+  la stampa Bluetooth (VEL4). Fino ad allora librerie, servizi e limiti di Android **non sono decisi**.
+- **Correzioni a cose dette o scritte prima** (dalle letture del 1/12):
+  1. **Il cloud non è spento.** `LOGIN_ENABLED = false` vuol dire solo che nessuno è obbligato ad accedere: dal 26/11
+     «Accedi con Google» nelle Impostazioni del telefono accende il cloud dello spazio. Mai provato su due telefoni. La
+     schermata Accesso dice ancora «Spento per ora».
+  2. **L'autore in Cronologia c'è già nel codice** (ACC1, 24/11). Se l'utente non lo vede, la causa va riprodotta sul
+     telefono (cinque ipotesi nel ticket 39), non riscritta da zero.
+  3. **L'esecuzione di un'automazione mostra già il passo di adesso** («Step N di M» e i prossimi tre). Manca la
+     spiegazione, che cosa si è appena fatto, l'esito e la storia.
+  4. **Sulla rete locale passa solo la chat**, non l'inventario, e l'aggancio con ogni probabilità non regge su un
+     telefono vero.
+  5. **La Chat è una demo su un telefono solo**: card finte, «eseguito» finto, nessun mittente.
+- Restano i vincoli di sempre (`grafo-lavori.md`, mappe 2 e 3): dati per spazio, campi nuovi facoltativi, nessuna
+  perdita, logica in `utils/` con test, ruoli del tema, verde prima del commit, voce in `../CRONOLOGIA.md`, **niente su
+  `main` senza il sì dell'utente**, `syncro_flow_flutter/` e `app/` intoccabili.
+- Prove sul telefono: non toccarlo mentre l'utente lo usa; `uiautomator`, nessun dato vero salvato. I blocchi di rete,
+  chat, chiamate e navigatore **non si possono dire fatti senza due telefoni veri**.
+- **Nomi delle fette nuove** (nessuna collisione): OP1-2, NET0-4, CHAT2-5, CALL0-4, CRO1-3, RUN1-2, PASSI+, PRONTE,
+  NODI, DOC1-6, NAV0-8, LOG1-3, NOT1-4, CLI1-5, CRU1, VEL1-4, IA0-2, SHOP0-3.
+
+## Decisions so far
+
+Decisioni dell'utente del 1° dicembre (i ticket sono aperti: queste sono le scelte già date, non le risposte finali).
+
+- [Telefoni collegati](issues/36-telefoni-collegati.md): offline first; si lavora anche **da un'altra città** mentre in
+  magazzino lavorano; si verifica il Wi-Fi del magazzino coi suoi nodi; interfaccia rifatta da zero.
+- [Chat come WhatsApp](issues/37-chat-come-whatsapp.md): messaggi, audio, foto, video, condivisione di inventario,
+  prodotti e automazioni; interfaccia rifatta da zero.
+- [Chiamate audio e video](issues/38-chiamate-audio-e-video.md): a due e di gruppo.
+- [Operatore: profilo e identità](issues/35-operatore-profilo-e-identita.md): profilo rifatto, visibile fuori dalla sua
+  schermata, con la foto.
+- [Cronologia](issues/39-cronologia-autore-ed-export.md): il nome di chi ha fatto che cosa; export, anche per operatore.
+- [Automazioni](issues/40-automazioni-passi-pronte-esecuzione.md): altri passi e altre pronte; lo schema a nodi resta
+  all'inizio; durante l'esecuzione l'app spiega che cosa si fa e a che punto si è.
+- [Ordini e documenti](issues/41-ordini-e-documenti.md): picking list, packing list, documenti di spedizione, con la
+  loro cronologia.
+- [Navigatore del magazzino](issues/42-navigatore-del-magazzino.md): mappa 3D, operatori in tempo reale, segnalazioni,
+  guida allo scaffale dal documento, ricalcolo con una lettura, poca batteria.
+- [Registro degli errori e dell'uso](issues/43-registro-errori-e-uso.md): anche dove si preme e dove si inciampa.
+- **I sedici consigli di Claude: tutti approvati** (ticket 41, 43-49).
+- **Ordine**: l'utente pensa di cominciare da telefoni collegati e chat; la scelta finale la dà lui.
+
+## Fette da eseguire
+
+Ordine proposto. I blocchi 1 e 2 sono quelli indicati dall'utente.
+
+| # | Fetta | Ticket | Che cosa | Dipende da |
+| --- | --- | --- | --- | --- |
+| 1 | **NET0** | 36 | Prova su due telefoni di quello che c'è (cloud e rete locale) e ricerca; decide la forma della sincronizzazione e dell'accesso | due telefoni |
+| 2 | **OP1** | 35 | Profilo che funziona: foto come file, nome al primo avvio, avatar in Home, Cronologia, Scheda, Rete | — |
+| 3 | **CRO1** | 39 | Il nome dell'operatore sempre visibile in Cronologia (riprodurre, correggere) | OP1 |
+| 4 | **NET1** | 36 | Registro delle operazioni e unione, con test | NET0 |
+| 5 | **OP2** | 35 | Operatori dello spazio: elenco condiviso, invito, ruoli | NET1 |
+| 6 | **NET2** | 36 | Internet: lavoro a distanza in tempo reale | NET1, OP2 |
+| 7 | **NET3** | 36 | Rete locale del magazzino che regge, coi nodi Wi-Fi, senza internet | NET1 |
+| 8 | **NET4** | 36 | Schermata «Persone e telefoni» rifatta (prototipo prima) | NET2, NET3 |
+| 9 | **LOG1** | 43 | Diario di errori, schermate e tocchi sul telefono (presto: aiuta le prove) | — |
+| 10 | **CHAT2** | 37 | Chat nuova col testo vero, in Home (prototipo prima) | OP1; tra telefoni NET2 o NET3 |
+| 11 | **CHAT3** | 37 | Foto, video, audio, file | CHAT2 |
+| 12 | **CHAT4** | 37 | Prodotti, automazioni, documenti e richieste in chat | CHAT2 |
+| 13 | **NOT1**, **CHAT5** | 44, 37 | Notifiche di base e avvisi dei messaggi | CHAT2 |
+| 14 | **CALL0-4** | 38 | Chiamate: ricerca, audio a due, video e da lontano, gruppo, squillo | NET2, CHAT2 |
+| 15 | **CRO2**, **CRO3** | 39 | Filtri (operatore, prodotto), cronologia più completa, export CSV e PDF | CRO1 |
+| 16 | **RUN1**, **RUN2** | 40 | Esecuzione che spiega (prototipo prima) e storia delle esecuzioni | — |
+| 17 | **FLU1, CON, FLU2** | 29, 40 | Ricevimento, uscita, trasferimento, conta, passi di carico e scarico | RUN1 |
+| 18 | **PASSI+**, **RIO, RES, VOCI** | 40, 29 | Altri passi, scaffale pieno, riordino, reso, voci «Prossimamente» | FLU2 |
+| 19 | **DOC1-6** | 41 | Ordini, picking list, packing list, spedizione, archivio, arrivi | FLU1; risposte dell'utente |
+| 20 | **PRONTE** | 40 | Prelievo, Imballo, Spedizione e le altre automazioni pronte | DOC2, PASSI+ |
+| 21 | **NAV0-3** | 42 | Ricerca, pianta del magazzino, percorso, «dove sono» con le letture | — |
+| 22 | **NAV4-8** | 42 | Passi e bussola, giro di prelievo, operatori e segnalazioni, 3D, Wi-Fi | NAV3; NAV5 dopo DOC2; NAV6 dopo NET2 |
+| 23 | **NOT2-4** | 44 | Promemoria della data, riepilogo del mattino, notifiche ad app chiusa | NOT1 |
+| 24 | **CLI1-5** | 45 | Scheda cliente, prenotato e in visione, storia dei prezzi, catalogo, manutenzione | FLU1 |
+| 25 | **CRU1** | 46 | Cruscotto del titolare | — |
+| 26 | **VEL1-4** | 47 | Lettura in serie, annulla, modalità guanti, stampa Bluetooth | — |
+| 27 | **LOG2-3** | 43 | Registro sul cloud e sua lettura | NET2 |
+| 28 | **IA0-2** | 48 | Compilazione dalla foto, ricerca per foto | NET2 |
+| 29 | **SHOP0-3** | 49 | Shop online | NET2, DOC1 |
+
+Le fette senza dipendenze (LOG1, RUN1, NAV1, CRU1, VEL1-3) possono andare in una corsia a parte mentre il blocco 1
+aspetta le prove su due telefoni.
+
+## Fette di prima assorbite o ancora aperte
+
+**Assorbite da questa mappa** (non si eseguono più col vecchio nome): CHAT1, RIC1, RIC2, RIC3 → ticket 37; RETE1,
+RETE2a, RETE2b → ticket 36; ACC3 → ticket 35 (OP2).
+
+**Restano col loro ticket e il loro piano**, ancora da fare:
+
+- **Campi, consegne 2 e 3** del 30/11 ([`richieste-utente-30-novembre.md`](richieste-utente-30-novembre.md)): editor in
+  ordine fisso, controlli col disegno, tipi Codice, Colore e Calcolo, Sì/No spiegato, documento con anteprima, data con
+  promemoria (questa con NOT2).
+- **Codici** (27/11, punto D; ticket 22): «SKU» scritto ovunque, codice BIN/LOC degli scaffali, campo EAN/GTIN; fetta
+  **GS1** (Impostazioni «Codici ed etichette»); fetta **N2** («Leggi più tag», ticket 17).
+- **FOTO** (ticket 27): foto che restano dopo «Svuota cache». Il ticket la dà ancora da fare; da riprovare sul telefono
+  (collaudo CF-T5) prima di lavorarci, perché dal 26/11 le foto diventano WebP e vanno online.
+- **Zoom nel visore** delle foto (secondo passo di GAL).
+- **Backup configurabili** (`../PIANO_IMPLEMENTAZIONE.md`, fase 4): dal 26/11 c'è il backup giornaliero su Drive;
+  mancano la scelta della cadenza, l'elenco e il ripristino.
+- **Immagini scaricate dai link** nell'import CSV.
+- **Prove sul telefono** del gruppo T di [`collaudo-finale.md`](collaudo-finale.md).
+
+## Da confermare con l'utente (una domanda quando la fetta è la prossima)
+
+Le domande stanno in fondo a ogni ticket. Quelle che servono per cominciare il primo blocco:
+
+- **Accesso degli operatori**: invito col QR del titolare, senza password (proposta), o un account Google a testa.
+- Il magazzino ha internet sempre? Marca e modello di modem e nodi Wi-Fi. Quanti telefoni, e chi lavora da lontano.
+- Più operatori sullo stesso telefono, col PIN: sì o no.
+
+## Not yet specified
+
+- **Che cosa fare quando due persone cambiano la stessa cosa** oltre la regola di base (ultimo cambio per campo): si
+  capisce con NET0 e con l'uso vero.
+- **Più negozi o più magazzini** dello stesso titolare in uno spazio solo, o uno spazio per ciascuno.
+- **Operatore esterno** con accesso limitato (un corriere, un cliente che vede solo il catalogo).
+- **Lotti e scadenze** (resta da `map.md`): serve solo se entrano articoli che scadono.
+- **Navigatore**: più edifici collegati da un tragitto esterno; la pianta rilevata camminando invece che disegnata.
+- **Automazioni con condizioni e rami** (NODI): forma da decidere quando PASSI+ è fatta.
+- **Chiamate**: registrazione delle chiamate e condivisione dello schermo.
+- **Versione web**: che cosa di tutto questo deve funzionare anche dal computer (cruscotto, mappa, chat).
+
+## Out of scope
+
+- Fatturazione, contabilità, IVA, pagamenti (da `map-2.md`).
+- Porting su Flutter: `syncro_flow_flutter/` resta un prodotto a parte.
+- Resolver GS1 e App Links (risposta dell'utente del 23/11).
+
+## Copertura: ogni richiesta ha il suo ticket
+
+| Richiesta del 1° dicembre | Ticket | Fette |
+| --- | --- | --- |
+| A. Chat come WhatsApp: messaggi, audio, foto, video, condivisioni | 37 | CHAT2-5 |
+| A. Chiamate audio e video, anche di gruppo | 38 | CALL0-4 |
+| B. Offline first, a distanza, Wi-Fi e nodi del magazzino, interfaccia rifatta | 36 | NET0-4 |
+| C. Altri passi e automazioni pronte; esecuzione che spiega | 40 (e 29) | RUN1-2, FLU1, CON, FLU2, PASSI+, RIO, RES, PRONTE, VOCI, NODI |
+| D. Picking list, packing list, documenti di spedizione, con cronologia | 41 | DOC1-6 |
+| E. Profilo dell'operatore rifatto, visibile, con la foto | 35 | OP1-2 |
+| F. Cronologia col nome, esportabile anche per operatore | 39 | CRO1-3 |
+| G. Registro degli errori, dei tocchi e degli inciampi | 43 | LOG1-3 |
+| H. Navigatore del magazzino | 42 | NAV0-8 |
+| 1. Cruscotto del titolare (e valore di magazzino) | 46 | CRU1 |
+| 2. Prenotato / in visione | 45 | CLI2 |
+| 3. Scheda cliente | 45 | CLI1 |
+| 4. Lista di prelievo | 41, 42 | DOC2, NAV5 |
+| 5. Stampa su etichettatrice Bluetooth | 47 | VEL4 |
+| 6. Lettura in serie veloce | 47 | VEL1 |
+| 7. Annulla l'ultima azione | 47 | VEL2 |
+| 8. Avvisi programmati | 44 | NOT1, NOT3 |
+| 9. Ricerca per foto | 48 | IA2 |
+| 10. Compilazione dalla foto | 48 | IA1 |
+| 11. Catalogo condivisibile | 45 | CLI4 |
+| 12. Shop online | 49 | SHOP0-3 |
+| 13. Storia dei prezzi e prezzo minimo | 45 | CLI3 |
+| 14. Manutenzione dei capi | 45 | CLI5 |
+| 15. Modalità guanti / una mano | 47 | VEL3 |
+| 16. Registro degli errori dell'app | 43 | LOG1-3 |
+| Scaffale pieno → un altro scaffale da solo (30/11) | 40 | PASSI+ |
+| Packing list col suono che sale (Suoni e notifiche) | 40, 41 | PRONTE, DOC3 |
+
+## Per chi apre la prossima sessione
+
+1. Leggere questa mappa, poi il ticket del blocco scelto dall'utente. I piani sono sul branch `claude/suoni-notifiche`
+   finché l'utente non dice di portarli su `main`.
+2. Se il blocco è il primo: **NET0 vuole due telefoni veri**. Senza il secondo telefono si possono fare OP1, CRO1 e LOG1.
+3. Chat, «Persone e telefoni» ed esecuzione delle automazioni partono da un **prototipo da far vedere**: l'utente ha
+   bocciato le interfacce di oggi.
+4. Telefono e build dell'APK: fondo di [`richieste-utente-30-novembre.md`](richieste-utente-30-novembre.md) (indirizzo
+   adb, cartella di build, regole per non disturbare l'utente).
