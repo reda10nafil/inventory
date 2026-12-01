@@ -142,6 +142,10 @@ Da sapere: gli scaffali di metallo disturbano la bussola. Per la direzione si us
 e dai corridoi, e non la bussola da sola. Tecnologie più nuove (misura della distanza via Bluetooth di ultima
 generazione, Wi-Fi di nuova generazione) vanno guardate in NAV0: esistono solo sui telefoni più recenti.
 
+**Due controlli in più per NAV0**: se `expo-sensors` su Android dà i passi uno alla volta o a gruppi in ritardo (nel
+secondo caso servono l'accelerometro grezzo o un modulo nativo); se il nodo Wi-Fi a cui il telefono è collegato si può
+leggere senza fare una scansione (sarebbe un indizio di zona gratuito, che i limiti di Android non toccano).
+
 ### 3. L'intelligenza che corregge
 
 1. **Fusione dei segnali.** Un calcolo tiene insieme tante ipotesi di «dove sono» e le pesa con tutto quello che
@@ -198,6 +202,6 @@ generazione, Wi-Fi di nuova generazione) vanno guardate in NAV0: esistono solo s
 
 - **Sempre**: esatto a ogni lettura, e il lavoro di magazzino è fatto di letture.
 - **Senza hardware nuovo**: tra una lettura e l'altra si sa in che corridoio si è, con un errore di qualche metro che
-  la lettura dopo azzera. È il livello di Google Maps all'aperto.
+  la lettura dopo azzera. Più o meno come un navigatore all'aperto, a grandi linee.
 - **Al decimetro in continuo**: solo con hardware apposta (UWB) o con la fotocamera accesa. Si decide dopo aver visto
   quanto basta il resto.

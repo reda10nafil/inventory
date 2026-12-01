@@ -84,7 +84,8 @@ Parole dell'utente, riassunte; lui stesso dice che è «solamente uno spunto» d
 - Obiettivo: «super intelligente e super preciso come Google Maps, però per i magazzini e per gli operatori».
 - Domanda a Claude: che cos'altro aggiungere, quali tecnologie e quali stack, per renderlo «perfetto e super preciso».
 
-Sui piani: «salva solamente Suoni e notifiche» (già su `main` dal mattino); i piani restano sul branch.
+Sui piani: l'utente dice «salva solamente Suoni e notifiche», pensando che non fosse ancora su `main`; lo era già da
+prima (`debf229`). Se portare su `main` anche i piani resta **da chiedere**.
 
 ## I. Consigli di Claude, tutti approvati
 
