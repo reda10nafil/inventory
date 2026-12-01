@@ -15,7 +15,8 @@ Sera del 1/12 (sesto messaggio):
 > funziona offline first e anche su internet.»
 
 Che cosa aggiunge: si chiama **una persona sola** dalla conversazione a due e **tutti** da quella di gruppo o del
-compito (ticket 37 e 53); anche le chiamate dovrebbero essere «end-to-end» (parola da confermare, vedi il ticket 37).
+compito (ticket 37 e 53); anche le chiamate dovrebbero essere «end-to-end» (confermato la notte del 1/12: cifrate tra chi chiama e chi riceve,
+vedi il ticket 37). Il «pop-up» l'utente ha detto di lasciarlo stare.
 Il piccolo video registrato è un messaggio, non una chiamata: sta nel ticket 37 (CHAT3).
 
 ## Che cosa c'è adesso
@@ -38,7 +39,8 @@ Niente. Nell'app non c'è nessuna libreria per le chiamate (né WebRTC né altro
   chiamate da lontano e di gruppo, con i prezzi; come far squillare Android ad app chiusa; consumo di batteria e dati.
   **Aggiunto la sera del 1/12**: se la chiamata resta chiusa da capo a capo («end-to-end») anche quando passa dal
   servizio d'appoggio, a due e in gruppo; se la videochiamata può restare in una **finestrella sopra l'app** mentre si
-  lavora (una delle letture di «pop-up»). Esce con una proposta e i costi, da far scegliere all'utente.
+  lavora (era una delle letture di «pop-up», che l'utente ha poi detto di lasciar stare: resta un'idea, non una
+  richiesta). Esce con una proposta e i costi, da far scegliere all'utente.
 - **CALL1 — chiamata audio a due sulla rete del magazzino.** Dalla chat e dall'avatar di un operatore.
 - **CALL2 — video, e chiamate da lontano** via internet.
 - **CALL3 — gruppo** audio e video.

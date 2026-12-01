@@ -185,3 +185,24 @@ Che cosa c'è di nuovo rispetto ai messaggi di prima:
 - **Compiti**: «passare i **compiti mancanti** di un operatore a un altro». Domanda dell'utente a Claude: metterli nella
   chat o «da qualche altra parte con i compiti. da fare durante le operazioni in magazzino». Ticket nuovo
   [`53`](issues/53-compiti-assegnati-e-passati.md).
+
+## Settimo messaggio (notte): risposte su «end-to-end» e «pop-up», e «proviamo a crearla adesso»
+
+Parole dell'utente, intere:
+
+> «end-to-end in modo che venga criptata tra chi mette il messaggio e chi lo riceve. Riguardo il pop-up, lascia stare.
+> L'importante è che fai un'applicazione come WhatsApp. Proviamo a crearla adesso. Prova a testarla sul telefono. In
+> più ho collegato un altro telefono, quindi adesso c'è il S25 Ultra e il Poco. Per cui apri una nuova sessione e
+> creiamo questa versione, aggiornala sull'S25 Ultra, poi installa l'applicazione anche sul Poco, così possiamo
+> testarli.»
+
+Che cosa dice:
+
+- **«End-to-end» confermato**: il messaggio è cifrato «tra chi mette il messaggio e chi lo riceve». È la busta chiusa
+  del ticket 37. Le otto scelte che ne vengono (telefono perso, operatore nuovo, il titolare legge tutto…) **non sono
+  state chieste né risposte**.
+- **«Pop-up»: lasciato stare** dall'utente. Non si progetta niente con quel nome.
+- **Si costruisce adesso la chat «come WhatsApp»**, in una sessione nuova, e si prova su due telefoni: l'app si
+  aggiorna sull'S25 Ultra e si installa sul Poco. È il blocco scelto dall'utente: la chat passa davanti all'ordine
+  proposto nella mappa.
+- **Non risposto**: se va bene la schermata «Compiti» a sé con la card in chat (ticket 53). Resta una proposta.

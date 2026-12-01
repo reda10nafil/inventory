@@ -23,7 +23,13 @@ Sera del 1/12 (sesto messaggio):
 > first e anche su internet. […] E la chat dovrebbe poter permettere certe cose. Oppure permettere anche di passare i
 > compiti mancanti di un operatore a un altro.»
 
-Due parole non spiegate, **da chiedere**: «pop-up» e «end-to-end» (vedi in fondo).
+**Risposte della notte del 1/12** (settimo messaggio):
+
+> «end-to-end in modo che venga criptata tra chi mette il messaggio e chi lo riceve. Riguardo il pop-up, lascia stare.
+> L'importante è che fai un'applicazione come WhatsApp. Proviamo a crearla adesso. Prova a testarla sul telefono.»
+
+«End-to-end» è confermato; il «pop-up» non si progetta. **La chat si costruisce adesso**, in una sessione a parte,
+e si prova su due telefoni (S25 Ultra e Poco).
 
 ## Che cosa c'è adesso (letto nel codice il 1/12)
 
@@ -73,15 +79,16 @@ La chat è la stanza degli operatori dello spazio di lavoro. I messaggi viaggian
 - **Allegati**: copiati nella memoria dell'app, compressi (foto WebP, video ridotto), miniatura subito; il file grande
   parte dopo e si riprende se cade la rete.
 
-### «End-to-end»: lo leggono solo le persone della conversazione (richiesta della sera, da confermare)
+### «End-to-end»: lo leggono solo le persone della conversazione (confermato dall'utente la notte del 1/12)
 
-Lettura di Claude della parola dell'utente, presa da WhatsApp: il messaggio è come una **lettera in busta chiusa**. Chi
+L'utente: «criptata tra chi mette il messaggio e chi lo riceve». Il messaggio è come una **lettera in busta chiusa**. Chi
 la porta (il modem, il telefono che fa da centro, il servizio su internet) la consegna ma non la può aprire; la aprono
 solo i telefoni delle persone di quella conversazione. Oggi non c'è niente di tutto questo (vedi sopra).
 
-È un **requisito che va deciso prima di CHAT2**, perché cambia come nascono i messaggi; aggiungerlo dopo vuol dire
-rifarli. Il modo non è scelto: si studia in NET0 (ticket 36), dove si decide anche come entra un operatore. Nessuna
-libreria è decisa. Le cose che la busta chiusa rende più difficili, **da far decidere all'utente**:
+È un **requisito deciso**: i messaggi nascono già cifrati, perché aggiungerlo dopo vuol dire rifarli. Il modo non è
+scelto e nessuna libreria è decisa: lo sceglie la sessione che costruisce CHAT2 (la ricerca era prevista in NET0,
+ticket 36). Le cose che la busta chiusa rende più difficili **non sono state chieste all'utente**: la prima versione
+prende la scelta più semplice per ciascuna e la scrive in `../../DECISIONI_DA_RIVEDERE.md`:
 
 1. **Telefono perso o cambiato**: i messaggi vecchi tornano solo se c'è una copia di sicurezza protetta o un altro
    telefono della stessa persona.
@@ -98,6 +105,10 @@ libreria è decisa. Le cose che la busta chiusa rende più difficili, **da far d
 ## Fette
 
 ### CHAT2 — chat nuova col testo vero (dopo OP1; tra telefoni dopo NET2 o NET3)
+
+**In costruzione dalla notte del 1/12**, per scelta dell'utente, **prima** di OP1 e di NET1-3: la sessione che la
+costruisce fa il minimo di OP1 (nome e identità del telefono) e sceglie una strada tra i due telefoni dopo averla
+provata (vedi la nota in `../map-4.md`).
 
 Prototipo dell'interfaccia da far vedere prima. Poi: icona in Home col numero dei non letti; elenco delle conversazioni;
 bolle con avatar e nome; risposta a un messaggio; storia **per spazio**; mittente; niente doppi; via le parti finte
@@ -120,8 +131,8 @@ ticket 53.
 ### CHAT5 — notifiche dei messaggi (dopo NOT1 del ticket 44)
 
 Avviso con suono scelto in Suoni e notifiche; il tocco apre la conversazione; non letti sull'icona. Con l'app chiusa
-serve un servizio di notifiche esterno: vedi il ticket 44. Se «pop-up» vuol dire l'avviso che compare sopra a quello
-che si sta facendo, sta qui: una striscia in alto con chi scrive e l'inizio del messaggio, anche durante una scansione.
+serve un servizio di notifiche esterno: vedi il ticket 44. Il «pop-up» l'utente ha detto di lasciarlo stare (notte
+del 1/12): qui resta l'avviso normale del messaggio.
 
 ## Verifica
 
@@ -135,9 +146,8 @@ che si sta facendo, sta qui: una striscia in alto con chi scrive e l'inizio del 
 - Il prototipo dell'interfaccia (si fa vedere prima di costruire).
 - Per quanto tempo si tengono foto e video (spazio sul telefono e sul cloud).
 - Messaggi che si possono cancellare o modificare dopo l'invio: sì o no.
-- **«End-to-end»** (chiesto il 1/12 sera): vuol dire che i messaggi li leggono solo le persone della conversazione,
-  nemmeno il servizio su internet? Se sì, le otto scelte elencate sopra, a partire dalla quarta (il titolare legge
-  tutto o no).
-- **«Pop-up»** (chiesto il 1/12 sera): l'avviso che compare quando arriva un messaggio o una chiamata, oppure la
-  finestrella del video che resta sopra mentre si lavora (ticket 38), o un'altra cosa.
+- ~~«End-to-end»: che cosa vuol dire.~~ **Risposto** la notte del 1/12: cifrata tra chi manda e chi riceve. Restano
+  **da chiedere le otto scelte** elencate sopra, a partire dalla quarta (il titolare legge tutto o no): la prima
+  versione prende la più semplice e la segna tra le decisioni da rivedere.
+- ~~«Pop-up».~~ **Risposto** la notte del 1/12: «lascia stare».
 - Chi può **creare un gruppo**: tutti, o solo titolare e responsabile.

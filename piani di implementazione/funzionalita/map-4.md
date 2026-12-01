@@ -77,15 +77,19 @@ Decisioni dell'utente del 1° dicembre (i ticket sono aperti: queste sono le sce
   campi del CSV abbinati, creati sul momento o lasciati fuori.
 - **Prima Android, poi iPhone** (sera).
 - **Chat, sesto messaggio** (sera, sessione nuova): anche un piccolo video registrato; chiamare un operatore solo o
-  più operatori; chat di gruppo e «chat collettiva per i compiti e per lavoro»; deve essere «end-to-end» (parola da
-  confermare: letta come «lo leggono solo le persone della conversazione»); «pop-up» da chiarire.
+  più operatori; chat di gruppo e «chat collettiva per i compiti e per lavoro»; deve essere «end-to-end» (confermato
+  la notte: cifrata tra chi manda e chi riceve); «pop-up» lasciato stare dall'utente.
 - [Compiti](issues/53-compiti-assegnati-e-passati.md) (sera, sessione nuova): passare i compiti mancanti di un
   operatore a un altro. L'utente chiede se metterli nella chat o altrove; **proposta di Claude, non ancora approvata**:
   una schermata «Compiti» a sé, e in chat la card del compito.
 - **Tutta l'app offline first e a distanza**, ribadito: il proprietario e un operatore che si collegano da lontano
   (ticket 36, NET2).
 - **I sedici consigli di Claude: tutti approvati** (ticket 41, 43-49).
-- **Ordine**: l'utente pensa di cominciare da telefoni collegati e chat; la scelta finale la dà lui.
+- **«End-to-end» confermato** (notte del 1/12, settimo messaggio): «criptata tra chi mette il messaggio e chi lo
+  riceve». **«Pop-up»: «lascia stare»**, non si progetta.
+- **Ordine, deciso dall'utente la notte del 1/12**: «Proviamo a crearla adesso». Si costruisce subito la **chat come
+  WhatsApp** in una sessione a parte e si prova su due telefoni (S25 Ultra e Poco). La chat passa davanti a NET0-NET3:
+  vedi la nota sotto la tabella.
 
 ## Fette da eseguire
 
@@ -135,6 +139,19 @@ aspetta le prove su due telefoni. LAV1 chiede solo OP1.
 va fatta **prima di CHAT2** (riga 10); CHAT2 comprende le conversazioni a due e i gruppi; CHAT3 (riga 11) il piccolo
 video registrato; CALL0 (riga 14) le chiamate «end-to-end» e la finestrella del video.
 
+**Cambiato la notte del 1/12 (scelta dell'utente: la chat si fa adesso)**: CHAT2 parte prima di NET0, NET1, OP1 e
+OP2, che nella tabella le stanno davanti. Che cosa comporta, da tenere presente nella sessione che la costruisce:
+
+- la chat ha bisogno di **una sua strada tra i due telefoni** prima che esista il registro delle operazioni (NET1):
+  la sceglie la sessione che costruisce, dopo aver provato che cosa regge davvero (l'aggancio della rete locale con
+  ogni probabilità no, ticket 36; il cloud oggi non porta la chat, ticket 37). Quando arriverà NET1, la chat dovrà
+  passare sulle strade comuni;
+- serve **il minimo di OP1** (un nome e un'identità per telefono), perché oggi il mittente resta vuoto;
+- i messaggi nascono **già cifrati** tra mittente e destinatario. Le otto scelte del ticket 37 non hanno risposta: la
+  sessione prende la più semplice per ciascuna e la scrive in `../DECISIONI_DA_RIVEDERE.md`;
+- una parte di NET0 (la prova di quello che c'è su due telefoni) si fa di fatto in quella sessione: gli esiti vanno
+  scritti nel ticket 36.
+
 ## Fette di prima assorbite o ancora aperte
 
 **Assorbite da questa mappa** (non si eseguono più col vecchio nome): CHAT1, RIC1, RIC2, RIC3 → ticket 37; RETE1,
@@ -181,10 +198,12 @@ Le domande stanno in fondo a ogni ticket. Quelle che servono per cominciare il p
 - Il magazzino ha internet sempre? Marca e modello di modem e nodi Wi-Fi. Quanti telefoni, e chi lavora da lontano.
 - Più operatori sullo stesso telefono, col PIN: sì o no.
 - ~~Versione iPhone: subito o dopo Android.~~ **Risposto** il 1/12 sera: **prima Android, poi iPhone**.
-- **Chieste all'utente la sera del 1/12, in attesa di risposta**: che cosa intende con «end-to-end» e con «pop-up»
-  (ticket 37); se va bene la schermata «Compiti» a sé con la card in chat (ticket 53).
-- Se «end-to-end» è la busta chiusa: il titolare deve poter leggere tutte le chat di lavoro, o solo quelle in cui è
-  dentro (ticket 37, punto 4). Serve prima di CHAT2.
+- ~~Che cosa intende con «end-to-end» e con «pop-up».~~ **Risposto** la notte del 1/12: cifrata tra chi manda e chi
+  riceve; il «pop-up» si lascia stare.
+- **Ancora senza risposta**: se va bene la schermata «Compiti» a sé con la card in chat (ticket 53).
+- Con la busta chiusa: il titolare deve poter leggere tutte le chat di lavoro, o solo quelle in cui è dentro (ticket
+  37, punto 4), e le altre sette scelte. Non chieste: la prima versione prende la più semplice e la segna tra le
+  decisioni da rivedere.
 - Chi può dare un compito a un altro, e se un compito passato va accettato (ticket 53).
 
 ## Not yet specified
@@ -243,7 +262,7 @@ Le domande stanno in fondo a ogni ticket. Quelle che servono per cominciare il p
 | Chat: piccolo video registrato (sesto messaggio) | 37 | CHAT3 |
 | Chat di gruppo e «chat collettiva per i compiti e per lavoro» (sesto messaggio) | 37, 53 | CHAT2, LAV3 |
 | Chiamare un operatore solo o più operatori (sesto messaggio) | 38 | CALL1, CALL3 |
-| Chat e chiamate «end-to-end» (sesto messaggio; parola da confermare) | 37, 36, 38 | NET0, CHAT2, CALL0 |
+| Chat e chiamate «end-to-end» (sesto messaggio; confermato nel settimo: cifrata tra chi manda e chi riceve) | 37, 36, 38 | NET0, CHAT2, CALL0 |
 | «Pop-up» (sesto messaggio; **da chiarire**, due letture) | 37, 38 | CHAT5 o CALL0 |
 | Tutta l'app offline first e a distanza: proprietario e operatore da lontano (sesto messaggio) | 36 | NET1, NET2 |
 | Passare i compiti mancanti di un operatore a un altro (sesto messaggio) | 53 | LAV2, LAV4 |
