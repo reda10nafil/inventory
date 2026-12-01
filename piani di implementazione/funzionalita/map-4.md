@@ -11,7 +11,8 @@ telefono in questa sessione: sono piani.**
 Tutte le richieste del 1° dicembre e tutto quello che restava nei piani di prima, in un ordine solo, ognuno con il suo
 ticket: operatori e telefoni collegati (anche da lontano), chat come WhatsApp con le chiamate, cronologia con autore ed
 export, automazioni che spiegano, documenti di magazzino, navigatore del magazzino, registro dell'uso, e i sedici
-consigli approvati. Tabella di copertura in fondo: nessun pezzo perso.
+consigli approvati. In fondo c'è la tabella di copertura delle richieste del 1° dicembre. Per i piani di prima vale
+l'elenco «Fette di prima assorbite o ancora aperte», che dice anche **che cosa non è stato ricontrollato**.
 
 ## Notes
 
@@ -121,7 +122,25 @@ RETE2a, RETE2b → ticket 36; ACC3 → ticket 35 (OP2).
 - **Backup configurabili** (`../PIANO_IMPLEMENTAZIONE.md`, fase 4): dal 26/11 c'è il backup giornaliero su Drive;
   mancano la scelta della cadenza, l'elenco e il ripristino.
 - **Immagini scaricate dai link** nell'import CSV.
+- **Riordino dell'interfaccia UX1-1…7** (`map-3.md`, ticket 34): Impostazioni in 6 gruppi, Home, Automazioni e Azione
+  rapida, Posizioni e Categorie, Scanner, Cronologia, Scheda, lessico. Nella storia dei commit c'è solo UX1-0; alcune
+  parti sono forse superate dai lavori del 26-30/11 (Home in ordine, Scanner in Home, Scheda): da ricontrollare.
+- **Scaffali** (ticket 15): controllo della capienza quando cambiano misure o peso di un prodotto già sullo scaffale.
+- **Modulo** (ticket 24), rimandati: rullo verticale, riquadri solo con icona, editor del campo in una finestra dal
+  basso, contatore della quantità, sezioni chiuse di partenza.
+- **Modelli** (ticket 31): import ed export dei modelli come file (proposta mai decisa).
 - **Prove sul telefono** del gruppo T di [`collaudo-finale.md`](collaudo-finale.md).
+
+**Non ricontrollato in questa sessione** (da guardare prima di dire «non manca niente»):
+
+- [`../DECISIONI_DA_RIVEDERE.md`](../DECISIONI_DA_RIVEDERE.md): le decisioni prese al posto dell'utente, ancora da
+  rivedere con lui.
+- **L2** (dati del telefono al primo accesso) e **I3** (Drive) del ticket 20, dopo i commit del 26/11 su accesso,
+  cloud e backup: il ticket è ancora «aperto», lo stato vero non è stato letto. Da sapere per NET0: secondo il ticket
+  20 sul cloud va **solo l'inventario** (prodotti, cronologia, avvisi, cartelle, eliminati); posizioni, categorie,
+  contatti, campi, moduli e automazioni no.
+- I difetti aperti elencati nei ticket 22, 23, 26 e 27 fuori dalle fette già fatte.
+- I piani di `../ui-ux/`: i ticket 07, 09 e 10 risultano risolti; gli altri non sono stati riletti.
 
 ## Da confermare con l'utente (una domanda quando la fetta è la prossima)
 

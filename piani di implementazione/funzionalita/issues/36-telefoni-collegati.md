@@ -26,6 +26,9 @@ L'interfaccia di oggi è «da rifare completamente».
   accedere, ma sul telefono «Accedi con Google» in Impostazioni (commit del 26/11) apre la sessione e crea lo spazio
   personale (`AuthContext.tsx:72-77, 171-177`). Sul web no. La schermata Accesso dice ancora «Spento per ora»
   (`AccessScreen.tsx:138`): testo falso.
+- Secondo il ticket 20 sul cloud va **solo l'inventario** (prodotti, cronologia, avvisi, cartelle, eliminati).
+  Posizioni, categorie, contatti, campi, moduli, automazioni e scaffali **no**: un secondo telefono non li riceverebbe
+  (non riletto nel codice il 1/12; da confermare in NET0).
 - Mai provato da capo a fondo. Il ticket 20 sospetta un rifiuto dei permessi nella funzione di unione.
 
 **Rete locale.**
@@ -72,7 +75,8 @@ Due telefoni veri. Si annota ogni esito, anche con i log.
 
 `utils/merge.ts` puro con test: operazioni idempotenti, giacenze dai movimenti, ultimo cambio per campo, eliminazioni,
 ordine con orologi non allineati. Fila d'uscita che sopravvive alla chiusura dell'app. Nessun dato di oggi si perde: i
-prodotti di prima entrano come stato di partenza.
+prodotti di prima entrano come stato di partenza. **Viaggia tutto lo spazio**, non solo i prodotti: posizioni,
+scaffali, categorie, contatti, campi, moduli, modelli, automazioni, suoni.
 
 ### NET2 — internet e lavoro a distanza (dopo NET1 e OP2)
 

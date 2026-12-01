@@ -17,7 +17,7 @@ punto C del 27/11; «scaffale pieno» del 30/11. Il piano delle fette **FLU1, CO
   (`contexts/AutomationsContext.tsx:8-14, 48-55`; elenco ripetuto in `utils/automationRun.ts:41` e nel costruttore).
 - **5 automazioni pronte**, ognuna con una schermata sua e non fatta di passi: Spostamento Rapido, Vendita Flash, Audit
   Posizione, Conta Magazzino, Tagging di Massa (`AutomationsScreen.tsx:15-56`).
-- **Lo «schema a nodi»** è la «Mappa del flusso» (`AutomationFlowScreen.tsx:115-157`): una colonna di passi da INIZIO a
+- **Lo «schema a nodi»** di cui parla l'utente è probabilmente la «Mappa del flusso» (`AutomationFlowScreen.tsx:115-157`): una colonna di passi da INIZIO a
   FINE. Il costruttore è la stessa colonna con frecce su e giù.
 - **Durante l'esecuzione** (`CustomRunnerScreen.tsx`) si vedono già: un pallino per passo, il passo di adesso con
   «Step N di M», i prossimi 3 passi, «X azioni completate». **Mancano**: che cosa fare in parole («Inquadra lo
