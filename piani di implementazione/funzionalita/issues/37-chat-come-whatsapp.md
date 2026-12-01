@@ -34,14 +34,17 @@ Due parole non spiegate, **da chiedere**: «pop-up» e «end-to-end» (vedi in f
   un avviso «eseguito» (`:106-108`); «Approva» sposta sempre in `vetrina` (`:120`).
 - **Il mittente non viene mai scritto.** Il messaggio della schermata ha un posto per chi lo manda (`senderId`,
   `ChatScreen.tsx:29`) ma nessuno lo riempie (`:77`). La tabella `chat_messages` del database ha `sender_id`
-  (`src/db/schema.ts:135`), ma lì scrive solo il telefono che fa da centro, che mette la parola fissa `mesh` quando il
-  mittente manca (`meshServer.ts:478`). Corregge il «nessun mittente» scritto prima: il posto c'è, il dato no.
+  (`src/db/schema.ts:135`), ma le righe le crea solo il telefono che fa da centro, che mette la parola fissa `mesh`
+  quando il mittente manca (`meshServer.ts:478`). Corregge il «nessun mittente» scritto prima: il posto c'è, il dato no.
 - **Due archivi che non si parlano**: la schermata legge e scrive in AsyncStorage (`ChatScreen.tsx:47, 70`); il centro
-  della rete locale scrive nel database WatermelonDB (`meshServer.ts:466-482`), che la schermata non legge.
+  della rete locale scrive nel database WatermelonDB (`meshServer.ts:466-482`), e la sincronizzazione della rete locale
+  copierebbe quelle righe nel database degli altri telefoni (`src/db/sync.ts:21, 31, 102`). La schermata quel database
+  non lo legge mai.
 - **Una stanza sola**: un unico elenco di messaggi (`ChatScreen.tsx:37`). Niente conversazioni a due, niente gruppi.
 - **Niente cifratura dei messaggi** (letto la sera del 1/12): il `crypto` che compare in `meshServer.ts:93-110, 770,
   883` serve solo alla stretta di mano del collegamento. I messaggi viaggiano in chiaro sulla rete locale e restano in
-  chiaro sul telefono. Sul cloud la chat non va per niente.
+  chiaro sul telefono. **Sul cloud la chat non va**: in `backend-auth/` la parola «chat» non compare, e
+  `src/db/sync.ts` parla solo col telefono che fa da centro sulla rete locale. Letto nel codice, non provato.
 - Niente audio, foto, video, file.
 - Messaggi doppi ancora presenti (CT02): `sendText` avvisa due volte (`ChatScreen.tsx:79-81`).
 - Tra telefoni i messaggi passerebbero dal centro della rete locale, ma l'aggancio con ogni probabilità non regge

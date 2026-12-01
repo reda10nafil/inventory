@@ -17,7 +17,7 @@ L'interfaccia di oggi è «da rifare completamente».
 
 Ribadito la sera del 1/12 (sesto messaggio), con due esempi nuovi:
 
-> «Ovviamente l'intera applicazione deve poter funzionare offline first e anche a distanza. Magari, non so, qualche
+> «Ovviamente l'intera applicazione deve poter funzionare offline first e anche a distanza. magari, non so, qualche
 > modo che potrebbe permettere all'app di collegarsi al magazzino anche a distanza. Esempio, il proprietario vuole
 > collegarsi a distanza, oppure un operatore che deve collegarsi a distanza per fare dei lavori sull'app.»
 
@@ -83,7 +83,8 @@ Due telefoni veri. Si annota ogni esito, anche con i log.
    leggano solo i telefoni delle persone della conversazione, su tutte e due le strade; dove nascono e come si
    scambiano le chiavi (l'invito col QR può portarle); che cosa succede col telefono perso, con l'operatore nuovo e
    con quello tolto. Esce con una proposta e le scelte da far fare all'utente. Vale per la chat; l'inventario resta
-   protetto per spazio di lavoro.
+   protetto per spazio di lavoro. È una ricerca a tavolino: **non serve il secondo telefono** e non ferma il prototipo
+   della chat.
 
 ### NET1 — registro delle operazioni e unione (dopo NET0)
 

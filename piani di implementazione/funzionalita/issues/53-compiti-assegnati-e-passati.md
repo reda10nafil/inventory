@@ -12,7 +12,7 @@ sera): il piano di dettaglio si scrive quando tocca a questo blocco. Mappa: [`..
 
 > «…una chat di gruppo oppure chat collettiva per i compiti e per lavoro […] E la chat dovrebbe poter permettere certe
 > cose. Oppure permettere anche di passare i compiti mancanti di un operatore a un altro, eccetera. Non so se metterla
-> sull'app, cioè sulla chat, oppure sono delle funzionalità da mettere da qualche altra parte con i compiti da fare
+> sull'app, cioè sulla chat, oppure sono delle funzionalità da mettere da qualche altra parte con i compiti. da fare
 > durante le operazioni in magazzino.»
 
 ## Che cosa c'è adesso (letto nel codice il 1/12 sera; niente provato sul telefono)

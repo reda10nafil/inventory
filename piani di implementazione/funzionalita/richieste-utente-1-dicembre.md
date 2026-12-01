@@ -159,12 +159,15 @@ Parole dell'utente, intere:
 > operatori, cioè chiamare solo un operatore oppure creare una con più operatori, cioè una chat di gruppo oppure chat
 > collettiva per i compiti e per lavoro, eccetera. Per cui bisognerà configurarlo abbastanza bene e dovrebbe essere
 > end-to-end, che funziona offline first e anche su internet. Ovviamente l'intera applicazione deve poter funzionare
-> offline first e anche a distanza. Magari, non so, qualche modo che potrebbe permettere all'app di collegarsi al
+> offline first e anche a distanza. magari, non so, qualche modo che potrebbe permettere all'app di collegarsi al
 > magazzino anche a distanza. Esempio, il proprietario vuole collegarsi a distanza, oppure un operatore che deve
 > collegarsi a distanza per fare dei lavori sull'app, eccetera. E la chat dovrebbe poter permettere certe cose. Oppure
 > permettere anche di passare i compiti mancanti di un operatore a un altro, eccetera. Non so se metterla sull'app,
-> cioè sulla chat, oppure sono delle funzionalità da mettere da qualche altra parte con i compiti da fare durante le
+> cioè sulla chat, oppure sono delle funzionalità da mettere da qualche altra parte con i compiti. da fare durante le
 > operazioni in magazzino.»
+
+(Il punto dopo «con i compiti» è dell'utente: non è chiaro se «da fare durante le operazioni in magazzino» si lega ai
+compiti o è un pensiero a parte.)
 
 Che cosa c'è di nuovo rispetto ai messaggi di prima:
 
@@ -180,5 +183,5 @@ Che cosa c'è di nuovo rispetto ai messaggi di prima:
 - «La chat dovrebbe poter permettere certe cose»: non dice quali. Lettura di Claude: le azioni fatte dalla chat, come
   quella della frase dopo.
 - **Compiti**: «passare i **compiti mancanti** di un operatore a un altro». Domanda dell'utente a Claude: metterli nella
-  chat o «da qualche altra parte con i compiti da fare durante le operazioni in magazzino». Ticket nuovo
+  chat o «da qualche altra parte con i compiti. da fare durante le operazioni in magazzino». Ticket nuovo
   [`53`](issues/53-compiti-assegnati-e-passati.md).
