@@ -87,6 +87,29 @@ Parole dell'utente, riassunte; lui stesso dice che è «solamente uno spunto» d
 Sui piani: l'utente dice «salva solamente Suoni e notifiche», pensando che non fosse ancora su `main`; lo era già da
 prima (`debf229`). Se portare su `main` anche i piani resta **da chiedere**.
 
+### Navigatore, hardware e arrivo merce: quarto messaggio (sera)
+
+- **L'altezza** capita dal navigatore è una buona cosa: sapere che è al piano di sopra, o che il capo è sul terzo
+  ripiano in alto.
+- **Arrivo merce** («solamente una piccola idea»): arriva la merce e va fatta l'anagrafica. Deve essere veloce, o
+  basarsi su quello che c'è già (prodotti simili da caricare direttamente). Poi con le automazioni si va a
+  **distribuire**, e il navigatore calcola **qual è il primo da mettere e dove**, in base al **volume** che ogni
+  scaffale può contenere.
+- **Hardware**: l'app deve **usare quello che c'è**, con la possibilità per lui o per chi la usa nel suo magazzino di
+  **installare nodi e altro**. «L'applicazione è pensata di sostituire palmari oppure scanner laser […] tutti gli
+  hardware che si utilizzano, che sono super costosi», ma se qualcuno può permettersi hardware costoso deve poterlo
+  configurare nell'app.
+- **Telefoni**: di ultima generazione, «almeno degli ultimi 4 anni»: **iPhone 15 in su, Android 16 o 17**, da sfruttare
+  al massimo.
+- **Fotocamera** (dice «VR») per la guida: sì, **con un pulsante**, così non si scarica.
+- **Wi-Fi**: per ora un solo modem in magazzino; l'app deve saper usare i modem **da Wi-Fi 6 in poi**. **Nodi**: per ora
+  non li ha, forse più avanti; deve funzionare adesso e in futuro.
+- Ha pensato anche al collegamento **Bluetooth** e ai **tag NFC NTAG 424 DNA** per alcuni prodotti di alta gamma.
+- **UWB**: non sa che cosa sia; per ora deve bastare quello che c'è, «più avanti perché no».
+
+Ticket nuovi: [`50`](issues/50-arrivo-merce-anagrafica-e-sistemazione.md) (arrivo merce) e
+[`51`](issues/51-hardware-facoltativo-e-capi-di-alta-gamma.md) (hardware facoltativo, iPhone, alta gamma).
+
 ## I. Consigli di Claude, tutti approvati
 
 «Mi piacciono veramente, veramente molto. Tutti quelli che hai menzionato.»

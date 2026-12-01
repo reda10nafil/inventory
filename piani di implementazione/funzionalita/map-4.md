@@ -1,7 +1,7 @@
 # Mappa Wayfinder 4 — richieste dell'utente del 1° dicembre
 
 Quarta mappa, dopo [`map.md`](map.md) (ticket 01-10), [`map-2.md`](map-2.md) (11-20) e [`map-3.md`](map-3.md) (21-34).
-Tracker locale: questa mappa e un file per ticket in `issues/` (**35-49**). Scritta il 1° dicembre 2026 dopo tre
+Tracker locale: questa mappa e un file per ticket in `issues/` (**35-51**; 50 e 51 aggiunti la sera). Scritta il 1° dicembre 2026 dopo tre
 letture del codice in sola lettura (rete e accesso, chat, automazioni e scaffali) e le richieste dell'utente
 ([`richieste-utente-1-dicembre.md`](richieste-utente-1-dicembre.md)). **Niente è stato costruito né provato sul
 telefono in questa sessione: sono piani.**
@@ -41,7 +41,7 @@ l'elenco «Fette di prima assorbite o ancora aperte», che dice anche **che cosa
 - Prove sul telefono: non toccarlo mentre l'utente lo usa; `uiautomator`, nessun dato vero salvato. I blocchi di rete,
   chat, chiamate e navigatore **non si possono dire fatti senza due telefoni veri**.
 - **Nomi delle fette nuove** (nessuna collisione): OP1-2, NET0-4, CHAT2-5, CALL0-4, CRO1-3, RUN1-2, PASSI+, PRONTE,
-  NODI, DOC1-6, NAV0-11, LOG1-3, NOT1-4, CLI1-5, CRU1, VEL1-4, IA0-2, SHOP0-3; NAV9-11 aggiunte nel pomeriggio.
+  NODI, DOC1-6, NAV0-11, LOG1-3, NOT1-4, CLI1-5, CRU1, VEL1-4, IA0-2, SHOP0-3; NAV9-11 aggiunte nel pomeriggio; ANA1-4, SIS1, HW1-3, IOS1 la sera.
 
 ## Decisions so far
 
@@ -63,6 +63,11 @@ Decisioni dell'utente del 1° dicembre (i ticket sono aperti: queste sono le sce
   guida allo scaffale dal documento, ricalcolo con una lettura, poca batteria. Nel pomeriggio: **2D e 3D tutti e due**, una
   mappa per luogo, piani e ripiani, algoritmi che correggono; **si fa più avanti, dopo uno studio più attento**.
 - [Registro degli errori e dell'uso](issues/43-registro-errori-e-uso.md): anche dove si preme e dove si inciampa.
+- [Arrivo merce](issues/50-arrivo-merce-anagrafica-e-sistemazione.md) (sera): anagrafica veloce partendo dai prodotti
+  simili, poi sistemazione guidata dal navigatore secondo il volume degli scaffali.
+- [Hardware facoltativo](issues/51-hardware-facoltativo-e-capi-di-alta-gamma.md) (sera): l'app sostituisce palmari e
+  scanner e deve bastare il telefono; l'hardware in più si configura se c'è; telefoni iPhone 15 in su e Android 16-17;
+  fotocamera con le frecce a pulsante; tag NFC sicuri e Bluetooth per l'alta gamma.
 - **I sedici consigli di Claude: tutti approvati** (ticket 41, 43-49).
 - **Ordine**: l'utente pensa di cominciare da telefoni collegati e chat; la scelta finale la dà lui.
 
@@ -101,6 +106,9 @@ Ordine proposto. I blocchi 1 e 2 sono quelli indicati dall'utente.
 | 27 | **LOG2-3** | 43 | Registro sul cloud e sua lettura | NET2 |
 | 28 | **IA0-2** | 48 | Compilazione dalla foto, ricerca per foto | NET2 |
 | 29 | **SHOP0-3** | 49 | Shop online | NET2, DOC1 |
+| 30 | **ANA1-4**, **SIS1** | 50 | Anagrafica veloce all'arrivo; giro di sistemazione guidato | FLU1; SIS1 dopo NAV3 |
+| 31 | **HW1-3** | 51 | Schermata Hardware a pezzi, tag sicuri, tag Bluetooth sui capi | — |
+| 32 | **IOS1** | 51 | Versione iPhone | decisione dell'utente |
 
 Le fette senza dipendenze (LOG1, RUN1, NAV1, CRU1, VEL1-3) possono andare in una corsia a parte mentre il blocco 1
 aspetta le prove su due telefoni.
@@ -150,6 +158,7 @@ Le domande stanno in fondo a ogni ticket. Quelle che servono per cominciare il p
 - **Accesso degli operatori**: invito col QR del titolare, senza password (proposta), o un account Google a testa.
 - Il magazzino ha internet sempre? Marca e modello di modem e nodi Wi-Fi. Quanti telefoni, e chi lavora da lontano.
 - Più operatori sullo stesso telefono, col PIN: sì o no.
+- **Versione iPhone**: subito o dopo Android. Oggi l'app è costruita e provata solo su Android.
 
 ## Not yet specified
 
@@ -198,6 +207,11 @@ Le domande stanno in fondo a ogni ticket. Quelle che servono per cominciare il p
 | 14. Manutenzione dei capi | 45 | CLI5 |
 | 15. Modalità guanti / una mano | 47 | VEL3 |
 | 16. Registro degli errori dell'app | 43 | LOG1-3 |
+| Arrivo merce: anagrafica veloce e distribuzione col navigatore (sera) | 50 | ANA1-4, SIS1 |
+| Hardware facoltativo configurabile; l'app al posto di palmari e scanner (sera) | 51, 42 | HW1 |
+| iPhone 15 in su e Android 16-17 (sera) | 51, 42 | IOS1, NAV0 |
+| Fotocamera con le frecce, a pulsante (sera) | 42 | NAV10 |
+| Tag NFC sicuri e Bluetooth per l'alta gamma (sera) | 51 | HW2, HW3 |
 | Scaffale pieno → un altro scaffale da solo (30/11) | 40 | PASSI+ |
 | Packing list col suono che sale (Suoni e notifiche) | 40, 41 | PRONTE, DOC3 |
 

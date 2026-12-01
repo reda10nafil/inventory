@@ -103,8 +103,10 @@ prelievo, gli operatori; il 3D sopra la stessa mappa. **Il navigatore si fa più
 - Adesivi QR o NFC come punti di riferimento nelle corsie: vanno bene? E i trasmettitori Bluetooth, se servono?
 - Vedere dove sono gli operatori: sempre durante il lavoro, o solo quando navigano.
 - ~~Prima la pianta 2D con la guida, poi il 3D, oppure il 3D subito.~~ **Risposto** il 1/12: tutti e due, 2D e 3D.
-- Si può comprare un po' di hardware per la precisione (trasmettitori Bluetooth, ancore UWB, nodi Wi-Fi adatti), o deve
-  bastare quello che c'è già.
+- ~~Si può comprare hardware per la precisione, o deve bastare quello che c'è.~~ **Risposto** il 1/12 sera: deve
+  bastare quello che c'è; l'hardware in più è facoltativo e si configura nell'app (ticket 51).
+- ~~Marca e modello dei telefoni.~~ **Risposto**: iPhone 15 in su, Android 16 o 17. Modem: uno solo, Wi-Fi 6 in poi;
+  nodi forse più avanti.
 
 ## Aggiornamento del 1° dicembre: come renderlo preciso e che cos'altro aggiungere
 
@@ -205,3 +207,35 @@ leggere senza fare una scansione (sarebbe un indizio di zona gratuito, che i lim
   la lettura dopo azzera. Più o meno come un navigatore all'aperto, a grandi linee.
 - **Al decimetro in continuo**: solo con hardware apposta (UWB) o con la fotocamera accesa. Si decide dopo aver visto
   quanto basta il resto.
+
+## Risposte dell'utente del 1° dicembre, sera, e che cosa cambiano
+
+Testo nelle richieste del giorno (quarto messaggio). Decisioni:
+
+- **Livello di base senza hardware**: letture, passi e direzione, barometro. Il navigatore deve essere utile così.
+- **Ogni tecnologia in più è una «sorgente di posizione» che si accende** in Impostazioni › Hardware (ticket 51) quando
+  c'è: trasmettitori Bluetooth, nodi Wi-Fi che misurano la distanza, ancore UWB. Il calcolo che fonde i segnali
+  (punto 3 sopra) accetta le sorgenti che trova, senza cambiare il resto. Funziona oggi e con i nodi di domani.
+- **Fotocamera con le frecce: a pulsante.** Si accende quando l'operatore la chiede («Guidami con la fotocamera») e si
+  spegne all'arrivo. NAV10 entra nel piano come fetta voluta dall'utente, non più «solo se conviene».
+- **L'altezza** è confermata: piano dell'edificio dal barometro, ripiano dalla mappa («terzo ripiano, in alto»).
+- **Telefoni: iPhone 15 in su e Android 16 o 17.** Due conseguenze:
+  1. il navigatore deve funzionare su tutte e due le famiglie, che danno cose diverse (tabella qui sotto, **da
+     verificare in NAV0**);
+  2. oggi l'app è costruita e provata solo su Android: la versione iPhone è una fetta a sé (IOS1, ticket 51).
+- **Giro di sistemazione** all'arrivo della merce (fetta SIS1, ticket 50): il navigatore calcola dove va ogni capo, in
+  base alla capienza e al volume degli scaffali, e l'ordine delle fermate. È «Dove lo metto?» fatto per tanti capi.
+
+| Sorgente | Android recente | iPhone recente | Serve hardware in magazzino |
+| --- | --- | --- | --- |
+| Letture (QR, codici, NFC) | Sì | Sì | No |
+| Passi, direzione, barometro | Sì | Sì | No |
+| Fotocamera che segue il movimento | Sì | Sì | No |
+| Rilievo della stanza col telefono | Da verificare | Solo alcuni modelli | No |
+| Trasmettitori Bluetooth | Sì | Sì | Sì, economico |
+| Wi-Fi con misura della distanza | Sì, se il modem la dichiara | Probabilmente no | Modem o nodi adatti |
+| UWB | Solo alcuni modelli | Sì | Sì, ancore |
+
+**In più per NAV0**: il **Wi-Fi 6 da solo non basta** per misurare la distanza: il modem o i nodi devono dichiarare
+quella funzione. Va controllato sul modem dell'utente e, quando comprerà i nodi, scritto tra i requisiti d'acquisto.
+Con un modem solo il Wi-Fi può dire al più «sei in magazzino» o «sei in negozio», non il punto.
