@@ -413,6 +413,52 @@ describe('da lontano: internet solo col permesso del titolare', () => {
   });
 });
 
+describe('foto del profilo nel team', () => {
+  const FOTO_A = 'data:image/jpeg;base64,QUFBQQ==';
+  const FOTO_B = 'data:image/png;base64,QkJCQg==';
+
+  it('chi entra riceve la foto del titolare, e la sua arriva al titolare', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    anna.setPhoto(FOTO_A);
+    bruno.setPhoto(FOTO_B); // prima di entrare: non ha ancora nessuno a cui mandarla
+    await pair(net, anna, bruno);
+    await net.pass(20_000);
+    expect(bruno.state.contacts[anna.id].photo).toBe(FOTO_A);
+    expect(anna.state.contacts[bruno.id].photo).toBe(FOTO_B);
+  });
+
+  it('una foto cambiata o tolta arriva ai colleghi; una troppo grande resta sul telefono', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    await pair(net, anna, bruno);
+    anna.setPhoto(FOTO_A);
+    await net.settle();
+    expect(bruno.state.contacts[anna.id].photo).toBe(FOTO_A);
+    anna.setPhoto('');
+    await net.settle();
+    expect(bruno.state.contacts[anna.id].photo).toBeUndefined();
+    anna.setPhoto(`data:image/jpeg;base64,${'A'.repeat(30_000)}`);
+    await net.settle();
+    expect(bruno.state.contacts[anna.id].photo).toBeUndefined();
+  });
+
+  it('chi rientra dopo essere stato tolto riparte senza permesso fuori dal negozio', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    await pair(net, anna, bruno);
+    anna.setRemote(bruno.id, 'always');
+    anna.removeMember(bruno.id);
+    await net.settle();
+    await pair(net, anna, bruno);
+    expect(anna.team!.members[bruno.id].remote).toBe('no');
+    expect(anna.team!.members[bruno.id].removed).toBeUndefined();
+  });
+});
+
 describe('telefoni della prima versione (collegati col QR della chat)', () => {
   it('l’archivio di prima, senza team, si apre intatto; si legge ma non si scrive', () => {
     const net = new Net();

@@ -14,6 +14,8 @@ export const LIMITS = {
   groupName: 40,
   /** caratteri della busta (un testo di 4000 caratteri cifrato sta sotto i 25.000) */
   envelope: 40_000,
+  /** foto del profilo che viaggia (ci sta in una busta); più grande resta solo sul suo telefono */
+  photo: 26_000,
   members: 100,
   ids: 500,
   /** messaggi tenuti per conversazione su questo telefono */
@@ -26,6 +28,9 @@ export const LIMITS = {
 
 const ID = /^[A-Za-z0-9_-]{6,64}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID.test(v);
+/** Foto del profilo che può viaggiare: `data:image/jpeg|png|webp;base64,…` entro `LIMITS.photo`. */
+export const isWirePhoto = (v: unknown): v is string =>
+  typeof v === 'string' && v.length <= 26_000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
 const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
 /** Nome pulito: senza caratteri di controllo, spazi doppi, a capo; tagliato. */
@@ -102,6 +107,11 @@ export function parsePayload(json: string): Payload | null {
     case 'ask':
       if (!isId(r.eid)) return null;
       return { ...base, t: 'ask', eid: r.eid, name: cleanName(r.name) };
+    case 'photo': {
+      if (!isId(r.eid) || !isTime(r.at) || typeof r.photo !== 'string') return null;
+      if (r.photo !== '' && !isWirePhoto(r.photo)) return null;
+      return { ...base, t: 'photo', eid: r.eid, photo: r.photo, at: r.at };
+    }
     case 'roster': {
       const team = parseTeamWire(r.team);
       if (!isId(r.eid) || !team) return null;

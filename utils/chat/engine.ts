@@ -20,7 +20,7 @@
 //   va sempre bene. Una busta arrivata da internet che non poteva passarci si scarta.
 // - SCONOSCIUTI: una busta di chi non è nel team si ignora, a meno che porti un invito valido.
 import { open, publicFromSecret, randomId, seal, sharedKey, type RandomBytes } from './crypto';
-import { LIMITS, buildTeamCode, cleanName, cleanText, parseEnvelope, parsePayload, readTeamCode, type CodeCheck } from './wire';
+import { LIMITS, buildTeamCode, cleanName, cleanText, isWirePhoto, parseEnvelope, parsePayload, readTeamCode, type CodeCheck } from './wire';
 import { canTalk, isActiveMember, isOwner, netLink, remoteAnswerText } from './team';
 import type {
   ChatSnapshot, ChatState, Contact, Conversation, Envelope, Message, MsgStatus, OutItem, Payload, PeerId, ReliablePayload,
@@ -116,6 +116,37 @@ export class ChatEngine {
     const mine = this.isOwner ? this.state.team!.members[this.id] : undefined;
     if (mine && next) { mine.name = next; this.bumpRoster([]); return; }
     this.commit();
+  }
+
+  /** La mia foto del profilo (`''`: nessuna). Se cambia la mando ai colleghi del team; troppo grande resta qui. */
+  setPhoto(photo: string): void {
+    const next = isWirePhoto(photo) ? photo : '';
+    if (next === (this.state.me.photo ?? '')) return;
+    this.state.me.photo = next || undefined;
+    // sempre crescente, anche con due cambi nello stesso millisecondo: chi riceve tiene la più recente
+    this.state.me.photoAt = Math.max(this.d.now(), (this.state.me.photoAt ?? 0) + 1);
+    this.dirtyMeta = true;
+    this.sharePhoto(this.teamPeers());
+    this.commit();
+    this.kick();
+  }
+
+  /** Colleghi del team a cui posso scrivere adesso. */
+  private teamPeers(): PeerId[] {
+    const team = this.state.team;
+    if (!team || team.left) return [];
+    return Object.keys(team.members).filter((id) => this.canTalk(id));
+  }
+
+  /** La mia foto a questi colleghi (vale solo l'ultima: quelle in fila prima si tolgono). */
+  private sharePhoto(to: PeerId[]): void {
+    const at = this.state.me.photoAt;
+    if (!at) return;
+    for (const r of new Set(to)) {
+      this.state.outbox = this.state.outbox.filter((o) => !(o.to === r && o.p.t === 'photo'));
+      this.state.outbox.push(this.item(r, { t: 'photo', eid: randomId(this.d.random), photo: this.state.me.photo ?? '', at }));
+    }
+    this.dirtyMeta = true;
   }
 
   /** La conversazione che l'utente sta guardando (null: nessuna, o app in secondo piano): si legge da sola. */
@@ -426,6 +457,7 @@ export class ChatEngine {
       if (p.t === 'msg') this.onMsg(from, p);
       else if (p.t === 'read') this.onRead(from, p);
       else if (p.t === 'group') this.onGroup(from, p);
+      else if (p.t === 'photo') this.onPhoto(from, p);
       else if (p.t === 'hello' && !p.back) this.sendNow(from, { t: 'hello', name: this.state.me.name, back: true, ...this.addrsField() });
       // un «ci sono» vuol dire che si è appena (ri)acceso: ciò che aspettava la sua conferma riparte subito
       this.heard(from, p.t === 'hello' && !p.back);
@@ -655,7 +687,9 @@ export class ChatEngine {
     this.state.invites.splice(invite, 1);
     const name = p.name || this.state.contacts[from]?.name || NO_NAME;
     team.members[from] = {
-      id: from, name, role: member?.role && member.role !== 'titolare' ? member.role : 'operatore', remote: member?.remote ?? 'no',
+      id: from, name, role: member?.role && member.role !== 'titolare' ? member.role : 'operatore',
+      // chi rientra dopo essere stato tolto riparte senza permesso fuori dal negozio
+      remote: 'no',
       joinedAt: now, ...(p.addrs && { addrs: p.addrs }),
     };
     const known = this.state.contacts[from];
@@ -664,6 +698,7 @@ export class ChatEngine {
     this.system(from, `${name} è entrato nel team`);
     this.sendNow(from, { t: 'ack', eids: [p.eid] });
     this.bumpRoster([]);
+    this.sharePhoto([from]);
     this.heard(from);
   }
 
@@ -688,17 +723,22 @@ export class ChatEngine {
     const oldMine = team?.members[this.id];
     this.state.team = { id: wire.id, name: wire.name, owner: wire.owner, rev: wire.rev, members, ...(!inside && { left: true }) };
     if (fromInviter && inside) this.state.joining = undefined;
+    const newPeers: PeerId[] = [];
     for (const m of wire.members) {
       if (m.id === this.id || m.removed) continue;
       const known = this.state.contacts[m.id];
       this.state.contacts[m.id] = {
         id: m.id, name: known?.name || m.name || NO_NAME, addedAt: known?.addedAt ?? now, via: 'team', state: 'ok',
         ...((m.addrs ?? known?.addrs) && { addrs: m.addrs ?? known?.addrs }),
+        ...(known?.photo && { photo: known.photo }), ...(known?.photoAt && { photoAt: known.photoAt }),
       };
+      // collega nuovo per me (o team nuovo): gli mando la mia foto
+      if (!same || !known || known.via !== 'team' || known.state !== 'ok') newPeers.push(m.id);
       const fresh = !this.state.convs[m.id];
       this.ensureDirect(m.id);
       if (fresh || !same) this.heard(m.id);
     }
+    if (inside) this.sharePhoto(newPeers);
     const owner = this.nameOf(from);
     if (same && inside && me!.answeredAt && (me!.answeredAt !== oldMine?.answeredAt || me!.remote !== oldMine?.remote)) {
       // il titolare ha risposto alla mia richiesta (o ha cambiato il permesso): lo dico nella chat con lui
@@ -749,6 +789,15 @@ export class ChatEngine {
     if (this.openConv === convId) this.markRead(convId);
     else { conv.unread += 1; this.dirtyMeta = true; }
     this.d.incoming?.(conv, message);
+  }
+
+  private onPhoto(from: PeerId, p: Extract<Payload, { t: 'photo' }>): void {
+    this.sendNow(from, { t: 'ack', eids: [p.eid] });
+    const c = this.state.contacts[from];
+    if (!c || (c.photoAt ?? 0) >= p.at) return;
+    const { photo: _old, ...rest } = c;
+    this.state.contacts[from] = { ...rest, photoAt: p.at, ...(p.photo && { photo: p.photo }) };
+    this.dirtyMeta = true;
   }
 
   private onRead(from: PeerId, p: Extract<Payload, { t: 'read' }>): void {

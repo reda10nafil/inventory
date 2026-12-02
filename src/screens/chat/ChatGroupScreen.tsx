@@ -73,7 +73,7 @@ export default function ChatGroupScreen() {
           <View style={styles.card}>
             {existing.members.map((m, i) => (
               <View key={m} style={[styles.person, i > 0 && styles.personLine]}>
-                <Avatar id={m} name={contactName(state.contacts, m, state.me.id)} size={40} />
+                <Avatar id={m} photo={chat.photoOf(m)} zoom name={contactName(state.contacts, m, state.me.id)} size={40} />
                 <Text style={styles.personName}>{contactName(state.contacts, m, state.me.id)}</Text>
                 {m === existing.admin && <Text style={styles.tag}>Ha creato il gruppo</Text>}
               </View>
@@ -114,7 +114,7 @@ export default function ChatGroupScreen() {
                       accessibilityState={{ checked: on }}
                       accessibilityLabel={c.name}
                     >
-                      <Avatar id={c.id} name={c.name} size={40} />
+                      <Avatar id={c.id} photo={chat.photoOf(c.id)} name={c.name} size={40} />
                       <Text style={styles.personName}>{c.name}</Text>
                       <View style={[styles.check, on && styles.checkOn]}>
                         {on && <AppIcon name="check" size={18} color={t.colors.onAccent} />}

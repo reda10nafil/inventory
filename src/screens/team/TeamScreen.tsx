@@ -181,7 +181,7 @@ export default function TeamScreen() {
         accessibilityRole={tappable ? 'button' : undefined}
         testID={`team-persona-${m.name}`}
       >
-        <Avatar id={m.id} name={m.name} size={40} />
+        <Avatar id={m.id} photo={chat.photoOf(m.id)} zoom name={m.name} size={40} />
         <View style={styles.memberText}>
           <Text style={styles.memberName}>{isMe ? `${m.name || 'Tu'} (tu)` : m.name || 'Collega'}</Text>
           <Text style={styles.memberSub}>
@@ -455,7 +455,7 @@ export default function TeamScreen() {
           {sel && (
             <Pressable style={styles.sheet} onPress={() => {}}>
               <View style={styles.found}>
-                <Avatar id={sel.id} name={sel.name} size={40} />
+                <Avatar id={sel.id} photo={chat.photoOf(sel.id)} zoom name={sel.name} size={56} />
                 <Text style={styles.cardTitle}>{sel.name || 'Collega'}</Text>
               </View>
               <Text style={styles.codeLabel}>Ruolo</Text>

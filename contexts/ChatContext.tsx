@@ -53,6 +53,7 @@ export interface ChatValue {
   setNetEnabled: (on: boolean) => void;
   /** da quale strada arriverebbe adesso una busta per quella persona */
   routeOf: (peer: PeerId) => Route;
+  photoOf: (id: string) => string | undefined;
   isOwner: boolean;
   /** si può scrivere a questa persona (siamo tutti e due nel team) */
   canTalk: (peer: PeerId) => boolean;
@@ -262,6 +263,19 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (status === 'ready' && displayName) engineRef.current?.setName(displayName);
   }, [status, displayName]);
 
+  // La foto del profilo (Accesso) va ai colleghi del team
+  useEffect(() => {
+    if (status === 'ready') engineRef.current?.setPhoto(profile.photo || '');
+  }, [status, profile.photo]);
+
+  /** Foto di una persona: la mia dal profilo, quella dei colleghi come l'hanno mandata loro. */
+  const photoOf = useCallback((id: string): string | undefined => {
+    const st = engineRef.current?.state;
+    if (!st) return undefined;
+    if (id === st.me.id) return profile.photo || undefined;
+    return st.contacts[id]?.photo;
+  }, [profile.photo]);
+
   const setName = useCallback((name: string) => {
     const clean = name.trim();
     if (!clean) return;
@@ -332,7 +346,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     storageError,
     needsName: profileLoaded && !profile.name.trim(),
     setName, sendText, setOpen, createGroup, updateGroup,
-    lan: lanStatus, netEnabled, setNetEnabled, routeOf,
+    lan: lanStatus, netEnabled, setNetEnabled, routeOf, photoOf,
     isOwner: !!engine?.isOwner,
     canTalk,
     reachable: !!engine && activeMembers(engine.state.team).some((m) => m.id !== engine.id && routeOf(m.id) !== null),

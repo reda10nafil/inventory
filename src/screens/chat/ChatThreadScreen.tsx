@@ -139,7 +139,7 @@ export default function ChatThreadScreen() {
           accessibilityRole={conv.kind === 'group' ? 'button' : 'header'}
           accessibilityLabel={conv.kind === 'group' ? `${title}, informazioni del gruppo` : title}
         >
-          <Avatar id={conv.id} name={title} group={conv.kind === 'group'} size={40} />
+          <Avatar id={conv.id} photo={conv.kind === 'group' ? undefined : chat.photoOf(conv.id)} zoom name={title} group={conv.kind === 'group'} size={40} />
           <View style={styles.headerTexts}>
             <Text style={styles.headerName} numberOfLines={1}>{title}</Text>
             <Text style={styles.headerSub} numberOfLines={1}>

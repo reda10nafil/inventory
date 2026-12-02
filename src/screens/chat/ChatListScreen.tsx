@@ -108,7 +108,7 @@ export default function ChatListScreen() {
       accessibilityRole="button"
       accessibilityLabel={`${item.title}. ${item.unread ? `${item.unread} non letti. ` : ''}${item.status ? `${statusLabel(item.status)}. ` : ''}${item.preview}`}
     >
-      <Avatar id={item.id} name={item.title} group={item.kind === 'group'} size={50} />
+      <Avatar id={item.id} photo={item.kind === 'group' ? undefined : chat.photoOf(item.id)} name={item.title} group={item.kind === 'group'} size={50} />
       <View style={styles.rowBody}>
         <View style={styles.rowTop}>
           <Text style={styles.rowTitle} numberOfLines={1}>{item.title}</Text>
@@ -201,7 +201,7 @@ export default function ChatListScreen() {
             onPress={() => { setMenu(false); setTimeout(() => open(c.id), 0); }}
             accessibilityRole="button"
           >
-            <Avatar id={c.id} name={c.name} size={40} />
+            <Avatar id={c.id} photo={chat.photoOf(c.id)} name={c.name} size={40} />
             <View style={styles.rowBody}>
               <Text style={styles.menuTitle}>{c.name}</Text>
               {c.state === 'pending' && <Text style={styles.menuSub}>In attesa che confermi</Text>}

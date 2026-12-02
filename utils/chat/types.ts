@@ -20,6 +20,9 @@ export interface Contact {
   state: 'ok' | 'pending';
   /** dove trovarlo sul Wi-Fi (`ip:porta`), come l'ha detto lui l'ultima volta */
   addrs?: string[];
+  /** la sua foto del profilo (`data:image/…`, piccola) e quando l'ha cambiata */
+  photo?: string;
+  photoAt?: number;
 }
 
 export interface Conversation {
@@ -78,6 +81,8 @@ export type Payload = Base & (
   | { t: 'join'; eid: string; token: string; name: string; addrs?: string[] }
   | { t: 'roster'; eid: string; team: TeamWire }
   | { t: 'ask'; eid: string; name: string }
+  /** la mia foto del profilo ai colleghi del team (`''`: tolta) */
+  | { t: 'photo'; eid: string; photo: string; at: number }
 );
 export type ReliablePayload = Extract<Payload, { eid: string }>;
 
@@ -136,7 +141,7 @@ export interface Joining { owner: PeerId; token: string; team: string; ownerName
 
 export interface ChatState {
   v: 1;
-  me: { id: PeerId; name: string };
+  me: { id: PeerId; name: string; photo?: string; photoAt?: number };
   contacts: Record<PeerId, Contact>;
   convs: Record<string, Conversation>;
   outbox: OutItem[];
