@@ -5,7 +5,7 @@
 // - Copie di riserva (fatte prima di ogni unione o ripristino): «Ripristina» rimette prodotti e Cronologia di quella
 //   copia senza togliere niente; nel team diventano modifiche nuove e arrivano anche ai colleghi.
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Platform, Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { cardSurface } from '../../../components/ui/surfaces';
 import { Text } from '../../../components/ui/Text';
@@ -20,6 +20,21 @@ function when(at: number): string {
   const d = new Date(at);
   const today = new Date().toDateString() === d.toDateString();
   return today ? `alle ${d.toTimeString().slice(0, 5)}` : `${d.toLocaleDateString('it-IT')} ${d.toTimeString().slice(0, 5)}`;
+}
+
+/** Conferma: sul telefono la finestra di sistema; nel browser `Alert` non c'è, si usa `confirm`. */
+function ask(title: string, body: string, ok: string, onOk: () => void): void {
+  if (Platform.OS === 'web') { if (globalThis.confirm?.(`${title}
+
+${body}`)) onOk(); return; }
+  Alert.alert(title, body, [{ text: 'Annulla', style: 'cancel' }, { text: ok, onPress: onOk }]);
+}
+
+function tell(title: string, body: string): void {
+  if (Platform.OS === 'web') globalThis.alert?.(`${title}
+
+${body}`);
+  else Alert.alert(title, body);
 }
 
 const count = (n: number | undefined, one: string, many: string) => `${n ?? 0} ${(n ?? 0) === 1 ? one : many}`;
@@ -45,36 +60,27 @@ export function TeamDataCard({ ownerName }: { ownerName: string }) {
     const [title, body] = choice === 'prendi'
       ? ['Prendi i dati del team', `I tuoi ${mine} e la tua Cronologia vanno in una copia di riserva su questo telefono, poi arrivano quelli del team. Le impostazioni restano, ma vincono quelle del team.`]
       : ['Porta i tuoi dati nel team', `I tuoi ${mine} e la tua Cronologia si uniscono a quelli del team e arrivano a tutti. Prima si fa una copia di riserva.`];
-    Alert.alert(title, body, [
-      { text: 'Annulla', style: 'cancel' },
-      {
-        text: choice === 'prendi' ? 'Prendi' : 'Porta', onPress: () => {
-          setBusy(true);
-          void syncHub.choose(choice).then((ok) => {
-            setBusy(false);
-            if (!ok) Alert.alert('Non ancora', 'I dati dell\'app si stanno ancora caricando: riprova tra qualche secondo.');
-          });
-        },
-      },
-    ]);
+    ask(title, body, choice === 'prendi' ? 'Prendi' : 'Porta', () => {
+      setBusy(true);
+      void syncHub.choose(choice).then((ok) => {
+        setBusy(false);
+        if (!ok) tell('Non ancora', 'I dati dell'app si stanno ancora caricando, o la copia di riserva non si è salvata: riprova tra qualche secondo.');
+      });
+    });
   };
 
   const restore = (b: BackupInfo) => {
-    Alert.alert(
+    ask(
       'Ripristina questa copia',
       `Rimetto ${count(b.counts.products, 'prodotto', 'prodotti')} e ${count(b.counts.timeline, 'movimento', 'movimenti')} della copia (${when(b.at)}); quelli che ci sono adesso restano. Prima faccio una copia di com'è adesso.${st.choice ? ' I prodotti rimessi arrivano anche ai colleghi.' : ''}`,
-      [
-        { text: 'Annulla', style: 'cancel' },
-        {
-          text: 'Ripristina', onPress: () => {
-            setBusy(true);
-            void syncHub.restore(b.key, INVENTORY).then((ok) => {
-              setBusy(false);
-              Alert.alert(ok ? 'Ripristinata' : 'Non riuscito', ok ? 'Prodotti e Cronologia sono quelli della copia.' : 'La copia non si legge più.');
-            });
-          },
-        },
-      ],
+      'Ripristina',
+      () => {
+        setBusy(true);
+        void syncHub.restore(b.key, INVENTORY).then((ok) => {
+          setBusy(false);
+          tell(ok ? 'Ripristinata' : 'Non riuscito', ok ? 'Prodotti e Cronologia della copia sono di nuovo qui.' : 'La copia non si legge più.');
+        });
+      },
     );
   };
 
