@@ -68,12 +68,11 @@ async function squareOnPhone(uri: string, w?: number, h?: number): Promise<strin
 /** Sceglie una foto dalla galleria e la rende pronta da salvare; errori in parole. */
 export async function pickProfilePhoto(): Promise<PhotoResult> {
   try {
-    if (Platform.OS !== 'web') {
-      const perm: any = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (perm && perm.status && perm.status !== 'granted') return { error: 'Serve il permesso per le foto: dallo nelle impostazioni del telefono.' };
-    }
+    // Niente richiesta di permesso: su Android expo-image-picker apre il selettore di foto del sistema, che dà
+    // all'app solo la foto scelta e non chiede nulla. Prima si chiedeva il permesso delle foto e, se negato
+    // (finestra chiusa col tasto Indietro), il profilo non prendeva più nessuna immagine.
     const result: any = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsMultipleSelection: false, quality: 0.8,
+      mediaTypes: ['images'], allowsMultipleSelection: false, quality: 1,
     });
     const asset = result?.assets?.[0];
     const uri: string | undefined = asset?.uri;
