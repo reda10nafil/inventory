@@ -18,6 +18,14 @@ class MainActivity : ReactActivity() {
     super.onCreate(null)
   }
 
+  // Un link nuovo (un invito toccato in un messaggio) mentre l'attività esiste già. Se il sistema aveva chiuso l'app,
+  // la parte JS non è ancora pronta a riceverlo come evento: lo diventa l'intent corrente, così all'avvio
+  // `Linking.getInitialURL()` legge questo link e non quello vecchio (tolto in onCreate).
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+  }
+
   override fun getMainComponentName(): String = "main"
 
   override fun createReactActivityDelegate(): ReactActivityDelegate {
