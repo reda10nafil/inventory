@@ -91,7 +91,8 @@ internet con permesso», «Senza permesso».
 
 Poi `ff22dab`: la **foto del profilo** (Accesso) va ai colleghi del team e compare al posto della lettera in Team e
 Chat; toccata si apre grande. Chi rientra dopo essere stato tolto riparte con «Fuori dal negozio: no» (nella prova
-sopra Mario aveva ritrovato «per oggi»).
+sopra Mario aveva ritrovato «per oggi»). Provato alle 09:26 (APK `SyncroFlow-team-2dic-d.apk`): la foto di Sara
+compare sul Poco e toccata si apre grande. È sfocata perché Accesso la salva a 160 px; Mario non ha foto, resta la «M».
 
 **Non provato:**
 
@@ -99,7 +100,7 @@ sopra Mario aveva ritrovato «per oggi»).
 - messaggi **con lo schermo spento** o l'app in secondo piano: da internet il messaggio è arrivato solo quando il Poco è
   stato riacceso (serve l'avviso ad app chiusa, vedi sotto);
 - tre telefoni o più; un modem con l'isolamento dei dispositivi;
-- la foto del profilo sui telefoni (versione `ff22dab`).
+- il primo tocco su «Entra nel team» aperto da un link (vedi sopra).
 
 **Limite noto, da correggere**: «Da internet» vuol dire «la strada è aperta», non «l'altro telefono c'è adesso». Alle
 09:00 l'S25 mostrava Mario «Da internet» mentre sul Poco l'app era chiusa. Per saperlo servirebbe un «ci sono» ogni tanto
@@ -131,7 +132,7 @@ anche da internet.
 
 ## In che ordine arriva il resto (proposta)
 
-1. **Questo branch**: team, invito, Wi-Fi del negozio e internet col permesso, foto del profilo (fatto e provato sui telefoni, salvo la foto).
+1. **Questo branch**: team, invito, Wi-Fi del negozio e internet col permesso, foto del profilo (fatto e provato sui telefoni).
 2. **Inventario uguale su tutti i telefoni del team** (NET1): prima la mappa del lavoro, poi la prima unione (con la
    scelta dell'utente: tenere l'S25, tenere il Poco o unirli), poi i cambiamenti di tutti i giorni sulle stesse strade
    della chat (Wi-Fi prima, internet col permesso), senza doppioni. Poi automazioni e coordinamento del lavoro.
