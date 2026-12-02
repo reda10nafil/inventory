@@ -1,0 +1,145 @@
+// Rete del team (NET1, 2 dicembre 2026): ciò che viaggia tra i telefoni per tenere uguali i dati dell'app e per fare da
+// ponte. Ogni cosa parte chiusa in una busta `nacl.box` per UN collega (la stessa della chat, `utils/chat/crypto.ts`):
+// sul trasporto si vedono solo la chiave pubblica di chi manda e il cifrato. Qui si controlla e si taglia quello che
+// arriva, prima di usarlo. Funzioni pure.
+import { isPeerId } from '../chat/crypto';
+import { parseEnvelope } from '../chat/wire';
+import type { Envelope, PeerId } from '../chat/types';
+import { isHlc } from './hlc';
+import type { Op, Vec } from './replica';
+
+/** Corsie (D5 della mappa 5): 0 chat e controllo, 1 modifiche piccole, 2 Cronologia, 3 foto e invii grossi. */
+export type Lane = 0 | 1 | 2 | 3;
+export const LANES: readonly Lane[] = [0, 1, 2, 3];
+
+/** Un collega che raggiungo direttamente (`n`: da internet). */
+export interface Reach { p: PeerId; n?: 1 }
+
+interface Base { s: PeerId; r: PeerId }
+export type SyncPayload = Base & (
+  /** il mio vettore e chi raggiungo; `off`: non prendo ancora dati (prima unione non scelta); `re`: è una risposta */
+  | { t: 'have'; vec: Vec; reach: Reach[]; off?: 1; re?: 1 }
+  /** modifiche: intere (`whole`, appena fatte o girate) o pezzi di un giro di recupero (`pass`) */
+  | { t: 'ops'; ops: Op[]; whole?: 1; pass?: string }
+  /** fine del giro di recupero `pass`: erano `n` pacchetti; chi li ha presi tutti unisce `vec` al suo */
+  | { t: 'end'; pass: string; n: number; vec: Vec }
+  /** ponte, a chi gira: consegna questa busta della chat a `to` (`net`: un tratto è già passato da internet) */
+  | { t: 'fw'; to: PeerId; e: Envelope; net?: 1 }
+  /** ponte, a chi riceve: una busta della chat girata da questo collega */
+  | { t: 'fwd'; e: Envelope; net?: 1 }
+);
+
+export const SYNC_LIMITS = {
+  /** byte del testo dentro una busta (la busta chiusa resta sotto i 62.000 caratteri di `LIMITS.envelope`) */
+  payload: 40_000,
+  ops: 2_000,
+  reach: 100,
+  vec: 200,
+  coll: 40,
+  row: 200,
+} as const;
+
+const COLL = /^[a-z][a-z0-9_]{0,39}$/;
+const PASS = /^[A-Za-z0-9_-]{6,40}$/;
+const NODE = /^[A-Za-z0-9_-]{4,16}$/;
+
+export function parseVec(v: unknown): Vec | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const out: Vec = {};
+  const entries = Object.entries(v as Record<string, unknown>);
+  if (entries.length > SYNC_LIMITS.vec) return null;
+  for (const [node, s] of entries) {
+    if (!NODE.test(node) || typeof s !== 'number' || !Number.isInteger(s) || s < 0) return null;
+    if (s > 0) out[node] = s;
+  }
+  return out;
+}
+
+export function parseOp(v: unknown): Op | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.s !== 'number' || !Number.isInteger(o.s) || o.s < 1 || !isHlc(o.h)) return null;
+  if (typeof o.c !== 'string' || !COLL.test(o.c)) return null;
+  if (typeof o.r !== 'string' || !o.r || o.r.length > SYNC_LIMITS.row) return null;
+  if (!o.f || typeof o.f !== 'object' || Array.isArray(o.f)) return null;
+  const f = o.f as Record<string, unknown>;
+  if (!Object.keys(f).length || Object.keys(f).some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) return null;
+  if ('_del' in f && typeof f._del !== 'boolean') return null;
+  return { s: o.s, h: o.h as string, c: o.c, r: o.r, f };
+}
+
+function parseReach(v: unknown): Reach[] {
+  if (!Array.isArray(v)) return [];
+  const out: Reach[] = [];
+  for (const x of v.slice(0, SYNC_LIMITS.reach)) {
+    if (!x || typeof x !== 'object') continue;
+    const p = (x as Record<string, unknown>).p;
+    if (isPeerId(p) && !out.some((r) => r.p === p)) out.push((x as Record<string, unknown>).n === 1 ? { p, n: 1 } : { p });
+  }
+  return out;
+}
+
+export function parseSyncPayload(json: string): SyncPayload | null {
+  let r: Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(json);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    r = parsed;
+  } catch { return null; }
+  if (!isPeerId(r.s) || !isPeerId(r.r)) return null;
+  const base = { s: r.s, r: r.r };
+  switch (r.t) {
+    case 'have': {
+      const vec = parseVec(r.vec);
+      if (!vec) return null;
+      return { ...base, t: 'have', vec, reach: parseReach(r.reach), ...(r.off === 1 && { off: 1 as const }), ...(r.re === 1 && { re: 1 as const }) };
+    }
+    case 'ops': {
+      if (!Array.isArray(r.ops) || r.ops.length > SYNC_LIMITS.ops) return null;
+      const ops: Op[] = [];
+      for (const x of r.ops) { const op = parseOp(x); if (op) ops.push(op); }
+      if (r.pass !== undefined && (typeof r.pass !== 'string' || !PASS.test(r.pass))) return null;
+      return { ...base, t: 'ops', ops, ...(r.whole === 1 && { whole: 1 as const }), ...(typeof r.pass === 'string' && { pass: r.pass }) };
+    }
+    case 'end': {
+      const vec = parseVec(r.vec);
+      if (!vec || typeof r.pass !== 'string' || !PASS.test(r.pass) || typeof r.n !== 'number' || !Number.isInteger(r.n) || r.n < 0) return null;
+      return { ...base, t: 'end', pass: r.pass, n: r.n, vec };
+    }
+    case 'fw': {
+      const e = parseEnvelope(r.e);
+      if (!e || !isPeerId(r.to)) return null;
+      return { ...base, t: 'fw', to: r.to, e, ...(r.net === 1 && { net: 1 as const }) };
+    }
+    case 'fwd': {
+      const e = parseEnvelope(r.e);
+      if (!e) return null;
+      return { ...base, t: 'fwd', e, ...(r.net === 1 && { net: 1 as const }) };
+    }
+    default:
+      return null;
+  }
+}
+
+/** Corsia di una raccolta: la Cronologia dopo le modifiche piccole. */
+export const laneOf = (coll: string): Lane => (coll === 'timeline' ? 2 : 1);
+
+/** Divide le modifiche in pacchetti che stanno in una busta (`size`: byte di una modifica scritta). Una modifica troppo
+ *  grande da sola non parte (si conta in `tooBig`). */
+export function batches(ops: readonly Op[], size: (op: Op) => number, max = SYNC_LIMITS.payload - 600): { groups: Op[][]; tooBig: number } {
+  const groups: Op[][] = [];
+  let cur: Op[] = [];
+  let used = 0;
+  let tooBig = 0;
+  for (const op of ops) {
+    const n = size(op) + 1;
+    if (n > max) { tooBig += 1; continue; }
+    if (cur.length && (used + n > max || cur.length >= SYNC_LIMITS.ops)) { groups.push(cur); cur = []; used = 0; }
+    cur.push(op);
+    used += n;
+  }
+  if (cur.length) groups.push(cur);
+  return { groups, tooBig };
+}
+
+export type { Envelope, PeerId };
