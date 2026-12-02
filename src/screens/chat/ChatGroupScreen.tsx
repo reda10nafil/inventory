@@ -30,7 +30,7 @@ export default function ChatGroupScreen() {
   const [name, setName] = useState(existing?.name ?? '');
   const [chosen, setChosen] = useState<PeerId[]>(() => existing ? existing.members.filter((m) => m !== state?.me.id) : []);
 
-  const contacts = state ? Object.values(state.contacts).filter((c) => c.state === 'ok').sort((a, b) => a.name.localeCompare(b.name, 'it')) : [];
+  const contacts = state ? Object.values(state.contacts).filter((c) => chat.canTalk(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'it')) : [];
   const toggle = (peer: PeerId) => setChosen((c) => (c.includes(peer) ? c.filter((x) => x !== peer) : [...c, peer]));
   const valid = name.trim().length > 0 && chosen.length > 0;
 
@@ -98,8 +98,8 @@ export default function ChatGroupScreen() {
             <Text style={styles.section}>Chi c'è nel gruppo ({chosen.length + 1})</Text>
             {contacts.length === 0 ? (
               <View style={styles.card}>
-                <Text style={styles.note}>Prima collega almeno un collega col suo codice: poi lo potrai mettere nel gruppo.</Text>
-                <Pressable onPress={() => router.replace('/chat/pair')} accessibilityRole="button"><Text style={styles.link}>Collega un collega</Text></Pressable>
+                <Text style={styles.note}>Nel team non c'è ancora nessun collega: il titolare li invita dal Team.</Text>
+                <Pressable onPress={() => router.replace('/team')} accessibilityRole="button"><Text style={styles.link}>Team e inviti</Text></Pressable>
               </View>
             ) : (
               <View style={styles.card}>

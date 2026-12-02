@@ -68,7 +68,10 @@ export default function ChatThreadScreen() {
   const state = chat.state;
   const title = titleOf(conv, state.contacts);
   const pendingPair = conv.kind === 'direct' && state.contacts[conv.id]?.state === 'pending';
-  const canWrite = !conv.left;
+  // a due: solo con chi è nel team (i collegamenti col QR di prima restano da leggere)
+  const directOk = conv.kind !== 'direct' || chat.canTalk(conv.id);
+  const canWrite = !conv.left && directOk;
+  const route = conv.kind === 'direct' ? chat.routeOf(conv.id) : null;
   const canSend = canWrite && text.trim().length > 0;
   const isAdmin = conv.kind === 'group' && conv.admin === state.me.id && !conv.left;
 
@@ -140,7 +143,9 @@ export default function ChatThreadScreen() {
           <View style={styles.headerTexts}>
             <Text style={styles.headerName} numberOfLines={1}>{title}</Text>
             <Text style={styles.headerSub} numberOfLines={1}>
-              {chat.link !== 'online' ? 'Senza collegamento: i messaggi partono appena torna' : threadSubtitle(conv, state)}
+              {conv.kind === 'direct' && directOk
+                ? route === 'lan' ? 'Sul Wi-Fi del negozio · cifrata' : route === 'net' ? 'Da internet · cifrata' : 'Non raggiungibile adesso: i messaggi partono appena vi collegate'
+                : threadSubtitle(conv, state)}
             </Text>
           </View>
         </Pressable>
@@ -166,7 +171,7 @@ export default function ChatThreadScreen() {
                 <AppIcon name="lock" size={14} color={t.colors.onWarningSurface} />
                 <Text style={styles.lockText}>
                   {pendingPair
-                    ? `Collegamento in attesa: ${title} deve avere la chat aperta. Puoi già scrivere, i messaggi partono quando conferma.`
+                    ? `Stai entrando nel team: aspetto la conferma dal telefono di ${title}.`
                     : 'I messaggi sono cifrati da telefono a telefono: chi li trasporta non li può leggere.'}
                 </Text>
               </View>
@@ -215,7 +220,11 @@ export default function ChatThreadScreen() {
             </View>
           </View>
         ) : (
-          <View style={styles.leftBar}><Text style={styles.leftText}>Non fai più parte di questo gruppo.</Text></View>
+          <View style={styles.leftBar}>
+            <Text style={styles.leftText}>
+              {conv.left ? 'Non fai più parte di questo gruppo.' : pendingPair ? 'Potrai scrivere appena il titolare ti fa entrare nel team.' : 'Questa persona non è nel tuo team.'}
+            </Text>
+          </View>
         )}
       </KeyboardAvoidingView>
 

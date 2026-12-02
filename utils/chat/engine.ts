@@ -12,12 +12,23 @@
 //   riprova (4 s, 12 s, 30 s), poi si aspetta di risentire quel telefono (un «ci sei?» al minuto) e si rimanda tutto.
 // - NIENTE DOPPI: chi riceve riconosce un messaggio dall'id e lo tiene una volta sola, ma conferma sempre.
 // - STATI del messaggio: in attesa → inviato (preso dal trasporto) → consegnato (confermato dal telefono) → letto.
-// - SCONOSCIUTI: una busta di chi non è tra i contatti si ignora, a meno che porti un invito valido (QR).
-import { inboxTopic, open, publicFromSecret, randomId, seal, sharedKey, type RandomBytes } from './crypto';
-import { LIMITS, buildCode, cleanName, cleanText, parseEnvelope, parsePayload, readCode, type CodeCheck } from './wire';
+// - TEAM (dal 2/12, OP2): si parla solo tra persone del team del titolare. Il titolare crea un invito (QR, testo o
+//   link); chi lo apre manda la sua richiesta cifrata (`join`) e riceve l'elenco del team (`roster`), da cui tutti i
+//   colleghi diventano contatti da soli. Il titolare toglie qualcuno, cambia ruoli e permessi mandando un elenco nuovo.
+//   Il collegamento a due col QR della prima versione non c'è più: i contatti di prima restano per leggere la storia.
+// - DUE STRADE (`utils/chat/team.ts`): ogni busta dice al trasporto se può passare da internet; il Wi-Fi del negozio
+//   va sempre bene. Una busta arrivata da internet che non poteva passarci si scarta.
+// - SCONOSCIUTI: una busta di chi non è nel team si ignora, a meno che porti un invito valido.
+import { open, publicFromSecret, randomId, seal, sharedKey, type RandomBytes } from './crypto';
+import { LIMITS, buildTeamCode, cleanName, cleanText, parseEnvelope, parsePayload, readTeamCode, type CodeCheck } from './wire';
+import { canTalk, isActiveMember, isOwner, netLink } from './team';
 import type {
   ChatSnapshot, ChatState, Contact, Conversation, Envelope, Message, MsgStatus, OutItem, Payload, PeerId, ReliablePayload,
+  RemoteGrant, Team, TeamMember, TeamRole, TeamWire,
 } from './types';
+
+/** Strada da cui è arrivata una busta. */
+export type Via = 'lan' | 'net';
 
 export interface Changed { meta: boolean; convs: string[] }
 
@@ -26,8 +37,10 @@ export interface EngineDeps {
   secretKey: string;
   now: () => number;
   random: RandomBytes;
-  /** consegna una busta alla casella di un telefono: true se il trasporto l'ha presa */
-  post: (topic: string, envelope: Envelope) => Promise<boolean>;
+  /** consegna una busta a un telefono: prima il Wi-Fi del negozio; internet solo se `net` è vero. true se presa */
+  post: (peer: PeerId, envelope: Envelope, net: boolean) => Promise<boolean>;
+  /** i miei indirizzi sul Wi-Fi del negozio (`ip:porta`), da dire ai colleghi */
+  myAddrs?: () => string[];
   /** qualcosa è cambiato: da salvare e da ridisegnare */
   changed?: (what: Changed) => void;
   /** è arrivato un messaggio nuovo di un'altra persona */
@@ -54,15 +67,15 @@ export class ChatEngine {
   messages: Record<string, Message[]>;
   private readonly d: EngineDeps;
   private readonly keys = new Map<PeerId, Uint8Array>();
-  private readonly topics = new Map<PeerId, string>();
   private readonly probed = new Map<PeerId, number>();
   private readonly busy = new Set<PeerId>();
   private readonly running = new Set<Promise<void>>();
   private openConv: string | null = null;
   private dirtyMeta = false;
   private readonly dirtyConvs = new Set<string>();
-  private netFails = 0;
-  private netRetryAt = 0;
+  /** consegne fallite di fila e quando riprovare, telefono per telefono (una strada chiusa verso uno non ferma gli altri) */
+  private readonly fails = new Map<PeerId, number>();
+  private readonly retryAt = new Map<PeerId, number>();
 
   constructor(deps: EngineDeps, snapshot?: ChatSnapshot | null, name = '') {
     const id = publicFromSecret(deps.secretKey);
@@ -77,6 +90,8 @@ export class ChatEngine {
     this.state.convs ??= {};
     this.state.outbox = Array.isArray(this.state.outbox) ? this.state.outbox : [];
     this.state.invites = Array.isArray(this.state.invites) ? this.state.invites : [];
+    // le richieste di collegamento col QR della prima versione non partono più
+    this.state.outbox = this.state.outbox.filter((o) => (o.p.t as string) !== 'pair');
     // Dopo una riapertura la fila riparte da capo
     for (const o of this.state.outbox) { o.nextAt = 0; o.tries = 0; o.fails = 0; }
     if (name && !this.state.me.name) this.state.me.name = cleanName(name);
@@ -97,6 +112,8 @@ export class ChatEngine {
     if (next === this.state.me.name) return;
     this.state.me.name = next;
     this.dirtyMeta = true;
+    const mine = this.isOwner ? this.state.team!.members[this.id] : undefined;
+    if (mine && next) { mine.name = next; this.bumpRoster([]); return; }
     this.commit();
   }
 
@@ -107,10 +124,32 @@ export class ChatEngine {
   }
 
   // -------------------------------------------------------------------------
-  // Collegarsi a un collega
+  // Team del titolare
   // -------------------------------------------------------------------------
-  /** Il mio codice (per il QR). L'invito dentro vale 24 ore e una volta sola. */
-  invite(): string {
+  get team(): Team | undefined { return this.state.team; }
+  get isOwner(): boolean { return isOwner(this.state.team, this.id); }
+
+  /** Divento titolare di un team nuovo. Non si può se sono già in un team con altre persone. */
+  createTeam(rawName: string): boolean {
+    const name = cleanName(rawName, LIMITS.teamName) || 'Il mio negozio';
+    const team = this.state.team;
+    if (team && !team.left && Object.values(team.members).some((m) => m.id !== this.id && !m.removed)) return false;
+    const now = this.d.now();
+    this.state.team = {
+      id: `t${randomId(this.d.random)}`, name, owner: this.id, rev: 1,
+      members: { [this.id]: { id: this.id, name: this.state.me.name, role: 'titolare', remote: 'always', joinedAt: now } },
+    };
+    this.state.joining = undefined;
+    this.state.invites = [];
+    this.dirtyMeta = true;
+    this.commit();
+    return true;
+  }
+
+  /** Il codice dell'invito (QR, testo, link). Vale 24 ore e una volta sola; finché non è usato resta lo stesso. */
+  teamInvite(addrs: string[] = this.d.myAddrs?.() ?? []): string {
+    const team = this.state.team;
+    if (!team || !this.isOwner) return '';
     const now = this.d.now();
     const live = this.state.invites.filter((i) => i.exp > now).slice(-10);
     if (live.length !== this.state.invites.length) { this.state.invites = live; this.dirtyMeta = true; }
@@ -121,31 +160,134 @@ export class ChatEngine {
       this.dirtyMeta = true;
     }
     this.commit();
-    return buildCode({ id: this.id, token: current.token, name: this.state.me.name });
+    return buildTeamCode({ owner: this.id, token: current.token, team: team.name, ownerName: this.state.me.name, addrs });
   }
 
-  /** Ho letto (o scritto) il codice di un collega: lo aggiungo e gli mando la mia richiesta, cifrata per lui. */
-  acceptCode(text: unknown): CodeCheck {
-    const check = readCode(text, this.id);
+  /** Legge un invito senza usarlo (per far vedere a chi entra il nome del team e del titolare). */
+  readInvite(text: unknown): CodeCheck { return readTeamCode(text, this.id); }
+
+  /** Uso l'invito: mando la mia richiesta, cifrata per il titolare. Entro davvero quando arriva l'elenco del team. */
+  joinTeam(text: unknown): CodeCheck | { ok: false; reason: 'gia-nel-team' } {
+    const check = readTeamCode(text, this.id);
     if (!check.ok) return check;
-    const { id: peer, token, name } = check.code;
-    const now = this.d.now();
-    const known = this.state.contacts[peer];
-    if (!known) this.state.contacts[peer] = { id: peer, name: name || NO_NAME, addedAt: now, via: 'qr', state: 'pending' };
-    else if (known.state !== 'ok' || known.via !== 'qr') this.state.contacts[peer] = { ...known, name: known.name || name || NO_NAME, via: 'qr', state: 'pending' };
-    this.ensureDirect(peer);
-    if (this.state.contacts[peer].state !== 'ok') {
-      // una sola richiesta per collega, davanti a ciò che è già in fila per lui
-      this.state.outbox = this.state.outbox.filter((o) => !(o.to === peer && o.p.t === 'pair'));
-      const item = this.item(peer, { t: 'pair', eid: randomId(this.d.random), token, name: this.state.me.name });
-      const first = this.state.outbox.findIndex((o) => o.to === peer);
-      if (first < 0) this.state.outbox.push(item); else this.state.outbox.splice(first, 0, item);
+    const { owner, token, team: teamName, ownerName, addrs } = check.code;
+    const team = this.state.team;
+    if (team && !team.left && team.owner !== owner && Object.values(team.members).some((m) => m.id !== this.id && !m.removed)) {
+      return { ok: false, reason: 'gia-nel-team' };
     }
+    const now = this.d.now();
+    this.state.joining = { owner, token, team: teamName, ownerName, addrs, at: now };
+    const known = this.state.contacts[owner];
+    this.state.contacts[owner] = {
+      id: owner, name: known?.name || ownerName || NO_NAME, addedAt: known?.addedAt ?? now, via: 'team',
+      state: known?.state === 'ok' && team?.owner === owner && !team.left ? 'ok' : 'pending', ...(addrs.length && { addrs }),
+    };
+    this.ensureDirect(owner);
+    // una sola richiesta, davanti a ciò che è già in fila per lui
+    this.state.outbox = this.state.outbox.filter((o) => !(o.to === owner && o.p.t === 'join'));
+    const item = this.item(owner, { t: 'join', eid: randomId(this.d.random), token, name: this.state.me.name, ...this.addrsField() });
+    const first = this.state.outbox.findIndex((o) => o.to === owner);
+    if (first < 0) this.state.outbox.push(item); else this.state.outbox.splice(first, 0, item);
     this.dirtyMeta = true;
     this.commit();
     this.kick();
     return check;
   }
+
+  /** Solo il titolare: togliere una persona dal team (resta nella storia, nessuno le scrive più). */
+  removeMember(id: PeerId): boolean {
+    return this.changeMember(id, (m) => (m.removed ? null : { ...m, removed: true }));
+  }
+
+  setRole(id: PeerId, role: TeamRole): boolean {
+    if (role === 'titolare') return false;
+    return this.changeMember(id, (m) => (m.role === role ? null : { ...m, role }));
+  }
+
+  /** Solo il titolare: permesso di collegarsi da lontano (`'no'`, `'always'` o fino a un'ora). Risponde anche a una richiesta. */
+  setRemote(id: PeerId, grant: RemoteGrant): boolean {
+    const asked = !!this.state.team?.asks?.[id];
+    if (asked) { delete this.state.team!.asks![id]; this.dirtyMeta = true; }
+    const changed = this.changeMember(id, (m) => (m.remote === grant ? null : { ...m, remote: grant }));
+    if (!changed && asked) this.commit();
+    return changed || asked;
+  }
+
+  renameTeam(rawName: string): boolean {
+    const team = this.state.team;
+    const name = cleanName(rawName, LIMITS.teamName);
+    if (!team || !this.isOwner || !name || name === team.name) return false;
+    team.name = name;
+    this.bumpRoster([]);
+    return true;
+  }
+
+  /** Operaio: chiedo al titolare di potermi collegare da lontano. */
+  askRemote(): boolean {
+    const team = this.state.team;
+    if (!team || this.isOwner || !isActiveMember(team, this.id)) return false;
+    this.state.outbox = this.state.outbox.filter((o) => !(o.to === team.owner && o.p.t === 'ask'));
+    this.state.outbox.push(this.item(team.owner, { t: 'ask', eid: randomId(this.d.random), name: this.state.me.name }));
+    this.dirtyMeta = true;
+    this.commit();
+    this.kick();
+    return true;
+  }
+
+  private changeMember(id: PeerId, change: (m: TeamMember) => TeamMember | null): boolean {
+    const team = this.state.team;
+    if (!team || !this.isOwner || id === this.id) return false;
+    const current = team.members[id];
+    if (!current) return false;
+    const next = change(current);
+    if (!next) return false;
+    team.members[id] = next;
+    if (next.removed && !current.removed) {
+      // a chi è tolto non parte più niente, salvo l'elenco nuovo che glielo dice
+      this.state.outbox = this.state.outbox.filter((o) => o.to !== id || o.p.t === 'roster');
+      if (team.asks?.[id]) delete team.asks[id];
+      this.system(id, `Hai tolto ${current.name || NO_NAME} dal team`);
+    }
+    this.bumpRoster(next.removed && !current.removed ? [id] : []);
+    return true;
+  }
+
+  /** Nuova versione dell'elenco: a tutti quelli del team (e a chi è appena stato tolto, perché lo sappia). */
+  private bumpRoster(alsoTo: PeerId[]): void {
+    const team = this.state.team!;
+    team.rev += 1;
+    const recipients = Object.values(team.members).filter((m) => m.id !== this.id && !m.removed).map((m) => m.id);
+    this.sendRoster([...recipients, ...alsoTo]);
+    this.dirtyMeta = true;
+    this.commit();
+    this.kick();
+  }
+
+  private sendRoster(recipients: PeerId[]): void {
+    const team = this.state.team!;
+    const wire: TeamWire = { id: team.id, name: team.name, owner: team.owner, rev: team.rev, members: Object.values(team.members) };
+    for (const r of new Set(recipients)) {
+      // vale solo l'ultimo elenco: quelli di prima ancora in fila si tolgono
+      this.state.outbox = this.state.outbox.filter((o) => !(o.to === r && o.p.t === 'roster'));
+      this.state.outbox.push(this.item(r, { t: 'roster', eid: randomId(this.d.random), team: wire }));
+    }
+  }
+
+  private addrsField(): { addrs?: string[] } {
+    const addrs = this.d.myAddrs?.() ?? [];
+    return addrs.length ? { addrs: addrs.slice(0, LIMITS.addrs) } : {};
+  }
+
+  /** Questa busta può passare da internet tra me e quel telefono? (Il Wi-Fi del negozio va sempre bene.) */
+  netOk(peer: PeerId, type: Payload['t']): boolean {
+    if (type === 'ack' || type === 'join' || type === 'ask') return true;
+    const team = this.state.team;
+    if (type === 'roster') return this.isOwner || peer === team?.owner || peer === this.state.joining?.owner;
+    return netLink(team, this.id, peer, this.d.now());
+  }
+
+  /** Si può scrivere a questa persona (siamo tutti e due nel team). */
+  canTalk(peer: PeerId): boolean { return canTalk(this.state.team, this.id, peer); }
 
   // -------------------------------------------------------------------------
   // Messaggi
@@ -155,7 +297,8 @@ export class ChatEngine {
     const text = cleanText(rawText);
     if (!conv || conv.left || !text) return null;
     const now = this.d.now();
-    const recipients = conv.kind === 'group' ? conv.members.filter((m) => m !== this.id) : [conv.id];
+    const recipients = (conv.kind === 'group' ? conv.members.filter((m) => m !== this.id) : [conv.id]).filter((m) => this.canTalk(m));
+    if (!recipients.length) return null;
     const to: Record<PeerId, MsgStatus> = {};
     for (const r of recipients) to[r] = 'pending';
     const message: Message = { id: randomId(this.d.random), conv: convId, from: this.id, kind: 'text', text, at: now, arrivedAt: now, to, ...(re && { re }) };
@@ -189,6 +332,7 @@ export class ChatEngine {
       this.messages[convId] = next;
       this.dirtyConvs.add(convId);
       for (const [sender, ids] of bySender) {
+        if (!this.canTalk(sender)) continue;
         for (let i = 0; i < ids.length; i += 200) {
           this.state.outbox.push(this.item(sender, { t: 'read', eid: randomId(this.d.random), conv: conv.kind === 'group' ? convId : '', ids: ids.slice(i, i + 200) }));
         }
@@ -204,7 +348,7 @@ export class ChatEngine {
   // -------------------------------------------------------------------------
   createGroup(rawName: string, memberIds: PeerId[]): Conversation | null {
     const name = cleanName(rawName, LIMITS.groupName);
-    const others = [...new Set(memberIds)].filter((m) => m !== this.id && this.state.contacts[m]).slice(0, LIMITS.members - 1);
+    const others = [...new Set(memberIds)].filter((m) => this.canTalk(m)).slice(0, LIMITS.members - 1);
     if (!name || !others.length) return null;
     const now = this.d.now();
     const conv: Conversation = { id: `g${randomId(this.d.random)}`, kind: 'group', name, members: [this.id, ...others], admin: this.id, rev: 1, createdAt: now, unread: 0 };
@@ -224,7 +368,7 @@ export class ChatEngine {
     const name = patch.name === undefined ? conv.name : cleanName(patch.name, LIMITS.groupName) || conv.name;
     const before = conv.members.filter((m) => m !== this.id);
     const others = patch.members === undefined ? before
-      : [...new Set(patch.members)].filter((m) => m !== this.id && this.state.contacts[m]).slice(0, LIMITS.members - 1);
+      : [...new Set(patch.members)].filter((m) => this.canTalk(m)).slice(0, LIMITS.members - 1);
     const added = others.filter((m) => !before.includes(m));
     const removed = before.filter((m) => !others.includes(m));
     if (name === conv.name && !added.length && !removed.length) return false;
@@ -245,8 +389,8 @@ export class ChatEngine {
   // -------------------------------------------------------------------------
   // Dal trasporto
   // -------------------------------------------------------------------------
-  /** Una busta arrivata nella mia casella. Tutto ciò che non si apre o non torna si ignora in silenzio. */
-  receive(raw: unknown): void {
+  /** Una busta arrivata (dal Wi-Fi del negozio o da internet). Tutto ciò che non si apre o non torna si ignora in silenzio. */
+  receive(raw: unknown, via: Via = 'net'): void {
     const env = parseEnvelope(raw);
     if (!env || env.f === this.id) return;
     const known = this.state.contacts[env.f];
@@ -257,51 +401,71 @@ export class ChatEngine {
     const p = parsePayload(plain);
     if (!p || p.s !== env.f || p.r !== this.id) return;
     const from = env.f;
-    if (p.t === 'pair') this.onPair(from, p);
-    else if (known) {
+    // da internet passa solo ciò che poteva passarci (senza conferma: chi l'ha mandata riprova, magari dal Wi-Fi)
+    if (via === 'net' && !this.netOk(from, p.t)) return;
+    if (p.t === 'join') this.onJoin(from, p);
+    else if (p.t === 'roster') this.onRoster(from, p.eid, p.team);
+    else if (p.t === 'ask') this.onAsk(from, p);
+    else if (p.t === 'ack') { if (known) this.onAck(from, p); }
+    else if (known && this.canTalk(from)) {
       if ((p.t === 'msg' || p.t === 'hello') && p.name && p.name !== known.name) {
-        this.state.contacts[from] = { ...known, name: p.name };
+        this.state.contacts[from] = { ...this.state.contacts[from], name: p.name };
+        // il titolare tiene il nome di adesso nell'elenco (parte col prossimo elenco)
+        const member = this.isOwner ? this.state.team!.members[from] : undefined;
+        if (member) member.name = p.name;
         this.dirtyMeta = true;
       }
+      if (p.t === 'hello' && p.addrs) this.learnAddrs(from, p.addrs);
       if (p.t === 'msg') this.onMsg(from, p);
       else if (p.t === 'read') this.onRead(from, p);
       else if (p.t === 'group') this.onGroup(from, p);
-      else if (p.t === 'ack') this.onAck(from, p);
-      else if (p.t === 'hello' && !p.back) this.sendNow(from, { t: 'hello', name: this.state.me.name, back: true });
+      else if (p.t === 'hello' && !p.back) this.sendNow(from, { t: 'hello', name: this.state.me.name, back: true, ...this.addrsField() });
       // un «ci sono» vuol dire che si è appena (ri)acceso: ciò che aspettava la sua conferma riparte subito
       this.heard(from, p.t === 'hello' && !p.back);
     }
     this.commit();
   }
 
-  /** Il trasporto è (di nuovo) collegato: «ci sono» a tutti i contatti e fila da capo. */
+  /** Il trasporto è (di nuovo) collegato: «ci sono» a tutto il team e fila da capo. */
   online(): void {
-    this.netFails = 0;
-    this.netRetryAt = 0;
+    this.fails.clear();
+    this.retryAt.clear();
     for (const o of this.state.outbox) if (o.nextAt === PARKED) { o.nextAt = 0; o.tries = 0; }
     const now = this.d.now();
     for (const c of Object.values(this.state.contacts)) {
-      if (c.state !== 'ok') continue;
+      if (!this.canTalk(c.id)) continue;
       this.probed.set(c.id, now);
-      this.sendNow(c.id, { t: 'hello', name: this.state.me.name });
+      this.sendNow(c.id, { t: 'hello', name: this.state.me.name, ...this.addrsField() });
     }
+    this.kick();
+  }
+
+  /** Il Wi-Fi del negozio ha appena collegato quel telefono: ciò che aspettava riparte subito da lì. */
+  linkUp(peer: PeerId): void {
+    this.fails.delete(peer);
+    this.retryAt.delete(peer);
+    if (this.canTalk(peer)) {
+      this.probed.set(peer, this.d.now());
+      this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.addrsField() });
+    }
+    this.heard(peer, true);
     this.kick();
   }
 
   /** Manda ciò che è pronto. Si chiama quando scatta `nextDue()` e dopo ogni novità. */
   async tick(): Promise<void> {
     const now = this.d.now();
-    if (now < this.netRetryAt) return;
     const due = new Set<PeerId>();
     const waiting = new Set<PeerId>();
     for (const o of this.state.outbox) {
+      if (now < (this.retryAt.get(o.to) ?? 0)) continue;
       if (o.nextAt <= now) due.add(o.to);
       else if (o.nextAt === PARKED) waiting.add(o.to);
     }
     for (const peer of waiting) {
-      if (due.has(peer) || now - (this.probed.get(peer) ?? -PROBE_MS) < PROBE_MS) continue;
+      if (due.has(peer) || now - (this.probed.get(peer) ?? -PROBE_MS) < PROBE_MS || !this.canTalk(peer)) continue;
       this.probed.set(peer, now);
-      this.sendNow(peer, { t: 'hello', name: this.state.me.name });
+      this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.addrsField() });
     }
     await Promise.all([...due].map((peer) => this.pump(peer)));
     this.commit();
@@ -312,10 +476,11 @@ export class ChatEngine {
     let next: number | undefined;
     const consider = (t: number) => { if (next === undefined || t < next) next = t; };
     for (const o of this.state.outbox) {
-      if (o.nextAt === PARKED) consider((this.probed.get(o.to) ?? -PROBE_MS) + PROBE_MS);
-      else consider(o.nextAt);
+      const after = this.retryAt.get(o.to) ?? 0;
+      if (o.nextAt === PARKED) consider(Math.max(after, (this.probed.get(o.to) ?? -PROBE_MS) + PROBE_MS));
+      else consider(Math.max(after, o.nextAt));
     }
-    return next === undefined ? undefined : Math.max(next, this.netRetryAt);
+    return next;
   }
 
   // -------------------------------------------------------------------------
@@ -338,11 +503,9 @@ export class ChatEngine {
   private async post(peer: PeerId, payload: Payload): Promise<boolean> {
     const key = this.key(peer);
     if (!key) return false;
-    let topic = this.topics.get(peer);
-    if (!topic) { topic = inboxTopic(peer); this.topics.set(peer, topic); }
     try {
       const { n, c } = seal(JSON.stringify(payload), key, this.d.random);
-      return (await this.d.post(topic, { v: 1, f: this.id, n, c })) === true;
+      return (await this.d.post(peer, { v: 1, f: this.id, n, c }, this.netOk(peer, payload.t))) === true;
     } catch { return false; }
   }
 
@@ -364,7 +527,7 @@ export class ChatEngine {
     try {
       for (;;) {
         const now = this.d.now();
-        if (now < this.netRetryAt) return;
+        if (now < (this.retryAt.get(peer) ?? 0)) return;
         const item = this.state.outbox.find((o) => o.to === peer && o.nextAt <= now);
         if (!item) return;
         // prenotata: una conferma che arriva mentre parte non la fa ripartire subito
@@ -372,12 +535,15 @@ export class ChatEngine {
         const ok = await this.post(peer, item.p);
         const after = this.d.now();
         if (!ok) {
+          // nessuna strada adesso verso quel telefono: si riprova più tardi, o appena si collega sul Wi-Fi
           item.nextAt = 0;
-          this.netFails += 1;
-          this.netRetryAt = after + FAIL_MS[Math.min(this.netFails, FAIL_MS.length) - 1];
+          const fails = (this.fails.get(peer) ?? 0) + 1;
+          this.fails.set(peer, fails);
+          this.retryAt.set(peer, after + FAIL_MS[Math.min(fails, FAIL_MS.length) - 1]);
           return;
         }
-        this.netFails = 0;
+        this.fails.delete(peer);
+        this.retryAt.delete(peer);
         if (!this.state.outbox.includes(item)) continue; // confermata mentre partiva
         item.tries += 1;
         item.nextAt = item.tries > RETRY_MS.length ? PARKED : after + RETRY_MS[item.tries - 1];
@@ -461,20 +627,97 @@ export class ChatEngine {
     }
   }
 
-  private onPair(from: PeerId, p: Extract<Payload, { t: 'pair' }>): void {
+  /** Titolare: qualcuno usa un mio invito. Con un invito valido entra; chi è già dentro riceve di nuovo l'elenco. */
+  private onJoin(from: PeerId, p: Extract<Payload, { t: 'join' }>): void {
+    const team = this.state.team;
+    if (!team || !this.isOwner) return;
     const now = this.d.now();
-    const known = this.state.contacts[from];
+    const member = team.members[from];
+    if (member && !member.removed) {
+      // richiesta ripetuta (la mia conferma si era persa): l'invito è già usato, l'elenco riparte
+      this.sendNow(from, { t: 'ack', eids: [p.eid] });
+      this.sendRoster([from]);
+      this.dirtyMeta = true;
+      this.kick();
+      return;
+    }
     const invite = this.state.invites.findIndex((i) => i.token === p.token && i.exp > now);
-    // senza un mio invito valido vale solo chi ho già aggiunto io col suo codice
-    if (invite < 0 && !(known && known.via === 'qr')) return;
-    if (invite >= 0) this.state.invites.splice(invite, 1);
-    this.state.contacts[from] = { id: from, name: p.name || known?.name || NO_NAME, addedAt: known?.addedAt ?? now, via: 'qr', state: 'ok' };
-    // la mia richiesta verso di lui non serve più
-    this.state.outbox = this.state.outbox.filter((o) => !(o.to === from && o.p.t === 'pair'));
+    if (invite < 0) return;
+    this.state.invites.splice(invite, 1);
+    const name = p.name || this.state.contacts[from]?.name || NO_NAME;
+    team.members[from] = {
+      id: from, name, role: member?.role && member.role !== 'titolare' ? member.role : 'operatore', remote: member?.remote ?? 'no',
+      joinedAt: now, ...(p.addrs && { addrs: p.addrs }),
+    };
+    const known = this.state.contacts[from];
+    this.state.contacts[from] = { id: from, name, addedAt: known?.addedAt ?? now, via: 'team', state: 'ok', ...(p.addrs && { addrs: p.addrs }) };
     this.ensureDirect(from);
-    this.dirtyMeta = true;
+    this.system(from, `${name} è entrato nel team`);
     this.sendNow(from, { t: 'ack', eids: [p.eid] });
+    this.bumpRoster([]);
     this.heard(from);
+  }
+
+  /** L'elenco del team, solo dal titolare (o da chi mi ha dato l'invito che sto usando). */
+  private onRoster(from: PeerId, eid: string, wire: TeamWire): void {
+    const team = this.state.team;
+    const joining = this.state.joining;
+    const fromOwner = !!team && !this.isOwner && team.owner === from;
+    const fromInviter = !!joining && joining.owner === from;
+    if ((!fromOwner && !fromInviter) || wire.owner !== from) return;
+    this.sendNow(from, { t: 'ack', eids: [eid] });
+    const same = team && team.id === wire.id && team.owner === from;
+    if (same && wire.rev <= team!.rev) return;
+    const now = this.d.now();
+    const me = wire.members.find((m) => m.id === this.id);
+    const inside = !!me && !me.removed;
+    // non ero nel team e non ci sono nemmeno adesso: non mi riguarda
+    if (!same && !inside) return;
+    const members: Record<PeerId, TeamMember> = {};
+    for (const m of wire.members) members[m.id] = m;
+    const wasLeft = !!team?.left;
+    this.state.team = { id: wire.id, name: wire.name, owner: wire.owner, rev: wire.rev, members, ...(!inside && { left: true }) };
+    if (fromInviter && inside) this.state.joining = undefined;
+    for (const m of wire.members) {
+      if (m.id === this.id || m.removed) continue;
+      const known = this.state.contacts[m.id];
+      this.state.contacts[m.id] = {
+        id: m.id, name: known?.name || m.name || NO_NAME, addedAt: known?.addedAt ?? now, via: 'team', state: 'ok',
+        ...((m.addrs ?? known?.addrs) && { addrs: m.addrs ?? known?.addrs }),
+      };
+      const fresh = !this.state.convs[m.id];
+      this.ensureDirect(m.id);
+      if (fresh || !same) this.heard(m.id);
+    }
+    const owner = this.nameOf(from);
+    if (!same && inside) this.system(from, `Sei entrato nel team «${wire.name || 'Team'}» di ${owner}`);
+    if (!inside && !wasLeft) {
+      this.system(from, `${owner} ti ha tolto dal team`);
+      // fuori dal team: ciò che era in fila non parte più (restano le conferme)
+      this.state.outbox = [];
+    } else if (inside && wasLeft) this.system(from, `${owner} ti ha fatto rientrare nel team`);
+    if (inside) {
+      // colleghi tolti: niente più in fila per loro
+      const gone = new Set(wire.members.filter((m) => m.removed).map((m) => m.id));
+      this.state.outbox = this.state.outbox.filter((o) => !gone.has(o.to));
+    }
+    this.dirtyMeta = true;
+  }
+
+  /** Titolare: un operaio chiede di potersi collegare da lontano. */
+  private onAsk(from: PeerId, p: Extract<Payload, { t: 'ask' }>): void {
+    const team = this.state.team;
+    if (!team || !this.isOwner || !isActiveMember(team, from)) return;
+    this.sendNow(from, { t: 'ack', eids: [p.eid] });
+    team.asks = { ...team.asks, [from]: this.d.now() };
+    this.dirtyMeta = true;
+  }
+
+  private learnAddrs(from: PeerId, addrs: string[]): void {
+    const c = this.state.contacts[from];
+    if (c && JSON.stringify(c.addrs ?? []) !== JSON.stringify(addrs)) { this.state.contacts[from] = { ...c, addrs }; this.dirtyMeta = true; }
+    const m = this.isOwner ? this.state.team?.members[from] : undefined;
+    if (m && JSON.stringify(m.addrs ?? []) !== JSON.stringify(addrs)) { m.addrs = addrs; this.dirtyMeta = true; }
   }
 
   private onMsg(from: PeerId, p: Extract<Payload, { t: 'msg' }>): void {
@@ -506,10 +749,6 @@ export class ChatEngine {
       const [item] = this.state.outbox.splice(i, 1);
       this.dirtyMeta = true;
       if (item.p.t === 'msg') this.setStatus(item.p.conv === '' ? from : item.p.conv, item.p.id, from, 'delivered');
-      else if (item.p.t === 'pair') {
-        const c = this.state.contacts[from];
-        if (c && c.state !== 'ok') this.state.contacts[from] = { ...c, state: 'ok' };
-      }
     }
   }
 
@@ -523,8 +762,8 @@ export class ChatEngine {
     const inside = p.members.some((m) => m.id === this.id);
     if (!existing && !inside) return;
     for (const m of p.members) {
-      if (m.id === this.id || this.state.contacts[m.id]) continue;
-      const contact: Contact = { id: m.id, name: m.name || NO_NAME, addedAt: now, via: 'group', state: 'ok' };
+      if (m.id === this.id || this.state.contacts[m.id] || !this.canTalk(m.id)) continue;
+      const contact: Contact = { id: m.id, name: m.name || NO_NAME, addedAt: now, via: 'team', state: 'ok' };
       this.state.contacts[m.id] = contact;
     }
     const ids = p.members.map((m) => m.id);

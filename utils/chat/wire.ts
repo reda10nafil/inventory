@@ -1,9 +1,12 @@
 // Chat (ticket 37): ciò che arriva da fuori si controlla e si taglia qui, prima di usarlo. Funzioni pure.
 // - la busta del trasporto (`Envelope`), il contenuto aperto (`Payload`);
-// - il codice d'invito mostrato nel QR o scritto a mano: `SFCHAT1.<chiave pubblica>.<invito>.<nome>`.
+// - il codice d'invito nel team (QR, testo o link): `SFTEAM1.<chiave del titolare>.<invito>.<team>.<titolare>.<indirizzi>`;
+// - gli indirizzi sul Wi-Fi del negozio (`ip:porta`, solo reti private).
+// Il codice `SFCHAT1` della prima versione (collegamento a due col QR) non si legge più: dal 2/12 si entra nel team.
 import { Buffer } from 'buffer';
 import { b64, isPeerId, unb64, utf8Bytes } from './crypto';
-import type { Envelope, Payload, PeerId } from './types';
+import { isTeamRole } from './team';
+import type { Envelope, Payload, PeerId, RemoteGrant, TeamMember, TeamWire } from './types';
 
 export const LIMITS = {
   text: 4000,
@@ -16,6 +19,9 @@ export const LIMITS = {
   /** messaggi tenuti per conversazione su questo telefono */
   perConversation: 1000,
   inviteMs: 24 * 60 * 60 * 1000,
+  teamName: 40,
+  /** indirizzi sul Wi-Fi di un telefono */
+  addrs: 4,
 } as const;
 
 const ID = /^[A-Za-z0-9_-]{6,64}$/;
@@ -84,40 +90,129 @@ export function parsePayload(json: string): Payload | null {
     case 'ack':
       if (!Array.isArray(r.eids) || r.eids.length > LIMITS.ids || !r.eids.every(isId)) return null;
       return { ...base, t: 'ack', eids: r.eids as string[] };
-    case 'hello':
-      return { ...base, t: 'hello', name: cleanName(r.name), ...(r.back === true && { back: true }) };
+    case 'hello': {
+      const addrs = cleanAddrs(r.addrs);
+      return { ...base, t: 'hello', name: cleanName(r.name), ...(r.back === true && { back: true }), ...(addrs.length && { addrs }) };
+    }
+    case 'join': {
+      if (!isId(r.eid) || !isId(r.token)) return null;
+      const addrs = cleanAddrs(r.addrs);
+      return { ...base, t: 'join', eid: r.eid, token: r.token, name: cleanName(r.name), ...(addrs.length && { addrs }) };
+    }
+    case 'ask':
+      if (!isId(r.eid)) return null;
+      return { ...base, t: 'ask', eid: r.eid, name: cleanName(r.name) };
+    case 'roster': {
+      const team = parseTeamWire(r.team);
+      if (!isId(r.eid) || !team) return null;
+      return { ...base, t: 'roster', eid: r.eid, team };
+    }
     default:
       return null;
   }
 }
 
 // ---------------------------------------------------------------------------
-// Codice d'invito (QR o scritto)
+// Indirizzi sul Wi-Fi del negozio
 // ---------------------------------------------------------------------------
-const CODE_PREFIX = 'SFCHAT1';
+const ADDR = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{2,5})$/;
 
-export interface InviteCode { id: PeerId; token: string; name: string }
-export type CodeProblem = 'vuoto' | 'non-codice' | 'mio';
-export type CodeCheck = { ok: true; code: InviteCode } | { ok: false; reason: CodeProblem };
-
-export function buildCode(code: InviteCode): string {
-  return [CODE_PREFIX, code.id, code.token, b64(utf8Bytes(cleanName(code.name) || ' '))].join('.');
+/** Un indirizzo `ip:porta` di una rete privata (10.x, 172.16-31.x, 192.168.x); null altrimenti. Un telefono non si
+ *  collega mai a un indirizzo di internet letto da una busta o da un codice. */
+export function cleanAddr(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const m = ADDR.exec(v.trim());
+  if (!m) return null;
+  const [a, b, c, d, port] = m.slice(1).map(Number);
+  if ([a, b, c, d].some((x) => x > 255) || port < 1024 || port > 65535) return null;
+  const isPrivate = a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  if (!isPrivate || d === 0 || d === 255) return null;
+  return `${a}.${b}.${c}.${d}:${port}`;
 }
 
-/** Legge un codice letto dal QR o incollato; `myId` per rifiutare il proprio. */
-export function readCode(text: unknown, myId?: PeerId): CodeCheck {
-  const raw = typeof text === 'string' ? text.replace(/\s+/g, '') : '';
+export function cleanAddrs(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const x of v) {
+    const a = cleanAddr(x);
+    if (a && !out.includes(a)) out.push(a);
+    if (out.length >= LIMITS.addrs) break;
+  }
+  return out;
+}
+
+const isGrant = (v: unknown): v is RemoteGrant => v === 'no' || v === 'always' || isTime(v);
+
+export function parseTeamWire(v: unknown): TeamWire | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const r = v as Record<string, unknown>;
+  if (!isId(r.id) || !isPeerId(r.owner) || typeof r.rev !== 'number' || !Number.isInteger(r.rev) || r.rev < 1) return null;
+  if (!Array.isArray(r.members) || r.members.length > LIMITS.members) return null;
+  const members: TeamMember[] = [];
+  for (const raw of r.members as unknown[]) {
+    if (!raw || typeof raw !== 'object') return null;
+    const m = raw as Record<string, unknown>;
+    if (!isPeerId(m.id) || !isTeamRole(m.role) || !isGrant(m.remote)) return null;
+    if (members.some((x) => x.id === m.id)) continue;
+    const addrs = cleanAddrs(m.addrs);
+    members.push({
+      id: m.id, name: cleanName(m.name), role: m.role, remote: m.remote, joinedAt: isTime(m.joinedAt) ? m.joinedAt : 1,
+      ...(m.removed === true && { removed: true }), ...(addrs.length && { addrs }),
+    });
+  }
+  // il titolare è sempre nell'elenco, col suo ruolo
+  const owner = members.find((m) => m.id === r.owner);
+  if (!owner || owner.removed || owner.role !== 'titolare') return null;
+  return { id: r.id, name: cleanName(r.name, LIMITS.teamName), owner: r.owner, rev: r.rev, members };
+}
+
+// ---------------------------------------------------------------------------
+// Codice d'invito nel team (QR, testo o link)
+// ---------------------------------------------------------------------------
+const TEAM_PREFIX = 'SFTEAM1';
+const text64 = (s: string) => b64(utf8Bytes(s || ' '));
+function untext64(part: string, max: number): string | null {
+  const bytes = unb64(part);
+  if (!bytes || bytes.length > max) return null;
+  return Buffer.from(bytes).toString('utf8');
+}
+
+export interface TeamCode { owner: PeerId; token: string; team: string; ownerName: string; addrs: string[] }
+export type CodeProblem = 'vuoto' | 'non-codice' | 'mio' | 'vecchio';
+export type CodeCheck = { ok: true; code: TeamCode } | { ok: false; reason: CodeProblem };
+
+export function buildTeamCode(code: TeamCode): string {
+  return [TEAM_PREFIX, code.owner, code.token, text64(cleanName(code.team, LIMITS.teamName)), text64(cleanName(code.ownerName)),
+    text64(cleanAddrs(code.addrs).join(','))].join('.');
+}
+
+/** Il link che apre l'app sull'invito (lo stesso codice dentro). */
+export const teamLink = (code: string) => `syncroflow://team/join?code=${encodeURIComponent(code)}`;
+
+/** Legge un codice letto dal QR, incollato, o un link con il codice dentro; `myId` per rifiutare il proprio. */
+export function readTeamCode(text: unknown, myId?: PeerId): CodeCheck {
+  let raw = typeof text === 'string' ? text.trim() : '';
+  const inLink = /[?&]code=([^&\s]+)/.exec(raw);
+  if (inLink) { try { raw = decodeURIComponent(inLink[1]); } catch { return { ok: false, reason: 'non-codice' }; } }
+  raw = raw.replace(/\s+/g, '');
   if (!raw) return { ok: false, reason: 'vuoto' };
   const parts = raw.split('.');
-  if (parts.length !== 4 || parts[0] !== CODE_PREFIX || !isPeerId(parts[1]) || !isId(parts[2])) return { ok: false, reason: 'non-codice' };
-  const nameBytes = unb64(parts[3]);
-  if (!nameBytes || nameBytes.length > 400) return { ok: false, reason: 'non-codice' };
+  if (parts[0] === 'SFCHAT1') return { ok: false, reason: 'vecchio' };
+  if (parts.length !== 6 || parts[0] !== TEAM_PREFIX || !isPeerId(parts[1]) || !isId(parts[2])) return { ok: false, reason: 'non-codice' };
+  const team = untext64(parts[3], 400);
+  const ownerName = untext64(parts[4], 400);
+  const addrs = untext64(parts[5], 400);
+  if (team === null || ownerName === null || addrs === null) return { ok: false, reason: 'non-codice' };
   if (myId && parts[1] === myId) return { ok: false, reason: 'mio' };
-  return { ok: true, code: { id: parts[1], token: parts[2], name: cleanName(Buffer.from(nameBytes).toString('utf8')) } };
+  return {
+    ok: true,
+    code: { owner: parts[1], token: parts[2], team: cleanName(team, LIMITS.teamName), ownerName: cleanName(ownerName), addrs: cleanAddrs(addrs.split(',')) },
+  };
 }
 
 export function codeError(reason: CodeProblem): string {
-  if (reason === 'vuoto') return 'Scrivi o incolla il codice del collega.';
-  if (reason === 'mio') return 'Questo è il tuo codice: serve quello del collega.';
-  return 'Non è un codice della chat di Syncro Flow. Fattelo mostrare di nuovo dal collega.';
+  if (reason === 'vuoto') return 'Scrivi o incolla il codice dell\'invito.';
+  if (reason === 'mio') return 'Questo è il tuo invito: va aperto sul telefono di chi entra nel team.';
+  if (reason === 'vecchio') return 'È un codice della chat di prima. Chiedi al titolare un invito nel team.';
+  return 'Non è un invito di Syncro Flow. Chiedi al titolare di mostrarlo di nuovo.';
 }

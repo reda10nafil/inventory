@@ -30,7 +30,8 @@ import ImportScreen from '../screens/settings/ImportScreen'; // IMP (DATI)
 // CHAT2 (ticket 37): la chat vera, al posto della demo di prima (ChatScreen)
 import ChatListScreen from '../screens/chat/ChatListScreen';
 import ChatThreadScreen from '../screens/chat/ChatThreadScreen';
-import ChatPairScreen from '../screens/chat/ChatPairScreen';
+// OP2 (2/12): il collegamento a due col QR della chat è sostituito dall'invito nel team
+import TeamScreen from '../screens/team/TeamScreen';
 import ChatGroupScreen from '../screens/chat/ChatGroupScreen';
 
 import AutomationFlowScreen from '../screens/automations/AutomationFlowScreen';
@@ -68,6 +69,8 @@ export type RootStackParamList = {
   Chat: undefined;
   ChatThread: { id: string };
   ChatPair: { code?: string } | undefined;
+  Team: { code?: string } | undefined;
+  TeamJoin: { code?: string } | undefined;
   ChatGroup: { id?: string } | undefined;
   SettingsAutomationBuilder: { editId?: string } | undefined;
   AutomationFlow: { id: string } | undefined;
@@ -137,7 +140,9 @@ export default function RootNavigator() {
       <Stack.Screen name="SettingsImport" component={ImportScreen} options={{ headerShown: true, headerTitle: 'Importa prodotti', title: 'Importa prodotti' }} />
       <Stack.Screen name="Chat" component={ChatListScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ChatThread" component={ChatThreadScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="ChatPair" component={ChatPairScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ChatPair" component={TeamScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Team" component={TeamScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="TeamJoin" component={TeamScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ChatGroup" component={ChatGroupScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsAutomationBuilder" component={AutomationBuilderScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AutomationFlow" component={AutomationFlowScreen} options={{ headerShown: false }} />

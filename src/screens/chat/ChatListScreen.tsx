@@ -30,7 +30,8 @@ export default function ChatListScreen() {
   const now = Date.now();
 
   const rows = chat.state ? conversationRows(chat.state, chat.messages) : [];
-  const contacts = chat.state ? Object.values(chat.state.contacts).sort((a, b) => a.name.localeCompare(b.name, 'it')) : [];
+  // solo i colleghi del team (i collegamenti col QR di prima restano nella storia, non per scrivere)
+  const contacts = chat.state ? Object.values(chat.state.contacts).filter((c) => chat.canTalk(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'it')) : [];
   const open = (id: string) => router.push({ pathname: '/chat/thread', params: { id } });
   const go = (path: string) => { setMenu(false); setTimeout(() => router.push(path), 0); };
 
@@ -41,8 +42,8 @@ export default function ChatListScreen() {
       </Pressable>
       <Text style={styles.headerTitle} accessibilityRole="header">Chat</Text>
       {chat.status === 'ready' && !chat.needsName && (
-        <Pressable onPress={() => router.push('/chat/pair')} hitSlop={8} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Collega un collega">
-          <AppIcon name="qr-code-2" size={24} color={t.colors.accentInk} />
+        <Pressable onPress={() => router.push('/team')} hitSlop={8} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Team e collegamento">
+          <AppIcon name="groups" size={24} color={t.colors.accentInk} />
         </Pressable>
       )}
     </View>
@@ -130,12 +131,10 @@ export default function ChatListScreen() {
     <SafeAreaView edges={['top']} style={styles.container}>
       <Backdrop />
       {header}
-      {chat.link !== 'online' && (
+      {contacts.length > 0 && !chat.reachable && (
         <View style={styles.strip} accessibilityRole="alert">
           <AppIcon name="cloud-off" size={16} color={t.colors.onWarningSurface} />
-          <Text style={styles.stripText}>
-            {chat.link === 'connecting' ? 'Mi collego…' : 'Senza collegamento: ciò che scrivi parte appena torna.'}
-          </Text>
+          <Text style={styles.stripText}>Nessun collega raggiungibile adesso: ciò che scrivi parte appena vi collegate (Wi-Fi del negozio o internet).</Text>
         </View>
       )}
       {chat.storageError && (
@@ -149,12 +148,12 @@ export default function ChatListScreen() {
           <View style={styles.emptyIcon}><AppIcon name="forum" size={34} color={t.colors.accentInk} /></View>
           <Text style={styles.emptyTitle}>Qui parli coi colleghi</Text>
           <Text style={styles.emptyText}>
-            Collega il telefono di un collega: uno mostra il suo codice, l’altro lo legge. Da lì i messaggi li leggete solo voi.
+            I colleghi del team compaiono qui da soli. Il titolare invita gli operatori dal Team; i messaggi li leggete solo voi.
           </Text>
-          <Pressable style={styles.primaryBtn} onPress={() => router.push('/chat/pair')} accessibilityRole="button">
+          <Pressable style={styles.primaryBtn} onPress={() => router.push('/team')} accessibilityRole="button">
             <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} />
-            <AppIcon name="qr-code-2" size={20} color={t.colors.onButton} />
-            <Text style={styles.primaryBtnText}>Collega un collega</Text>
+            <AppIcon name="groups" size={20} color={t.colors.onButton} />
+            <Text style={styles.primaryBtnText}>{chat.state?.team && !chat.state.team.left ? 'Invita nel team' : 'Team e inviti'}</Text>
           </Pressable>
         </View>
       ) : (
@@ -180,11 +179,11 @@ export default function ChatListScreen() {
       )}
 
       <Sheet visible={menu} onClose={() => setMenu(false)} title="Nuova conversazione">
-        <Pressable style={styles.menuRow} onPress={() => go('/chat/pair')} accessibilityRole="button">
+        <Pressable style={styles.menuRow} onPress={() => go('/team')} accessibilityRole="button">
           <View style={styles.menuIcon}><AppIcon name="person-add-alt-1" size={22} color={t.colors.accentInk} /></View>
           <View style={styles.rowBody}>
-            <Text style={styles.menuTitle}>Collega un collega</Text>
-            <Text style={styles.menuSub}>Col codice QR, una volta sola</Text>
+            <Text style={styles.menuTitle}>{chat.isOwner ? 'Invita un operatore' : 'Team e collegamento'}</Text>
+            <Text style={styles.menuSub}>{chat.isOwner ? 'Col QR, un codice o un link' : 'Chi c’è e come vi collegate'}</Text>
           </View>
         </Pressable>
         <Pressable style={styles.menuRow} onPress={() => go('/chat/group')} accessibilityRole="button">

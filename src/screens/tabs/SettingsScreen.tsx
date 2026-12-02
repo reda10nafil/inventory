@@ -31,6 +31,7 @@ import { Dimmed, PermissionNote } from '../../../components/PermissionNote';
 import { usePermission, useProfile } from '../../../contexts/ProfileContext';
 import { profileSubtitle } from '../../../utils/profile';
 import { useStoreNetwork } from '../../../contexts/StoreNetworkContext';
+import { useChat } from '../../../contexts/ChatContext';
 import { settingsSubtitle } from '../../../utils/storeNetwork';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 
@@ -82,6 +83,12 @@ export default function SettingsScreen() {
   const openSetting = (path: string) => { if (settingsPerm.allowed) router.push(path); };
   // Rete del negozio (RETE0): lo stato vero, dal contesto della rete (sul web mai «Fa da centro»)
   const networkState = settingsSubtitle(useStoreNetwork().view);
+  // Team (OP2): chi sono nel team e quanti colleghi ci sono
+  const chat = useChat();
+  const team = chat.state?.team && !chat.state.team.left ? chat.state.team : undefined;
+  const teamCount = team ? Object.values(team.members).filter((m) => !m.removed).length : 0;
+  const teamSubtitle = !team ? 'Crea il team o entra con un invito'
+    : `${team.name || 'Team'} · ${chat.isOwner ? 'sei il titolare' : 'operatore'} · ${teamCount} ${teamCount === 1 ? 'persona' : 'persone'}`;
 
   const showComingSoon = (feature: string) => {
     Alert.alert('Prossimamente', `${feature} sarà disponibile nella prossima versione`);
@@ -704,6 +711,24 @@ export default function SettingsScreen() {
 
         {/* PERSONE E TELEFONI (ACC1, ticket 32): due voci, lo stato nel sottotitolo (AR09, AR13) */}
         <Text style={styles.sectionTitle}>Persone e telefoni</Text>
+
+        {/* OP2 (2/12): il team del titolare e il collegamento dei telefoni (Wi-Fi del negozio e internet) */}
+        <Pressable
+          style={styles.settingRow}
+          onPress={() => router.push('/team')}
+          testID="impostazioni-team"
+        >
+          <View style={styles.settingLeft}>
+            <View style={[styles.iconContainer, { backgroundColor: '#8B5CF6' }]}>
+              <AppIcon name="groups" size={24} color={t.colors.onData} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingTitle}>Team e collegamento</Text>
+              <Text style={styles.settingDescription}>{teamSubtitle}</Text>
+            </View>
+          </View>
+          <AppIcon name="chevron-right" size={24} color={t.colors.textSecondary} />
+        </Pressable>
 
         <Pressable
           style={styles.settingRow}

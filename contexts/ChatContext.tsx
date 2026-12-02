@@ -1,7 +1,10 @@
 // Chat tra operatori (ticket 37, CHAT2 — prima versione del 2 dicembre 2026). Qui si mettono insieme i pezzi:
 // - l'identità del telefono (`src/services/chat/identity.ts`) e il nome dal profilo di Accesso (minimo di OP1);
 // - il motore (`utils/chat/engine.ts`): busta chiusa, fila d'uscita, niente doppi, stati;
-// - il trasporto (`src/services/chat/broadcastTransport.ts`): la strada scelta per ora tra i telefoni;
+// - due strade (ticket 36, 2/12): il Wi-Fi del negozio (`src/services/chat/lanTransport.ts`, anche senza internet) e
+//   internet (`src/services/chat/broadcastTransport.ts`). Ogni busta prova prima il Wi-Fi; internet solo se il motore
+//   dice che può (permesso del titolare, `utils/chat/team.ts`) e se internet non è spento su questo telefono;
+// - il team del titolare (OP2): invito, elenco, ruoli, permessi da lontano, dentro il motore;
 // - l'archivio unico (`utils/chat/storage.ts`), per spazio di lavoro.
 // Vive sopra la navigazione: i messaggi arrivano anche con la Chat chiusa (finché l'app è aperta) e la Home mostra i
 // non letti. Niente qui può fermare l'avvio dell'app: ogni errore porta a `status: 'unavailable'` con il motivo.
@@ -15,12 +18,17 @@ import { useAuth } from './AuthContext';
 import { useProfile } from './ProfileContext';
 import { ChatEngine } from '../utils/chat/engine';
 import { inboxTopic } from '../utils/chat/crypto';
+import { LAN_PORT, activeMembers, isActiveMember } from '../utils/chat/team';
 import { createSaver, loadSnapshot, type Saver } from '../utils/chat/storage';
 import { totalUnread } from '../utils/chat/view';
 import type { CodeCheck } from '../utils/chat/wire';
-import type { ChatState, Conversation, Message, PeerId } from '../utils/chat/types';
+import type { ChatState, Conversation, Message, PeerId, RemoteGrant, TeamRole } from '../utils/chat/types';
 import { loadIdentity, systemRandom } from '../src/services/chat/identity';
 import { createBroadcastTransport, type ChatTransport, type TransportStatus } from '../src/services/chat/broadcastTransport';
+import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '../src/services/chat/lanTransport';
+
+export type Route = 'lan' | 'net' | null;
+const NET_KEY = 'device:v1:chat-internet';
 
 export type ChatStatus = 'loading' | 'ready' | 'unavailable';
 
@@ -38,8 +46,29 @@ export interface ChatValue {
   /** il profilo non ha ancora un nome: la Chat lo chiede prima di tutto */
   needsName: boolean;
   setName: (name: string) => void;
-  invite: () => string;
-  acceptCode: (text: string) => CodeCheck;
+  /** Wi-Fi del negozio: in ascolto, mio indirizzo, colleghi collegati */
+  lan: LanStatus | null;
+  /** internet acceso su questo telefono (spento: solo Wi-Fi del negozio) */
+  netEnabled: boolean;
+  setNetEnabled: (on: boolean) => void;
+  /** da quale strada arriverebbe adesso una busta per quella persona */
+  routeOf: (peer: PeerId) => Route;
+  isOwner: boolean;
+  /** si può scrivere a questa persona (siamo tutti e due nel team) */
+  canTalk: (peer: PeerId) => boolean;
+  /** almeno un collega raggiungibile adesso (Wi-Fi o internet) */
+  reachable: boolean;
+  createTeam: (name: string) => boolean;
+  teamInvite: () => string;
+  readInvite: (text: string) => CodeCheck;
+  joinTeam: (text: string) => CodeCheck | { ok: false; reason: 'gia-nel-team' };
+  removeMember: (id: PeerId) => boolean;
+  setRole: (id: PeerId, role: TeamRole) => boolean;
+  setRemote: (id: PeerId, grant: RemoteGrant) => boolean;
+  renameTeam: (name: string) => boolean;
+  askRemote: () => boolean;
+  /** cerca subito i colleghi sul Wi-Fi */
+  findOnWifi: () => void;
   sendText: (convId: string, text: string, re?: string) => boolean;
   /** la conversazione a video (null quando si esce) */
   setOpen: (convId: string | null) => void;
@@ -65,6 +94,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { organizationId } = useAuth();
   const space = organizationId || 'local';
   const { profile, loaded: profileLoaded, updateProfile } = useProfile();
+  const [lanStatus, setLanStatus] = useState<LanStatus | null>(null);
+  const [netEnabled, setNetEnabledState] = useState(true);
+  const netEnabledRef = useRef(true);
+  const lanRef = useRef<LanTransport | null>(null);
+  const netOnlineRef = useRef(false);
+  const ipRef = useRef<string | null>(null);
   const displayName = (profile.name || profile.device || '').trim();
   const [status, setStatus] = useState<ChatStatus>('loading');
   const [problem, setProblem] = useState('');
@@ -76,6 +111,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const saverRef = useRef<Saver | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openRef = useRef<string | null>(null);
+  const netStartRef = useRef<(() => void) | null>(null);
   const nameRef = useRef(displayName);
   nameRef.current = displayName;
 
@@ -109,13 +145,25 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         if (!active) return;
         if (loaded.failed) { setProblem(PROBLEMS.archivio); setStatus('unavailable'); return; }
 
+        const savedNet = await AsyncStorage.getItem(NET_KEY).catch(() => null);
+        if (!active) return;
+        netEnabledRef.current = savedNet !== 'off';
+        setNetEnabledState(netEnabledRef.current);
+
         const transport = createBroadcastTransport({ url: extra.supabaseUrl, key: extra.supabasePublishableKey });
+        let lan: LanTransport | null = null;
         let saver: Saver | null = null;
         const engine: ChatEngine = new ChatEngine({
           secretKey: identity.secretKey,
           now: Date.now,
           random: systemRandom,
-          post: (topic, envelope) => transport.post(topic, envelope),
+          // prima il Wi-Fi del negozio; internet solo se il motore lo permette e se non è spento qui
+          post: async (peer, envelope, net) => {
+            if (lan?.send(peer, envelope)) return true;
+            if (!net || !netEnabledRef.current) return false;
+            return transport.post(inboxTopic(peer), envelope);
+          },
+          myAddrs: () => (ipRef.current && lanRef.current?.status().listening ? [`${ipRef.current}:${LAN_PORT}`] : []),
           changed: (what) => {
             saver?.mark(what);
             if (active) { setVersion((v) => v + 1); schedule(); }
@@ -127,15 +175,43 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         transportRef.current = transport;
         saverRef.current = saver;
 
-        transport.start(inboxTopic(engine.id), (raw) => { engine.receive(raw); }, (s) => {
-          if (!active) return;
-          setLink(s);
-          if (s === 'online') { engine.online(); schedule(); }
+        lan = createLanTransport({
+          myId: engine.id,
+          secretKey: identity.secretKey,
+          random: systemRandom,
+          port: LAN_PORT,
+          getIp: async () => { const ip = await wifiIp(); ipRef.current = ip; return ip; },
+          // chi cercare sul Wi-Fi: il team, e il titolare mentre uso il suo invito
+          wanted: () => {
+            const st = engine.state;
+            const out = activeMembers(st.team).filter((m) => m.id !== engine.id)
+              .map((m) => ({ peer: m.id, addrs: [...(st.contacts[m.id]?.addrs ?? []), ...(m.addrs ?? [])] }));
+            if (st.joining) out.push({ peer: st.joining.owner, addrs: st.joining.addrs });
+            return out;
+          },
+          onEnvelope: (env) => { engine.receive(env, 'lan'); },
+          onLink: (peer, up) => { if (up) engine.linkUp(peer); if (active) { setVersion((v) => v + 1); schedule(); } },
+          onStatus: (st) => { if (active) setLanStatus(st); },
+          log: (m) => console.log(`[chat-lan] ${m}`),
         });
+        lanRef.current = lan;
+        lan?.start();
+
+        const startNet = () => {
+          transport.start(inboxTopic(engine.id), (raw) => { engine.receive(raw, 'net'); }, (s) => {
+            if (!active) return;
+            netOnlineRef.current = s === 'online';
+            setLink(s);
+            if (s === 'online') { engine.online(); schedule(); }
+          });
+        };
+        if (netEnabledRef.current) startNet(); else setLink('offline');
+        netStartRef.current = startNet;
 
         const app = AppState.addEventListener('change', (next) => {
           if (next === 'active') {
-            transport.wake();
+            if (netEnabledRef.current) transport.wake();
+            lan?.poke();
             if (openRef.current) engine.setOpen(openRef.current);
             void engine.tick().then(schedule, schedule);
           } else {
@@ -147,7 +223,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         let wasConnected: boolean | null = null;
         const net = NetInfo.addEventListener((info) => {
           const connected = info.isConnected !== false;
-          if (connected && wasConnected === false) { transport.wake(); engine.online(); schedule(); }
+          if (connected && wasConnected === false) { if (netEnabledRef.current) transport.wake(); lan?.poke(true); engine.online(); schedule(); }
           wasConnected = connected;
         });
         subs = [() => app.remove(), () => net()];
@@ -165,6 +241,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
       void saverRef.current?.flush();
       try { transportRef.current?.stop(); } catch { /* già fermo */ }
+      try { lanRef.current?.stop(); } catch { /* già fermo */ }
+      lanRef.current = null;
+      netStartRef.current = null;
       engineRef.current = null;
       transportRef.current = null;
       saverRef.current = null;
@@ -183,8 +262,43 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     engineRef.current?.setName(clean);
   }, [updateProfile]);
 
-  const invite = useCallback(() => engineRef.current?.invite() ?? '', []);
-  const acceptCode = useCallback((text: string): CodeCheck => engineRef.current?.acceptCode(text) ?? { ok: false, reason: 'non-codice' }, []);
+  // Internet acceso o spento su questo telefono (spento: si parla solo sul Wi-Fi del negozio)
+  const setNetEnabled = useCallback((on: boolean) => {
+    netEnabledRef.current = on;
+    setNetEnabledState(on);
+    void AsyncStorage.setItem(NET_KEY, on ? 'on' : 'off').catch(() => {});
+    if (on) netStartRef.current?.();
+    else { try { transportRef.current?.stop(); } catch { /* già fermo */ } netOnlineRef.current = false; setLink('offline'); }
+  }, []);
+
+  const routeOf = useCallback((peer: PeerId): Route => {
+    const engine = engineRef.current;
+    if (!engine) return null;
+    if (lanRef.current?.isLinked(peer)) return 'lan';
+    if (netEnabledRef.current && netOnlineRef.current && engine.netOk(peer, 'msg')) return 'net';
+    return null;
+  }, []);
+
+  const createTeam = useCallback((name: string) => !!engineRef.current?.createTeam(name), []);
+  const teamInvite = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return '';
+    const addrs = ipRef.current && lanRef.current?.status().listening ? [`${ipRef.current}:${LAN_PORT}`] : [];
+    return engine.teamInvite(addrs);
+  }, []);
+  const readInvite = useCallback((text: string): CodeCheck => engineRef.current?.readInvite(text) ?? { ok: false, reason: 'non-codice' }, []);
+  const joinTeam = useCallback((text: string) => {
+    const r = engineRef.current?.joinTeam(text) ?? { ok: false as const, reason: 'non-codice' as const };
+    if (r.ok) lanRef.current?.poke(true);
+    return r;
+  }, []);
+  const removeMember = useCallback((id: PeerId) => !!engineRef.current?.removeMember(id), []);
+  const setRole = useCallback((id: PeerId, role: TeamRole) => !!engineRef.current?.setRole(id, role), []);
+  const setRemote = useCallback((id: PeerId, grant: RemoteGrant) => !!engineRef.current?.setRemote(id, grant), []);
+  const renameTeam = useCallback((name: string) => !!engineRef.current?.renameTeam(name), []);
+  const askRemote = useCallback(() => !!engineRef.current?.askRemote(), []);
+  const findOnWifi = useCallback(() => lanRef.current?.poke(true), []);
+  const canTalk = useCallback((peer: PeerId) => !!engineRef.current?.canTalk(peer), []);
   const sendText = useCallback((convId: string, text: string, re?: string) => !!engineRef.current?.sendText(convId, text, re), []);
   const setOpen = useCallback((convId: string | null) => {
     openRef.current = convId;
@@ -194,6 +308,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const updateGroup = useCallback((gid: string, patch: { name?: string; members?: PeerId[] }) => engineRef.current?.updateGroup(gid, patch) ?? false, []);
 
   const engine = status === 'ready' ? engineRef.current : null;
+
+  // Operaio: il ruolo deciso dal titolare vale anche per i permessi di questo telefono
+  const teamRole = engine?.state.team && !engine.state.team.left && isActiveMember(engine.state.team, engine.id)
+    ? engine.state.team.members[engine.id].role : null;
+  useEffect(() => {
+    if (teamRole && teamRole !== profile.role) updateProfile({ role: teamRole });
+  }, [teamRole, profile.role, updateProfile]);
+
   // Senza `useMemo`: il motore cambia i suoi dati sul posto e avvisa con `changed`, che fa ridisegnare qui
   const value: ChatValue = {
     status, problem, link,
@@ -202,7 +324,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     unread: engine ? totalUnread(engine.state) : 0,
     storageError,
     needsName: profileLoaded && !profile.name.trim(),
-    setName, invite, acceptCode, sendText, setOpen, createGroup, updateGroup,
+    setName, sendText, setOpen, createGroup, updateGroup,
+    lan: lanStatus, netEnabled, setNetEnabled, routeOf,
+    isOwner: !!engine?.isOwner,
+    canTalk,
+    reachable: !!engine && activeMembers(engine.state.team).some((m) => m.id !== engine.id && routeOf(m.id) !== null),
+    createTeam, teamInvite, readInvite, joinTeam, removeMember, setRole, setRemote, renameTeam, askRemote, findOnWifi,
   };
   return <ChatContext.Provider value={value}><UnreadContext.Provider value={value.unread}>{children}</UnreadContext.Provider></ChatContext.Provider>;
 }

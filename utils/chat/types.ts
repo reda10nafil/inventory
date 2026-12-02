@@ -13,10 +13,13 @@ export interface Contact {
   id: PeerId;
   name: string;
   addedAt: number;
-  /** `qr`: collegato leggendo il codice; `group`: presentato da chi ha creato un gruppo. */
-  via: 'qr' | 'group';
+  /** `team`: collega del team (dall'elenco del titolare); `qr` e `group`: collegamenti della prima versione (2/12),
+   *  restano per leggere la storia. */
+  via: 'qr' | 'group' | 'team';
   /** `pending`: ho letto il suo codice ma non ha ancora confermato. */
   state: 'ok' | 'pending';
+  /** dove trovarlo sul Wi-Fi (`ip:porta`), come l'ha detto lui l'ultima volta */
+  addrs?: string[];
 }
 
 export interface Conversation {
@@ -71,7 +74,10 @@ export type Payload = Base & (
   | { t: 'pair'; eid: string; token: string; name: string }
   | { t: 'group'; eid: string; gid: string; name: string; admin: PeerId; members: { id: PeerId; name: string }[]; rev: number }
   | { t: 'ack'; eids: string[] }
-  | { t: 'hello'; name: string; back?: boolean }
+  | { t: 'hello'; name: string; back?: boolean; addrs?: string[] }
+  | { t: 'join'; eid: string; token: string; name: string; addrs?: string[] }
+  | { t: 'roster'; eid: string; team: TeamWire }
+  | { t: 'ask'; eid: string; name: string }
 );
 export type ReliablePayload = Extract<Payload, { eid: string }>;
 
@@ -89,6 +95,43 @@ export interface OutItem {
 
 export interface Invite { token: string; exp: number }
 
+// ---------------------------------------------------------------------------
+// Team del titolare (OP2, ticket 35 — 2 dicembre 2026)
+// ---------------------------------------------------------------------------
+export type TeamRole = 'titolare' | 'responsabile' | 'operatore' | 'lettura';
+/** Permesso di collegarsi da lontano (da internet): mai, sempre, o fino a un'ora (millisecondi). */
+export type RemoteGrant = 'no' | 'always' | number;
+
+export interface TeamMember {
+  id: PeerId;
+  name: string;
+  role: TeamRole;
+  remote: RemoteGrant;
+  joinedAt: number;
+  /** tolto dal team: resta per la storia, nessuno gli scrive più */
+  removed?: boolean;
+  addrs?: string[];
+}
+
+/** Il team come viaggia nell'elenco del titolare. */
+export interface TeamWire { id: string; name: string; owner: PeerId; rev: number; members: TeamMember[] }
+
+export interface Team {
+  id: string;
+  name: string;
+  owner: PeerId;
+  /** versione dell'elenco: vale la più alta */
+  rev: number;
+  members: Record<PeerId, TeamMember>;
+  /** solo sul telefono del titolare: richieste di collegarsi da lontano in attesa (chi → quando) */
+  asks?: Record<PeerId, number>;
+  /** solo su un operaio: il titolare mi ha tolto */
+  left?: boolean;
+}
+
+/** Sul telefono dell'operaio, tra la lettura dell'invito e l'arrivo dell'elenco. */
+export interface Joining { owner: PeerId; token: string; team: string; ownerName: string; addrs: string[]; at: number }
+
 export interface ChatState {
   v: 1;
   me: { id: PeerId; name: string };
@@ -96,6 +139,8 @@ export interface ChatState {
   convs: Record<string, Conversation>;
   outbox: OutItem[];
   invites: Invite[];
+  team?: Team;
+  joining?: Joining;
 }
 
 export interface ChatSnapshot { state: ChatState; messages: Record<string, Message[]> }
