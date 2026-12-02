@@ -78,6 +78,9 @@ describe('righe sul filo', () => {
     const hi = makeHi(a.publicKey, random).frame;
     expect(parseFrame(JSON.stringify(hi))).toEqual(hi);
     expect(parseFrame('{"t":"ping"}')).toEqual({ t: 'ping' });
+    // la risposta al ping (2/12); un valore strano vale come ping qualsiasi
+    expect(parseFrame('{"t":"ping","r":1}')).toEqual({ t: 'ping', r: 1 });
+    expect(parseFrame('{"t":"ping","r":"x"}')).toEqual({ t: 'ping' });
     expect(parseFrame(JSON.stringify({ t: 'env', e: { v: 1, f: a.publicKey, n: 'abc', c: 'def', x: 1 } }))).toEqual({ t: 'env', e: { v: 1, f: a.publicKey, n: 'abc', c: 'def' } });
     for (const bad of ['', 'ciao', '[]', '{"t":"hi","v":2,"k":"x","n":"y"}', `{"t":"hi","v":1,"k":"${a.publicKey}","n":"corto"}`, '{"t":"env","e":{}}', '{"t":"boh"}']) {
       expect(parseFrame(bad)).toBeNull();

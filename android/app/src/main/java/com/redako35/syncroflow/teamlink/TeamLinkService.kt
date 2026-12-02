@@ -1,0 +1,126 @@
+package com.redako35.syncroflow.teamlink
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import com.facebook.react.ReactApplication
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.bridge.UiThreadUtil
+import com.facebook.react.jstasks.HeadlessJsTaskConfig
+import com.facebook.react.jstasks.HeadlessJsTaskContext
+
+/**
+ * Collegamento col team con l'app in secondo piano (2 dicembre 2026).
+ *
+ * Senza un servizio in primo piano Android sospende l'app poco dopo che è andata in secondo piano (schermo bloccato,
+ * altra app): la presa sulla stessa rete Wi-Fi (porta 47821) smette di rispondere, il collegamento a internet cade e i
+ * colleghi la vedono «Ultimo accesso». Questo servizio:
+ * - tiene l'app nella classe «servizio in primo piano», con un avviso fisso «Raggiungibile dal team»;
+ * - avvia un compito JS senza fine (`SyncroTeamLink`, registrato in `index.js`): finché c'è un compito attivo React
+ *   Native non ferma i timer JS, quindi il battito («ci sono», ogni 30 s) e il collegamento a internet continuano.
+ * Non tiene sveglio il processore (nessun wake lock): con lo schermo spento a lungo e il telefono fermo, Android può
+ * comunque mettere il telefono in «sospensione» (Doze) e la rete si ferma a intervalli; poi riprende da sola.
+ * Si avvia solo con l'app aperta (Android 12+ non permette di avviarlo da dietro) e si ferma quando si esce dal team o
+ * si spegne «Raggiungibile con l'app chiusa».
+ */
+class TeamLinkService : Service() {
+  private var taskId: Int? = null
+  private var taskContext: ReactContext? = null
+
+  override fun onBind(intent: Intent?): IBinder? = null
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Syncro Flow"
+    val text = intent?.getStringExtra(EXTRA_TEXT) ?: "Raggiungibile dal team"
+    try {
+      val n = notification(title, text)
+      if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+      else startForeground(NOTIFICATION_ID, n)
+    } catch (e: Exception) {
+      Log.w(TAG, "avvio in primo piano non riuscito", e)
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    startTask()
+    // se il sistema chiude il processo non si riparte da soli: senza l'app aperta non c'è il motore della chat
+    return START_NOT_STICKY
+  }
+
+  private fun startTask() {
+    UiThreadUtil.runOnUiThread {
+      if (taskId != null) return@runOnUiThread
+      val context = (application as? ReactApplication)?.reactHost?.currentReactContext
+      if (context == null) { Log.w(TAG, "React non è pronto: niente compito"); return@runOnUiThread }
+      try {
+        taskId = HeadlessJsTaskContext.getInstance(context)
+          .startTask(HeadlessJsTaskConfig(TASK_KEY, Arguments.createMap(), 0, true))
+        taskContext = context
+        Log.i(TAG, "compito $TASK_KEY avviato ($taskId)")
+      } catch (e: Exception) {
+        Log.w(TAG, "compito non avviato", e)
+      }
+    }
+  }
+
+  override fun onDestroy() {
+    val id = taskId
+    val context = taskContext
+    taskId = null
+    taskContext = null
+    if (id != null && context != null) {
+      UiThreadUtil.runOnUiThread {
+        try {
+          val tasks = HeadlessJsTaskContext.getInstance(context)
+          if (tasks.isTaskRunning(id)) tasks.finishTask(id)
+        } catch (e: Exception) {
+          Log.w(TAG, "compito non chiuso", e)
+        }
+      }
+    }
+    Log.i(TAG, "servizio fermato")
+    super.onDestroy()
+  }
+
+  private fun notification(title: String, text: String): Notification {
+    val manager = getSystemService(NotificationManager::class.java)
+    if (Build.VERSION.SDK_INT >= 26 && manager?.getNotificationChannel(CHANNEL_ID) == null) {
+      val channel = NotificationChannel(CHANNEL_ID, "Collegamento col team", NotificationManager.IMPORTANCE_LOW)
+      channel.description = "Avviso fisso mentre il telefono resta raggiungibile dai colleghi con l'app chiusa"
+      channel.setShowBadge(false)
+      manager?.createNotificationChannel(channel)
+    }
+    val open = packageManager.getLaunchIntentForPackage(packageName)
+    val pending = open?.let {
+      PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+    return NotificationCompat.Builder(this, CHANNEL_ID)
+      .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
+      .setContentTitle(title)
+      .setContentText(text)
+      .setOngoing(true)
+      .setOnlyAlertOnce(true)
+      .setSilent(true)
+      .setPriority(NotificationCompat.PRIORITY_LOW)
+      .setCategory(NotificationCompat.CATEGORY_SERVICE)
+      .setContentIntent(pending)
+      .build()
+  }
+
+  companion object {
+    const val TAG = "SyncroTeamLink"
+    const val TASK_KEY = "SyncroTeamLink"
+    const val CHANNEL_ID = "team-link"
+    const val NOTIFICATION_ID = 4782
+    const val EXTRA_TITLE = "title"
+    const val EXTRA_TEXT = "text"
+  }
+}

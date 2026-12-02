@@ -14,4 +14,7 @@ if (Platform.OS === 'web') {
   require('expo').registerRootComponent(App);
 } else {
   AppRegistry.registerComponent('main', () => App);
+  // 2/12: compito senza fine del servizio «Raggiungibile dal team» (TeamLinkService.kt). Finché è attivo React Native
+  // non ferma i timer con l'app in secondo piano: il battito e internet della chat continuano. Lo chiude il servizio.
+  AppRegistry.registerHeadlessTask('SyncroTeamLink', () => () => new Promise(() => {}));
 }

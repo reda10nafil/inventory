@@ -13,6 +13,7 @@ import { Text, TextInput } from '../../../components/ui/Text';
 import { PermissionNote } from '../../../components/PermissionNote';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { useProfile } from '../../../contexts/ProfileContext';
+import { useChat } from '../../../contexts/ChatContext';
 import { LOGIN_ENABLED } from '../../../contexts/AuthContext';
 import { ACTIONS, ROLES, can as canRole, deniedReason, isFixed, roleName, type Role } from '../../../utils/roles';
 import { withAlpha } from '../../../utils/color';
@@ -39,6 +40,9 @@ export default function AccessScreen() {
   }, [loaded]);
 
   const manage = can('ruoli');
+  // In un team il ruolo lo dà il titolare: qui si vede ma non si cambia (prima la scelta tornava indietro da sola)
+  const teamRole = useChat().teamRole;
+  const fixedByTeam = !!teamRole;
 
   const choosePhoto = async () => {
     setPhotoError('');
@@ -158,10 +162,11 @@ export default function AccessScreen() {
               <React.Fragment key={r.id}>
                 {i > 0 && <View style={styles.rowLine} />}
                 <Pressable
-                  style={styles.row}
-                  onPress={() => updateProfile({ role: r.id })}
+                  style={[styles.row, fixedByTeam && !selected && styles.off]}
+                  onPress={() => { if (!fixedByTeam) updateProfile({ role: r.id }); }}
+                  disabled={fixedByTeam}
                   accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
+                  accessibilityState={{ checked: selected, disabled: fixedByTeam }}
                   accessibilityLabel={`Ruolo ${r.name}`}
                 >
                   <View style={styles.rowTexts}>
@@ -177,7 +182,13 @@ export default function AccessScreen() {
               </React.Fragment>
             );
           })}
-          <Text style={styles.honest}>I ruoli diventano sicuri con gli account: oggi valgono su questo telefono e si cambiano da qui.</Text>
+          <Text style={styles.honest}>
+            {teamRole === 'titolare'
+              ? 'Hai creato un team: su questo telefono resti Titolare.'
+              : fixedByTeam
+              ? 'Sei in un team: il ruolo lo decide il titolare dal suo telefono, in Team.'
+              : 'I ruoli diventano sicuri con gli account: oggi valgono su questo telefono e si cambiano da qui.'}
+          </Text>
         </View>
 
         {/* PERMESSI: li cambia solo il Titolare */}

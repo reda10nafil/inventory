@@ -26,9 +26,13 @@ import type { ChatState, Conversation, Message, PeerId, RemoteGrant, TeamRole } 
 import { loadIdentity, systemRandom } from '../src/services/chat/identity';
 import { createBroadcastTransport, type ChatTransport, type TransportStatus } from '../src/services/chat/broadcastTransport';
 import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '../src/services/chat/lanTransport';
+import { askNotificationPermission, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
 
 export type Route = 'lan' | 'net' | null;
 const NET_KEY = 'device:v1:chat-internet';
+/** «Raggiungibile con l'app chiusa» (servizio in primo piano, 2/12): acceso in partenza */
+const STAY_KEY = 'device:v1:chat-background';
+const NOTIF_ASKED_KEY = 'device:v1:chat-notif-asked';
 
 export type ChatStatus = 'loading' | 'ready' | 'unavailable';
 
@@ -39,6 +43,8 @@ export interface ChatValue {
   /** collegamento al trasporto */
   link: TransportStatus;
   state: ChatState | null;
+  /** il ruolo che il titolare mi ha dato nel team (vince su quello scelto a mano); null fuori da un team */
+  teamRole: TeamRole | null;
   messages: Record<string, Message[]>;
   unread: number;
   /** la memoria del telefono non accetta più scritture */
@@ -51,6 +57,11 @@ export interface ChatValue {
   /** internet acceso su questo telefono (spento: solo Wi-Fi del negozio) */
   netEnabled: boolean;
   setNetEnabled: (on: boolean) => void;
+  /** il servizio «Raggiungibile con l'app chiusa» esiste su questo telefono (solo Android, APK dal 2/12) */
+  stayAvailable: boolean;
+  /** restare raggiungibili dal team con l'app in secondo piano o lo schermo bloccato */
+  stayReachable: boolean;
+  setStayReachable: (on: boolean) => void;
   /** da quale strada arriverebbe adesso una busta per quella persona */
   routeOf: (peer: PeerId) => Route;
   photoOf: (id: string) => string | undefined;
@@ -99,6 +110,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { profile, loaded: profileLoaded, updateProfile } = useProfile();
   const [lanStatus, setLanStatus] = useState<LanStatus | null>(null);
   const [netEnabled, setNetEnabledState] = useState(true);
+  const [stayReachable, setStayReachableState] = useState(true);
   const netEnabledRef = useRef(true);
   const lanRef = useRef<LanTransport | null>(null);
   const netOnlineRef = useRef(false);
@@ -154,6 +166,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         if (!active) return;
         netEnabledRef.current = savedNet !== 'off';
         setNetEnabledState(netEnabledRef.current);
+        const savedStay = await AsyncStorage.getItem(STAY_KEY).catch(() => null);
+        if (!active) return;
+        setStayReachableState(savedStay !== 'off');
 
         const transport = createBroadcastTransport({ url: extra.supabaseUrl, key: extra.supabasePublishableKey });
         let lan: LanTransport | null = null;
@@ -216,6 +231,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         const app = AppState.addEventListener('change', (next) => {
           if (next === 'active') {
             engine.beat();
+            // il sistema può aver fermato il servizio: si riaccende (solo da qui, con l'app davanti)
+            if (stayWantedRef.current) void startTeamLink(stayTitleRef.current, stayTextRef.current);
             if (netEnabledRef.current) transport.wake();
             lan?.poke();
             if (openRef.current) engine.setOpen(openRef.current);
@@ -223,7 +240,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           } else {
             // in secondo piano niente è «a video»: i messaggi che arrivano restano non letti
             engine.setOpen(null);
-            engine.beat(true); // «esco»: per i colleghi non sono più in linea
+            engine.beat(true); // «app in secondo piano»: per i colleghi resto raggiungibile finché mi sentono
             void saver?.flush();
           }
         });
@@ -240,11 +257,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           if (connected && (wasConnected === false || changed)) { if (netEnabledRef.current) transport.wake(); lan?.poke(true); engine.online(); schedule(); }
           wasConnected = connected;
         });
-        // «ci sono» ai colleghi mentre l'app è aperta (in linea / ultimo accesso)
+        // «ci sono» ai colleghi ogni 30 s. Con l'app in secondo piano il timer gira solo se c'è il servizio «Raggiungibile
+        // con l'app chiusa» (teamLink): allora il battito dice «app in secondo piano». Senza servizio Android ferma i
+        // timer e poco dopo l'app: i colleghi vedono «Ultimo accesso» (in linea / raggiungibile / ultimo accesso).
         const beat = setInterval(() => {
-          if (AppState.currentState !== 'active') return;
-          engine.beat();
-          setClock((c) => c + 1);
+          const away = AppState.currentState !== 'active';
+          engine.beat(away);
+          if (!away) setClock((c) => c + 1);
         }, BEAT_MS);
         subs = [() => app.remove(), () => net(), () => clearInterval(beat)];
 
@@ -309,6 +328,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     else { try { transportRef.current?.stop(); } catch { /* già fermo */ } netOnlineRef.current = false; setLink('offline'); }
   }, []);
 
+  // «Raggiungibile con l'app chiusa», acceso o spento su questo telefono
+  const setStayReachable = useCallback((on: boolean) => {
+    setStayReachableState(on);
+    void AsyncStorage.setItem(STAY_KEY, on ? 'on' : 'off').catch(() => {});
+  }, []);
+
   const routeOf = useCallback((peer: PeerId): Route => {
     const engine = engineRef.current;
     if (!engine) return null;
@@ -354,16 +379,43 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (teamRole && teamRole !== profile.role) updateProfile({ role: teamRole });
   }, [teamRole, profile.role, updateProfile]);
 
+  // Servizio «Raggiungibile con l'app chiusa»: acceso solo se sono in un team con almeno un collega e l'interruttore
+  // è acceso. Si avvia con l'app davanti (qui o al ritorno in primo piano), si ferma appena una condizione cade.
+  const teamNow = engine?.state.team && !engine.state.team.left && isActiveMember(engine.state.team, engine.id)
+    ? engine.state.team : null;
+  const colleagues = teamNow ? activeMembers(teamNow).length - 1 : 0;
+  const stayWanted = teamLinkAvailable && stayReachable && colleagues > 0;
+  const stayTitle = 'Syncro Flow';
+  const stayText = `Raggiungibile dal team «${teamNow?.name || 'Team'}»`;
+  const stayWantedRef = useRef(false);
+  const stayTitleRef = useRef(stayTitle);
+  const stayTextRef = useRef(stayText);
+  stayTitleRef.current = stayTitle;
+  stayTextRef.current = stayText;
+  useEffect(() => {
+    stayWantedRef.current = stayWanted;
+    if (!stayWanted) { void stopTeamLink(); return; }
+    if (AppState.currentState === 'active') void startTeamLink(stayTitleRef.current, stayTextRef.current);
+    // l'avviso fisso si vede solo col permesso delle notifiche (Android 13+): si chiede una volta sola
+    void AsyncStorage.getItem(NOTIF_ASKED_KEY).then((v) => {
+      if (v) return;
+      void AsyncStorage.setItem(NOTIF_ASKED_KEY, '1').catch(() => {});
+      void askNotificationPermission();
+    }).catch(() => {});
+  }, [stayWanted, stayText]);
+
   // Senza `useMemo`: il motore cambia i suoi dati sul posto e avvisa con `changed`, che fa ridisegnare qui
   const value: ChatValue = {
     status, problem, link,
     state: engine ? engine.state : null,
+    teamRole,
     messages: engine ? engine.messages : EMPTY_MESSAGES,
     unread: engine ? totalUnread(engine.state) : 0,
     storageError,
     needsName: profileLoaded && !profile.name.trim(),
     setName, sendText, setOpen, createGroup, updateGroup,
     lan: lanStatus, netEnabled, setNetEnabled, routeOf, photoOf, presenceOf,
+    stayAvailable: teamLinkAvailable, stayReachable, setStayReachable,
     isOwner: !!engine?.isOwner,
     canTalk,
     reachable: !!engine && activeMembers(engine.state.team).some((m) => m.id !== engine.id && routeOf(m.id) !== null),

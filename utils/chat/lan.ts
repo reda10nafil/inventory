@@ -1,4 +1,4 @@
-// Wi-Fi del negozio (ticket 36, NET3 minimo — 2 dicembre 2026): le regole del collegamento diretto tra due telefoni,
+// Stessa rete Wi-Fi (ticket 36, NET3 minimo — 2 dicembre 2026): le regole del collegamento diretto tra due telefoni,
 // senza rete vera (la parte con le prese TCP sta in `src/services/chat/lanTransport.ts`). Funzioni pure, provate con Jest.
 //
 // Sul filo passano righe di testo JSON, una per riga.
@@ -7,7 +7,9 @@
 //    che contiene «sf-lan-v1|chi prova|per chi|il mio numero|il tuo numero». Solo chi ha la chiave segreta può fare una
 //    busta che si apre con la chiave comune tra i due. Dentro c'è chi prova e per chi: una prova rimandata indietro
 //    (riflessa) o girata su un altro collegamento non torna.
-// 2. Poi passano le buste della chat già chiuse (`{t:'env', e: busta}`), e un `{t:'ping'}` ogni tanto.
+// 2. Poi passano le buste della chat già chiuse (`{t:'env', e: busta}`), e un `{t:'ping'}` ogni tanto. Chi riceve un
+//    ping risponde subito `{t:'ping', r:1}` (2/12): così un telefono con l'app in secondo piano, che non ha i suoi
+//    timer ma sente ancora la presa, resta collegato. Le versioni di prima leggono la risposta come un ping qualsiasi.
 // Chi è dall'altra parte non è ancora detto che sia del team: lo decide il motore della chat aprendo le buste.
 import { open, randomId, seal, sharedKey, type RandomBytes } from './crypto';
 import { parseEnvelope } from './wire';
@@ -22,7 +24,7 @@ export type LanFrame =
   | { t: 'hi'; v: number; k: PeerId; n: string }
   | { t: 'proof'; n: string; c: string }
   | { t: 'env'; e: Envelope }
-  | { t: 'ping' };
+  | { t: 'ping'; r?: 1 };
 
 const NONCE = /^[A-Za-z0-9_-]{16,64}$/;
 
@@ -46,7 +48,7 @@ export function parseFrame(line: string): LanFrame | null {
     const e = parseEnvelope(r.e);
     return e ? { t: 'env', e } : null;
   }
-  if (r.t === 'ping') return { t: 'ping' };
+  if (r.t === 'ping') return r.r === 1 ? { t: 'ping', r: 1 } : { t: 'ping' };
   return null;
 }
 

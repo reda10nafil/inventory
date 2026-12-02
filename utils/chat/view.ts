@@ -80,19 +80,24 @@ export function dayLabel(ts: number, now: number): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-/** In linea o no, e da quando. `linked`: collegato adesso sul Wi-Fi del negozio. */
-export interface Presence { online: boolean; seenAt?: number }
+/** Tre stati (2/12, richiesta dell'utente). `online`: il telefono risponde adesso (collegato sulla stessa rete Wi-Fi o
+ *  sentito da poco); `away`: ha l'app in secondo piano o lo schermo bloccato. Né l'uno né l'altro: spento o
+ *  irraggiungibile, con l'ora dell'ultimo contatto (`seenAt`). */
+export interface Presence { online: boolean; away?: boolean; seenAt?: number }
 
-/** In linea se si è fatto sentire da poco (o è collegato sul Wi-Fi) e non ha detto «esco». */
+/** Dagli indizi, mai dal solo «esco»: raggiungibile se collegato sul Wi-Fi o sentito negli ultimi `onlineMs`; con
+ *  l'ultimo «esco» non smentito l'app è in secondo piano. Un telefono che tace del tutto passa a «Ultimo accesso». */
 export function presenceOf(c: Contact | undefined, linked: boolean, now: number, onlineMs = 75_000): Presence {
   if (!c) return { online: false };
   const recent = c.seenAt !== undefined && now - c.seenAt < onlineMs;
-  return { online: !c.away && (linked || recent), seenAt: c.seenAt };
+  const online = linked || recent;
+  return { online, ...(online && c.away && { away: true }), seenAt: c.seenAt };
 }
 
-/** «In linea», «Ultimo accesso oggi alle 09:12», «… ieri alle 18:40», «… il 28/11 alle 10:02», «Mai collegato». */
+/** «In linea» (app aperta), «Raggiungibile» (app in secondo piano o schermo bloccato), «Ultimo accesso oggi alle
+ *  09:12», «… ieri alle 18:40», «… il 28/11 alle 10:02», «Mai collegato». */
 export function presenceLabel(p: Presence, now: number): string {
-  if (p.online) return 'In linea';
+  if (p.online) return p.away ? 'Raggiungibile' : 'In linea';
   if (p.seenAt === undefined) return 'Mai collegato';
   const days = daysBetween(p.seenAt, now);
   const d = new Date(p.seenAt);

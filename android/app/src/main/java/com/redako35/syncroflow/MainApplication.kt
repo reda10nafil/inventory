@@ -20,6 +20,8 @@ class MainApplication : Application(), ReactApplication {
         PackageList(this).packages.apply {
           // Suoni e notifiche (30/11): toni, selettore delle suonerie, suoni del telefono
           add(com.redako35.syncroflow.sound.SyncroSoundPackage())
+          // Collegamento col team con l'app in secondo piano (2/12): servizio in primo piano
+          add(com.redako35.syncroflow.teamlink.TeamLinkPackage())
         }
 
     override fun getJSMainModuleName(): String = "index"

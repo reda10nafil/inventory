@@ -149,6 +149,9 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       return;
     }
     if (!c.proven) { close(c); return; }
+    // risposta immediata al ping (non a una risposta): tiene vivo il collegamento anche quando l'altro telefono ha l'app
+    // in secondo piano e i suoi timer sono fermi
+    if (f.t === 'ping') { if (!f.r) write(c, { t: 'ping', r: 1 }); return; }
     if (f.t === 'env') {
       // la busta deve venire da chi ha fatto la stretta di mano
       if (f.e.f !== c.theirId) return;
@@ -204,11 +207,20 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     dialing.add(addr);
     return new Promise((resolve) => {
       let done = false;
+      let connected = false;
       let c: Conn | null = null;
       const finish = (ok: boolean) => { if (done) return; done = true; dialing.delete(addr); clearTimeout(timer); resolve(ok); };
-      const timer = setTimeout(() => { if (c && !c.proven) close(c); finish(false); }, timeoutMs + HANDSHAKE_MS);
+      // 2/12: chi non risponde entro `timeoutMs` è lasciato subito (prima si aspettava anche la stretta di mano, 8 s per
+      // ogni indirizzo vuoto: una ricerca su tutta la rete durava più di un minuto e teneva fermo il pulsante «Cerca»).
+      // La stretta di mano ha i suoi `HANDSHAKE_MS` solo se la presa si è aperta.
+      let timer = setTimeout(() => {
+        if (connected) { timer = setTimeout(() => { if (c && !c.proven) close(c); finish(false); }, HANDSHAKE_MS); return; }
+        if (c) close(c);
+        finish(false);
+      }, timeoutMs);
       try {
         const socket = tcp.createConnection({ host: target.host, port: target.port, connectTimeout: timeoutMs }, () => {
+          connected = true;
           if (c) write(c, makeHiFor(c));
         });
         c = attach(socket, true, addr);

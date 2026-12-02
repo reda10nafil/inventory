@@ -365,14 +365,14 @@ describe('da lontano: internet solo col permesso del titolare', () => {
     expect(anna.team!.asks?.[bruno.id]).toBeUndefined();
     expect(bruno.state.askedAt).toBeUndefined();
     expect(bruno.team!.members[bruno.id].answeredAt).toBeDefined();
-    expect(systems(bruno, anna.id)).toContain('Anna ha risposto no: ti colleghi solo sul Wi-Fi del negozio');
-    expect(systems(anna, bruno.id)).toContain('Hai detto a Bruno di collegarsi solo sul Wi-Fi del negozio');
+    expect(systems(bruno, anna.id)).toContain('Anna ha risposto no: ti colleghi solo sulla stessa rete Wi-Fi');
+    expect(systems(anna, bruno.id)).toContain('Hai detto a Bruno di collegarsi solo sulla stessa rete Wi-Fi');
     // senza una richiesta, rimettere lo stesso permesso non manda niente
     expect(anna.setRemote(bruno.id, 'no')).toBe(false);
     // poi «sempre»: la nuova risposta arriva anche senza domanda
     expect(anna.setRemote(bruno.id, 'always')).toBe(true);
     await net.pass(20_000);
-    expect(systems(bruno, anna.id)).toContain('Anna ti ha permesso di collegarti anche fuori dal negozio, sempre');
+    expect(systems(bruno, anna.id)).toContain('Anna ti ha permesso di collegarti anche da remoto, sempre');
   });
 
   it('una strada chiusa verso un collega non ferma gli altri', async () => {
@@ -954,7 +954,7 @@ describe('gruppi', () => {
 });
 
 describe('in linea e ultimo accesso', () => {
-  it('chi batte è in linea; chi dice «esco» no; poi resta l’ora dell’ultimo contatto', async () => {
+  it('chi batte è in linea; chi dice «esco» resta raggiungibile finché si sente; poi resta l’ora dell’ultimo contatto', async () => {
     const net = new Net();
     const anna = net.add('Anna');
     const bruno = net.add('Bruno');
@@ -978,9 +978,17 @@ describe('in linea e ultimo accesso', () => {
     await net.settle();
     const c = anna.state.contacts[bruno.id];
     expect(c.away).toBe(true);
-    const p = presenceOf(c, true, net.now, ONLINE_MS); // anche col Wi-Fi ancora collegato
-    expect(p.online).toBe(false);
-    expect(presenceLabel(p, net.now)).toBe(`Ultimo accesso oggi alle ${clock(net.now)}`);
+    // «esco» con il Wi-Fi ancora collegato: raggiungibile, app in secondo piano (non «fuori linea»)
+    const p = presenceOf(c, true, net.now, ONLINE_MS);
+    expect(p).toMatchObject({ online: true, away: true });
+    expect(presenceLabel(p, net.now)).toBe('Raggiungibile');
+    // e finché il suo ultimo segnale è recente, anche senza Wi-Fi
+    expect(presenceLabel(presenceOf(c, false, net.now + 10_000, ONLINE_MS), net.now)).toBe('Raggiungibile');
+    // poi tace del tutto (telefono spento, o l'app fermata dal sistema): ultimo accesso
+    const gone = presenceOf(c, false, net.now + ONLINE_MS, ONLINE_MS);
+    expect(gone.online).toBe(false);
+    expect(gone.away).toBeUndefined();
+    expect(presenceLabel(gone, net.now + ONLINE_MS)).toBe(`Ultimo accesso oggi alle ${clock(net.now)}`);
 
     net.now += 30_000;
     bruno.beat();

@@ -1,0 +1,29 @@
+// «Raggiungibile con l'app chiusa» (2 dicembre 2026): il servizio Android in primo piano `TeamLinkService.kt`.
+// Senza il modulo (web, iOS, APK vecchio) non fa niente e lo dice con `teamLinkAvailable`.
+import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
+
+const mod: { start(title: string, text: string): Promise<boolean>; stop(): Promise<boolean> } | undefined =
+  Platform.OS === 'android' ? NativeModules.SyncroTeamLink : undefined;
+
+export const teamLinkAvailable = !!mod;
+
+/** Avvia il servizio (solo con l'app aperta: Android 12+ non lo permette da dietro). true se è partito. */
+export async function startTeamLink(title: string, text: string): Promise<boolean> {
+  if (!mod) return false;
+  try { return !!(await mod.start(title, text)); } catch { return false; }
+}
+
+export async function stopTeamLink(): Promise<void> {
+  if (!mod) return;
+  try { await mod.stop(); } catch { /* già fermo */ }
+}
+
+/** Da Android 13 l'avviso fisso del servizio si vede solo col permesso delle notifiche. Il servizio funziona anche
+ *  senza: qui si chiede una volta, quando si accende la prima volta. */
+export async function askNotificationPermission(): Promise<void> {
+  if (Platform.OS !== 'android' || (Platform.Version as number) < 33) return;
+  try {
+    const perm = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
+    if (perm && !(await PermissionsAndroid.check(perm))) await PermissionsAndroid.request(perm);
+  } catch { /* niente avviso, il servizio va lo stesso */ }
+}
