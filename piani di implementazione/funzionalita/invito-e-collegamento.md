@@ -164,3 +164,74 @@ anche da internet.
 3. **Avvisi e suoni della chat** (ticket 44 / CHAT5): avviso a comparsa, suono, chat in Suoni e notifiche, avviso con
    l'app chiusa.
 4. **Primo avvio**: Accedi con Google, Registrati con Google, Entra con l'invito.
+
+## Correzioni del 2 dicembre (branch `claude/correzioni-team-home-194c6e`)
+
+Cinque punti chiesti dopo la prova sui telefoni della versione h: foto sfocate, profilo del Poco, Team illeggibile,
+stato «spento» con lo schermo bloccato, Home schiacciata. Scelte in `DECISIONI_DA_RIVEDERE.md` (righe del 2/12 di
+questo branch). Schermate in `funzionalita/prova/correzioni-2dic/`.
+
+### Prova nel browser (Expo web, telefono 375×812)
+
+- Home, stile Babilonia e Attuale, 14 prodotti finti: intestazione su una riga, categorie e filtri scorrono via con la
+  lista, la lista passa sotto la barra trasparente, l'ultima riga si porta sopra la barra. «Attenzione» col triangolo
+  quando ci sono avvisi. Barra della selezione (pressione lunga) sopra la barra delle schede. **OK**
+- Cronologia, Automazioni, Aggiungi, Impostazioni: ultimo elemento sopra la barra. **OK**
+- Team: creato un team di prova, una riga per persona, niente «negozio»; «Cerca i colleghi sul Wi-Fi» risponde sempre
+  (sul web: «c'è solo nell'app del telefono»). **OK**. Il foglio dei permessi e lo stato «Raggiungibile» servono un
+  secondo telefono: solo sui telefoni.
+- Foto grande: foto da 320 px toccata nel Team, si apre a misura limitata e nitida. **OK**
+- Accesso nel team: ruolo in sola lettura con la frase giusta. **OK**
+- jest 911/911, `tsc` 0, regola degli hook di React senza errori sui file toccati.
+
+### Prima, sui telefoni (versione h)
+
+- S25 e Poco: Home con i tre riquadri, filtri e lista schiacciata (`s25-home-prima.png`, `poco-home-prima.png`).
+- Poco, Scanner NFC: «Inserisci Manualmente» sotto i tasti di navigazione (`poco-scanner-prima.png`).
+- Poco, Accesso › «Scegli una foto»: «Serve il permesso per le foto…», nessuna finestra (permesso foto negato,
+  `poco-foto-prima.png`). Riprodotto.
+
+### Dopo, sui telefoni e sul computer (versioni i, k, l, m)
+
+APK in `Desktop\APK\` (firma verificata con `apksigner`, stessa chiave di sempre): `SyncroFlow-2dic-k-foto.apk`
+(`f56ec454…`), `-l-presenza.apk` (`2457e85c…`), `-m-tastiera.apk` (`7241c4b3…`). Alla fine sui due telefoni c'è la
+**m** (impronta controllata sul telefono).
+
+Attenzione, due cose successe durante le prove:
+- la k sul Poco non era entrata: l'installazione aspettava la finestra di Play Protect («Vuoi inviare l'app…?»).
+  Dalle 11:30 alle 12:02 il Poco aveva la **i**; alle 12:02:59 un'installazione rimasta appesa da un'altra sessione ha
+  messo la **h** (vecchia). Ogni installazione sul Poco ora si sblocca con «Non inviare».
+- un'altra installazione appesa dalle 08:13 (`install -r SyncroFlow-team-2dic-b.apk` verso l'S25) aspettava solo la
+  stessa finestra: fermato quel processo `adb` (non il server).
+
+Risultati:
+- Poco, Accesso › «Cambia la foto»: selettore di foto del sistema, nessun permesso chiesto (versioni i e m). **OK**
+- Foto grande sull'S25: tutte nello stesso quadrato. Sara (160 px) sgranata con «Foto vecchia a bassa risoluzione…»;
+  Mario scelta con la m: nitida, senza avviso (`s25-zoom-mario-m.png`). **OK**. Sara deve scegliere di nuovo la foto.
+- Accesso del Poco nel team: ruolo in sola lettura. **OK**
+- Team sull'S25: una riga per persona, niente «negozio», foglio dei permessi a fondo pieno. **OK**
+- Tre dispositivi nello stesso team: S25 (titolare), Poco (responsabile, stessa rete Wi-Fi), computer (app web,
+  operatore, entrato col codice). Senza permesso il computer vedeva gli altri «Mai collegato»; con «Sempre» si vedono
+  «In linea · da remoto, via internet». Messaggio dal computer a Sara consegnato (doppia spunta). **OK**
+- Sul computer la propria riga dice «Questo dispositivo». **OK**
+- Home su S25 e Poco: intestazione su una riga, filtri in cima, barra sospesa e semitrasparente, la lista passa sotto
+  (`s25-home-dopo.png`, `poco-home-dopo.png`). **OK**
+- Poco, Scanner: pulsanti in fondo sopra i tasti di navigazione (`poco-scanner-dopo.png`). **OK**
+- Chat con la tastiera aperta: sulla l la casella finiva sotto la tastiera (S25); con la m sta sopra, su S25 e Poco
+  (`s25-chat-tastiera.png`, `poco-chat-tastiera.png`). **OK**
+- Presenza, Poco con l'app dietro (versione i, senza wake lock):
+  - schermo acceso, 100 s: il computer vede Mario «Raggiungibile · da remoto». **OK**
+  - schermo spento: il computer lo vede «Ultimo accesso» subito dopo, mentre l'S25 sul Wi-Fi lo vede ancora
+    collegato. **Difetto** (i timer JS fermi a schermo spento; corretto nella l col wake lock).
+  - sul computer Sara risultava «In linea» con l'S25 bloccato: le risposte ai «ci sei?» non dicevano «dietro».
+    **Difetto**, corretto nella l (test `chi è dietro resta «Raggiungibile»…`).
+- Presenza con la l/m (wake lock): sul Poco il log dice «processore tenuto sveglio» e `dumpsys power` mostra
+  `PARTIAL_WAKE_LOCK 'SyncroFlow:TeamLink'`; l'S25 resta sveglio dopo 4 minuti a schermo spento. La prova lunga
+  (Poco a schermo spento, scollegato, 8 minuti, letta sul computer) è stata interrotta: il Poco è stato riacceso
+  dopo 4 min 45 s, senza una lettura del computer in quel tempo. **Da rifare** con il Poco fermo: schermo spento
+  10 minuti, poi leggere la scheda Team sul computer (senza ricaricare la pagina) e sull'S25.
+- Computer sul Wi-Fi: non si può dal browser (niente connessioni TCP sulla rete locale). Vedi
+  `DECISIONI_DA_RIVEDERE.md`. **Limite**, non difetto.
+
+Test automatici: `npx tsc --noEmit` 0 errori; jest 912/912 (60 suite).
+Schermate nella cartella `prova/correzioni-2dic/`; nel repository solo quelle senza la foto personale di Sara.
