@@ -7,7 +7,7 @@
 // Arriva anche da un link `syncroflow://team/join?code=…` (il codice è già scritto, si conferma col pulsante).
 // Niente account e niente password: chi entra è riconosciuto dalla chiave del suo telefono (la stessa della chat).
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, Share, Switch, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, Share, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import { useLocalSearchParams, useRouter } from '../../navigation/compat';
@@ -179,7 +179,7 @@ export default function TeamScreen() {
     const presence = isMe ? undefined : chat.presenceOf(m.id);
     const route = isMe || !presence?.online ? null : chat.routeOf(m.id);
     const tappable = chat.isOwner && !isMe;
-    const status = isMe ? 'Questo telefono'
+    const status = isMe ? (Platform.OS === 'web' ? 'Questo dispositivo' : 'Questo telefono')
       : presence ? `${presenceLabel(presence, now)}${route ? ` · ${routeLabel(route)}` : ''}` : '';
     return (
       <Pressable
