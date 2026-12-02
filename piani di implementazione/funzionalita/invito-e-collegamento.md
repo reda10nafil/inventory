@@ -101,6 +101,24 @@ Chat; toccata si apre grande. Chi rientra dopo essere stato tolto riparte con «
 sopra Mario aveva ritrovato «per oggi»). Provato alle 09:26 (APK `SyncroFlow-team-2dic-d.apk`): la foto di Sara
 compare sul Poco e toccata si apre grande. È sfocata perché Accesso la salva a 160 px; Mario non ha foto, resta la «M».
 
+**Terza prova (2/12, 10:05-10:16, APK `SyncroFlow-team-2dic-f.apk`, `996b24a`):**
+
+| Prova | Com'è andata |
+| --- | --- |
+| Link `syncroflow://team` con l'app chiusa del tutto (Poco) | prima: l'app si chiudeva (hook dopo il `return` di TeamScreen, corretto in `996b24a`); ora apre il Team |
+| Icona dopo che il sistema ha chiuso l'app | apre la Home |
+| Link con l'app chiusa dal sistema ma tra le recenti | apre il Team (prima apriva la Home) |
+| Tutti e due aperti sul Wi-Fi | «In linea» su tutti e due, pallino verde |
+| Poco alla schermata Home | sull'S25 Mario «Fuori linea, Ultimo accesso oggi alle 10:10» in meno di 6 s |
+| Poco riaperto | «In linea» in meno di 5 s |
+| Poco senza Wi-Fi (dati mobili), app aperta | resta «In linea» per 2 minuti, strada «Da fuori» (internet) |
+| Poco alla Home sui dati | «Fuori linea, Ultimo accesso oggi alle 10:16» in 8 s |
+
+Foto a 320 px: non provata sui telefoni. Sul Poco la scelta della foto ha chiesto il permesso di Android per le foto e
+non l'ho dato io; la foto di Sara sull'S25 è ancora quella da 160 px finché non si sceglie di nuovo in Accesso.
+Le scritte «Wi-Fi negozio» / «Da fuori» e l'interruttore «Collegarsi anche da fuori» (`ed030fd`, APK
+`SyncroFlow-team-2dic-h.apk`) sono nel codice; l'installazione sui telefoni via Tailscale era in corso.
+
 **Non provato:**
 
 - un modem **senza internet** vero: la prova «solo Wi-Fi» è stata fatta spegnendo l'interruttore Internet dell'app;
