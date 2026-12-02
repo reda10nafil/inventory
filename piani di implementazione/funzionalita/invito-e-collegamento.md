@@ -117,7 +117,7 @@ compare sul Poco e toccata si apre grande. È sfocata perché Accesso la salva a
 Foto a 320 px: non provata sui telefoni. Sul Poco la scelta della foto ha chiesto il permesso di Android per le foto e
 non l'ho dato io; la foto di Sara sull'S25 è ancora quella da 160 px finché non si sceglie di nuovo in Accesso.
 Le scritte «Wi-Fi negozio» / «Da fuori» e l'interruttore «Collegarsi anche da fuori» (`ed030fd`, APK
-`SyncroFlow-team-2dic-h.apk`) sono nel codice; l'installazione sui telefoni via Tailscale era in corso.
+`SyncroFlow-team-2dic-h.apk`) sono installate su tutti e due i telefoni alle 10:50 e si vedono sul Poco.
 
 **Non provato:**
 
