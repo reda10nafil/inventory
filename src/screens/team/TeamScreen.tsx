@@ -29,8 +29,8 @@ import type { PeerId, TeamMember, TeamRole } from '../../../utils/chat/types';
 const ROLE_CHOICES: TeamRole[] = ['responsabile', 'operatore', 'lettura'];
 
 export function routeLabel(route: Route): string {
-  if (route === 'lan') return 'Sul Wi-Fi';
-  if (route === 'net') return 'Da internet';
+  if (route === 'lan') return 'Wi-Fi negozio';
+  if (route === 'net') return 'Da fuori';
   return 'Non collegato';
 }
 
@@ -393,9 +393,9 @@ export default function TeamScreen() {
               {chat.isOwner && members.length < 2 && <Text style={styles.hint}>Ancora nessun operatore: tocca «Invita un operatore».</Text>}
               {members.length >= 2 && (
                 <Text style={styles.hint}>
-                  I telefoni del team si collegano da soli quando hanno Syncro Flow aperto. «Sul Wi-Fi»: siete sulla stessa rete del
-                  negozio, anche senza internet. «Da internet»: fuori dal negozio, solo con il permesso del titolare. «Non
-                  collegato»: su quel telefono l'app è chiusa, oppure è su un'altra rete e non ha il permesso.
+                  Pallino verde: ha Syncro Flow aperto adesso. «Wi-Fi negozio»: siete sulla stessa rete, i dati vanno da telefono
+                  a telefono, anche senza internet e senza dati mobili. «Da fuori»: è su un'altra rete o sui dati mobili, i dati
+                  passano da internet (solo con il permesso del titolare). Il passaggio dall'uno all'altro è automatico.
                 </Text>
               )}
             </View>
@@ -434,6 +434,11 @@ export default function TeamScreen() {
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Collegamento</Text>
+          <Text style={styles.hint} testID="team-come-funziona">
+            Automatico: prima il Wi-Fi del negozio (diretto tra i telefoni, anche senza internet, niente dati mobili). Se un
+            collega non è sulla stessa rete, si passa da internet (dati mobili o un altro Wi-Fi). Quando torna in negozio si
+            torna da soli al Wi-Fi.
+          </Text>
           <View style={styles.connRow}>
             <AppIcon name="wifi" size={22} color={t.colors.textPrimary} />
             <View style={styles.memberText}>
@@ -450,12 +455,16 @@ export default function TeamScreen() {
           <View style={styles.connRow}>
             <AppIcon name="public" size={22} color={t.colors.textPrimary} />
             <View style={styles.memberText}>
-              <Text style={styles.memberName}>Internet</Text>
+              <Text style={styles.memberName}>Collegarsi anche da fuori</Text>
               <Text style={styles.memberSub} testID="team-stato-internet">
-                {!chat.netEnabled ? 'Spento su questo telefono: solo Wi-Fi del negozio.' : chat.link === 'online' ? 'Collegato.' : 'Non collegato adesso.'}
+                {!chat.netEnabled
+                  ? 'Spento: questo telefono parla solo sul Wi-Fi del negozio, mai da internet.'
+                  : chat.link === 'online'
+                    ? 'Acceso: se un collega non è sul Wi-Fi del negozio, passa da internet.'
+                    : 'Acceso, ma adesso internet manca: si usa solo il Wi-Fi del negozio.'}
               </Text>
             </View>
-            <Switch value={chat.netEnabled} onValueChange={chat.setNetEnabled} accessibilityLabel="Usa internet su questo telefono" testID="team-internet" />
+            <Switch value={chat.netEnabled} onValueChange={chat.setNetEnabled} accessibilityLabel="Collegarsi anche da fuori, da internet" testID="team-internet" />
           </View>
         </View>
       </ScrollView>
