@@ -94,6 +94,70 @@ schermata della rete (latenza, coda per corsia, carico, grafico), alleggerimento
 prove di carico e un numero di capacità misurato (operatori e modifiche al secondo). Oggi nessuno di questi esiste e
 nessuna capacità è stata misurata.
 
+## Seconda parte (mappa 6, branch `claude/rete-fase2b`, 2 dicembre sera)
+
+Commit: `9a20e9b` mappa 6 · `7ae2e3e` corsie nuove, coda e freno su internet, tempi per tappa, inoltro senza doppioni ·
+`1c6b2ce` ingresso automatico, uscita che toglie i dati, schermata della rete · `6e3b416` prove di carico, recupero a
+cascata oltre il ponte, differenza veloce con inventari grandi. APK `SyncroFlow-2dic-u-rete2.apk` (commit `6e3b416`),
+installato con `install -r` su S25 e Poco.
+
+### Cosa è cambiato
+
+- **Corsie** (anche su internet): controllo → tempo reale (riservata alle chiamate) → schede e Cronologia → chat →
+  recupero → foto. La chat passa davanti dopo 300 ms di attesa, il recupero dopo 2 s.
+- **Internet**: una coda per corsia, più buste in una richiesta (fino a 20), freno a max(5, 80 ÷ telefoni su internet)
+  buste al secondo, così il team resta sotto i 100 messaggi al secondo del piano Free.
+- **Inoltro**: una modifica costa una busta per collega (prima, sullo stesso Wi-Fi, circa N²).
+- **Tutto automatico**: niente «Prendi / Porta» né conteggi. Il titolare porta i dati, chi entra prende quelli del team,
+  chi viene tolto li perde.
+- **Schermata «Rete del team»** (solo titolare, da Team › Dati del team): libera/carica, grafico di 60 s, dispositivi
+  con strada e andata e ritorno, tappe di una modifica (p50/p95), code per corsia, freno di internet. Quando la rete è
+  carica le richieste di foto aspettano.
+- **Velocità**: il salvataggio scrive solo gli elenchi cambiati; le buste dal Wi-Fi si aprono a gruppi (fino a 8 ms)
+  invece di una per fotogramma; il confronto delle righe tolte e il controllo delle modifiche arrivate non scorrono più
+  tutto l'inventario.
+- **Anteprima delle foto**: non fatta. Serve rimpicciolire la foto nell'app e cambiare l'immagine a video quando arriva
+  quella intera (oggi una foto arrivata si vede riaprendo la scheda): lavoro a parte.
+
+### Prove di carico (jest, telefoni finti, questo computer)
+
+Ogni telefono finto ha il motore, la copia e il punto d'incontro veri, cifratura compresa; la rete è in memoria. Le
+modifiche sono una nota cambiata più una voce di Cronologia (due elenchi, quindi due buste per collega).
+
+| Telefoni | Prodotti | Ingresso (tutti) | Buste ingresso | Modifiche | Buste per modifica | Calcolo per modifica, tutta la rete | Elenco e differenza per busta arrivata | Tutti uguali |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3 | 5.000 | 1,0 s | 172 | 300 | 4 | 14,7 ms (prima 42) | 3,2 ms (prima 10) | sì |
+| 10 | 300 | 1,5 s | 981 | 1.000 | 18 | 4,4 ms | 0,7 ms | sì |
+| 25 | 200 | 8,2 s | 5.976 | 500 | 48 | 6,4 ms | 0,24 ms | sì |
+| 50 | 100 | 37 s | 24.451 | 500 | 98 | 37,6 ms | 0,67 ms | sì |
+| 100 | 50 | 140 s | 114.541 | 500 | 198 | 37,2 ms | 0,48 ms | sì |
+
+Anche il negozio con due Wi-Fi e un ponte (10 telefoni) finisce uguale. Prima della correzione dell'inoltro, 25
+telefoni facevano 36.012 buste per l'ingresso (61 s). Sul telefono il calcolo costa di più: stima 5-10 volte, non
+misurata oltre i due telefoni.
+
+### Quanti operatori, quante modifiche al secondo
+
+Limiti di Supabase Realtime (documentazione, pagina «Realtime Limits», letta il 2/12):
+
+| | Free | Pro |
+| --- | --- | --- |
+| Collegamenti insieme | 200 | 500 |
+| Messaggi al secondo (tutto il progetto) | 100 | 500 |
+| Dimensione di un messaggio | 256 KB | 3.000 KB |
+
+- **Via internet** ogni modifica è una busta per collega (cifrata per ognuno). Con il freno all'80%: modifiche al
+  secondo di tutto il team ≈ 80 ÷ (operatori − 1). Piano Free: 10 operatori → circa 9 al secondo; 25 → circa 3; 50 →
+  circa 1,6; 100 → meno di 1. Piano Pro: cinque volte tanto (10 operatori → circa 44 al secondo). Oltre, le buste
+  aspettano nella coda (la schermata dice «carica») e nessun collegamento viene chiuso.
+- **Sullo stesso Wi-Fi** internet non si usa: il limite è il telefono. Ogni modifica che arriva costa da meno di 1 ms
+  a circa 3 ms di calcolo sul computer (5.000 prodotti); su un telefono, stimato, 5-30 ms. Chi fa la modifica cifra una
+  busta per collega. Un telefono tiene al massimo 60 collegamenti diretti (`MAX_CONNS`): oltre i 60 operatori sullo
+  stesso Wi-Fi servono ponti (provato solo in jest).
+- **Risposta pratica**: fino a 25 operatori un negozio regge senza pensarci (una modifica ogni 2 s per persona =
+  12 al secondo sul Wi-Fi; via internet sul Free il freno le distribuisce in pochi secondi). Con 50-100 operatori serve
+  il Wi-Fi (o il piano Pro) e va provato su telefoni veri.
+
 ## Aperto
 
 - Il backup su Google Drive è un CSV: per recuperarlo serve Impostazioni › Importa (non c'è ancora un «Ripristina dal
