@@ -252,6 +252,12 @@ Risultati:
   entro 8 secondi la scelta è applicata e il computer legge «fino alle 23:59». **OK**. Poi rimesso tutto com'era
   («Sempre» per il computer, «Gestire le persone» spento). Non provati: «Togli dal team» e il cambio di ruolo da
   un delegato.
+- Ultimo accesso (versione r, commit c4f7ef1): chi si staccava risultava «Mai collegato» perché ogni elenco nuovo del
+  Titolare (e l'ingresso nel team) ricreava la scheda dei colleghi senza l'ora dell'ultimo contatto. Dopo la
+  correzione: app dell'S25 chiusa dall'installazione alle 13:57; alle 14:18 il computer scrive per Sara «Ultimo
+  accesso 20 min fa» e il Poco «Ultimo accesso 21 min fa»; chi è collegato ha «In linea da poco» o «Raggiungibile
+  da 22 min». **OK**. Nota: sul Poco l'installazione è rimasta ferma 20 minuti sulla domanda di Play Protect a
+  schermo spento («Non inviare»).
 - Computer sul Wi-Fi: non si può dal browser (niente connessioni TCP sulla rete locale). Vedi
   `DECISIONI_DA_RIVEDERE.md`. **Limite**, non difetto.
 
