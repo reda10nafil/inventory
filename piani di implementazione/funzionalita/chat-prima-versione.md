@@ -79,11 +79,17 @@ APK: `Desktop\APK\SyncroFlow-chat-2dic.apk` (commit `b36197f`, build in `D:/tmp/
 - **S25 Ultra, 2/12 07:35**: `adb install -r` riuscito, dati tenuti (Home con i 26 prodotti di prima). Avvio senza errori
   nel log. Icona della Chat in Home; la Chat si apre, il profilo «Sara» viene usato come nome, la chiave è creata, il QR
   si vede.
-- **POCO X3 Pro**: non raggiungibile da ADB dalle 00:31 del 2/12 (Debug wireless spento, Tailscale fermo; risponde al
-  ping sulla rete di casa). L'app non c'era più quando l'ho controllato verso mezzanotte (non l'ho tolta io); vi ho
-  installato l'APK del 30/11 con `adb install`. **La chat non è ancora installata sul Poco.**
-- **Prova tra i due telefoni: NON fatta** (manca il Poco). Testo nei due versi, nomi, spunte e attesa senza rete sono
-  provati solo coi test e dal computer, non tra i telefoni.
+- **POCO X3 Pro, 2/12 07:37**: tornato raggiungibile; `adb install -r` dell'APK della chat riuscito (MIUI non ha chiesto
+  conferma). L'app non c'era quando l'ho controllato verso mezzanotte (non l'ho tolta io); prima vi avevo installato
+  l'APK del 30/11.
+- **Prova tra i due telefoni, 2/12 07:37-07:39 (fatta in parte dall'utente)**: sul Poco l'utente ha scritto il nome
+  «Mario», ha letto il QR dell'S25 («Sara») e ha mandato «Ciao». Visto: sull'S25 la conversazione «Mario» col «Ciao»
+  delle 07:38; sul Poco il «Ciao» con due spunte, poi blu (letto) quando l'S25 l'ha aperta. Dall'S25 ho scritto «Ciao
+  Mario, ti leggo» (via ADB): arrivato sul Poco alle 07:39 col nome della conversazione «Sara». **Testo nei due versi,
+  nomi, spunte consegnato e letto: verificati tra i due telefoni.**
+- **Non ancora provati tra i telefoni**: messaggio scritto senza rete che parte dopo, telefono spento che riceve alla
+  riaccensione (provati solo coi test e dal computer), gruppo, cifratura osservata sul trasporto durante la prova dei
+  telefoni (osservata solo nella prova dal computer).
 - Per ora la chat passa **solo da internet**: sul Wi-Fi di casa senza internet non funziona ancora.
 
 ## Che cosa NON è verificato
