@@ -3,10 +3,11 @@
 // (`Glass`), voce attiva su pillola sfumata, riquadro, lineetta sopra o solo colore (`t.tab`).
 // La barra sta SOPRA le schermate (2 dicembre 2026, richiesta dell'utente): l'elenco scorre sotto la barra sospesa e
 // semitrasparente, e nessuna fascia piena copre il fondo dello schermo. La barra dice la sua altezza al navigatore
-// (`BottomTabBarHeightCallbackContext`): le schermate delle schede la leggono con `useBottomTabBarHeight()` e lasciano
+// (`BottomTabBarHeightCallbackContext`): le schermate delle schede la leggono con `useTabBarSpace()` e lasciano
 // quello spazio in fondo ai loro elenchi, così l'ultima riga si può sempre portare sopra la barra.
-import React, { useContext } from 'react';
-import { Pressable, View } from 'react-native';
+// Con la tastiera aperta (Android) la barra si nasconde: sopra la tastiera coprirebbe il campo in cui si scrive.
+import React, { useContext, useEffect, useState } from 'react';
+import { Keyboard, Platform, Pressable, View } from 'react-native';
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '../../components/ui/Glass';
@@ -20,7 +21,15 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const floating = t.bar.floating;
   const reportHeight = useContext(BottomTabBarHeightCallbackContext);
+  const [keyboard, setKeyboard] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboard(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
 
+  if (keyboard) return null;
   return (
     <View
       style={styles.wrapper}
