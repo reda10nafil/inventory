@@ -73,7 +73,18 @@ cifrate: è il passo successivo e va chiesto all'utente (vedi sotto).
 
 ## Prova sui due telefoni
 
-_(in corso — vedi sotto)_
+APK: `Desktop\APK\SyncroFlow-chat-2dic.apk` (commit `b36197f`, build in `D:/tmp/sf-apk`), firma uguale a quella del
+30/11 (certificato SHA-256 `fac61745…3b9c`, `apksigner`).
+
+- **S25 Ultra, 2/12 07:35**: `adb install -r` riuscito, dati tenuti (Home con i 26 prodotti di prima). Avvio senza errori
+  nel log. Icona della Chat in Home; la Chat si apre, il profilo «Sara» viene usato come nome, la chiave è creata, il QR
+  si vede.
+- **POCO X3 Pro**: non raggiungibile da ADB dalle 00:31 del 2/12 (Debug wireless spento, Tailscale fermo; risponde al
+  ping sulla rete di casa). L'app non c'era più quando l'ho controllato verso mezzanotte (non l'ho tolta io); vi ho
+  installato l'APK del 30/11 con `adb install`. **La chat non è ancora installata sul Poco.**
+- **Prova tra i due telefoni: NON fatta** (manca il Poco). Testo nei due versi, nomi, spunte e attesa senza rete sono
+  provati solo coi test e dal computer, non tra i telefoni.
+- Per ora la chat passa **solo da internet**: sul Wi-Fi di casa senza internet non funziona ancora.
 
 ## Che cosa NON è verificato
 
