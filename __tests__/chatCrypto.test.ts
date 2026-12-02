@@ -1,7 +1,7 @@
 // Chat (ticket 37, CHAT2): busta chiusa (`utils/chat/crypto.ts`) e controllo di ciò che arriva (`utils/chat/wire.ts`).
 import { randomBytes } from 'crypto';
 import { b64, inboxTopic, isPeerId, newKeyPair, open, publicFromSecret, randomId, seal, sharedKey, unb64 } from '../utils/chat/crypto';
-import { LIMITS, buildCode, cleanName, cleanText, codeError, parseEnvelope, parsePayload, readCode } from '../utils/chat/wire';
+import { LIMITS, buildTeamCode, cleanAddr, cleanAddrs, cleanName, cleanText, codeError, parseEnvelope, parsePayload, parseTeamWire, readTeamCode, teamLink } from '../utils/chat/wire';
 
 const random = (n: number) => new Uint8Array(randomBytes(n));
 
@@ -65,27 +65,65 @@ describe('busta chiusa (tweetnacl box)', () => {
   });
 });
 
-describe('codice d’invito (QR o scritto)', () => {
+describe('invito nel team (QR, codice o link)', () => {
   const anna = newKeyPair(random);
   const token = randomId(random);
+  const code = buildTeamCode({ owner: anna.publicKey, token, team: 'Pellicce · Centro', ownerName: 'Anna', addrs: ['192.168.8.100:47821'] });
 
-  it('si scrive e si rilegge, col nome', () => {
-    const code = buildCode({ id: anna.publicKey, token, name: 'Anna · Banco 1' });
-    expect(code.startsWith('SFCHAT1.')).toBe(true);
-    expect(readCode(code)).toEqual({ ok: true, code: { id: anna.publicKey, token, name: 'Anna · Banco 1' } });
-    // incollato con spazi e a capo
-    expect(readCode(`  ${code.slice(0, 30)}\n ${code.slice(30)} `).ok).toBe(true);
+  it('si scrive e si rilegge, con team, titolare e indirizzo sul Wi-Fi', () => {
+    expect(code.startsWith('SFTEAM1.')).toBe(true);
+    expect(readTeamCode(code)).toEqual({ ok: true, code: { owner: anna.publicKey, token, team: 'Pellicce · Centro', ownerName: 'Anna', addrs: ['192.168.8.100:47821'] } });
+    // incollato con spazi e a capo, o dentro il link
+    expect(readTeamCode(`  ${code.slice(0, 30)}\n ${code.slice(30)} `).ok).toBe(true);
+    expect(readTeamCode(teamLink(code))).toEqual(readTeamCode(code));
+    expect(readTeamCode(`Apri: ${teamLink(code)} grazie`).ok).toBe(true);
   });
 
-  it('rifiuta ciò che non è un codice, col motivo in parole', () => {
-    expect(readCode('')).toEqual({ ok: false, reason: 'vuoto' });
-    expect(readCode(null)).toEqual({ ok: false, reason: 'vuoto' });
-    expect(readCode('ws://192.168.1.50:8080?token=ABC')).toEqual({ ok: false, reason: 'non-codice' });
-    expect(readCode(`SFCHAT1.${anna.publicKey}.${token}`)).toEqual({ ok: false, reason: 'non-codice' });
-    expect(readCode(`SFCHAT1.chiave-corta.${token}.QQ`)).toEqual({ ok: false, reason: 'non-codice' });
-    const mine = buildCode({ id: anna.publicKey, token, name: 'Anna' });
-    expect(readCode(mine, anna.publicKey)).toEqual({ ok: false, reason: 'mio' });
-    for (const r of ['vuoto', 'non-codice', 'mio'] as const) expect(codeError(r).length).toBeGreaterThan(10);
+  it('un indirizzo di internet nell’invito non passa (solo reti private)', () => {
+    const bad = buildTeamCode({ owner: anna.publicKey, token, team: 'X', ownerName: 'A', addrs: ['8.8.8.8:47821', '192.168.1.5:80', '10.0.0.7:47821'] });
+    expect(readTeamCode(bad).ok && (readTeamCode(bad) as any).code.addrs).toEqual(['10.0.0.7:47821']);
+  });
+
+  it('rifiuta ciò che non è un invito, col motivo in parole', () => {
+    expect(readTeamCode('')).toEqual({ ok: false, reason: 'vuoto' });
+    expect(readTeamCode(null)).toEqual({ ok: false, reason: 'vuoto' });
+    expect(readTeamCode('ws://192.168.1.50:8080?token=ABC')).toEqual({ ok: false, reason: 'non-codice' });
+    expect(readTeamCode(`SFTEAM1.${anna.publicKey}.${token}`)).toEqual({ ok: false, reason: 'non-codice' });
+    expect(readTeamCode(`SFCHAT1.${anna.publicKey}.${token}.QQ`)).toEqual({ ok: false, reason: 'vecchio' });
+    expect(readTeamCode(code, anna.publicKey)).toEqual({ ok: false, reason: 'mio' });
+    for (const r of ['vuoto', 'non-codice', 'mio', 'vecchio'] as const) expect(codeError(r).length).toBeGreaterThan(10);
+  });
+
+  it('indirizzi: solo `ip:porta` di reti private, al massimo quattro', () => {
+    expect(cleanAddr('192.168.8.115:47821')).toBe('192.168.8.115:47821');
+    expect(cleanAddr('172.20.1.2:5000')).toBe('172.20.1.2:5000');
+    for (const bad of ['8.8.8.8:47821', '172.32.0.1:47821', '192.168.1.255:47821', '192.168.1.0:47821', '192.168.1.5:80', '192.168.300.1:47821', 'casa:47821', 42]) {
+      expect(cleanAddr(bad)).toBeNull();
+    }
+    expect(cleanAddrs(['10.0.0.1:2000', '10.0.0.1:2000', '10.0.0.2:2000', '10.0.0.3:2000', '10.0.0.4:2000', '10.0.0.5:2000'])).toHaveLength(4);
+  });
+});
+
+describe('elenco del team (`roster`)', () => {
+  const owner = newKeyPair(random).publicKey;
+  const op = newKeyPair(random).publicKey;
+  const good = { id: 'tAbCdEfGh123', name: 'Negozio', owner, rev: 2, members: [
+    { id: owner, name: 'Anna', role: 'titolare', remote: 'always', joinedAt: 5 },
+    { id: op, name: 'Bruno', role: 'operatore', remote: 1_800_000_000_000, joinedAt: 6, addrs: ['192.168.8.115:47821', '1.1.1.1:47821'] },
+  ] };
+
+  it('si legge pulito', () => {
+    const team = parseTeamWire(good)!;
+    expect(team.members[1]).toEqual({ id: op, name: 'Bruno', role: 'operatore', remote: 1_800_000_000_000, joinedAt: 6, addrs: ['192.168.8.115:47821'] });
+  });
+
+  it('senza titolare, con un ruolo inventato o un permesso strano non vale', () => {
+    expect(parseTeamWire({ ...good, members: [good.members[1]] })).toBeNull();
+    expect(parseTeamWire({ ...good, members: [{ ...good.members[0], role: 'operatore' }, good.members[1]] })).toBeNull();
+    expect(parseTeamWire({ ...good, members: [good.members[0], { ...good.members[1], role: 'capo' }] })).toBeNull();
+    expect(parseTeamWire({ ...good, members: [good.members[0], { ...good.members[1], remote: 'forse' }] })).toBeNull();
+    expect(parseTeamWire({ ...good, rev: 0 })).toBeNull();
+    expect(parseTeamWire(null)).toBeNull();
   });
 });
 

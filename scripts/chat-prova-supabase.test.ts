@@ -5,6 +5,8 @@
 //   npx jest@29.7.0 --config jest.config.js --rootDir . --roots scripts --testPathPattern chat-prova-supabase --forceExit
 //
 // Non scrive niente sul progetto remoto: solo messaggi «broadcast» che spariscono.
+// Dal 2/12 (team): B entra col codice dell'invito di A; da internet i messaggi passano solo dopo il permesso del
+// titolare (qui non c'è il Wi-Fi del negozio: ogni busta va su internet o non parte).
 import { randomBytes } from 'crypto';
 import { RealtimeClient } from '@supabase/supabase-js';
 import appConfig from '../app.json';
@@ -23,8 +25,8 @@ function phone(name: string) {
   const { secretKey } = newKeyPair(random);
   let transport: ChatTransport = createBroadcastTransport({ url, key });
   let status: TransportStatus = 'connecting';
-  const engine: ChatEngine = new ChatEngine({ secretKey, now: Date.now, random, post: (topic, env) => transport.post(topic, env) }, null, name);
-  const start = () => transport.start(inboxTopic(engine.id), (raw) => engine.receive(raw), (s) => { status = s; if (s === 'online') engine.online(); });
+  const engine: ChatEngine = new ChatEngine({ secretKey, now: Date.now, random, post: (peer, env, net) => (net ? transport.post(inboxTopic(peer), env) : Promise.resolve(false)) }, null, name);
+  const start = () => transport.start(inboxTopic(engine.id), (raw) => engine.receive(raw, 'net'), (s) => { status = s; if (s === 'online') engine.online(); });
   const timer = setInterval(() => { void engine.tick(); }, 300);
   return {
     name, engine, start,
@@ -65,9 +67,20 @@ it('due motori si collegano, si scrivono nei due versi, recuperano dopo uno speg
     await until('i due telefoni sono in ascolto', () => a.status() === 'online' && b.status() === 'online');
     await new Promise((r) => setTimeout(r, 800)); // il curioso si iscrive
 
-    expect(b.engine.acceptCode(a.engine.invite()).ok).toBe(true);
-    await until('collegati col codice', () => a.engine.state.contacts[b.engine.id]?.state === 'ok' && b.engine.state.contacts[a.engine.id]?.state === 'ok');
+    expect(a.engine.createTeam('Negozio Di Prova')).toBe(true);
+    expect(b.engine.joinTeam(a.engine.teamInvite()).ok).toBe(true);
+    await until('B entra nel team col codice dell’invito', () => b.engine.team?.owner === a.engine.id && a.engine.canTalk(b.engine.id));
     expect(a.engine.state.contacts[b.engine.id].name).toBe('Bruno Prova');
+
+    // senza permesso da lontano, da internet non passa niente
+    b.engine.sendText(a.engine.id, 'prima del permesso 5520');
+    await new Promise((r) => setTimeout(r, 3000));
+    expect(from(a.engine, b.engine.id, b.engine.id)).toEqual([]);
+    expect(b.engine.askRemote()).toBe(true);
+    await until('A riceve la richiesta di B', () => !!a.engine.team?.asks?.[b.engine.id]);
+    a.engine.setRemote(b.engine.id, 'always');
+    await until('B sa che ha il permesso', () => b.engine.team?.members[b.engine.id].remote === 'always');
+    await until('il messaggio di prima arriva', () => from(a.engine, b.engine.id, b.engine.id).length === 1, 40_000);
 
     a.engine.sendText(b.engine.id, 'Messaggio segretissimo numero 7781234');
     await until('A → B arrivato', () => texts(b.engine, a.engine.id).length === 1);
@@ -75,7 +88,7 @@ it('due motori si collegano, si scrivono nei due versi, recuperano dopo uno speg
     b.engine.setOpen(a.engine.id);
     await until('A vede «letto»', () => lastStatus(a.engine, b.engine.id) === 'read');
     b.engine.sendText(a.engine.id, 'Risposta riservata 9905512');
-    await until('B → A arrivato', () => from(a.engine, b.engine.id, b.engine.id).length === 1);
+    await until('B → A arrivato', () => from(a.engine, b.engine.id, b.engine.id).length === 2);
     b.engine.setOpen(null);
 
     // B si spegne: i messaggi restano «inviato», poi arrivano quando si riaccende, una volta sola
@@ -104,7 +117,7 @@ it('due motori si collegano, si scrivono nei due versi, recuperano dopo uno speg
     log(`  il curioso ha visto ${seen.length} buste (${raw.length} caratteri)`);
     log(`  esempio di ciò che passa: ${seen[0]?.slice(0, 260)}`);
     expect(seen.length).toBeGreaterThan(8);
-    for (const secret of ['segretissimo', '7781234', 'riservata', '9905512', 'spento', 'Prova', 'Gruppo', '4417700', g.id]) expect(raw).not.toContain(secret);
+    for (const secret of ['segretissimo', '7781234', '5520', 'Negozio', 'riservata', '9905512', 'spento', 'Prova', 'Gruppo', '4417700', g.id]) expect(raw).not.toContain(secret);
   } finally {
     a.close();
     b.close();
