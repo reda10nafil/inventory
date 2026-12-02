@@ -5,7 +5,7 @@
 // - Tenere premuto un messaggio: «Rispondi» (la citazione va sopra lo scritto) o «Copia».
 // - L'elenco è capovolto: si apre sull'ultimo messaggio e la tastiera non lo copre.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from '../../navigation/compat';
 import { AppIcon } from '../../../components/ui/AppIcon';
@@ -168,7 +168,9 @@ export default function ChatThreadScreen() {
         )}
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* 'padding' anche su Android: con lo schermo bordo a bordo (edgeToEdgeEnabled) la finestra non si accorcia più
+          da sola quando sale la tastiera, e la casella del messaggio finiva sotto (S25 e Poco, 2/12) */}
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <FlatList
           style={styles.flex}
           data={items}
