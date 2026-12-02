@@ -243,9 +243,15 @@ Risultati:
   `permessi del team decisi dal titolare`), il cambio di ruolo o di permessi chiesto da chi non è titolare.
   Sul computer (Operatore, senza quei permessi), letto nel browser senza ricaricare: niente «Invita un operatore» e
   righe delle persone non toccabili. **OK** (la pagina potrebbe avere ancora il codice di prima, che si comportava
-  allo stesso modo). Restano da fare: il lato del Titolare sull'S25 (le tre caselle nuove in Accesso) e un ruolo o
-  una persona cambiati da un delegato. Nota: se si tocca il ruolo già scelto compare lo stesso «Chiesto al telefono
-  del Titolare», e dopo «Togli» chi non è titolare non vede conferma.
+  allo stesso modo). Nota: se si tocca il ruolo già scelto compare lo stesso «Chiesto al telefono del Titolare», e
+  dopo «Togli» chi non è titolare non vede conferma.
+- Lato del Titolare (S25, col permesso dell'utente): in Accesso le tre caselle nuove si vedono e si cambiano; per il
+  Responsabile «Invitare persone» è acceso, gli altri due spenti. Acceso «Gestire le persone» per il Responsabile:
+  sul Poco la riga del computer diventa toccabile (quella di Sara no) e il foglio mostra solo «Può collegarsi da
+  remoto» e «Togli dal team», senza il ruolo. Mario sceglie «Per oggi»: compare «Chiesto al telefono del Titolare»,
+  entro 8 secondi la scelta è applicata e il computer legge «fino alle 23:59». **OK**. Poi rimesso tutto com'era
+  («Sempre» per il computer, «Gestire le persone» spento). Non provati: «Togli dal team» e il cambio di ruolo da
+  un delegato.
 - Computer sul Wi-Fi: non si può dal browser (niente connessioni TCP sulla rete locale). Vedi
   `DECISIONI_DA_RIVEDERE.md`. **Limite**, non difetto.
 
