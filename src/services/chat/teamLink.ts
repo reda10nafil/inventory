@@ -1,6 +1,6 @@
 // «Raggiungibile con l'app chiusa» (2 dicembre 2026): il servizio Android in primo piano `TeamLinkService.kt`.
 // Senza il modulo (web, iOS, APK vecchio) non fa niente e lo dice con `teamLinkAvailable`.
-import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
+import { DeviceEventEmitter, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 
 const mod: { start(title: string, text: string): Promise<boolean>; stop(): Promise<boolean> } | undefined =
   Platform.OS === 'android' ? NativeModules.SyncroTeamLink : undefined;
@@ -11,6 +11,14 @@ export const teamLinkAvailable = !!mod;
 export async function startTeamLink(title: string, text: string): Promise<boolean> {
   if (!mod) return false;
   try { return !!(await mod.start(title, text)); } catch { return false; }
+}
+
+/** Il colpo del battito che il servizio dà ogni 30 s da Android: con lo schermo spento i timer JS (setInterval) non
+ *  partono, un evento da Android sì. Restituisce la funzione per smettere di ascoltare. */
+export function onTeamLinkTick(cb: () => void): () => void {
+  if (!mod) return () => {};
+  const sub = DeviceEventEmitter.addListener('SyncroTeamLinkTick', cb);
+  return () => sub.remove();
 }
 
 export async function stopTeamLink(): Promise<void> {

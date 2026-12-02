@@ -8,7 +8,9 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -18,6 +20,7 @@ import com.facebook.react.bridge.ReactContext
 import com.facebook.react.bridge.UiThreadUtil
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
 import com.facebook.react.jstasks.HeadlessJsTaskContext
+import com.facebook.react.modules.core.DeviceEventManagerModule
 
 /**
  * Collegamento col team con l'app in secondo piano (2 dicembre 2026).
@@ -32,6 +35,9 @@ import com.facebook.react.jstasks.HeadlessJsTaskContext
  *   schermo spento il processore si addormenta, i timer JS si fermano e via internet il battito non parte più (provato
  *   sul Poco il 2/12: il computer lo vedeva «Ultimo accesso» mentre sul Wi-Fi rispondeva ancora). Costa batteria: si
  *   spegne con «Raggiungibile con l'app chiusa».
+ * - dà il colpo del battito da qui, ogni 30 s (evento `SyncroTeamLinkTick`): con lo schermo spento i timer JS di React
+ *   Native non partono nemmeno col processore sveglio (vanno col ritmo dello schermo), mentre un evento da Android sì.
+ *   Provato sul Poco il 2/12 con la versione m: wake lock preso, ma dopo 2 minuti il computer lo vedeva «Ultimo accesso».
  * Si avvia solo con l'app aperta (Android 12+ non permette di avviarlo da dietro) e si ferma quando si esce dal team o
  * si spegne «Raggiungibile con l'app chiusa».
  */
@@ -39,6 +45,13 @@ class TeamLinkService : Service() {
   private var taskId: Int? = null
   private var taskContext: ReactContext? = null
   private var wakeLock: PowerManager.WakeLock? = null
+  private val ticker = Handler(Looper.getMainLooper())
+  private val tick = object : Runnable {
+    override fun run() {
+      emitTick()
+      ticker.postDelayed(this, TICK_MS)
+    }
+  }
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -56,6 +69,8 @@ class TeamLinkService : Service() {
     }
     holdCpu()
     startTask()
+    ticker.removeCallbacks(tick)
+    ticker.postDelayed(tick, TICK_MS)
     // se il sistema chiude il processo non si riparte da soli: senza l'app aperta non c'è il motore della chat
     return START_NOT_STICKY
   }
@@ -71,6 +86,17 @@ class TeamLinkService : Service() {
       Log.i(TAG, "processore tenuto sveglio")
     } catch (e: Exception) {
       Log.w(TAG, "wake lock non preso", e)
+    }
+  }
+
+  /** Avvisa il JS che è ora del «ci sono» (ChatContext lo ascolta con `onTeamLinkTick`). */
+  private fun emitTick() {
+    try {
+      val context = (application as? ReactApplication)?.reactHost?.currentReactContext ?: return
+      if (!context.hasActiveReactInstance()) return
+      context.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java).emit(TICK_EVENT, null)
+    } catch (e: Exception) {
+      Log.w(TAG, "colpo del battito non mandato", e)
     }
   }
 
@@ -91,6 +117,7 @@ class TeamLinkService : Service() {
   }
 
   override fun onDestroy() {
+    ticker.removeCallbacks(tick)
     try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) { }
     wakeLock = null
     val id = taskId
@@ -141,6 +168,8 @@ class TeamLinkService : Service() {
     const val TASK_KEY = "SyncroTeamLink"
     const val CHANNEL_ID = "team-link"
     const val NOTIFICATION_ID = 4782
+    const val TICK_EVENT = "SyncroTeamLinkTick"
+    const val TICK_MS = 30_000L
     const val EXTRA_TITLE = "title"
     const val EXTRA_TEXT = "text"
   }

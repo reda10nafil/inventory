@@ -26,7 +26,7 @@ import type { ChatState, Conversation, Message, PeerId, RemoteGrant, TeamRole } 
 import { loadIdentity, systemRandom } from '../src/services/chat/identity';
 import { createBroadcastTransport, type ChatTransport, type TransportStatus } from '../src/services/chat/broadcastTransport';
 import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '../src/services/chat/lanTransport';
-import { askNotificationPermission, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
+import { askNotificationPermission, onTeamLinkTick, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
 
 export type Route = 'lan' | 'net' | null;
 const NET_KEY = 'device:v1:chat-internet';
@@ -260,12 +260,22 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         // «ci sono» ai colleghi ogni 30 s. Con l'app in secondo piano il timer gira solo se c'è il servizio «Raggiungibile
         // con l'app chiusa» (teamLink): allora il battito dice «app in secondo piano». Senza servizio Android ferma i
         // timer e poco dopo l'app: i colleghi vedono «Ultimo accesso» (in linea / raggiungibile / ultimo accesso).
-        const beat = setInterval(() => {
+        let lastBeat = Date.now();
+        const doBeat = () => {
+          lastBeat = Date.now();
           const away = AppState.currentState !== 'active';
           engine.beat(away);
           if (!away) setClock((c) => c + 1);
-        }, BEAT_MS);
-        subs = [() => app.remove(), () => net(), () => clearInterval(beat)];
+        };
+        const beat = setInterval(doBeat, BEAT_MS);
+        // Con lo schermo spento il setInterval qui sopra non parte (i timer di React Native vanno col ritmo dello
+        // schermo), anche col processore sveglio: il colpo arriva dal servizio Android. Se il timer è appena partito
+        // non si ripete.
+        const stopTick = onTeamLinkTick(() => {
+          if (Date.now() - lastBeat >= BEAT_MS - 5000) doBeat();
+          void engine.tick().then(schedule, schedule);
+        });
+        subs = [() => app.remove(), () => net(), () => clearInterval(beat), stopTick];
 
         setStatus('ready');
         setVersion((v) => v + 1);
