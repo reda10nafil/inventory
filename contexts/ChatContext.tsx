@@ -221,9 +221,16 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           }
         });
         let wasConnected: boolean | null = null;
+        let lastNet: string | null = null;
         const net = NetInfo.addEventListener((info) => {
           const connected = info.isConnected !== false;
-          if (connected && wasConnected === false) { if (netEnabledRef.current) transport.wake(); lan?.poke(true); engine.online(); schedule(); }
+          // da Wi-Fi a dati (o un indirizzo nuovo): il collegamento a internet di prima è morto anche se il telefono
+          // resta «connesso». Si rifà subito, se no quello che arriva va perso finché non se ne accorge da solo.
+          const key = `${info.type}|${(info.details as { ipAddress?: string } | null)?.ipAddress ?? ''}`;
+          const changed = lastNet !== null && key !== lastNet;
+          lastNet = key;
+          if (connected && changed && netEnabledRef.current) { transport.stop(); startNet(); }
+          if (connected && (wasConnected === false || changed)) { if (netEnabledRef.current) transport.wake(); lan?.poke(true); engine.online(); schedule(); }
           wasConnected = connected;
         });
         subs = [() => app.remove(), () => net()];

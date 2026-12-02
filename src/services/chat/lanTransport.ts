@@ -54,9 +54,10 @@ export interface LanConfig {
 }
 
 const HANDSHAKE_MS = 8_000;
-const PING_MS = 20_000;
-const SILENCE_MS = 65_000;
-const LOOP_MS = 15_000;
+// un telefono che esce dal Wi-Fi si dà per perso dopo ~30 s: poi i messaggi passano da internet (se permesso)
+const PING_MS = 10_000;
+const SILENCE_MS = 30_000;
+const LOOP_MS = 10_000;
 const SCAN_EVERY_MS = 120_000;
 const CONNECT_MS = 2_500;
 const SCAN_CONNECT_MS = 900;

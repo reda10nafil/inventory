@@ -41,10 +41,14 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
   let client: RealtimeClient | null = null;
   let channel: RealtimeChannel | null = null;
   let stopped = false;
+  // ogni avvio ha il suo numero: le risposte tardive di un collegamento già chiuso non contano più
+  let generation = 0;
 
   return {
     start(topic, onEnvelope, onStatus) {
       stopped = false;
+      const gen = ++generation;
+      const live = () => !stopped && gen === generation;
       onStatus('connecting');
       client = new RealtimeClient(`${base.replace(/^http/, 'ws')}/realtime/v1`, {
         params: { apikey: cfg.key },
@@ -52,11 +56,11 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
       });
       channel = client.channel(topic, { config: { broadcast: { self: false, ack: false } } });
       channel.on('broadcast', { event: EVENT }, (message) => {
-        if (stopped) return;
+        if (!live()) return;
         try { onEnvelope(message?.payload); } catch { /* una busta rotta non ferma l'ascolto */ }
       });
       channel.subscribe((status) => {
-        if (stopped) return;
+        if (!live()) return;
         onStatus(status === 'SUBSCRIBED' ? 'online' : 'offline');
       });
     },
@@ -86,6 +90,7 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
 
     stop() {
       stopped = true;
+      generation += 1;
       const c = client;
       client = null;
       channel = null;

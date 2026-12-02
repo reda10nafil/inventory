@@ -21,7 +21,7 @@
 // - SCONOSCIUTI: una busta di chi non è nel team si ignora, a meno che porti un invito valido.
 import { open, publicFromSecret, randomId, seal, sharedKey, type RandomBytes } from './crypto';
 import { LIMITS, buildTeamCode, cleanName, cleanText, parseEnvelope, parsePayload, readTeamCode, type CodeCheck } from './wire';
-import { canTalk, isActiveMember, isOwner, netLink } from './team';
+import { canTalk, isActiveMember, isOwner, netLink, remoteAnswerText } from './team';
 import type {
   ChatSnapshot, ChatState, Contact, Conversation, Envelope, Message, MsgStatus, OutItem, Payload, PeerId, ReliablePayload,
   RemoteGrant, Team, TeamMember, TeamRole, TeamWire,
@@ -207,11 +207,16 @@ export class ChatEngine {
 
   /** Solo il titolare: permesso di collegarsi da lontano (`'no'`, `'always'` o fino a un'ora). Risponde anche a una richiesta. */
   setRemote(id: PeerId, grant: RemoteGrant): boolean {
-    const asked = !!this.state.team?.asks?.[id];
-    if (asked) { delete this.state.team!.asks![id]; this.dirtyMeta = true; }
-    const changed = this.changeMember(id, (m) => (m.remote === grant ? null : { ...m, remote: grant }));
-    if (!changed && asked) this.commit();
-    return changed || asked;
+    const team = this.state.team;
+    const asked = !!team?.asks?.[id];
+    const before = team?.members[id];
+    if (!team || !before || before.removed || (before.remote === grant && !asked)) return false;
+    if (asked) delete team.asks![id];
+    // la risposta va sempre all'operaio, anche un «no» uguale a prima: per lui è la risposta alla domanda
+    const now = this.d.now();
+    const changed = this.changeMember(id, (m) => ({ ...m, remote: grant, answeredAt: now }));
+    if (changed) this.system(id, remoteAnswerText(grant, now, this.state.me.name, before.name || NO_NAME, true));
+    return changed;
   }
 
   renameTeam(rawName: string): boolean {
@@ -229,6 +234,7 @@ export class ChatEngine {
     if (!team || this.isOwner || !isActiveMember(team, this.id)) return false;
     this.state.outbox = this.state.outbox.filter((o) => !(o.to === team.owner && o.p.t === 'ask'));
     this.state.outbox.push(this.item(team.owner, { t: 'ask', eid: randomId(this.d.random), name: this.state.me.name }));
+    this.state.askedAt = this.d.now();
     this.dirtyMeta = true;
     this.commit();
     this.kick();
@@ -679,6 +685,7 @@ export class ChatEngine {
     const members: Record<PeerId, TeamMember> = {};
     for (const m of wire.members) members[m.id] = m;
     const wasLeft = !!team?.left;
+    const oldMine = team?.members[this.id];
     this.state.team = { id: wire.id, name: wire.name, owner: wire.owner, rev: wire.rev, members, ...(!inside && { left: true }) };
     if (fromInviter && inside) this.state.joining = undefined;
     for (const m of wire.members) {
@@ -693,6 +700,11 @@ export class ChatEngine {
       if (fresh || !same) this.heard(m.id);
     }
     const owner = this.nameOf(from);
+    if (same && inside && me!.answeredAt && (me!.answeredAt !== oldMine?.answeredAt || me!.remote !== oldMine?.remote)) {
+      // il titolare ha risposto alla mia richiesta (o ha cambiato il permesso): lo dico nella chat con lui
+      this.system(from, remoteAnswerText(me!.remote, now, owner, this.state.me.name, false));
+      this.state.askedAt = undefined;
+    }
     if (!same && inside) this.system(from, `Sei entrato nel team «${wire.name || 'Team'}» di ${owner}`);
     if (!inside && !wasLeft) {
       this.system(from, `${owner} ti ha tolto dal team`);

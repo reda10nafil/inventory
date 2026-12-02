@@ -111,6 +111,8 @@ export interface TeamMember {
   /** tolto dal team: resta per la storia, nessuno gli scrive più */
   removed?: boolean;
   addrs?: string[];
+  /** quando il titolare ha risposto o cambiato il permesso da lontano: chi lo riceve lo dice in chat */
+  answeredAt?: number;
 }
 
 /** Il team come viaggia nell'elenco del titolare. */
@@ -141,6 +143,8 @@ export interface ChatState {
   invites: Invite[];
   team?: Team;
   joining?: Joining;
+  /** operaio: quando ho chiesto di collegarmi da lontano (finché il titolare non risponde) */
+  askedAt?: number;
 }
 
 export interface ChatSnapshot { state: ChatState; messages: Record<string, Message[]> }

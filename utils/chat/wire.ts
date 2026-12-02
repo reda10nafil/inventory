@@ -158,6 +158,7 @@ export function parseTeamWire(v: unknown): TeamWire | null {
     members.push({
       id: m.id, name: cleanName(m.name), role: m.role, remote: m.remote, joinedAt: isTime(m.joinedAt) ? m.joinedAt : 1,
       ...(m.removed === true && { removed: true }), ...(addrs.length && { addrs }),
+      ...(isTime(m.answeredAt) && { answeredAt: m.answeredAt }),
     });
   }
   // il titolare è sempre nell'elenco, col suo ruolo

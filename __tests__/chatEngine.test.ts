@@ -352,6 +352,27 @@ describe('da lontano: internet solo col permesso del titolare', () => {
     expect(texts(bruno, anna.id)).not.toContain('buongiorno');
   });
 
+  it('anche un «no» arriva all’operaio: lo leggono tutti e due nella chat e la richiesta si chiude', async () => {
+    const { net, anna, bruno } = await far();
+    expect(bruno.askRemote()).toBe(true);
+    expect(bruno.state.askedAt).toBeDefined();
+    await net.settle();
+    // il permesso era già «no»: prima la risposta non partiva
+    expect(anna.setRemote(bruno.id, 'no')).toBe(true);
+    await net.settle();
+    expect(anna.team!.asks?.[bruno.id]).toBeUndefined();
+    expect(bruno.state.askedAt).toBeUndefined();
+    expect(bruno.team!.members[bruno.id].answeredAt).toBeDefined();
+    expect(systems(bruno, anna.id)).toContain('Anna ha risposto no: ti colleghi solo sul Wi-Fi del negozio');
+    expect(systems(anna, bruno.id)).toContain('Hai detto a Bruno di collegarsi solo sul Wi-Fi del negozio');
+    // senza una richiesta, rimettere lo stesso permesso non manda niente
+    expect(anna.setRemote(bruno.id, 'no')).toBe(false);
+    // poi «sempre»: la nuova risposta arriva anche senza domanda
+    expect(anna.setRemote(bruno.id, 'always')).toBe(true);
+    await net.pass(20_000);
+    expect(systems(bruno, anna.id)).toContain('Anna ti ha permesso di collegarti anche fuori dal negozio, sempre');
+  });
+
   it('una strada chiusa verso un collega non ferma gli altri', async () => {
     const net = new Net();
     const anna = net.add('Anna');

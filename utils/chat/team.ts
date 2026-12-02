@@ -76,6 +76,26 @@ export function grantLabel(grant: RemoteGrant | undefined, now: number): string 
   return 'No';
 }
 
+/** Il permesso detto per l'elenco del team: «Fuori dal negozio: …». */
+export function remoteLabel(grant: RemoteGrant | undefined, now: number): string {
+  if (grant === 'always') return 'Fuori dal negozio: sì, sempre';
+  if (typeof grant === 'number' && now < grant) return `Fuori dal negozio: sì, ${grantLabel(grant, now).toLowerCase()}`;
+  return 'Fuori dal negozio: no, solo sul Wi-Fi';
+}
+
+/** La risposta del titolare, scritta nella chat tra titolare e operaio (`toOwner`: la riga che legge il titolare). */
+export function remoteAnswerText(grant: RemoteGrant, now: number, owner: string, worker: string, toOwner: boolean): string {
+  const until = typeof grant === 'number' && now < grant ? grantLabel(grant, now).toLowerCase() : '';
+  if (toOwner) {
+    if (grant === 'always') return `Hai permesso a ${worker} di collegarsi anche fuori dal negozio, sempre`;
+    if (until) return `Hai permesso a ${worker} di collegarsi anche fuori dal negozio, ${until}`;
+    return `Hai detto a ${worker} di collegarsi solo sul Wi-Fi del negozio`;
+  }
+  if (grant === 'always') return `${owner} ti ha permesso di collegarti anche fuori dal negozio, sempre`;
+  if (until) return `${owner} ti ha permesso di collegarti anche fuori dal negozio, ${until}`;
+  return `${owner} ha risposto no: ti colleghi solo sul Wi-Fi del negozio`;
+}
+
 export function roleLabel(role: TeamRole): string {
   if (role === 'titolare') return 'Titolare';
   if (role === 'responsabile') return 'Responsabile';
