@@ -20,6 +20,7 @@ import { lowStockAlert, mergeAlerts } from '../utils/alerts';
 import { shelfPatch, shelvesOfCategory, withKeptShelf, withShelfRead } from '../utils/shelves';
 import type { Movement, MovementError } from '../utils/stock';
 import { useShared } from '../src/services/sync/useShared';
+import { syncHub } from '../src/services/sync/hub';
 import { SPECS, applyPatches } from '../utils/sync/collections';
 import { restock } from '../utils/sync/stockMerge';
 import type { Patch } from '../utils/sync/replica';
@@ -233,6 +234,8 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
           if (error) console.warn('Inventario salvato sul dispositivo; sincronizzazione cloud non riuscita.', error);
           else if (data) {
             lastRemoteUpdate.current = data.updated_at;
+            // con la rete del team gli elenchi li tiene lei: il cloud resta una copia (niente elenchi interi riscritti)
+            if (syncHub.ownsLists()) return;
             if (JSON.stringify(data.products) !== JSON.stringify(products)) setProducts(data.products || []);
             if (JSON.stringify(data.timeline) !== JSON.stringify(timeline)) setTimeline(data.timeline || []);
             if (JSON.stringify(data.alerts) !== JSON.stringify(alerts)) setAlerts(data.alerts || []);
@@ -257,6 +260,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
         if (incoming.updated_by === user?.id) return;
         if (lastRemoteUpdate.current && incoming.updated_at <= lastRemoteUpdate.current) return;
         lastRemoteUpdate.current = incoming.updated_at;
+        if (syncHub.ownsLists()) return;
         loadedOrganization.current = organizationId;
         void hydrateSharedProductImages(Array.isArray(incoming.products) ? incoming.products : []).then(setProducts);
         setTimeline(Array.isArray(incoming.timeline) ? incoming.timeline : []);

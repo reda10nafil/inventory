@@ -428,6 +428,12 @@ export class Hub {
   /** L'elenco di un contesto com'è adesso (per cercare le foto che mancano). */
   valueOf(name: string): unknown { return this.entries.get(name)?.value; }
 
+  /**
+   * La rete del team tiene gli elenchi (motore avviato e scelta fatta): il vecchio cloud dell'inventario continua a
+   * ricevere la copia ma non riscrive più gli elenchi interi, sennò una sua copia vecchia diventa una modifica nuova.
+   */
+  ownsLists(): boolean { return !!this.engine && !!this.choice; }
+
   status(): HubStatus {
     const counts: Record<string, number> = {};
     for (const [name, e] of this.entries) counts[name] = toRows(e.spec.shape, e.value).length;
