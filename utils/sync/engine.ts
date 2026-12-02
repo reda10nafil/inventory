@@ -78,6 +78,8 @@ interface PeerInfo {
   passVec: string;
 }
 
+type Body<P> = P extends unknown ? Omit<P, 's' | 'r'> : never;
+
 interface PassIn { got: number; n?: number; vec?: Vec; at: number }
 
 export class SyncEngine {
@@ -360,7 +362,7 @@ export class SyncEngine {
     return k;
   }
 
-  private async post(peer: PeerId, body: Omit<SyncPayload, 's' | 'r'> & { t: SyncPayload['t'] }, lane: Lane): Promise<boolean> {
+  private async post(peer: PeerId, body: Body<SyncPayload>, lane: Lane): Promise<boolean> {
     const key = this.key(peer);
     if (!key) return false;
     try {
