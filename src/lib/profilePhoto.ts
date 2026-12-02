@@ -1,5 +1,5 @@
-// Foto del profilo (ACC1, ticket 32): una foto scelta dalla galleria, ridotta (web: quadrato centrale 160×160;
-// telefono: larga 160, proporzioni tenute) e salvata come
+// Foto del profilo (ACC1, ticket 32): una foto scelta dalla galleria, ridotta al quadrato centrale 320×320 (prima
+// 160: ingrandita nel team era sfocata) e salvata come
 // `data:image/jpeg;base64,…`. Un indirizzo `blob:` (web) o di cache (telefono) non resta dopo una ricarica, e lo
 // storage del browser ha la stessa quota dell'inventario: per questo si salva piccola. Sul telefono non provato.
 import { Platform } from 'react-native';
@@ -7,8 +7,12 @@ import * as ImagePicker from './imagePicker';
 import * as ImageManipulator from './imageManipulator';
 import * as FileSystem from './fileSystem';
 import { isProfilePhoto } from '../../utils/profile';
+import { LIMITS } from '../../utils/chat/wire';
 
-const SIDE = 160;
+const SIDE = 320;
+/** qualità JPEG provate in ordine finché la foto non sta in una busta del team (`LIMITS.photo`) */
+const QUALITIES = [0.82, 0.7, 0.58, 0.46, 0.36];
+const fits = (photo: string) => photo.length <= LIMITS.photo;
 
 export type PhotoResult = { photo: string } | { canceled: true } | { error: string };
 
@@ -25,20 +29,40 @@ function squareOnWeb(uri: string): Promise<string> {
       const ctx = canvas.getContext('2d');
       if (!ctx) { reject(new Error('canvas')); return; }
       ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, SIDE, SIDE);
-      resolve(canvas.toDataURL('image/jpeg', 0.82));
+      let out = '';
+      for (const q of QUALITIES) { out = canvas.toDataURL('image/jpeg', q); if (fits(out)) break; }
+      resolve(out);
     };
     img.onerror = () => reject(new Error('non leggibile'));
     img.src = uri;
   });
 }
 
-async function squareOnPhone(uri: string): Promise<string> {
-  // solo la larghezza: le proporzioni restano (il cerchio mostra il centro, `cover`)
-  const out: any = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: SIDE } }], {
-    compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true,
-  });
-  const base64 = out?.base64 || await FileSystem.readAsStringAsync(out.uri, { encoding: FileSystem.EncodingType.Base64 });
-  return `data:image/jpeg;base64,${base64}`;
+/** Azioni per il quadrato centrale: il lato corto a `SIDE` (mai ingrandito), poi il ritaglio. Senza misure: solo la larghezza. */
+export function squareActions(w?: number, h?: number): any[] {
+  if (!w || !h || w <= 0 || h <= 0) return [{ resize: { width: SIDE } }];
+  const scale = Math.min(1, SIDE / Math.min(w, h));
+  const rw = Math.max(1, Math.round(w * scale));
+  const rh = Math.max(1, Math.round(h * scale));
+  const side = Math.min(rw, rh);
+  return [
+    { resize: { width: rw, height: rh } },
+    { crop: { originX: Math.floor((rw - side) / 2), originY: Math.floor((rh - side) / 2), width: side, height: side } },
+  ];
+}
+
+async function squareOnPhone(uri: string, w?: number, h?: number): Promise<string> {
+  const actions = squareActions(w, h);
+  let photo = '';
+  for (const q of QUALITIES) {
+    const out: any = await ImageManipulator.manipulateAsync(uri, actions, {
+      compress: q, format: ImageManipulator.SaveFormat.JPEG, base64: true,
+    });
+    const base64 = out?.base64 || await FileSystem.readAsStringAsync(out.uri, { encoding: FileSystem.EncodingType.Base64 });
+    photo = `data:image/jpeg;base64,${base64}`;
+    if (fits(photo)) break;
+  }
+  return photo;
 }
 
 /** Sceglie una foto dalla galleria e la rende pronta da salvare; errori in parole. */
@@ -51,11 +75,12 @@ export async function pickProfilePhoto(): Promise<PhotoResult> {
     const result: any = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsMultipleSelection: false, quality: 0.8,
     });
-    const uri: string | undefined = result?.assets?.[0]?.uri;
+    const asset = result?.assets?.[0];
+    const uri: string | undefined = asset?.uri;
     if (result?.canceled || !uri) return { canceled: true };
     let photo: string;
     try {
-      photo = Platform.OS === 'web' ? await squareOnWeb(uri) : await squareOnPhone(uri);
+      photo = Platform.OS === 'web' ? await squareOnWeb(uri) : await squareOnPhone(uri, asset?.width, asset?.height);
     } finally {
       // sul web l'indirizzo `blob:` della scelta non serve più
       if (Platform.OS === 'web' && uri.startsWith('blob:')) URL.revokeObjectURL(uri);

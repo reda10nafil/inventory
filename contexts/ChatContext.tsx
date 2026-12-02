@@ -16,11 +16,11 @@ import Constants from 'expo-constants';
 import appConfig from '../app.json';
 import { useAuth } from './AuthContext';
 import { useProfile } from './ProfileContext';
-import { ChatEngine } from '../utils/chat/engine';
+import { BEAT_MS, ChatEngine, ONLINE_MS } from '../utils/chat/engine';
 import { inboxTopic } from '../utils/chat/crypto';
 import { LAN_PORT, activeMembers, isActiveMember } from '../utils/chat/team';
 import { createSaver, loadSnapshot, type Saver } from '../utils/chat/storage';
-import { totalUnread } from '../utils/chat/view';
+import { presenceOf as presenceView, totalUnread, type Presence } from '../utils/chat/view';
 import type { CodeCheck } from '../utils/chat/wire';
 import type { ChatState, Conversation, Message, PeerId, RemoteGrant, TeamRole } from '../utils/chat/types';
 import { loadIdentity, systemRandom } from '../src/services/chat/identity';
@@ -54,6 +54,8 @@ export interface ChatValue {
   /** da quale strada arriverebbe adesso una busta per quella persona */
   routeOf: (peer: PeerId) => Route;
   photoOf: (id: string) => string | undefined;
+  /** in linea adesso, o l'ultima volta che si è fatto sentire */
+  presenceOf: (id: PeerId) => Presence;
   isOwner: boolean;
   /** si può scrivere a questa persona (siamo tutti e due nel team) */
   canTalk: (peer: PeerId) => boolean;
@@ -107,6 +109,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [link, setLink] = useState<TransportStatus>('connecting');
   const [storageError, setStorageError] = useState(false);
   const [, setVersion] = useState(0);
+  // ridisegna ogni tanto: «in linea» diventa «ultimo accesso» anche se non arriva niente
+  const [, setClock] = useState(0);
   const engineRef = useRef<ChatEngine | null>(null);
   const transportRef = useRef<ChatTransport | null>(null);
   const saverRef = useRef<Saver | null>(null);
@@ -211,6 +215,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
         const app = AppState.addEventListener('change', (next) => {
           if (next === 'active') {
+            engine.beat();
             if (netEnabledRef.current) transport.wake();
             lan?.poke();
             if (openRef.current) engine.setOpen(openRef.current);
@@ -218,6 +223,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           } else {
             // in secondo piano niente è «a video»: i messaggi che arrivano restano non letti
             engine.setOpen(null);
+            engine.beat(true); // «esco»: per i colleghi non sono più in linea
             void saver?.flush();
           }
         });
@@ -234,7 +240,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           if (connected && (wasConnected === false || changed)) { if (netEnabledRef.current) transport.wake(); lan?.poke(true); engine.online(); schedule(); }
           wasConnected = connected;
         });
-        subs = [() => app.remove(), () => net()];
+        // «ci sono» ai colleghi mentre l'app è aperta (in linea / ultimo accesso)
+        const beat = setInterval(() => {
+          if (AppState.currentState !== 'active') return;
+          engine.beat();
+          setClock((c) => c + 1);
+        }, BEAT_MS);
+        subs = [() => app.remove(), () => net(), () => clearInterval(beat)];
 
         setStatus('ready');
         setVersion((v) => v + 1);
@@ -275,6 +287,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (id === st.me.id) return profile.photo || undefined;
     return st.contacts[id]?.photo;
   }, [profile.photo]);
+  const presenceOf = useCallback((id: PeerId): Presence => {
+    const st = engineRef.current?.state;
+    if (!st) return { online: false };
+    return presenceView(st.contacts[id], !!lanRef.current?.isLinked(id), Date.now(), ONLINE_MS);
+  }, []);
 
   const setName = useCallback((name: string) => {
     const clean = name.trim();
@@ -346,7 +363,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     storageError,
     needsName: profileLoaded && !profile.name.trim(),
     setName, sendText, setOpen, createGroup, updateGroup,
-    lan: lanStatus, netEnabled, setNetEnabled, routeOf, photoOf,
+    lan: lanStatus, netEnabled, setNetEnabled, routeOf, photoOf, presenceOf,
     isOwner: !!engine?.isOwner,
     canTalk,
     reachable: !!engine && activeMembers(engine.state.team).some((m) => m.id !== engine.id && routeOf(m.id) !== null),

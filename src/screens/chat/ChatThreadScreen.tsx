@@ -17,7 +17,7 @@ import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { useChat } from '../../../contexts/ChatContext';
 import { withAlpha } from '../../../utils/color';
 import { setStringAsync } from '../../lib/clipboard';
-import { clock, contactName, statusLabel, threadItems, threadSubtitle, titleOf, type ThreadItem } from '../../../utils/chat/view';
+import { clock, contactName, presenceLabel, statusLabel, threadItems, threadSubtitle, titleOf, type ThreadItem } from '../../../utils/chat/view';
 import { LIMITS } from '../../../utils/chat/wire';
 import type { Message } from '../../../utils/chat/types';
 import { StatusTicks } from './StatusTicks';
@@ -72,6 +72,7 @@ export default function ChatThreadScreen() {
   const directOk = conv.kind !== 'direct' || chat.canTalk(conv.id);
   const canWrite = !conv.left && directOk;
   const route = conv.kind === 'direct' ? chat.routeOf(conv.id) : null;
+  const presence = chat.presenceOf(conv.id);
   const canSend = canWrite && text.trim().length > 0;
   const isAdmin = conv.kind === 'group' && conv.admin === state.me.id && !conv.left;
 
@@ -139,12 +140,20 @@ export default function ChatThreadScreen() {
           accessibilityRole={conv.kind === 'group' ? 'button' : 'header'}
           accessibilityLabel={conv.kind === 'group' ? `${title}, informazioni del gruppo` : title}
         >
-          <Avatar id={conv.id} photo={conv.kind === 'group' ? undefined : chat.photoOf(conv.id)} zoom name={title} group={conv.kind === 'group'} size={40} />
+          <Avatar
+            id={conv.id}
+            photo={conv.kind === 'group' ? undefined : chat.photoOf(conv.id)}
+            online={conv.kind === 'direct' && directOk ? presence.online : undefined}
+            zoom
+            name={title}
+            group={conv.kind === 'group'}
+            size={40}
+          />
           <View style={styles.headerTexts}>
             <Text style={styles.headerName} numberOfLines={1}>{title}</Text>
             <Text style={styles.headerSub} numberOfLines={1}>
               {conv.kind === 'direct' && directOk
-                ? route === 'lan' ? 'Sul Wi-Fi del negozio · cifrata' : route === 'net' ? 'Da internet · cifrata' : 'Non raggiungibile adesso: i messaggi partono appena vi collegate'
+                ? `${presenceLabel(presence, now)} · ${route === 'lan' ? 'sul Wi-Fi del negozio' : route === 'net' ? 'da internet' : 'i messaggi partono appena vi collegate'}`
                 : threadSubtitle(conv, state)}
             </Text>
           </View>

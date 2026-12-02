@@ -12,10 +12,11 @@ export const LIMITS = {
   text: 4000,
   name: 40,
   groupName: 40,
-  /** caratteri della busta (un testo di 4000 caratteri cifrato sta sotto i 25.000) */
-  envelope: 40_000,
+  /** caratteri della busta (un testo di 4000 caratteri cifrato sta sotto i 25.000; una foto di 44.000 sotto i 60.000);
+   *  sta in una riga del Wi-Fi (`MAX_LINE` di `lan.ts`, 64.000) */
+  envelope: 62_000,
   /** foto del profilo che viaggia (ci sta in una busta); più grande resta solo sul suo telefono */
-  photo: 26_000,
+  photo: 44_000,
   members: 100,
   ids: 500,
   /** messaggi tenuti per conversazione su questo telefono */
@@ -30,7 +31,7 @@ const ID = /^[A-Za-z0-9_-]{6,64}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID.test(v);
 /** Foto del profilo che può viaggiare: `data:image/jpeg|png|webp;base64,…` entro `LIMITS.photo`. */
 export const isWirePhoto = (v: unknown): v is string =>
-  typeof v === 'string' && v.length <= 26_000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+  typeof v === 'string' && v.length <= LIMITS.photo && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
 const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
 /** Nome pulito: senza caratteri di controllo, spazi doppi, a capo; tagliato. */
@@ -97,7 +98,7 @@ export function parsePayload(json: string): Payload | null {
       return { ...base, t: 'ack', eids: r.eids as string[] };
     case 'hello': {
       const addrs = cleanAddrs(r.addrs);
-      return { ...base, t: 'hello', name: cleanName(r.name), ...(r.back === true && { back: true }), ...(addrs.length && { addrs }) };
+      return { ...base, t: 'hello', name: cleanName(r.name), ...(r.back === true && { back: true }), ...(r.away === true && { away: true }), ...(addrs.length && { addrs }) };
     }
     case 'join': {
       if (!isId(r.eid) || !isId(r.token)) return null;

@@ -108,7 +108,14 @@ export default function ChatListScreen() {
       accessibilityRole="button"
       accessibilityLabel={`${item.title}. ${item.unread ? `${item.unread} non letti. ` : ''}${item.status ? `${statusLabel(item.status)}. ` : ''}${item.preview}`}
     >
-      <Avatar id={item.id} photo={item.kind === 'group' ? undefined : chat.photoOf(item.id)} name={item.title} group={item.kind === 'group'} size={50} />
+      <Avatar
+        id={item.id}
+        photo={item.kind === 'group' ? undefined : chat.photoOf(item.id)}
+        online={item.kind === 'group' || !chat.canTalk(item.id) ? undefined : chat.presenceOf(item.id).online}
+        name={item.title}
+        group={item.kind === 'group'}
+        size={50}
+      />
       <View style={styles.rowBody}>
         <View style={styles.rowTop}>
           <Text style={styles.rowTitle} numberOfLines={1}>{item.title}</Text>

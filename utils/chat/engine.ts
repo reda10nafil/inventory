@@ -50,6 +50,11 @@ export interface EngineDeps {
 const RETRY_MS = [4000, 12000, 30000];
 const FAIL_MS = [3000, 8000, 20000, 60000];
 export const PROBE_MS = 60_000;
+/** «ci sono» ai colleghi mentre l'app è aperta; chi non si sente da `ONLINE_MS` non è più in linea */
+export const BEAT_MS = 30_000;
+export const ONLINE_MS = 75_000;
+/** l'ora dell'ultimo contatto si salva al massimo ogni tanto (ogni busta cambierebbe il salvataggio) */
+const SEEN_SAVE_MS = 20_000;
 /** Busta mandata tre volte senza conferma: ferma finché non si risente quel telefono. */
 export const PARKED = Number.MAX_SAFE_INTEGER;
 const RANK: Record<MsgStatus, number> = { pending: 0, sent: 1, delivered: 2, read: 3 };
@@ -116,6 +121,17 @@ export class ChatEngine {
     const mine = this.isOwner ? this.state.team!.members[this.id] : undefined;
     if (mine && next) { mine.name = next; this.bumpRoster([]); return; }
     this.commit();
+  }
+
+  /** «Ci sono» (o, con `away`, «esco») a tutti i colleghi del team con cui posso parlare. Senza risposta: serve a
+   *  far sapere agli altri che ho l'app aperta. Va per le strade di sempre (Wi-Fi; internet solo col permesso). */
+  beat(away = false): void {
+    const team = this.state.team;
+    if (!team || team.left) return;
+    for (const m of Object.values(team.members)) {
+      if (m.id === this.id || m.removed || !this.canTalk(m.id)) continue;
+      this.sendNow(m.id, { t: 'hello', name: this.state.me.name, back: true, ...(away && { away: true }) });
+    }
   }
 
   /** La mia foto del profilo (`''`: nessuna). Se cambia la mando ai colleghi del team; troppo grande resta qui. */
@@ -441,6 +457,7 @@ export class ChatEngine {
     const from = env.f;
     // da internet passa solo ciò che poteva passarci (senza conferma: chi l'ha mandata riprova, magari dal Wi-Fi)
     if (via === 'net' && !this.netOk(from, p.t)) return;
+    this.saw(from, p.t === 'hello' && p.away === true);
     if (p.t === 'join') this.onJoin(from, p);
     else if (p.t === 'roster') this.onRoster(from, p.eid, p.team);
     else if (p.t === 'ask') this.onAsk(from, p);
@@ -597,6 +614,18 @@ export class ChatEngine {
     } finally {
       this.busy.delete(peer);
     }
+  }
+
+  /** Quel telefono si è fatto sentire adesso: ora dell'ultimo contatto e «esco». */
+  private saw(peer: PeerId, away: boolean): void {
+    const c = this.state.contacts[peer];
+    if (!c) return;
+    const now = this.d.now();
+    if (!!c.away === away && c.seenAt !== undefined && now - c.seenAt < SEEN_SAVE_MS && now >= c.seenAt) return;
+    const next: Contact = { ...c, seenAt: now };
+    if (away) next.away = true; else delete next.away;
+    this.state.contacts[peer] = next;
+    this.dirtyMeta = true;
   }
 
   /** Ho sentito quel telefono: le buste ferme per lui ripartono (`fresh`: anche quelle in attesa di conferma). */

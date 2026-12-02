@@ -18,9 +18,32 @@ interface Props {
   photo?: string;
   /** toccare la foto la apre grande */
   zoom?: boolean;
+  /** pallino in basso: verde in linea, grigio fuori linea; assente se non si sa */
+  online?: boolean;
 }
 
-export function Avatar({ id, name, size = 48, group, photo, zoom }: Props) {
+export function Avatar({ online, ...rest }: Props) {
+  const t = useTheme();
+  const face = <Face {...rest} />;
+  if (online === undefined || rest.group) return face;
+  const size = rest.size ?? 48;
+  const dot = Math.max(10, Math.round(size * 0.28));
+  return (
+    <View style={{ width: size, height: size }}>
+      {face}
+      <View
+        accessibilityLabel={online ? 'In linea' : 'Fuori linea'}
+        style={{
+          position: 'absolute', right: -1, bottom: -1, width: dot, height: dot, borderRadius: dot / 2,
+          backgroundColor: online ? t.colors.success : t.colors.textMuted,
+          borderWidth: 2, borderColor: t.colors.background,
+        }}
+      />
+    </View>
+  );
+}
+
+function Face({ id, name, size = 48, group, photo, zoom }: Omit<Props, 'online'>) {
   const t = useTheme();
   const { width, height } = useWindowDimensions();
   const [open, setOpen] = useState(false);

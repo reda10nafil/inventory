@@ -23,6 +23,10 @@ export interface Contact {
   /** la sua foto del profilo (`data:image/…`, piccola) e quando l'ha cambiata */
   photo?: string;
   photoAt?: number;
+  /** l'ultima volta che il suo telefono si è fatto sentire (qualunque busta, Wi-Fi o internet) */
+  seenAt?: number;
+  /** ha detto «esco» (app chiusa o in secondo piano): non è in linea finché non si rifà sentire */
+  away?: boolean;
 }
 
 export interface Conversation {
@@ -77,7 +81,8 @@ export type Payload = Base & (
   | { t: 'pair'; eid: string; token: string; name: string }
   | { t: 'group'; eid: string; gid: string; name: string; admin: PeerId; members: { id: PeerId; name: string }[]; rev: number }
   | { t: 'ack'; eids: string[] }
-  | { t: 'hello'; name: string; back?: boolean; addrs?: string[] }
+  /** «ci sei?» (`back`: risposta, non chiede risposta); `away`: «esco», l'app va in secondo piano */
+  | { t: 'hello'; name: string; back?: boolean; addrs?: string[]; away?: boolean }
   | { t: 'join'; eid: string; token: string; name: string; addrs?: string[] }
   | { t: 'roster'; eid: string; team: TeamWire }
   | { t: 'ask'; eid: string; name: string }

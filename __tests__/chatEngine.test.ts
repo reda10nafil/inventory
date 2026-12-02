@@ -1,10 +1,12 @@
 // Chat (ticket 37, CHAT2): il motore (`utils/chat/engine.ts`) con una rete finta. Stati del messaggio, niente doppi,
 // fila d'uscita (senza rete, altro telefono spento, conferme perse, riapertura dell'app), busta chiusa, gruppi.
 import { randomBytes } from 'crypto';
-import { ChatEngine, PARKED, PROBE_MS, type Via } from '../utils/chat/engine';
+import { ChatEngine, ONLINE_MS, PARKED, PROBE_MS, type Via } from '../utils/chat/engine';
 import { endOfDay, grantLabel } from '../utils/chat/team';
 import { inboxTopic, newKeyPair, open, sharedKey } from '../utils/chat/crypto';
-import { statusOf } from '../utils/chat/view';
+import { clock, presenceLabel, presenceOf, statusOf } from '../utils/chat/view';
+import { LIMITS } from '../utils/chat/wire';
+import { MAX_LINE } from '../utils/chat/lan';
 import type { ChatSnapshot, Envelope, Message } from '../utils/chat/types';
 
 const random = (n: number) => new Uint8Array(randomBytes(n));
@@ -440,9 +442,23 @@ describe('foto del profilo nel team', () => {
     anna.setPhoto('');
     await net.settle();
     expect(bruno.state.contacts[anna.id].photo).toBeUndefined();
-    anna.setPhoto(`data:image/jpeg;base64,${'A'.repeat(30_000)}`);
+    anna.setPhoto(`data:image/jpeg;base64,${'A'.repeat(LIMITS.photo)}`);
     await net.settle();
     expect(bruno.state.contacts[anna.id].photo).toBeUndefined();
+  });
+
+  it('una foto al limite (320 px) arriva e la sua busta sta in una riga del Wi-Fi', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    await pair(net, anna, bruno);
+    const big = `data:image/jpeg;base64,${'A'.repeat(LIMITS.photo - 23)}`;
+    expect(big.length).toBe(LIMITS.photo);
+    anna.setPhoto(big);
+    await net.settle();
+    expect(bruno.state.contacts[anna.id].photo).toBe(big);
+    const longest = Math.max(...net.wire.map((w) => JSON.stringify(w.env).length));
+    expect(longest).toBeLessThan(MAX_LINE);
   });
 
   it('chi rientra dopo essere stato tolto riparte senza permesso fuori dal negozio', async () => {
@@ -934,5 +950,72 @@ describe('gruppi', () => {
     expect(anna.createGroup('', [bruno.id])).toBeNull();
     expect(anna.createGroup('Soli', [])).toBeNull();
     expect(anna.createGroup('Soli', ['sconosciuto'])).toBeNull();
+  });
+});
+
+describe('in linea e ultimo accesso', () => {
+  it('chi batte è in linea; chi dice «esco» no; poi resta l’ora dell’ultimo contatto', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    await pair(net, anna, bruno);
+    net.now += 5 * 60_000;
+    bruno.beat();
+    await net.settle();
+    const seen = anna.state.contacts[bruno.id].seenAt;
+    expect(seen).toBe(net.now);
+    expect(presenceOf(anna.state.contacts[bruno.id], false, net.now, ONLINE_MS).online).toBe(true);
+    expect(presenceLabel(presenceOf(anna.state.contacts[bruno.id], false, net.now, ONLINE_MS), net.now)).toBe('In linea');
+
+    // battito senza risposta: Bruno non riceve un «ci sei?» indietro
+    const before = net.wire.length;
+    bruno.beat();
+    await net.settle();
+    expect(net.wire.length - before).toBe(1);
+
+    net.now += 60_000;
+    bruno.beat(true);
+    await net.settle();
+    const c = anna.state.contacts[bruno.id];
+    expect(c.away).toBe(true);
+    const p = presenceOf(c, true, net.now, ONLINE_MS); // anche col Wi-Fi ancora collegato
+    expect(p.online).toBe(false);
+    expect(presenceLabel(p, net.now)).toBe(`Ultimo accesso oggi alle ${clock(net.now)}`);
+
+    net.now += 30_000;
+    bruno.beat();
+    await net.settle();
+    expect(anna.state.contacts[bruno.id].away).toBeUndefined();
+    expect(presenceOf(anna.state.contacts[bruno.id], false, net.now, ONLINE_MS).online).toBe(true);
+    expect(presenceOf(anna.state.contacts[bruno.id], false, net.now + ONLINE_MS, ONLINE_MS).online).toBe(false);
+  });
+
+  it('da internet il battito passa solo col permesso, come i messaggi', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    await pair(net, anna, bruno);
+    const seen = anna.state.contacts[bruno.id].seenAt;
+    net.internetOnly = true;
+    net.now += 5 * 60_000;
+    bruno.beat();
+    await net.settle();
+    expect(anna.state.contacts[bruno.id].seenAt).toBe(seen);
+    anna.setRemote(bruno.id, 'always');
+    await net.settle();
+    net.now += 60_000;
+    bruno.beat();
+    await net.settle();
+    expect(anna.state.contacts[bruno.id].seenAt).toBe(net.now);
+  });
+
+  it('scritte: ieri, giorni prima, mai', () => {
+    const now = new Date(2026, 11, 2, 9, 0).getTime();
+    const ieri = new Date(2026, 11, 1, 18, 40).getTime();
+    const prima = new Date(2026, 10, 28, 10, 2).getTime();
+    expect(presenceLabel({ online: false, seenAt: ieri }, now)).toBe('Ultimo accesso ieri alle 18:40');
+    expect(presenceLabel({ online: false, seenAt: prima }, now)).toBe('Ultimo accesso il 28/11 alle 10:02');
+    expect(presenceLabel({ online: false }, now)).toBe('Mai collegato');
+    expect(presenceOf(undefined, true, now).online).toBe(false);
   });
 });

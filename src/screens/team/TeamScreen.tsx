@@ -23,6 +23,7 @@ import { useChat, type Route } from '../../../contexts/ChatContext';
 import { setStringAsync } from '../../lib/clipboard';
 import { codeError, teamLink } from '../../../utils/chat/wire';
 import { activeMembers, endOfDay, grantActive, grantLabel, remoteLabel, roleLabel } from '../../../utils/chat/team';
+import { presenceLabel } from '../../../utils/chat/view';
 import type { PeerId, TeamMember, TeamRole } from '../../../utils/chat/types';
 
 const ROLE_CHOICES: TeamRole[] = ['responsabile', 'operatore', 'lettura'];
@@ -171,6 +172,7 @@ export default function TeamScreen() {
   const memberRow = (m: TeamMember) => {
     const isMe = m.id === me;
     const route = isMe ? null : chat.routeOf(m.id);
+    const presence = isMe ? undefined : chat.presenceOf(m.id);
     const tappable = chat.isOwner && !isMe;
     return (
       <Pressable
@@ -181,13 +183,18 @@ export default function TeamScreen() {
         accessibilityRole={tappable ? 'button' : undefined}
         testID={`team-persona-${m.name}`}
       >
-        <Avatar id={m.id} photo={chat.photoOf(m.id)} zoom name={m.name} size={40} />
+        <Avatar id={m.id} photo={chat.photoOf(m.id)} online={presence?.online} zoom name={m.name} size={40} />
         <View style={styles.memberText}>
           <Text style={styles.memberName}>{isMe ? `${m.name || 'Tu'} (tu)` : m.name || 'Collega'}</Text>
           <Text style={styles.memberSub}>
             {roleLabel(m.role)}
             {m.role !== 'titolare' ? ` · ${remoteLabel(m.remote, now)}` : ''}
           </Text>
+          {presence && (
+            <Text style={[styles.memberSub, presence.online && { color: t.colors.success, fontWeight: '600' }]} testID={`team-presenza-${m.name}`}>
+              {presenceLabel(presence, now)}
+            </Text>
+          )}
         </View>
         {!isMe && (
           <View style={[styles.chip, route === 'lan' ? styles.chipLan : route === 'net' ? styles.chipNet : styles.chipOff]}>

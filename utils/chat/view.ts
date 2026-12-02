@@ -80,6 +80,26 @@ export function dayLabel(ts: number, now: number): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** In linea o no, e da quando. `linked`: collegato adesso sul Wi-Fi del negozio. */
+export interface Presence { online: boolean; seenAt?: number }
+
+/** In linea se si è fatto sentire da poco (o è collegato sul Wi-Fi) e non ha detto «esco». */
+export function presenceOf(c: Contact | undefined, linked: boolean, now: number, onlineMs = 75_000): Presence {
+  if (!c) return { online: false };
+  const recent = c.seenAt !== undefined && now - c.seenAt < onlineMs;
+  return { online: !c.away && (linked || recent), seenAt: c.seenAt };
+}
+
+/** «In linea», «Ultimo accesso oggi alle 09:12», «… ieri alle 18:40», «… il 28/11 alle 10:02», «Mai collegato». */
+export function presenceLabel(p: Presence, now: number): string {
+  if (p.online) return 'In linea';
+  if (p.seenAt === undefined) return 'Mai collegato';
+  const days = daysBetween(p.seenAt, now);
+  const d = new Date(p.seenAt);
+  const day = days <= 0 ? 'oggi' : days === 1 ? 'ieri' : `il ${two(d.getDate())}/${two(d.getMonth() + 1)}`;
+  return `Ultimo accesso ${day} alle ${clock(p.seenAt)}`;
+}
+
 export interface ConversationRow {
   id: string;
   kind: Conversation['kind'];
