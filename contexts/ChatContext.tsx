@@ -23,6 +23,7 @@ import { createSaver, loadSnapshot, type Saver } from '../utils/chat/storage';
 import { presenceOf as presenceView, totalUnread, type Presence } from '../utils/chat/view';
 import type { CodeCheck } from '../utils/chat/wire';
 import type { ChatState, Conversation, Message, PeerId, RemoteGrant, TeamRole } from '../utils/chat/types';
+import { normalizePermissions, type Action, type Permissions } from '../utils/roles';
 import { loadIdentity, systemRandom } from '../src/services/chat/identity';
 import { createBroadcastTransport, type ChatTransport, type TransportStatus } from '../src/services/chat/broadcastTransport';
 import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '../src/services/chat/lanTransport';
@@ -76,6 +77,12 @@ export interface ChatValue {
   teamInvite: () => string;
   readInvite: (text: string) => CodeCheck;
   joinTeam: (text: string) => CodeCheck | { ok: false; reason: 'gia-nel-team' };
+  /** il mio ruolo nel team può fare questa azione (tabella del titolare); il titolare sempre */
+  mayDo: (action: Action) => boolean;
+  /** ho chiesto un codice d'invito al titolare e aspetto */
+  invitePending: boolean;
+  /** cambia la tabella dei permessi del team (il titolare subito, chi ha «ruoli» la chiede al titolare) */
+  setTeamPerms: (table: Permissions) => boolean;
   removeMember: (id: PeerId) => boolean;
   setRole: (id: PeerId, role: TeamRole) => boolean;
   setRemote: (id: PeerId, grant: RemoteGrant) => boolean;
@@ -107,7 +114,7 @@ const PROBLEMS = {
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { organizationId } = useAuth();
   const space = organizationId || 'local';
-  const { profile, loaded: profileLoaded, updateProfile } = useProfile();
+  const { profile, loaded: profileLoaded, updateProfile, permissions, adoptPermissions } = useProfile();
   const [lanStatus, setLanStatus] = useState<LanStatus | null>(null);
   const [netEnabled, setNetEnabledState] = useState(true);
   const [stayReachable, setStayReachableState] = useState(true);
@@ -390,6 +397,21 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (teamRole && teamRole !== profile.role) updateProfile({ role: teamRole });
   }, [teamRole, profile.role, updateProfile]);
 
+  // 2/12: in un team la tabella dei permessi è quella del titolare (arriva con l'elenco) e vale su ogni telefono
+  const teamPerms = teamRole ? engine?.state.team?.perms : undefined;
+  const teamPermsKey = teamPerms ? JSON.stringify(teamPerms) : '';
+  const permissionsRef = useRef(permissions);
+  permissionsRef.current = permissions;
+  useEffect(() => {
+    const e = engineRef.current;
+    if (!teamRole || !e || !profileLoaded) return;
+    // titolare di un team nato senza tabella: la sua tabella diventa quella del team
+    if (!teamPermsKey) { if (e.isOwner) e.setPerms(permissionsRef.current); return; }
+    adoptPermissions(normalizePermissions(JSON.parse(teamPermsKey)));
+  }, [teamRole, teamPermsKey, profileLoaded, adoptPermissions]);
+  const mayDo = useCallback((action: Action) => !!engineRef.current?.mayDo(action), []);
+  const setTeamPerms = useCallback((table: Permissions) => !!engineRef.current?.setPerms(table), []);
+
   // Servizio «Raggiungibile con l'app chiusa»: acceso solo se sono in un team con almeno un collega e l'interruttore
   // è acceso. Si avvia con l'app davanti (qui o al ritorno in primo piano), si ferma appena una condizione cade.
   const teamNow = engine?.state.team && !engine.state.team.left && isActiveMember(engine.state.team, engine.id)
@@ -431,6 +453,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     canTalk,
     reachable: !!engine && activeMembers(engine.state.team).some((m) => m.id !== engine.id && routeOf(m.id) !== null),
     createTeam, teamInvite, readInvite, joinTeam, removeMember, setRole, setRemote, renameTeam, askRemote, findOnWifi,
+    mayDo, setTeamPerms, invitePending: !!engine?.invitePending,
   };
   return <ChatContext.Provider value={value}><UnreadContext.Provider value={value.unread}>{children}</UnreadContext.Provider></ChatContext.Provider>;
 }

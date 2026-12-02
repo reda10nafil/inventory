@@ -86,6 +86,10 @@ export type Payload = Base & (
   | { t: 'join'; eid: string; token: string; name: string; addrs?: string[] }
   | { t: 'roster'; eid: string; team: TeamWire }
   | { t: 'ask'; eid: string; name: string }
+  /** al titolare: fai tu questa cosa per me (2/12), se il mio ruolo ha il permesso nella sua tabella */
+  | { t: 'req'; eid: string; req: TeamRequest }
+  /** dal titolare: un codice d'invito per chi me l'ha chiesto (vale come i suoi: 24 ore, una volta) */
+  | { t: 'code'; eid: string; token: string; exp: number }
   /** la mia foto del profilo ai colleghi del team (`''`: tolta) */
   | { t: 'photo'; eid: string; photo: string; at: number }
 );
@@ -103,7 +107,8 @@ export interface OutItem {
   nextAt: number;
 }
 
-export interface Invite { token: string; exp: number }
+/** `by`: chiesto da un collega che può invitare (il codice è suo, non lo riuso io) */
+export interface Invite { token: string; exp: number; by?: PeerId }
 
 // ---------------------------------------------------------------------------
 // Team del titolare (OP2, ticket 35 — 2 dicembre 2026)
@@ -125,8 +130,19 @@ export interface TeamMember {
   answeredAt?: number;
 }
 
+/** Tabella dei permessi del titolare: ruolo → azione → sì/no (come `Permissions` di `utils/roles.ts`). */
+export type TeamPerms = Record<string, Record<string, boolean>>;
+
+/** Cosa si chiede al titolare (2/12): lo fa il suo telefono, se il ruolo di chi chiede ha il permesso. */
+export type TeamRequest =
+  | { op: 'invite' }
+  | { op: 'role'; id: PeerId; role: TeamRole }
+  | { op: 'remove'; id: PeerId }
+  | { op: 'remote'; id: PeerId; grant: RemoteGrant }
+  | { op: 'perms'; perms: TeamPerms };
+
 /** Il team come viaggia nell'elenco del titolare. */
-export interface TeamWire { id: string; name: string; owner: PeerId; rev: number; members: TeamMember[] }
+export interface TeamWire { id: string; name: string; owner: PeerId; rev: number; members: TeamMember[]; perms?: TeamPerms }
 
 export interface Team {
   id: string;
@@ -139,6 +155,8 @@ export interface Team {
   asks?: Record<PeerId, number>;
   /** solo su un operaio: il titolare mi ha tolto */
   left?: boolean;
+  /** la tabella dei permessi del titolare (2/12): vale per tutti nel team */
+  perms?: TeamPerms;
 }
 
 /** Sul telefono dell'operaio, tra la lettura dell'invito e l'arrivo dell'elenco. */
@@ -155,6 +173,8 @@ export interface ChatState {
   joining?: Joining;
   /** operaio: quando ho chiesto di collegarmi da lontano (finché il titolare non risponde) */
   askedAt?: number;
+  /** chi non è titolare ma può invitare: il codice ricevuto dal titolare (finché non entra qualcuno o scade) */
+  delegated?: Invite;
 }
 
 export interface ChatSnapshot { state: ChatState; messages: Record<string, Message[]> }

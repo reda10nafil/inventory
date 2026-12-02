@@ -301,6 +301,113 @@ describe('il titolare gestisce il team', () => {
   });
 });
 
+describe('permessi del team decisi dal titolare (2/12)', () => {
+  it('il Responsabile invita: chiede il codice al titolare, un terzo telefono entra col codice', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const dario = net.add('Dario');
+    await pair(net, anna, bruno);
+    // da Operatore non può
+    expect(bruno.mayDo('invitare')).toBe(false);
+    expect(bruno.teamInvite()).toBe('');
+    expect(bruno.invitePending).toBe(false);
+    anna.setRole(bruno.id, 'responsabile');
+    await net.settle();
+    expect(bruno.mayDo('invitare')).toBe(true);
+    expect(bruno.teamInvite()).toBe(''); // il codice arriva dal titolare
+    expect(bruno.invitePending).toBe(true);
+    await net.settle();
+    const code = bruno.teamInvite();
+    expect(code).not.toBe('');
+    expect(bruno.teamInvite()).toBe(code);
+    // il codice del titolare resta un altro
+    expect(anna.teamInvite()).not.toBe(code);
+    expect(dario.readInvite(code)).toMatchObject({ ok: true, code: { ownerName: 'Anna' } });
+    expect(dario.joinTeam(code).ok).toBe(true);
+    await net.settle();
+    expect(dario.team?.owner).toBe(anna.id);
+    expect(bruno.team!.members[dario.id]).toBeDefined();
+    // è entrato qualcuno: il prossimo codice si richiede
+    expect(bruno.state.delegated).toBeUndefined();
+  });
+
+  it('il titolare concede «persone» e «ruoli»: il collega toglie, cambia ruolo e permesso da remoto (non al titolare)', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const carla = net.add('Carla');
+    const dario = net.add('Dario');
+    await pair(net, anna, bruno);
+    await pair(net, anna, carla);
+    await pair(net, anna, dario);
+    expect(bruno.setRole(carla.id, 'lettura')).toBe(false);
+    expect(bruno.removeMember(dario.id)).toBe(false);
+    const perms = copy(anna.perms);
+    perms.operatore.ruoli = true;
+    perms.operatore.persone = true;
+    expect(anna.setPerms(perms)).toBe(true);
+    await net.settle();
+    expect(bruno.team!.perms).toBeDefined();
+    expect(bruno.mayDo('ruoli') && bruno.mayDo('persone')).toBe(true);
+    expect(bruno.setRole(carla.id, 'responsabile')).toBe(true);
+    expect(bruno.setRemote(carla.id, 'always')).toBe(true);
+    expect(bruno.removeMember(dario.id)).toBe(true);
+    await net.settle();
+    expect(carla.team!.members[carla.id]).toMatchObject({ role: 'responsabile', remote: 'always' });
+    expect(dario.team?.left).toBe(true);
+    expect(systems(anna, bruno.id)).toEqual(expect.arrayContaining([
+      'Bruno ha dato a Carla il ruolo Responsabile', 'Bruno ha tolto Dario dal team',
+    ]));
+    // mai sul titolare, mai su sé stessi, mai «titolare»
+    expect(bruno.setRole(anna.id, 'lettura')).toBe(false);
+    expect(bruno.removeMember(anna.id)).toBe(false);
+    expect(bruno.setRole(bruno.id, 'responsabile')).toBe(false);
+    expect(bruno.setRole(carla.id, 'titolare')).toBe(false);
+  });
+
+  it('una richiesta fatta a mano senza permesso: il titolare non la esegue', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const carla = net.add('Carla');
+    await pair(net, anna, bruno);
+    await pair(net, anna, carla);
+    // Bruno (Operatore) finge di avere il permesso sul suo telefono
+    bruno.state.team!.perms = { ...copy(anna.perms), operatore: { ...anna.perms.operatore, persone: true } };
+    expect(bruno.removeMember(carla.id)).toBe(true); // la chiede
+    await net.settle();
+    expect(anna.team!.members[carla.id].removed).toBeUndefined();
+    expect(carla.team?.left).toBeUndefined();
+  });
+
+  it('chi ha «ruoli» cambia la tabella; la tabella arriva a tutti', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const carla = net.add('Carla');
+    await pair(net, anna, bruno);
+    await pair(net, anna, carla);
+    anna.setRole(bruno.id, 'responsabile');
+    const perms = copy(anna.perms);
+    perms.responsabile.ruoli = true;
+    anna.setPerms(perms);
+    await net.settle();
+    const next = copy(bruno.perms);
+    next.operatore.eliminare = true;
+    expect(bruno.setPerms(next)).toBe(true);
+    await net.settle();
+    expect(anna.perms.operatore.eliminare).toBe(true);
+    expect(carla.perms.operatore.eliminare).toBe(true);
+    expect(systems(anna, bruno.id)).toContain('Bruno ha cambiato i permessi dei ruoli');
+    // la riga del titolare non si tocca
+    next.titolare.eliminare = false;
+    bruno.setPerms(next);
+    await net.settle();
+    expect(anna.perms.titolare.eliminare).toBe(true);
+  });
+});
+
 describe('da lontano: internet solo col permesso del titolare', () => {
   async function far() {
     const net = new Net();

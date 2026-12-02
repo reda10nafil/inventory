@@ -156,7 +156,7 @@ export default function ChatListScreen() {
           <View style={styles.emptyIcon}><AppIcon name="forum" size={34} color={t.colors.accentInk} /></View>
           <Text style={styles.emptyTitle}>Qui parli coi colleghi</Text>
           <Text style={styles.emptyText}>
-            I colleghi del team compaiono qui da soli. Il titolare invita gli operatori dal Team; i messaggi li leggete solo voi.
+            I colleghi del team compaiono qui da soli. Il titolare (o chi ha il permesso) invita gli operatori dal Team; i messaggi li leggete solo voi.
           </Text>
           <Pressable style={styles.primaryBtn} onPress={() => router.push('/team')} accessibilityRole="button">
             <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} />
@@ -190,8 +190,8 @@ export default function ChatListScreen() {
         <Pressable style={styles.menuRow} onPress={() => go('/team')} accessibilityRole="button">
           <View style={styles.menuIcon}><AppIcon name="person-add-alt-1" size={22} color={t.colors.accentInk} /></View>
           <View style={styles.rowBody}>
-            <Text style={styles.menuTitle}>{chat.isOwner ? 'Invita un operatore' : 'Team e collegamento'}</Text>
-            <Text style={styles.menuSub}>{chat.isOwner ? 'Col QR, un codice o un link' : 'Chi c’è e come vi collegate'}</Text>
+            <Text style={styles.menuTitle}>{chat.isOwner || chat.mayDo('invitare') ? 'Invita un operatore' : 'Team e collegamento'}</Text>
+            <Text style={styles.menuSub}>{chat.isOwner || chat.mayDo('invitare') ? 'Col QR, un codice o un link' : 'Chi c’è e come vi collegate'}</Text>
           </View>
         </Pressable>
         <Pressable style={styles.menuRow} onPress={() => go('/chat/group')} accessibilityRole="button">

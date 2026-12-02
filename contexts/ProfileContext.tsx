@@ -23,6 +23,8 @@ interface ProfileContextValue {
   updateProfile: (patch: Partial<Omit<Profile, 'id'>>) => void;
   /** Cambia una casella della tabella: solo con il permesso «gestire i ruoli» (Titolare). */
   setPermission: (role: Role, action: Action, value: boolean) => void;
+  /** In un team (2/12): la tabella è quella del titolare, arriva con l'elenco del team e prende il posto di questa. */
+  adoptPermissions: (table: Permissions) => void;
   can: (action: Action) => boolean;
   /** Autore di un evento nuovo; undefined prima della lettura dello storage. */
   stampAuthor: () => EventAuthor | undefined;
@@ -87,6 +89,15 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     save(PERMISSIONS_KEY, next);
   }, []);
 
+  const adoptPermissions = useCallback((table: Permissions) => {
+    if (!loadedRef.current) return;
+    const next = normalizePermissions(table);
+    if (JSON.stringify(next) === JSON.stringify(permissionsRef.current)) return;
+    permissionsRef.current = next;
+    setPermissions(next);
+    save(PERMISSIONS_KEY, next);
+  }, []);
+
   const stampAuthor = useCallback((): EventAuthor | undefined => {
     if (!loadedRef.current) return undefined;
     if (readFailedRef.current) return profileRef.current.id ? authorOf(profileRef.current) : undefined;
@@ -96,8 +107,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 
   const can = useCallback((action: Action) => canRole(profile.role, action, permissions), [profile.role, permissions]);
 
-  const value = useMemo(() => ({ profile, permissions, loaded, updateProfile, setPermission, can, stampAuthor }),
-    [profile, permissions, loaded, updateProfile, setPermission, can, stampAuthor]);
+  const value = useMemo(() => ({ profile, permissions, loaded, updateProfile, setPermission, adoptPermissions, can, stampAuthor }),
+    [profile, permissions, loaded, updateProfile, setPermission, adoptPermissions, can, stampAuthor]);
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 

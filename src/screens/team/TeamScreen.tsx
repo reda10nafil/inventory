@@ -2,6 +2,9 @@
 // - Senza team: «Crea il team» (divento titolare) oppure «Entra con un invito» (QR, codice o link del titolare).
 // - Titolare: «Invita un operatore» (QR, codice da copiare o mandare, link), elenco delle persone con la strada di
 //   adesso (Wi-Fi o internet), ruolo e permesso di collegarsi da lontano; toglie qualcuno; risponde alle richieste.
+// - Chi ha il permesso dal Titolare (Impostazioni › Ruoli e permessi: «Invitare persone», «Gestire le persone»,
+//   «Gestire ruoli e permessi»): invita col codice che gli manda il telefono del Titolare, cambia ruoli o toglie
+//   persone; la modifica la fa il telefono del Titolare (mai sul Titolare né su sé stessi).
 // - Operaio: il team, il suo ruolo, il suo permesso; «Chiedi di collegarti da lontano».
 // - Collegamento: stessa rete Wi-Fi (anche senza internet) e interruttore «da remoto, via internet» su questo telefono.
 // Arriva anche da un link `syncroflow://team/join?code=…` (il codice è già scritto, si conferma col pulsante).
@@ -50,6 +53,7 @@ export default function TeamScreen() {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
   const [selected, setSelected] = useState<PeerId | null>(null);
+  const [askedOwner, setAskedOwner] = useState(false);
   const [answered, setAnswered] = useState('');
   const [searchAt, setSearchAt] = useState(0);
   const [now, setNow] = useState(Date.now());
@@ -74,9 +78,13 @@ export default function TeamScreen() {
   }, [params.code]);
 
   const { teamInvite } = chat;
-  const code = useMemo(() => (ready && inviting && chat.isOwner ? teamInvite() : ''),
-    // un invito nuovo quando quello di prima è stato usato (l'elenco cresce)
-    [ready, inviting, chat.isOwner, teamInvite, team?.rev, chat.lan?.ip]);
+  const canInvite = chat.isOwner || chat.mayDo('invitare');
+  const canRoles = chat.isOwner || chat.mayDo('ruoli');
+  const canPeople = chat.isOwner || chat.mayDo('persone');
+  const code = useMemo(() => (ready && inviting && canInvite ? teamInvite() : ''),
+    // un invito nuovo quando quello di prima è stato usato (l'elenco cresce); per chi non è titolare arriva dal
+    // telefono del Titolare (invitePending finché non c'è)
+    [ready, inviting, canInvite, teamInvite, team?.rev, chat.lan?.ip, chat.invitePending, chat.state?.delegated?.token]);
 
   const candidate = text.trim() && ready ? chat.readInvite(text) : null;
   const needsName = chat.needsName;
@@ -115,7 +123,7 @@ export default function TeamScreen() {
   const confirmRemove = (m: TeamMember) => {
     Alert.alert(`Togliere ${m.name || 'questa persona'} dal team?`, 'Non riceve e non manda più messaggi al team. I messaggi di prima restano. Per farla rientrare serve un invito nuovo.', [
       { text: 'Annulla', style: 'cancel' },
-      { text: 'Togli', style: 'destructive', onPress: () => { chat.removeMember(m.id); setSelected(null); } },
+      { text: 'Togli', style: 'destructive', onPress: () => { chat.removeMember(m.id); setSelected(null); setAskedOwner(false); } },
     ]);
   };
 
@@ -178,7 +186,7 @@ export default function TeamScreen() {
     const isMe = m.id === me;
     const presence = isMe ? undefined : chat.presenceOf(m.id);
     const route = isMe || !presence?.online ? null : chat.routeOf(m.id);
-    const tappable = chat.isOwner && !isMe;
+    const tappable = !isMe && m.id !== team?.owner && (canRoles || canPeople);
     const status = isMe ? (Platform.OS === 'web' ? 'Questo dispositivo' : 'Questo telefono')
       : presence ? `${presenceLabel(presence, now)}${route ? ` · ${routeLabel(route)}` : ''}` : '';
     return (
@@ -186,7 +194,7 @@ export default function TeamScreen() {
         key={m.id}
         style={styles.memberRow}
         disabled={!tappable}
-        onPress={() => setSelected(m.id)}
+        onPress={() => { setSelected(m.id); setAskedOwner(false); }}
         accessibilityRole={tappable ? 'button' : undefined}
         testID={`team-persona-${m.name}`}
       >
@@ -325,7 +333,7 @@ export default function TeamScreen() {
                 {chat.isOwner ? 'Sei il titolare.' : `Titolare: ${team.members[team.owner]?.name || '—'}. Il tuo ruolo: ${roleLabel(mine?.role ?? 'operatore')}.`}
                 {' '}Persone: {members.length}.
               </Text>
-              {chat.isOwner && !inviting && (
+              {canInvite && !inviting && (
                 <Pressable style={styles.primaryBtn} onPress={() => setInviting(true)} accessibilityRole="button" testID="team-invita">
                   <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} />
                   <AppIcon name="person-add" size={20} color={t.colors.onButton} />
@@ -334,7 +342,19 @@ export default function TeamScreen() {
               )}
             </View>
 
-            {chat.isOwner && inviting && !!code && (
+            {canInvite && inviting && !code && !chat.isOwner && (
+              <View style={styles.card} testID="team-invito-attesa">
+                <View style={styles.rowBetween}>
+                  <Text style={styles.cardTitle}>Invito nel team</Text>
+                  <Pressable onPress={() => setInviting(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Chiudi l'invito">
+                    <AppIcon name="close" size={22} color={t.colors.textSecondary} />
+                  </Pressable>
+                </View>
+                <Text style={styles.note}>Chiedo il codice al telefono del Titolare: arriva appena è raggiungibile (stessa rete Wi-Fi o internet).</Text>
+              </View>
+            )}
+
+            {canInvite && inviting && !!code && (
               <View style={styles.card} testID="team-invito">
                 <View style={styles.rowBetween}>
                   <Text style={styles.cardTitle}>Invito nel team</Text>
@@ -493,20 +513,25 @@ export default function TeamScreen() {
                 <Avatar id={sel.id} photo={chat.photoOf(sel.id)} zoom name={sel.name} size={56} />
                 <Text style={styles.cardTitle}>{sel.name || 'Collega'}</Text>
               </View>
-              <Text style={styles.codeLabel}>Ruolo</Text>
-              <View style={styles.choices}>
-                {ROLE_CHOICES.map((r) => (
-                  <Pressable key={r} style={[styles.choice, sel.role === r && styles.choiceOn]} onPress={() => chat.setRole(sel.id, r)} accessibilityRole="button" accessibilityState={{ selected: sel.role === r }}>
-                    <Text style={[styles.choiceText, sel.role === r && styles.choiceTextOn]}>{roleLabel(r)}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              {canRoles && (
+                <>
+                  <Text style={styles.codeLabel}>Ruolo</Text>
+                  <View style={styles.choices}>
+                    {ROLE_CHOICES.map((r) => (
+                      <Pressable key={r} style={[styles.choice, sel.role === r && styles.choiceOn]} onPress={() => { chat.setRole(sel.id, r); if (!chat.isOwner) setAskedOwner(true); }} accessibilityRole="button" accessibilityState={{ selected: sel.role === r }}>
+                        <Text style={[styles.choiceText, sel.role === r && styles.choiceTextOn]}>{roleLabel(r)}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </>
+              )}
+              {canPeople && (<>
               <Text style={styles.codeLabel}>Può collegarsi da remoto (via internet)</Text>
               <View style={styles.choices}>
                 {([['No', 'no'], ['Per oggi', 'oggi'], ['Sempre', 'always']] as const).map(([label, v]) => {
                   const on = v === 'no' ? !grantActive(sel.remote, now) : v === 'always' ? sel.remote === 'always' : typeof sel.remote === 'number' && grantActive(sel.remote, now);
                   return (
-                    <Pressable key={v} style={[styles.choice, on && styles.choiceOn]} onPress={() => chat.setRemote(sel.id, v === 'oggi' ? endOfDay(Date.now()) : v)} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`team-lontano-${v}`}>
+                    <Pressable key={v} style={[styles.choice, on && styles.choiceOn]} onPress={() => { chat.setRemote(sel.id, v === 'oggi' ? endOfDay(Date.now()) : v); if (!chat.isOwner) setAskedOwner(true); }} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`team-lontano-${v}`}>
                       <Text style={[styles.choiceText, on && styles.choiceTextOn]}>{label}</Text>
                     </Pressable>
                   );
@@ -516,6 +541,10 @@ export default function TeamScreen() {
                 <AppIcon name="person-remove" size={18} color={t.colors.error} />
                 <Text style={styles.dangerText}>Togli dal team</Text>
               </Pressable>
+              </>)}
+              {!chat.isOwner && askedOwner && (
+                <Text style={styles.hint} testID="team-chiesto-titolare">Chiesto al telefono del Titolare: la modifica si vede quando risponde.</Text>
+              )}
             </Pressable>
           )}
         </Pressable>

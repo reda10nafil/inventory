@@ -15,12 +15,13 @@ import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { useProfile } from '../../../contexts/ProfileContext';
 import { useChat } from '../../../contexts/ChatContext';
 import { LOGIN_ENABLED } from '../../../contexts/AuthContext';
-import { ACTIONS, ROLES, can as canRole, deniedReason, isFixed, roleName, type Role } from '../../../utils/roles';
+import { ACTIONS, ROLES, can as canRole, deniedReason, isFixed, roleName, setPermission as setCell, type Action, type Role } from '../../../utils/roles';
 import { withAlpha } from '../../../utils/color';
 import { pickProfilePhoto } from '../../lib/profilePhoto';
 
 const EDITABLE_ROLES = ROLES.filter((r) => r.id !== 'titolare');
-const EDITABLE_ACTIONS = ACTIONS.filter((a) => a.id !== 'ruoli');
+// 2/12: il Titolare può concedere tutto, anche ruoli e permessi
+const EDITABLE_ACTIONS = ACTIONS;
 
 export default function AccessScreen() {
   const t = useTheme();
@@ -41,8 +42,16 @@ export default function AccessScreen() {
 
   const manage = can('ruoli');
   // In un team il ruolo lo dà il titolare: qui si vede ma non si cambia (prima la scelta tornava indietro da sola)
-  const teamRole = useChat().teamRole;
+  const chat = useChat();
+  const teamRole = chat.teamRole;
   const fixedByTeam = !!teamRole;
+  // 2/12: in un team la tabella è quella del titolare: la casella cambia la tabella del team (chi non è titolare la
+  // chiede al suo telefono, e la vede cambiare quando torna l'elenco)
+  const [asked, setAsked] = useState(false);
+  const changePermission = (role: Role, action: Action, value: boolean) => {
+    if (!teamRole) { setPermission(role, action, value); return; }
+    if (chat.setTeamPerms(setCell(permissions, role, action, value)) && !chat.isOwner) setAsked(true);
+  };
 
   const choosePhoto = async () => {
     setPhotoError('');
@@ -194,7 +203,12 @@ export default function AccessScreen() {
         {/* PERMESSI: li cambia solo il Titolare */}
         <Text style={styles.sectionTitle}>Che cosa può fare ogni ruolo</Text>
         <View style={styles.card}>
-          <Text style={styles.hint}>Il Titolare può tutto e solo lui cambia questi permessi.</Text>
+          <Text style={styles.hint}>
+            {fixedByTeam
+              ? 'Il Titolare può tutto e decide che cosa può fare ogni ruolo; può dare anche a un altro ruolo il permesso di cambiare questa tabella. Vale per tutto il team.'
+              : 'Il Titolare può tutto e decide che cosa può fare ogni ruolo.'}
+          </Text>
+          {asked && <Text style={styles.hint}>Modifica chiesta al telefono del Titolare: si vede qui appena la conferma.</Text>}
           {!manage && <PermissionNote text={deniedReason(profile.role, 'ruoli')} style={styles.noteInCard} />}
           <View style={styles.chips}>
             {EDITABLE_ROLES.map((r) => {
@@ -226,7 +240,7 @@ export default function AccessScreen() {
                   {manage && !isFixed(editRole, a.id) ? (
                     <Switch
                       value={value}
-                      onValueChange={(v) => setPermission(editRole, a.id, v)}
+                      onValueChange={(v) => changePermission(editRole, a.id, v)}
                       accessibilityLabel={label}
                       trackColor={{ false: t.colors.checkRing, true: withAlpha(t.colors.accent, 0.502) }}
                       thumbColor={value ? t.colors.accent : t.colors.textMuted}

@@ -16,15 +16,19 @@
 //   link); chi lo apre manda la sua richiesta cifrata (`join`) e riceve l'elenco del team (`roster`), da cui tutti i
 //   colleghi diventano contatti da soli. Il titolare toglie qualcuno, cambia ruoli e permessi mandando un elenco nuovo.
 //   Il collegamento a due col QR della prima versione non c'è più: i contatti di prima restano per leggere la storia.
+// - PERMESSI DEL TEAM (2/12): la tabella dei permessi è del titolare e viaggia nell'elenco (`perms`). Chi ha il permesso
+//   (invitare, gestire le persone, ruoli e permessi) chiede al telefono del titolare (`req`), che controlla la tabella
+//   e lo fa lui; un invito chiesto così torna con `code` ed è un invito del titolare (24 ore, una volta).
 // - DUE STRADE (`utils/chat/team.ts`): ogni busta dice al trasporto se può passare da internet; il Wi-Fi del negozio
 //   va sempre bene. Una busta arrivata da internet che non poteva passarci si scarta.
 // - SCONOSCIUTI: una busta di chi non è nel team si ignora, a meno che porti un invito valido.
 import { open, publicFromSecret, randomId, seal, sharedKey, type RandomBytes } from './crypto';
-import { LIMITS, buildTeamCode, cleanName, cleanText, isWirePhoto, parseEnvelope, parsePayload, readTeamCode, type CodeCheck } from './wire';
-import { canTalk, isActiveMember, isOwner, netLink, remoteAnswerText } from './team';
+import { LIMITS, buildTeamCode, cleanName, cleanPerms, cleanText, isWirePhoto, parseEnvelope, parsePayload, readTeamCode, type CodeCheck } from './wire';
+import { canTalk, isActiveMember, isOwner, netLink, remoteAnswerText, roleLabel } from './team';
+import { can, normalizePermissions, type Action, type Permissions } from '../roles';
 import type {
   ChatSnapshot, ChatState, Contact, Conversation, Envelope, Message, MsgStatus, OutItem, Payload, PeerId, ReliablePayload,
-  RemoteGrant, Team, TeamMember, TeamRole, TeamWire,
+  RemoteGrant, Team, TeamMember, TeamPerms, TeamRequest, TeamRole, TeamWire,
 } from './types';
 
 /** Strada da cui è arrivata una busta. */
@@ -180,6 +184,54 @@ export class ChatEngine {
   get team(): Team | undefined { return this.state.team; }
   get isOwner(): boolean { return isOwner(this.state.team, this.id); }
 
+  /** La tabella dei permessi del team (del titolare); senza tabella, quella di partenza. */
+  get perms(): Permissions { return normalizePermissions(this.state.team?.perms); }
+
+  /** Questa persona del team (io, se non dico chi) può fare l'azione? Il titolare sempre; fuori dal team nessuno. */
+  mayDo(action: Action, id: PeerId = this.id): boolean {
+    const team = this.state.team;
+    if (!team || team.left || !isActiveMember(team, id)) return false;
+    if (isOwner(team, id)) return true;
+    return can(team.members[id].role, action, this.perms);
+  }
+
+  /** Ho chiesto un invito al titolare e aspetto il codice. */
+  get invitePending(): boolean {
+    const owner = this.state.team?.owner;
+    return !!owner && this.state.outbox.some((o) => o.to === owner && o.p.t === 'req' && o.p.req.op === 'invite');
+  }
+
+  /** Una persona su cui chi non è titolare può agire: nel team, non il titolare, non io. */
+  private canTarget(id: PeerId): boolean {
+    const team = this.state.team;
+    return !!team && id !== team.owner && id !== this.id && isActiveMember(team, id);
+  }
+
+  /** Chiedo al titolare di fare una cosa per me (una richiesta uguale già in fila non si ripete). */
+  private request(req: TeamRequest): boolean {
+    const team = this.state.team;
+    if (!team || this.isOwner || !isActiveMember(team, this.id)) return false;
+    const same = JSON.stringify(req);
+    if (this.state.outbox.some((o) => o.to === team.owner && o.p.t === 'req' && JSON.stringify(o.p.req) === same)) return true;
+    this.state.outbox.push(this.item(team.owner, { t: 'req', eid: randomId(this.d.random), req }));
+    this.dirtyMeta = true;
+    this.commit();
+    this.kick();
+    return true;
+  }
+
+  /** Cambia la tabella dei permessi del team: il titolare la manda a tutti, chi ha «ruoli» la chiede al titolare. */
+  setPerms(raw: TeamPerms | Permissions): boolean {
+    const team = this.state.team;
+    const perms = cleanPerms(raw);
+    if (!team || !perms) return false;
+    if (!this.isOwner) return this.mayDo('ruoli') && this.request({ op: 'perms', perms });
+    if (team.perms && JSON.stringify(team.perms) === JSON.stringify(perms)) return false;
+    team.perms = perms;
+    this.bumpRoster([]);
+    return true;
+  }
+
   /** Divento titolare di un team nuovo. Non si può se sono già in un team con altre persone. */
   createTeam(rawName: string): boolean {
     const name = cleanName(rawName, LIMITS.teamName) || 'Il mio team';
@@ -200,11 +252,13 @@ export class ChatEngine {
   /** Il codice dell'invito (QR, testo, link). Vale 24 ore e una volta sola; finché non è usato resta lo stesso. */
   teamInvite(addrs: string[] = this.d.myAddrs?.() ?? []): string {
     const team = this.state.team;
-    if (!team || !this.isOwner) return '';
+    if (!team) return '';
+    if (!this.isOwner) return this.delegatedInvite();
     const now = this.d.now();
     const live = this.state.invites.filter((i) => i.exp > now).slice(-10);
     if (live.length !== this.state.invites.length) { this.state.invites = live; this.dirtyMeta = true; }
-    let current = live[live.length - 1];
+    // i codici chiesti da un collega (`by`) sono suoi: il mio resta il mio
+    let current = [...live].reverse().find((i) => !i.by);
     if (!current) {
       current = { token: randomId(this.d.random, 12), exp: now + LIMITS.inviteMs };
       this.state.invites.push(current);
@@ -212,6 +266,22 @@ export class ChatEngine {
     }
     this.commit();
     return buildTeamCode({ owner: this.id, token: current.token, team: team.name, ownerName: this.state.me.name, addrs });
+  }
+
+  /** Chi può invitare ma non è titolare: il codice avuto dal titolare; se non c'è (o è scaduto) lo chiedo e per ora ''. */
+  private delegatedInvite(): string {
+    const team = this.state.team!;
+    if (!this.mayDo('invitare')) return '';
+    const now = this.d.now();
+    const d = this.state.delegated;
+    if (d && d.exp > now) {
+      const owner = team.members[team.owner];
+      const addrs = [...new Set([...(owner?.addrs ?? []), ...(this.state.contacts[team.owner]?.addrs ?? [])])].slice(0, LIMITS.addrs);
+      return buildTeamCode({ owner: team.owner, token: d.token, team: team.name, ownerName: owner?.name || this.nameOf(team.owner), addrs });
+    }
+    if (d) { this.state.delegated = undefined; this.dirtyMeta = true; }
+    this.request({ op: 'invite' });
+    return '';
   }
 
   /** Legge un invito senza usarlo (per far vedere a chi entra il nome del team e del titolare). */
@@ -247,16 +317,20 @@ export class ChatEngine {
 
   /** Solo il titolare: togliere una persona dal team (resta nella storia, nessuno le scrive più). */
   removeMember(id: PeerId): boolean {
+    if (!this.isOwner) return this.mayDo('persone') && this.canTarget(id) && this.request({ op: 'remove', id });
     return this.changeMember(id, (m) => (m.removed ? null : { ...m, removed: true }));
   }
 
+  /** Ruolo di una persona: il titolare lo cambia, chi ha «ruoli» lo chiede al titolare. Titolare non si diventa. */
   setRole(id: PeerId, role: TeamRole): boolean {
     if (role === 'titolare') return false;
+    if (!this.isOwner) return this.mayDo('ruoli') && this.canTarget(id) && this.state.team!.members[id].role !== role && this.request({ op: 'role', id, role });
     return this.changeMember(id, (m) => (m.role === role ? null : { ...m, role }));
   }
 
   /** Solo il titolare: permesso di collegarsi da lontano (`'no'`, `'always'` o fino a un'ora). Risponde anche a una richiesta. */
   setRemote(id: PeerId, grant: RemoteGrant): boolean {
+    if (!this.isOwner) return this.mayDo('persone') && this.canTarget(id) && this.request({ op: 'remote', id, grant });
     const team = this.state.team;
     const asked = !!team?.asks?.[id];
     const before = team?.members[id];
@@ -322,7 +396,7 @@ export class ChatEngine {
 
   private sendRoster(recipients: PeerId[]): void {
     const team = this.state.team!;
-    const wire: TeamWire = { id: team.id, name: team.name, owner: team.owner, rev: team.rev, members: Object.values(team.members) };
+    const wire: TeamWire = { id: team.id, name: team.name, owner: team.owner, rev: team.rev, members: Object.values(team.members), ...(team.perms && { perms: team.perms }) };
     for (const r of new Set(recipients)) {
       // vale solo l'ultimo elenco: quelli di prima ancora in fila si tolgono
       this.state.outbox = this.state.outbox.filter((o) => !(o.to === r && o.p.t === 'roster'));
@@ -337,7 +411,7 @@ export class ChatEngine {
 
   /** Questa busta può passare da internet tra me e quel telefono? (Il Wi-Fi del negozio va sempre bene.) */
   netOk(peer: PeerId, type: Payload['t']): boolean {
-    if (type === 'ack' || type === 'join' || type === 'ask') return true;
+    if (type === 'ack' || type === 'join' || type === 'ask' || type === 'req' || type === 'code') return true;
     const team = this.state.team;
     if (type === 'roster') return this.isOwner || peer === team?.owner || peer === this.state.joining?.owner;
     return netLink(team, this.id, peer, this.d.now());
@@ -465,6 +539,8 @@ export class ChatEngine {
     if (p.t === 'join') this.onJoin(from, p);
     else if (p.t === 'roster') this.onRoster(from, p.eid, p.team);
     else if (p.t === 'ask') this.onAsk(from, p);
+    else if (p.t === 'req') this.onReq(from, p);
+    else if (p.t === 'code') this.onCode(from, p);
     else if (p.t === 'ack') { if (known) this.onAck(from, p); }
     else if (known && this.canTalk(from)) {
       if ((p.t === 'msg' || p.t === 'hello') && p.name && p.name !== known.name) {
@@ -757,7 +833,9 @@ export class ChatEngine {
     for (const m of wire.members) members[m.id] = m;
     const wasLeft = !!team?.left;
     const oldMine = team?.members[this.id];
-    this.state.team = { id: wire.id, name: wire.name, owner: wire.owner, rev: wire.rev, members, ...(!inside && { left: true }) };
+    // è entrato qualcuno: il codice che avevo dal titolare può essere stato usato, il prossimo lo richiedo
+    if (this.state.delegated && wire.members.some((m) => !m.removed && (!team?.members[m.id] || team.members[m.id].removed))) this.state.delegated = undefined;
+    this.state.team = { id: wire.id, name: wire.name, owner: wire.owner, rev: wire.rev, members, ...(!inside && { left: true }), ...(wire.perms && { perms: wire.perms }) };
     if (fromInviter && inside) this.state.joining = undefined;
     const newPeers: PeerId[] = [];
     for (const m of wire.members) {
@@ -792,6 +870,48 @@ export class ChatEngine {
       const gone = new Set(wire.members.filter((m) => m.removed).map((m) => m.id));
       this.state.outbox = this.state.outbox.filter((o) => !gone.has(o.to));
     }
+    this.dirtyMeta = true;
+  }
+
+  /** Titolare: un collega mi chiede di fare una cosa per lui. La faccio solo se la mia tabella lo permette al suo ruolo. */
+  private onReq(from: PeerId, p: Extract<Payload, { t: 'req' }>): void {
+    const team = this.state.team;
+    if (!team || !this.isOwner || !isActiveMember(team, from)) return;
+    this.sendNow(from, { t: 'ack', eids: [p.eid] });
+    const req = p.req;
+    const who = team.members[from].name || NO_NAME;
+    if (req.op === 'invite') {
+      if (!this.mayDo('invitare', from)) return;
+      const now = this.d.now();
+      const invite = { token: randomId(this.d.random, 12), exp: now + LIMITS.inviteMs, by: from };
+      this.state.invites = [...this.state.invites.filter((i) => i.exp > now).slice(-20), invite];
+      this.state.outbox.push(this.item(from, { t: 'code', eid: randomId(this.d.random), token: invite.token, exp: invite.exp }));
+      this.dirtyMeta = true;
+      this.kick();
+      return;
+    }
+    if (req.op === 'perms') {
+      if (this.mayDo('ruoli', from) && this.setPerms(req.perms)) this.system(from, `${who} ha cambiato i permessi dei ruoli`);
+      return;
+    }
+    // su chi si agisce: nel team, non il titolare, non chi chiede
+    if (req.id === team.owner || req.id === from || !isActiveMember(team, req.id)) return;
+    const target = team.members[req.id].name || NO_NAME;
+    if (req.op === 'role') {
+      if (this.mayDo('ruoli', from) && this.setRole(req.id, req.role)) this.system(from, `${who} ha dato a ${target} il ruolo ${roleLabel(req.role)}`);
+    } else if (req.op === 'remove') {
+      if (this.mayDo('persone', from) && this.removeMember(req.id)) this.system(from, `${who} ha tolto ${target} dal team`);
+    } else if (req.op === 'remote') {
+      if (this.mayDo('persone', from)) this.setRemote(req.id, req.grant);
+    }
+  }
+
+  /** Dal titolare: il codice d'invito che gli avevo chiesto. */
+  private onCode(from: PeerId, p: Extract<Payload, { t: 'code' }>): void {
+    const team = this.state.team;
+    if (!team || this.isOwner || team.owner !== from) return;
+    this.sendNow(from, { t: 'ack', eids: [p.eid] });
+    this.state.delegated = { token: p.token, exp: p.exp };
     this.dirtyMeta = true;
   }
 

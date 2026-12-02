@@ -6,7 +6,8 @@
 import { Buffer } from 'buffer';
 import { b64, isPeerId, unb64, utf8Bytes } from './crypto';
 import { isTeamRole } from './team';
-import type { Envelope, Payload, PeerId, RemoteGrant, TeamMember, TeamWire } from './types';
+import { normalizePermissions } from '../roles';
+import type { Envelope, Payload, PeerId, RemoteGrant, TeamMember, TeamPerms, TeamRequest, TeamWire } from './types';
 
 export const LIMITS = {
   text: 4000,
@@ -108,6 +109,14 @@ export function parsePayload(json: string): Payload | null {
     case 'ask':
       if (!isId(r.eid)) return null;
       return { ...base, t: 'ask', eid: r.eid, name: cleanName(r.name) };
+    case 'req': {
+      const req = parseTeamRequest(r.req);
+      if (!isId(r.eid) || !req) return null;
+      return { ...base, t: 'req', eid: r.eid, req };
+    }
+    case 'code':
+      if (!isId(r.eid) || !isId(r.token) || !isTime(r.exp)) return null;
+      return { ...base, t: 'code', eid: r.eid, token: r.token, exp: r.exp };
     case 'photo': {
       if (!isId(r.eid) || !isTime(r.at) || typeof r.photo !== 'string') return null;
       if (r.photo !== '' && !isWirePhoto(r.photo)) return null;
@@ -154,6 +163,25 @@ export function cleanAddrs(v: unknown): string[] {
 
 const isGrant = (v: unknown): v is RemoteGrant => v === 'no' || v === 'always' || isTime(v);
 
+/** Tabella dei permessi che arriva da fuori: solo ruoli e azioni conosciuti, sì/no (il resto di partenza). */
+export function cleanPerms(v: unknown): TeamPerms | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  return normalizePermissions(v) as unknown as TeamPerms;
+}
+
+export function parseTeamRequest(v: unknown): TeamRequest | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const r = v as Record<string, unknown>;
+  switch (r.op) {
+    case 'invite': return { op: 'invite' };
+    case 'role': return isPeerId(r.id) && isTeamRole(r.role) && r.role !== 'titolare' ? { op: 'role', id: r.id, role: r.role } : null;
+    case 'remove': return isPeerId(r.id) ? { op: 'remove', id: r.id } : null;
+    case 'remote': return isPeerId(r.id) && isGrant(r.grant) ? { op: 'remote', id: r.id, grant: r.grant } : null;
+    case 'perms': { const perms = cleanPerms(r.perms); return perms ? { op: 'perms', perms } : null; }
+    default: return null;
+  }
+}
+
 export function parseTeamWire(v: unknown): TeamWire | null {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
   const r = v as Record<string, unknown>;
@@ -175,7 +203,8 @@ export function parseTeamWire(v: unknown): TeamWire | null {
   // il titolare è sempre nell'elenco, col suo ruolo
   const owner = members.find((m) => m.id === r.owner);
   if (!owner || owner.removed || owner.role !== 'titolare') return null;
-  return { id: r.id, name: cleanName(r.name, LIMITS.teamName), owner: r.owner, rev: r.rev, members };
+  const perms = cleanPerms(r.perms);
+  return { id: r.id, name: cleanName(r.name, LIMITS.teamName), owner: r.owner, rev: r.rev, members, ...(perms && { perms }) };
 }
 
 // ---------------------------------------------------------------------------
