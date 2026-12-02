@@ -154,9 +154,10 @@ Limiti di Supabase Realtime (documentazione, pagina «Realtime Limits», letta i
   a circa 3 ms di calcolo sul computer (5.000 prodotti); su un telefono, stimato, 5-30 ms. Chi fa la modifica cifra una
   busta per collega. Un telefono tiene al massimo 60 collegamenti diretti (`MAX_CONNS`): oltre i 60 operatori sullo
   stesso Wi-Fi servono ponti (provato solo in jest).
-- **Risposta pratica**: fino a 25 operatori un negozio regge senza pensarci (una modifica ogni 2 s per persona =
-  12 al secondo sul Wi-Fi; via internet sul Free il freno le distribuisce in pochi secondi). Con 50-100 operatori serve
-  il Wi-Fi (o il piano Pro) e va provato su telefoni veri.
+- **Risposta pratica** (da confermare sui telefoni): sullo stesso Wi-Fi 25 operatori con una modifica ogni 2 s a
+  testa (12 al secondo) restano nei limiti misurati. Via internet sul piano Free 25 operatori reggono circa 3 modifiche
+  al secondo in tutto (una ogni 8 s a testa); un ritmo più alto resta in coda e arriva in ritardo. Con 50-100 operatori
+  servono il Wi-Fi o il piano Pro, e una prova su telefoni veri.
 
 ## Aperto
 
