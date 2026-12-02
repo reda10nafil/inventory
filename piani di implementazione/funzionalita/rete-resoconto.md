@@ -159,6 +159,31 @@ Limiti di Supabase Realtime (documentazione, pagina «Realtime Limits», letta i
   al secondo in tutto (una ogni 8 s a testa); un ritmo più alto resta in coda e arriva in ritardo. Con 50-100 operatori
   servono il Wi-Fi o il piano Pro, e una prova su telefoni veri.
 
+### Prova vera sui telefoni (2 dicembre, 16:52-16:55, APK `SyncroFlow-2dic-u-rete2.apk`)
+
+Sei modifiche della nota di PROVA-RETE-1 fatte sul Poco (Modifica › Salva), lette sull'S25 nella schermata «Rete del
+team» (il titolare). Stesso Wi-Fi, andata e ritorno Poco-S25 41-72 ms. Ogni modifica è partita in **una** busta
+(scheda e Cronologia insieme). La nota ora finisce con «ABCDEF».
+
+| Tappa | Metà delle volte entro | 95 su 100 entro |
+| --- | --- | --- |
+| Dal tocco di «Salva» alla partenza (Poco) | 139 ms | 150 ms |
+| Viaggio (metà andata e ritorno) | 26 ms | 34 ms |
+| Attesa in coda sull'S25 | 0,1 ms | 0,3 ms |
+| Apertura della busta | 9,3 ms | 10 ms |
+| Scrittura nei dati | 3,0 ms | 8,9 ms |
+| Fino allo schermo (S25) | 49 ms | 58 ms |
+| **Totale, dal tocco allo schermo** | **228 ms** | **257 ms** |
+
+L'obiettivo dei 100 ms **non è raggiunto**. Più di metà del tempo è sul telefono che manda: la modifica parte solo dopo
+che React ha ridisegnato le schermate che usano l'inventario (sul Poco, telefono lento, circa 140 ms), perché il punto
+d'incontro la legge in un `useEffect` di `useShared`. La rete (26 ms) e il telefono che riceve (circa 60 ms) sono già
+sotto i 100. Prossimo passo: far partire la modifica dal contesto prima del ridisegno (chiamare il punto d'incontro
+nel cambio di stato, non dopo); stima di arrivo intorno ai 90-100 ms sul Poco, da misurare.
+
+Non provati sui telefoni: la raffica dal computer con la chat durante la raffica, il percorso S25 → Poco (la schermata
+c'è solo sul titolare), la prova con gli eventi di accessibilità.
+
 ## Aperto
 
 - Il backup su Google Drive è un CSV: per recuperarlo serve Impostazioni › Importa (non c'è ancora un «Ripristina dal
