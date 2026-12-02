@@ -73,9 +73,10 @@ export class ChatEngine {
   private openConv: string | null = null;
   private dirtyMeta = false;
   private readonly dirtyConvs = new Set<string>();
-  /** consegne fallite di fila e quando riprovare, telefono per telefono (una strada chiusa verso uno non ferma gli altri) */
-  private readonly fails = new Map<PeerId, number>();
-  private readonly retryAt = new Map<PeerId, number>();
+  /** consegne fallite di fila e quando riprovare, per telefono e per tipo di strada (`lane`): una strada chiusa verso
+   *  un collega non ferma gli altri, e una busta che può andare solo sul Wi-Fi non ferma quelle che possono usare internet */
+  private readonly fails = new Map<string, number>();
+  private readonly retryAt = new Map<string, number>();
 
   constructor(deps: EngineDeps, snapshot?: ChatSnapshot | null, name = '') {
     const id = publicFromSecret(deps.secretKey);
@@ -442,8 +443,7 @@ export class ChatEngine {
 
   /** Il Wi-Fi del negozio ha appena collegato quel telefono: ciò che aspettava riparte subito da lì. */
   linkUp(peer: PeerId): void {
-    this.fails.delete(peer);
-    this.retryAt.delete(peer);
+    for (const k of [`${peer}+`, `${peer}-`]) { this.fails.delete(k); this.retryAt.delete(k); }
     if (this.canTalk(peer)) {
       this.probed.set(peer, this.d.now());
       this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.addrsField() });
@@ -458,7 +458,7 @@ export class ChatEngine {
     const due = new Set<PeerId>();
     const waiting = new Set<PeerId>();
     for (const o of this.state.outbox) {
-      if (now < (this.retryAt.get(o.to) ?? 0)) continue;
+      if (now < (this.retryAt.get(this.lane(o)) ?? 0)) continue;
       if (o.nextAt <= now) due.add(o.to);
       else if (o.nextAt === PARKED) waiting.add(o.to);
     }
@@ -476,7 +476,7 @@ export class ChatEngine {
     let next: number | undefined;
     const consider = (t: number) => { if (next === undefined || t < next) next = t; };
     for (const o of this.state.outbox) {
-      const after = this.retryAt.get(o.to) ?? 0;
+      const after = this.retryAt.get(this.lane(o)) ?? 0;
       if (o.nextAt === PARKED) consider(Math.max(after, (this.probed.get(o.to) ?? -PROBE_MS) + PROBE_MS));
       else consider(Math.max(after, o.nextAt));
     }
@@ -509,6 +509,9 @@ export class ChatEngine {
     } catch { return false; }
   }
 
+  /** telefono + «può usare internet» (`+`) o «solo Wi-Fi» (`-`) */
+  private lane(o: OutItem): string { return `${o.to}${this.netOk(o.to, o.p.t) ? '+' : '-'}`; }
+
   private track(p: Promise<void>): void {
     this.running.add(p);
     void p.finally(() => this.running.delete(p));
@@ -527,9 +530,9 @@ export class ChatEngine {
     try {
       for (;;) {
         const now = this.d.now();
-        if (now < (this.retryAt.get(peer) ?? 0)) return;
-        const item = this.state.outbox.find((o) => o.to === peer && o.nextAt <= now);
+        const item = this.state.outbox.find((o) => o.to === peer && o.nextAt <= now && now >= (this.retryAt.get(this.lane(o)) ?? 0));
         if (!item) return;
+        const lane = this.lane(item);
         // prenotata: una conferma che arriva mentre parte non la fa ripartire subito
         item.nextAt = now + RETRY_MS[0];
         const ok = await this.post(peer, item.p);
@@ -537,13 +540,13 @@ export class ChatEngine {
         if (!ok) {
           // nessuna strada adesso verso quel telefono: si riprova più tardi, o appena si collega sul Wi-Fi
           item.nextAt = 0;
-          const fails = (this.fails.get(peer) ?? 0) + 1;
-          this.fails.set(peer, fails);
-          this.retryAt.set(peer, after + FAIL_MS[Math.min(fails, FAIL_MS.length) - 1]);
-          return;
+          const fails = (this.fails.get(lane) ?? 0) + 1;
+          this.fails.set(lane, fails);
+          this.retryAt.set(lane, after + FAIL_MS[Math.min(fails, FAIL_MS.length) - 1]);
+          continue;
         }
-        this.fails.delete(peer);
-        this.retryAt.delete(peer);
+        this.fails.delete(lane);
+        this.retryAt.delete(lane);
         if (!this.state.outbox.includes(item)) continue; // confermata mentre partiva
         item.tries += 1;
         item.nextAt = item.tries > RETRY_MS.length ? PARKED : after + RETRY_MS[item.tries - 1];

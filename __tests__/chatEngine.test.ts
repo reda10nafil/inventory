@@ -1,7 +1,8 @@
 // Chat (ticket 37, CHAT2): il motore (`utils/chat/engine.ts`) con una rete finta. Stati del messaggio, niente doppi,
 // fila d'uscita (senza rete, altro telefono spento, conferme perse, riapertura dell'app), busta chiusa, gruppi.
 import { randomBytes } from 'crypto';
-import { ChatEngine, PARKED, PROBE_MS } from '../utils/chat/engine';
+import { ChatEngine, PARKED, PROBE_MS, type Via } from '../utils/chat/engine';
+import { endOfDay, grantLabel } from '../utils/chat/team';
 import { inboxTopic, newKeyPair, open, sharedKey } from '../utils/chat/crypto';
 import { statusOf } from '../utils/chat/view';
 import type { ChatSnapshot, Envelope, Message } from '../utils/chat/types';
@@ -9,7 +10,9 @@ import type { ChatSnapshot, Envelope, Message } from '../utils/chat/types';
 const random = (n: number) => new Uint8Array(randomBytes(n));
 const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 
-/** Rete finta: caselle per telefono; si può staccare la rete a chi manda, spegnere chi riceve, perdere le conferme. */
+/** Rete finta: caselle per telefono; si può staccare la rete a chi manda, spegnere chi riceve, perdere le conferme.
+ *  Di solito tutti sono «sullo stesso Wi-Fi» (`lan`): ogni busta passa. Con `internetOnly` i telefoni sono lontani: passa
+ *  solo ciò che il motore dice che può andare su internet; `rogue` sono telefoni che ci provano lo stesso. */
 class Net {
   now = new Date(2026, 11, 2, 9, 0).getTime();
   phones = new Map<string, { engine: ChatEngine; secretKey: string; name: string }>();
@@ -17,32 +20,41 @@ class Net {
   noNetwork = new Set<string>();
   /** nomi dei telefoni spenti: le buste per loro si perdono (il trasporto dice comunque «presa») */
   off = new Set<string>();
+  internetOnly = false;
+  rogue = new Set<string>();
   /** tutto ciò che è passato sul trasporto */
-  wire: { from: string; topic: string; env: Envelope }[] = [];
+  wire: { from: string; topic: string; env: Envelope; via: Via }[] = [];
   /** filtro: false = la busta si perde per strada */
   filter: (from: string, to: string, env: Envelope) => boolean = () => true;
   incoming: string[] = [];
+  addrs = new Map<string, string[]>();
 
   add(name: string, snapshot?: ChatSnapshot | null, secretKey = newKeyPair(random).secretKey): ChatEngine {
     const engine = new ChatEngine({
       secretKey,
       now: () => this.now,
       random,
-      post: async (topic, env) => {
+      post: async (peer, env, netOk) => {
         if (this.noNetwork.has(name)) return false;
-        this.wire.push({ from: name, topic, env: copy(env) });
-        const target = [...this.phones.entries()].find(([, p]) => inboxTopic(p.engine.id) === topic);
+        const via: Via = this.internetOnly ? 'net' : 'lan';
+        if (via === 'net' && !netOk && !this.rogue.has(name)) return false;
+        const topic = inboxTopic(peer);
+        this.wire.push({ from: name, topic, env: copy(env), via });
+        const target = [...this.phones.entries()].find(([, p]) => p.engine.id === peer);
         if (target && !this.off.has(target[0]) && this.filter(name, target[0], env)) {
           const wireCopy = copy(env);
-          setImmediate(() => { if (!this.off.has(target[0])) this.phones.get(target[0])!.engine.receive(wireCopy); });
+          setImmediate(() => { if (!this.off.has(target[0])) this.phones.get(target[0])!.engine.receive(wireCopy, via); });
         }
         return true;
       },
+      myAddrs: () => this.addrs.get(name) ?? [],
       incoming: (conv, m) => this.incoming.push(`${name}<${m.text}`),
     }, snapshot, name);
     this.phones.set(name, { engine, secretKey, name });
     return engine;
   }
+
+  byId(id: string): ChatEngine { return [...this.phones.values()].find((p) => p.engine.id === id)!.engine; }
 
   /** Aspetta che tutto ciò che è in viaggio arrivi e venga confermato. */
   async settle(): Promise<void> {
@@ -66,75 +78,370 @@ class Net {
   }
 }
 
+/** Mette `b` nel team di `a` (o del titolare del team di `a`), con l'invito. */
 async function pair(net: Net, a: ChatEngine, b: ChatEngine) {
-  expect(b.acceptCode(a.invite()).ok).toBe(true);
+  const owner = a.team && !a.team.left ? net.byId(a.team.owner) : a;
+  if (!owner.team) expect(owner.createTeam('Negozio')).toBe(true);
+  if (b.team && !b.team.left && b.team.id === owner.team!.id) return;
+  expect(b.joinTeam(owner.teamInvite()).ok).toBe(true);
   await net.settle();
 }
 
 const texts = (e: ChatEngine, conv: string) => (e.messages[conv] ?? []).filter((m) => m.kind === 'text').map((m) => m.text);
 const last = (e: ChatEngine, conv: string): Message => { const l = e.messages[conv]; return l[l.length - 1]; };
+const systems = (e: ChatEngine, conv: string) => (e.messages[conv] ?? []).filter((m) => m.kind === 'system').map((m) => m.text);
 
-describe('collegarsi con il codice (QR)', () => {
-  it('una lettura sola collega i due telefoni, coi nomi', async () => {
+describe('entrare nel team con l’invito del titolare', () => {
+  it('una lettura sola: l’operaio entra, i due telefoni si conoscono coi nomi e il ruolo', async () => {
     const net = new Net();
     const anna = net.add('Anna');
     const bruno = net.add('Bruno');
-    const code = anna.invite();
-    expect(anna.invite()).toBe(code); // finché non è usato resta lo stesso
-    expect(bruno.acceptCode(code).ok).toBe(true);
-    expect(bruno.state.contacts[anna.id]).toMatchObject({ name: 'Anna', state: 'pending', via: 'qr' });
+    expect(anna.createTeam('Pellicce Verdi')).toBe(true);
+    const code = anna.teamInvite();
+    expect(anna.teamInvite()).toBe(code); // finché non è usato resta lo stesso
+    expect(bruno.readInvite(code)).toMatchObject({ ok: true, code: { team: 'Pellicce Verdi', ownerName: 'Anna' } });
+    expect(bruno.joinTeam(code).ok).toBe(true);
+    expect(bruno.state.contacts[anna.id]).toMatchObject({ name: 'Anna', state: 'pending', via: 'team' });
+    expect(bruno.canTalk(anna.id)).toBe(false); // non ancora dentro
     await net.settle();
-    expect(bruno.state.contacts[anna.id].state).toBe('ok');
-    expect(anna.state.contacts[bruno.id]).toMatchObject({ name: 'Bruno', state: 'ok', via: 'qr' });
+    expect(bruno.team).toMatchObject({ name: 'Pellicce Verdi', owner: anna.id });
+    expect(bruno.team!.members[bruno.id]).toMatchObject({ name: 'Bruno', role: 'operatore', remote: 'no' });
+    expect(bruno.state.joining).toBeUndefined();
+    expect(bruno.state.contacts[anna.id]).toMatchObject({ state: 'ok', via: 'team' });
+    expect(anna.state.contacts[bruno.id]).toMatchObject({ name: 'Bruno', state: 'ok', via: 'team' });
+    expect(anna.canTalk(bruno.id) && bruno.canTalk(anna.id)).toBe(true);
     expect(anna.state.convs[bruno.id].kind).toBe('direct');
     expect(bruno.state.convs[anna.id].kind).toBe('direct');
+    expect(systems(bruno, anna.id)).toContain('Sei entrato nel team «Pellicce Verdi» di Anna');
+    expect(anna.state.outbox).toHaveLength(0);
     expect(bruno.state.outbox).toHaveLength(0);
-    // l'invito è usato: il codice mostrato dopo è nuovo
-    expect(anna.invite()).not.toBe(code);
+    // l'invito è usato: quello mostrato dopo è nuovo
+    expect(anna.teamInvite()).not.toBe(code);
   });
 
-  it('l’invito vale una volta: un terzo con lo stesso codice non entra', async () => {
+  it('i colleghi compaiono da soli: chi entra conosce tutti quelli che c’erano', async () => {
     const net = new Net();
     const anna = net.add('Anna');
     const bruno = net.add('Bruno');
     const carla = net.add('Carla');
-    const code = anna.invite();
     await pair(net, anna, bruno);
-    expect(carla.acceptCode(code).ok).toBe(true);
+    await pair(net, anna, carla);
+    expect(bruno.state.contacts[carla.id]).toMatchObject({ name: 'Carla', via: 'team', state: 'ok' });
+    expect(carla.state.contacts[bruno.id]).toMatchObject({ name: 'Bruno', via: 'team', state: 'ok' });
+    expect(Object.keys(bruno.state.convs).sort()).toEqual([anna.id, carla.id].sort());
+    bruno.sendText(carla.id, 'ciao Carla');
+    await net.settle();
+    expect(texts(carla, bruno.id)).toEqual(['ciao Carla']);
+  });
+
+  it('l’invito vale una volta: un terzo con lo stesso codice non entra e non può scrivere', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const carla = net.add('Carla');
+    anna.createTeam('Negozio');
+    const code = anna.teamInvite();
+    bruno.joinTeam(code);
+    await net.settle();
+    expect(carla.joinTeam(code).ok).toBe(true);
     await net.settle();
     await net.pass(60_000);
+    expect(anna.team!.members[carla.id]).toBeUndefined();
     expect(anna.state.contacts[carla.id]).toBeUndefined();
+    expect(carla.team).toBeUndefined();
     expect(carla.state.contacts[anna.id].state).toBe('pending');
-    // e ciò che Carla scrive ad Anna non le arriva
-    carla.sendText(anna.id, 'mi leggi?');
-    await net.settle();
-    expect(anna.state.convs[carla.id]).toBeUndefined();
+    expect(carla.sendText(anna.id, 'mi leggi?')).toBeNull();
   });
 
-  it('un invito scaduto non vale; il proprio codice si rifiuta', async () => {
+  it('un invito scaduto non vale; il proprio si rifiuta; il codice della chat di prima si riconosce', async () => {
     const net = new Net();
     const anna = net.add('Anna');
     const bruno = net.add('Bruno');
-    const code = anna.invite();
-    expect(anna.acceptCode(code)).toEqual({ ok: false, reason: 'mio' });
+    anna.createTeam('Negozio');
+    const code = anna.teamInvite();
+    expect(anna.joinTeam(code)).toEqual({ ok: false, reason: 'mio' });
+    expect(bruno.joinTeam(`SFCHAT1.${anna.id}.abcdefghijkl.QQ`)).toEqual({ ok: false, reason: 'vecchio' });
+    expect(bruno.joinTeam('ciao')).toEqual({ ok: false, reason: 'non-codice' });
     net.now += 25 * 60 * 60 * 1000;
-    bruno.acceptCode(code);
+    bruno.joinTeam(code);
     await net.settle();
-    expect(anna.state.contacts[bruno.id]).toBeUndefined();
+    expect(anna.team!.members[bruno.id]).toBeUndefined();
+    expect(bruno.team).toBeUndefined();
   });
 
-  it('due telefoni che si leggono a vicenda restano collegati una volta sola', async () => {
+  it('il link con il codice dentro vale come il codice', async () => {
     const net = new Net();
     const anna = net.add('Anna');
     const bruno = net.add('Bruno');
-    bruno.acceptCode(anna.invite());
-    anna.acceptCode(bruno.invite());
+    anna.createTeam('Negozio');
+    expect(bruno.joinTeam(`syncroflow://team/join?code=${encodeURIComponent(anna.teamInvite())}`).ok).toBe(true);
     await net.settle();
-    expect(anna.state.contacts[bruno.id].state).toBe('ok');
-    expect(bruno.state.contacts[anna.id].state).toBe('ok');
-    expect(anna.state.outbox).toHaveLength(0);
+    expect(bruno.team?.owner).toBe(anna.id);
+  });
+
+  it('conferma e elenco persi: la richiesta ripetuta (invito già usato) fa ripartire l’elenco', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    anna.createTeam('Negozio');
+    net.filter = (from) => from !== 'Anna'; // tutto ciò che parte da Anna si perde
+    bruno.joinTeam(anna.teamInvite());
+    await net.settle();
+    expect(anna.team!.members[bruno.id]).toBeDefined();
+    expect(bruno.team).toBeUndefined();
+    net.filter = () => true;
+    // Anna riprova da sola l'elenco; e anche Bruno rimanda la richiesta
+    await net.pass(5000);
+    await net.pass(13_000);
+    expect(bruno.team?.owner).toBe(anna.id);
     expect(bruno.state.outbox).toHaveLength(0);
-    expect(Object.keys(anna.state.convs)).toEqual([bruno.id]);
+    expect(Object.values(anna.team!.members).filter((m) => m.id === bruno.id)).toHaveLength(1);
+  });
+
+  it('la richiesta ripetuta da chi è già dentro riceve di nuovo l’elenco', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    anna.createTeam('Negozio');
+    const code = anna.teamInvite();
+    bruno.joinTeam(code);
+    await net.settle();
+    const rev = anna.team!.rev;
+    // Bruno perde il team (per esempio un archivio vecchio) e rimanda la stessa richiesta: l'invito è già usato
+    bruno.state.team = undefined;
+    bruno.joinTeam(code);
+    await net.settle();
+    expect(bruno.team?.owner).toBe(anna.id);
+    expect(anna.team!.rev).toBe(rev);
+  });
+
+  it('non si entra in un altro team se si è già in un team con altre persone', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const dario = net.add('Dario');
+    await pair(net, anna, bruno);
+    dario.createTeam('Altro');
+    expect(bruno.joinTeam(dario.teamInvite())).toEqual({ ok: false, reason: 'gia-nel-team' });
+    expect(anna.createTeam('Di nuovo')).toBe(false);
+  });
+});
+
+describe('il titolare gestisce il team', () => {
+  it('toglie un operaio: lo sa, non scrive e non riceve più; gli altri smettono di parlargli', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const carla = net.add('Carla');
+    await pair(net, anna, bruno);
+    await pair(net, anna, carla);
+    expect(anna.removeMember(bruno.id)).toBe(true);
+    await net.settle();
+    expect(bruno.team?.left).toBe(true);
+    expect(systems(bruno, anna.id)).toContain('Anna ti ha tolto dal team');
+    expect(carla.team!.members[bruno.id].removed).toBe(true);
+    expect(carla.canTalk(bruno.id)).toBe(false);
+    expect(bruno.sendText(anna.id, 'ancora qui?')).toBeNull();
+    expect(carla.sendText(bruno.id, 'ciao')).toBeNull();
+    // anche un messaggio fatto a mano da Bruno non entra più
+    const before = texts(anna, bruno.id).length;
+    bruno.state.team = { ...bruno.team!, left: undefined, members: { ...bruno.team!.members, [bruno.id]: { ...bruno.team!.members[bruno.id], removed: undefined } } };
+    bruno.sendText(anna.id, 'fammi rientrare');
+    await net.settle();
+    expect(texts(anna, bruno.id)).toHaveLength(before);
+    // la storia resta
+    expect(anna.state.convs[bruno.id]).toBeDefined();
+  });
+
+  it('ruolo e permesso cambiati arrivano a tutti', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const carla = net.add('Carla');
+    await pair(net, anna, bruno);
+    await pair(net, anna, carla);
+    expect(anna.setRole(bruno.id, 'responsabile')).toBe(true);
+    expect(anna.setRole(bruno.id, 'titolare')).toBe(false);
+    expect(anna.setRemote(carla.id, 'always')).toBe(true);
+    await net.settle();
+    expect(bruno.team!.members[bruno.id].role).toBe('responsabile');
+    expect(carla.team!.members[bruno.id].role).toBe('responsabile');
+    expect(bruno.team!.members[carla.id].remote).toBe('always');
+    // solo il titolare cambia il team
+    expect(bruno.removeMember(carla.id)).toBe(false);
+    expect(bruno.setRemote(bruno.id, 'always')).toBe(false);
+  });
+
+  it('un elenco più vecchio, o mandato da chi non è il titolare, non vale', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const carla = net.add('Carla');
+    await pair(net, anna, bruno);
+    await pair(net, anna, carla);
+    const old = net.wire.filter((w) => w.from === 'Anna' && net.peek(w)?.t === 'roster' && w.topic === inboxTopic(bruno.id)).shift()!.env;
+    anna.setRole(bruno.id, 'lettura');
+    await net.settle();
+    bruno.receive(copy(old));
+    await net.settle();
+    expect(bruno.team!.members[bruno.id].role).toBe('lettura');
+    expect(bruno.team!.members[carla.id]).toBeDefined();
+  });
+
+  it('il nome nuovo del titolare arriva nell’elenco', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    await pair(net, anna, bruno);
+    anna.setName('Anna Verdi');
+    await net.settle();
+    expect(bruno.team!.members[anna.id].name).toBe('Anna Verdi');
+  });
+});
+
+describe('da lontano: internet solo col permesso del titolare', () => {
+  async function far() {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    await pair(net, anna, bruno); // l'invito sul Wi-Fi del negozio
+    net.internetOnly = true; // poi Bruno va a casa
+    return { net, anna, bruno };
+  }
+
+  it('senza permesso nessun messaggio passa da internet, in nessuno dei due versi', async () => {
+    const { net, anna, bruno } = await far();
+    anna.sendText(bruno.id, 'ci sei?');
+    bruno.sendText(anna.id, 'sono a casa');
+    await net.pass(5000);
+    expect(texts(bruno, anna.id)).toEqual(['sono a casa']);
+    expect(texts(anna, bruno.id)).toEqual(['ci sei?']);
+    expect(statusOf(last(anna, bruno.id))).toBe('pending');
+    expect(net.wire.filter((w) => w.via === 'net' && ['msg', 'hello', 'read'].includes(net.peek(w)?.t))).toEqual([]);
+  });
+
+  it('un telefono che ci prova lo stesso viene scartato da chi riceve', async () => {
+    const { net, anna, bruno } = await far();
+    net.rogue.add('Bruno');
+    bruno.sendText(anna.id, 'passo lo stesso');
+    await net.pass(5000);
+    expect(texts(anna, bruno.id)).toEqual([]);
+    expect(statusOf(last(bruno, anna.id))).toBe('sent'); // partito, ma nessuno lo conferma
+  });
+
+  it('l’operaio chiede, il titolare dice «sì, per oggi»: i messaggi passano; a fine giornata di nuovo no', async () => {
+    const { net, anna, bruno } = await far();
+    bruno.sendText(anna.id, 'posso lavorare da casa?');
+    expect(bruno.askRemote()).toBe(true);
+    await net.settle();
+    expect(Object.keys(anna.team!.asks ?? {})).toEqual([bruno.id]);
+    expect(anna.setRemote(bruno.id, endOfDay(net.now))).toBe(true);
+    expect(anna.team!.asks?.[bruno.id]).toBeUndefined();
+    await net.settle();
+    expect(grantLabel(bruno.team!.members[bruno.id].remote, net.now)).toBe('Fino alle 23:59');
+    // la fila di Bruno riparte (al prossimo giro) e il messaggio arriva da internet
+    await net.pass(20_000);
+    expect(texts(anna, bruno.id)).toEqual(['posso lavorare da casa?']);
+    anna.sendText(bruno.id, 'sì, per oggi');
+    await net.settle();
+    expect(texts(bruno, anna.id)).toContain('sì, per oggi');
+    // il giorno dopo il permesso non vale più
+    net.now = endOfDay(net.now) + 60_000;
+    anna.sendText(bruno.id, 'buongiorno');
+    await net.pass(5000);
+    expect(texts(bruno, anna.id)).not.toContain('buongiorno');
+  });
+
+  it('una strada chiusa verso un collega non ferma gli altri', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const carla = net.add('Carla');
+    await pair(net, anna, bruno);
+    await pair(net, anna, carla);
+    anna.setRemote(bruno.id, 'always');
+    await net.settle();
+    net.internetOnly = true; // Carla senza permesso
+    anna.sendText(carla.id, 'per Carla');
+    await net.settle();
+    anna.sendText(bruno.id, 'per Bruno');
+    await net.settle();
+    expect(texts(bruno, anna.id)).toEqual(['per Bruno']);
+    expect(texts(carla, anna.id)).toEqual([]);
+    // Carla torna in negozio: sul Wi-Fi parte subito
+    net.internetOnly = false;
+    anna.linkUp(carla.id);
+    await net.settle();
+    expect(texts(carla, anna.id)).toEqual(['per Carla']);
+  });
+
+  it('il titolare impara l’indirizzo sul Wi-Fi dell’operaio dal suo «ci sono»', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    net.addrs.set('Bruno', ['192.168.8.115:47821', '8.8.8.8:47821']);
+    await pair(net, anna, bruno);
+    expect(anna.state.contacts[bruno.id].addrs).toEqual(['192.168.8.115:47821']);
+    expect(anna.team!.members[bruno.id].addrs).toEqual(['192.168.8.115:47821']);
+    anna.setRole(bruno.id, 'lettura');
+    await net.settle();
+    net.addrs.set('Bruno', ['192.168.8.120:47821']);
+    bruno.online();
+    await net.settle();
+    expect(anna.state.contacts[bruno.id].addrs).toEqual(['192.168.8.120:47821']);
+  });
+});
+
+describe('telefoni della prima versione (collegati col QR della chat)', () => {
+  it('l’archivio di prima, senza team, si apre intatto; si legge ma non si scrive', () => {
+    const net = new Net();
+    const sara = newKeyPair(random);
+    const mario = newKeyPair(random);
+    const t0 = net.now - 3600_000;
+    const old: ChatSnapshot = {
+      state: {
+        v: 1, me: { id: sara.publicKey, name: 'Sara' },
+        contacts: { [mario.publicKey]: { id: mario.publicKey, name: 'Mario', addedAt: t0, via: 'qr', state: 'ok' } },
+        convs: { [mario.publicKey]: { id: mario.publicKey, kind: 'direct', name: '', members: [], rev: 0, createdAt: t0, unread: 1 } },
+        outbox: [{ eid: 'eid-vecchio-1', to: mario.publicKey, p: { t: 'pair', eid: 'eid-vecchio-1', token: 'tokentoken12', name: 'Sara', s: sara.publicKey, r: mario.publicKey } as any, state: 'queued', tries: 0, fails: 0, nextAt: 0 }],
+        invites: [{ token: 'vecchioinvito', exp: net.now + 1000 }],
+      },
+      messages: { [mario.publicKey]: [{ id: 'm1abcdef', conv: mario.publicKey, from: mario.publicKey, kind: 'text', text: 'Ciao', at: t0, arrivedAt: t0 }] },
+    };
+    const engine = net.add('Sara', copy(old), sara.secretKey);
+    expect(engine.state.contacts[mario.publicKey]).toMatchObject({ name: 'Mario', via: 'qr' });
+    expect(texts(engine, mario.publicKey)).toEqual(['Ciao']);
+    expect(engine.state.outbox).toEqual([]); // la richiesta col QR non parte più
+    expect(engine.team).toBeUndefined();
+    expect(engine.canTalk(mario.publicKey)).toBe(false);
+    expect(engine.sendText(mario.publicKey, 'ci sei?')).toBeNull();
+  });
+
+  it('Mario entra nel team di Sara con la stessa chiave: la stessa conversazione continua', async () => {
+    const net = new Net();
+    const sara = newKeyPair(random);
+    const mario = newKeyPair(random);
+    const t0 = net.now - 3600_000;
+    const saraOld: ChatSnapshot = {
+      state: { v: 1, me: { id: sara.publicKey, name: 'Sara' }, contacts: { [mario.publicKey]: { id: mario.publicKey, name: 'Mario', addedAt: t0, via: 'qr', state: 'ok' } },
+        convs: { [mario.publicKey]: { id: mario.publicKey, kind: 'direct', name: '', members: [], rev: 0, createdAt: t0, unread: 0 } }, outbox: [], invites: [] },
+      messages: { [mario.publicKey]: [{ id: 'm1abcdef', conv: mario.publicKey, from: mario.publicKey, kind: 'text', text: 'Ciao', at: t0, arrivedAt: t0 }] },
+    };
+    const marioOld: ChatSnapshot = {
+      state: { v: 1, me: { id: mario.publicKey, name: 'Mario' }, contacts: { [sara.publicKey]: { id: sara.publicKey, name: 'Sara', addedAt: t0, via: 'qr', state: 'ok' } },
+        convs: { [sara.publicKey]: { id: sara.publicKey, kind: 'direct', name: '', members: [], rev: 0, createdAt: t0, unread: 0 } }, outbox: [], invites: [] },
+      messages: { [sara.publicKey]: [{ id: 'm1abcdef', conv: sara.publicKey, from: mario.publicKey, kind: 'text', text: 'Ciao', at: t0, arrivedAt: t0, to: { [sara.publicKey]: 'read' } }] },
+    };
+    const s = net.add('Sara', saraOld, sara.secretKey);
+    const m = net.add('Mario', marioOld, mario.secretKey);
+    s.createTeam('Negozio');
+    expect(m.joinTeam(s.teamInvite()).ok).toBe(true);
+    await net.settle();
+    expect(s.state.contacts[mario.publicKey].via).toBe('team');
+    expect(Object.keys(s.state.convs)).toEqual([mario.publicKey]);
+    m.sendText(sara.publicKey, 'eccomi nel team');
+    await net.settle();
+    expect(texts(s, mario.publicKey)).toEqual(['Ciao', 'eccomi nel team']);
   });
 });
 
@@ -473,7 +780,7 @@ describe('gruppi', () => {
     await net.settle();
     expect(bruno.state.convs[g.id]).toMatchObject({ kind: 'group', name: 'Turno mattina', admin: anna.id });
     expect(bruno.state.convs[g.id].members.sort()).toEqual([anna.id, bruno.id, carla.id].sort());
-    expect(bruno.state.contacts[carla.id]).toMatchObject({ name: 'Carla', via: 'group' });
+    expect(bruno.state.contacts[carla.id]).toMatchObject({ name: 'Carla', via: 'team' });
     bruno.sendText(g.id, 'Buongiorno a tutti');
     await net.settle();
     expect(texts(anna, g.id)).toEqual(['Buongiorno a tutti']);
