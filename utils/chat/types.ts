@@ -27,6 +27,8 @@ export interface Contact {
   seenAt?: number;
   /** ha detto «esco» (app chiusa o in secondo piano): non è in linea finché non si rifà sentire */
   away?: boolean;
+  /** da quando è in linea o raggiungibile senza interruzioni (per «In linea da 12 min») */
+  since?: number;
 }
 
 export interface Conversation {

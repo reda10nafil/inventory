@@ -83,7 +83,7 @@ export function dayLabel(ts: number, now: number): string {
 /** Tre stati (2/12, richiesta dell'utente). `online`: il telefono risponde adesso (collegato sulla stessa rete Wi-Fi o
  *  sentito da poco); `away`: ha l'app in secondo piano o lo schermo bloccato. Né l'uno né l'altro: spento o
  *  irraggiungibile, con l'ora dell'ultimo contatto (`seenAt`). */
-export interface Presence { online: boolean; away?: boolean; seenAt?: number }
+export interface Presence { online: boolean; away?: boolean; seenAt?: number; since?: number }
 
 /** Dagli indizi, mai dal solo «esco»: raggiungibile se collegato sul Wi-Fi o sentito negli ultimi `onlineMs`; con
  *  l'ultimo «esco» non smentito l'app è in secondo piano. Un telefono che tace del tutto passa a «Ultimo accesso». */
@@ -91,14 +91,32 @@ export function presenceOf(c: Contact | undefined, linked: boolean, now: number,
   if (!c) return { online: false };
   const recent = c.seenAt !== undefined && now - c.seenAt < onlineMs;
   const online = linked || recent;
-  return { online, ...(online && c.away && { away: true }), seenAt: c.seenAt };
+  const since = online && c.since !== undefined && c.since <= now ? c.since : undefined;
+  return { online, ...(online && c.away && { away: true }), seenAt: c.seenAt, ...(since !== undefined && { since }) };
 }
 
-/** «In linea» (app aperta), «Raggiungibile» (app in secondo piano o schermo bloccato), «Ultimo accesso oggi alle
- *  09:12», «… ieri alle 18:40», «… il 28/11 alle 10:02», «Mai collegato». */
+/** Quanto tempo: «poco», «12 min», «3 h», «2 giorni». */
+function span(ms: number): string {
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return 'poco';
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} h`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? '1 giorno' : `${d} giorni`;
+}
+
+/** «In linea da 12 min» (app aperta), «Raggiungibile da 3 h» (app in secondo piano o schermo bloccato), «Ultimo
+ *  accesso 5 min fa» (entro l'ora), «… oggi alle 09:12», «… ieri alle 18:40», «… il 28/11 alle 10:02»; «Non ancora
+ *  collegato» solo se il suo telefono non si è mai fatto sentire da questo. */
 export function presenceLabel(p: Presence, now: number): string {
-  if (p.online) return p.away ? 'Raggiungibile' : 'In linea';
-  if (p.seenAt === undefined) return 'Mai collegato';
+  if (p.online) {
+    const state = p.away ? 'Raggiungibile' : 'In linea';
+    return p.since !== undefined ? `${state} da ${span(now - p.since)}` : state;
+  }
+  if (p.seenAt === undefined) return 'Non ancora collegato';
+  const ago = now - p.seenAt;
+  if (ago >= 0 && ago < 3_600_000) return ago < 60_000 ? 'Ultimo accesso poco fa' : `Ultimo accesso ${span(ago)} fa`;
   const days = daysBetween(p.seenAt, now);
   const d = new Date(p.seenAt);
   const day = days <= 0 ? 'oggi' : days === 1 ? 'ieri' : `il ${two(d.getDate())}/${two(d.getMonth() + 1)}`;

@@ -1072,7 +1072,7 @@ describe('in linea e ultimo accesso', () => {
     const seen = anna.state.contacts[bruno.id].seenAt;
     expect(seen).toBe(net.now);
     expect(presenceOf(anna.state.contacts[bruno.id], false, net.now, ONLINE_MS).online).toBe(true);
-    expect(presenceLabel(presenceOf(anna.state.contacts[bruno.id], false, net.now, ONLINE_MS), net.now)).toBe('In linea');
+    expect(presenceLabel(presenceOf(anna.state.contacts[bruno.id], false, net.now, ONLINE_MS), net.now)).toBe('In linea da poco');
 
     // battito senza risposta: Bruno non riceve un «ci sei?» indietro
     const before = net.wire.length;
@@ -1088,14 +1088,15 @@ describe('in linea e ultimo accesso', () => {
     // «esco» con il Wi-Fi ancora collegato: raggiungibile, app in secondo piano (non «fuori linea»)
     const p = presenceOf(c, true, net.now, ONLINE_MS);
     expect(p).toMatchObject({ online: true, away: true });
-    expect(presenceLabel(p, net.now)).toBe('Raggiungibile');
+    expect(presenceLabel(p, net.now)).toBe('Raggiungibile da poco');
     // e finché il suo ultimo segnale è recente, anche senza Wi-Fi
-    expect(presenceLabel(presenceOf(c, false, net.now + 10_000, ONLINE_MS), net.now)).toBe('Raggiungibile');
+    expect(presenceLabel(presenceOf(c, false, net.now + 10_000, ONLINE_MS), net.now)).toBe('Raggiungibile da poco');
     // poi tace del tutto (telefono spento, o l'app fermata dal sistema): ultimo accesso
     const gone = presenceOf(c, false, net.now + ONLINE_MS, ONLINE_MS);
     expect(gone.online).toBe(false);
     expect(gone.away).toBeUndefined();
-    expect(presenceLabel(gone, net.now + ONLINE_MS)).toBe(`Ultimo accesso oggi alle ${clock(net.now)}`);
+    expect(presenceLabel(gone, net.now + ONLINE_MS)).toBe('Ultimo accesso 1 min fa');
+    expect(presenceLabel(gone, net.now + 2 * 3_600_000)).toBe(`Ultimo accesso oggi alle ${clock(net.now)}`);
 
     net.now += 30_000;
     bruno.beat();
@@ -1155,13 +1156,49 @@ describe('in linea e ultimo accesso', () => {
     expect(anna.state.contacts[bruno.id].seenAt).toBe(net.now);
   });
 
+  it('«da quando» resta finché si sente; l’elenco nuovo del titolare non cancella l’ultimo accesso (2/12)', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    const carla = net.add('Carla');
+    await pair(net, anna, bruno);
+    await pair(net, anna, carla);
+    anna.setRemote(carla.id, 'always');
+    anna.setRemote(bruno.id, 'always');
+    await net.settle();
+    net.now += 5 * 60_000;
+    carla.beat();
+    await net.settle();
+    const start = net.now;
+    for (let i = 0; i < 24; i++) { net.now += 30_000; carla.beat(); await net.settle(); }
+    const on = presenceOf(bruno.state.contacts[carla.id], false, net.now, ONLINE_MS);
+    expect(on.since).toBe(start);
+    expect(presenceLabel(on, net.now)).toBe('In linea da 12 min');
+    // Carla si stacca; poi il titolare cambia il team (elenco nuovo a tutti)
+    net.now += 10 * 60_000;
+    anna.setRole(bruno.id, 'responsabile');
+    await net.settle();
+    const off = presenceOf(bruno.state.contacts[carla.id], false, net.now, ONLINE_MS);
+    expect(off.online).toBe(false);
+    expect(presenceLabel(off, net.now)).toBe('Ultimo accesso 10 min fa');
+    // torna: «da quando» riparte
+    carla.beat();
+    await net.settle();
+    expect(presenceLabel(presenceOf(bruno.state.contacts[carla.id], false, net.now, ONLINE_MS), net.now)).toBe('In linea da poco');
+  });
+
   it('scritte: ieri, giorni prima, mai', () => {
     const now = new Date(2026, 11, 2, 9, 0).getTime();
     const ieri = new Date(2026, 11, 1, 18, 40).getTime();
     const prima = new Date(2026, 10, 28, 10, 2).getTime();
     expect(presenceLabel({ online: false, seenAt: ieri }, now)).toBe('Ultimo accesso ieri alle 18:40');
     expect(presenceLabel({ online: false, seenAt: prima }, now)).toBe('Ultimo accesso il 28/11 alle 10:02');
-    expect(presenceLabel({ online: false }, now)).toBe('Mai collegato');
+    expect(presenceLabel({ online: false }, now)).toBe('Non ancora collegato');
+    expect(presenceLabel({ online: false, seenAt: now - 30_000 }, now)).toBe('Ultimo accesso poco fa');
+    expect(presenceLabel({ online: false, seenAt: now - 12 * 60_000 }, now)).toBe('Ultimo accesso 12 min fa');
+    expect(presenceLabel({ online: true, since: now - 3 * 3_600_000 }, now)).toBe('In linea da 3 h');
+    expect(presenceLabel({ online: true, away: true, since: now - 25 * 60_000 }, now)).toBe('Raggiungibile da 25 min');
+    expect(presenceLabel({ online: true }, now)).toBe('In linea');
     expect(presenceOf(undefined, true, now).online).toBe(false);
   });
 });

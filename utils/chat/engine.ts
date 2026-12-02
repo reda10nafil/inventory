@@ -299,8 +299,9 @@ export class ChatEngine {
     const now = this.d.now();
     this.state.joining = { owner, token, team: teamName, ownerName, addrs, at: now };
     const known = this.state.contacts[owner];
+    // `...known`: restano foto, ultimo contatto e «da quando» (2/12: prima si perdevano e diventava «Mai collegato»)
     this.state.contacts[owner] = {
-      id: owner, name: known?.name || ownerName || NO_NAME, addedAt: known?.addedAt ?? now, via: 'team',
+      ...known, id: owner, name: known?.name || ownerName || NO_NAME, addedAt: known?.addedAt ?? now, via: 'team',
       state: known?.state === 'ok' && team?.owner === owner && !team.left ? 'ok' : 'pending', ...(addrs.length && { addrs }),
     };
     this.ensureDirect(owner);
@@ -705,7 +706,9 @@ export class ChatEngine {
     const away = said ?? !!c.away;
     const now = this.d.now();
     if (!!c.away === away && c.seenAt !== undefined && now - c.seenAt < SEEN_SAVE_MS && now >= c.seenAt) return;
-    const next: Contact = { ...c, seenAt: now };
+    // «da quando» è in linea (o raggiungibile): riparte se prima non si sentiva o se è passato da aperta a dietro
+    const wasOn = c.seenAt !== undefined && now >= c.seenAt && now - c.seenAt < ONLINE_MS;
+    const next: Contact = { ...c, seenAt: now, since: wasOn && !!c.away === away && c.since !== undefined ? c.since : now };
     if (away) next.away = true; else delete next.away;
     this.state.contacts[peer] = next;
     this.dirtyMeta = true;
@@ -805,7 +808,7 @@ export class ChatEngine {
       joinedAt: now, ...(p.addrs && { addrs: p.addrs }),
     };
     const known = this.state.contacts[from];
-    this.state.contacts[from] = { id: from, name, addedAt: known?.addedAt ?? now, via: 'team', state: 'ok', ...(p.addrs && { addrs: p.addrs }) };
+    this.state.contacts[from] = { ...known, id: from, name, addedAt: known?.addedAt ?? now, via: 'team', state: 'ok', ...(p.addrs && { addrs: p.addrs }) };
     this.ensureDirect(from);
     this.system(from, `${name} è entrato nel team`);
     this.sendNow(from, { t: 'ack', eids: [p.eid] });
@@ -841,10 +844,11 @@ export class ChatEngine {
     for (const m of wire.members) {
       if (m.id === this.id || m.removed) continue;
       const known = this.state.contacts[m.id];
+      // `...known`: foto, ultimo contatto e «da quando» restano anche quando arriva l'elenco nuovo (2/12: prima ogni
+      // elenco li cancellava e chi si staccava risultava «Mai collegato»)
       this.state.contacts[m.id] = {
-        id: m.id, name: known?.name || m.name || NO_NAME, addedAt: known?.addedAt ?? now, via: 'team', state: 'ok',
+        ...known, id: m.id, name: known?.name || m.name || NO_NAME, addedAt: known?.addedAt ?? now, via: 'team', state: 'ok',
         ...((m.addrs ?? known?.addrs) && { addrs: m.addrs ?? known?.addrs }),
-        ...(known?.photo && { photo: known.photo }), ...(known?.photoAt && { photoAt: known.photoAt }),
       };
       // collega nuovo per me (o team nuovo): gli mando la mia foto
       if (!same || !known || known.via !== 'team' || known.state !== 'ok') newPeers.push(m.id);
