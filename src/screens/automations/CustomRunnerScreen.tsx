@@ -330,7 +330,7 @@ export default function CustomRunnerScreen() {
 
     if (!automation) {
         return (
-            <SafeAreaView edges={['top']} style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+            <SafeAreaView edges={['top', 'bottom']} style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
                 <Backdrop />
                 <AppIcon name="error-outline" size={64} color={t.colors.textSecondary} />
                 <Text style={{ color: t.colors.textSecondary, marginTop: 16, fontSize: 16 }}>Automazione non trovata</Text>
@@ -345,7 +345,7 @@ export default function CustomRunnerScreen() {
     const meta = currentStep ? stepMeta(currentStep.type) : null;
 
     return (
-        <SafeAreaView edges={['top']} style={styles.container}>
+        <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
             <Backdrop />
             {/* Header */}
             <View style={styles.header}>

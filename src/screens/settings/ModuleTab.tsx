@@ -8,6 +8,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView, ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { useCustomFields } from '../../../contexts/CustomFieldsContext';
 import { useFurTypes } from '../../../contexts/FurTypesContext';
@@ -64,6 +65,7 @@ interface Props {
 
 export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateField }: Props) {
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const t = useTheme();
   const { customFields } = useCustomFields();
   const formModels = useFormModels();
@@ -336,7 +338,7 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateF
     <GestureHandlerRootView style={styles.container}>
       <GestureScrollView
         ref={scrollRef}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
         scrollEnabled={scrollOn}
         onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}

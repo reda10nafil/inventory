@@ -129,7 +129,7 @@ export default function ScannerActionScreen() {
 
   if (type === 'location' && location) {
     return (
-      <SafeAreaView edges={['top']} style={styles.container}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
         <Backdrop />
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <View style={[styles.headerCard, { borderLeftColor: location.color, borderLeftWidth: 6 }]}>
@@ -175,7 +175,7 @@ export default function ScannerActionScreen() {
 
   if (type === 'library' && library) {
     return (
-      <SafeAreaView edges={['top']} style={styles.container}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
         <Backdrop />
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <View style={[styles.headerCard, { borderLeftColor: t.colors.accent, borderLeftWidth: 6 }]}>
@@ -216,7 +216,7 @@ export default function ScannerActionScreen() {
       .filter((p) => !p.deletedAt && (productShelfId(p, shelves) === shelf.id || (isStocked(p) && qtyAt(p, key) > 0)))
       .sort((a, b) => a.sku.localeCompare(b.sku));
     return (
-      <SafeAreaView edges={['top']} style={styles.container}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
         <Backdrop />
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <View style={[styles.headerCard, { borderLeftColor: place?.color || t.colors.accent, borderLeftWidth: 6 }]}>
@@ -274,7 +274,7 @@ export default function ScannerActionScreen() {
       Alert.alert('Movimento registrato', text, [{ text: 'OK', onPress: () => router.back() }]);
     };
     return (
-      <SafeAreaView edges={['top']} style={styles.container}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
         <Backdrop />
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -489,7 +489,7 @@ function NotFoundScreen({ message, router }: { message: string, router: any }) {
   const t = useTheme();
   const styles = useStyles();
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
+    <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
       <Backdrop />
       <View style={styles.errorContainer}>
         <AppIcon name="error-outline" size={64} color={t.colors.error} />

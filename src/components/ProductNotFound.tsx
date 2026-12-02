@@ -17,7 +17,7 @@ export function ProductNotFound() {
   const styles = useStyles();
   const router = useRouter();
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
+    <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
       <Backdrop />
       <View style={styles.box}>
         <AppIcon name="search-off" size={56} color={t.colors.textMuted} />

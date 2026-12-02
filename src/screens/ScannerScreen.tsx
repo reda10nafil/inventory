@@ -275,7 +275,7 @@ export default function ScannerScreen() {
 
 
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
+    <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
       <Backdrop />
       <View style={styles.header}>
         {/* IND-P4 (ticket 28): X che torna da dove si era (Automazioni; da un indirizzo la scheda madre di C2) */}

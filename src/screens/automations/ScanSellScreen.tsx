@@ -131,7 +131,7 @@ export default function ScanSellScreen() {
     };
 
     return (
-        <SafeAreaView edges={['top']} style={styles.container}>
+        <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
             <Backdrop />
             <View style={styles.header}>
                 <Pressable onPress={() => router.back()} style={styles.backButton}>
