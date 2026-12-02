@@ -101,4 +101,16 @@ internet con permesso», «Senza permesso».
 7. **Telefoni sincronizzati**: prodotti, automazioni, movimenti non passano ancora tra i telefoni del team. Servono
    «corsie» che portino i cambiamenti senza doppioni e senza errori, e il coordinamento del lavoro tra operatori. È
    NET1: grande, da mappare prima (le strade Wi-Fi e internet di questo branch si possono riusare); se tocca Supabase
-   serve il sì dell'utente.
+   serve il sì dell'utente. Oggi i due telefoni hanno inventari diversi (sull'S25 i 26 prodotti veri, sul Poco altri):
+   **al primo collegamento non devono cancellarsi a vicenda**. Prima di provarlo si chiede all'utente quale tenere o se
+   unirli.
+
+## In che ordine arriva il resto (proposta)
+
+1. **Questo branch**: team, invito, Wi-Fi del negozio e internet col permesso (fatto; da riprovare la versione `a193042`).
+2. **Inventario uguale su tutti i telefoni del team** (NET1): prima la mappa del lavoro, poi la prima unione (con la
+   scelta dell'utente: tenere l'S25, tenere il Poco o unirli), poi i cambiamenti di tutti i giorni sulle stesse strade
+   della chat (Wi-Fi prima, internet col permesso), senza doppioni. Poi automazioni e coordinamento del lavoro.
+3. **Avvisi e suoni della chat** (ticket 44 / CHAT5): avviso a comparsa, suono, chat in Suoni e notifiche, avviso con
+   l'app chiusa.
+4. **Primo avvio**: Accedi con Google, Registrati con Google, Entra con l'invito.
