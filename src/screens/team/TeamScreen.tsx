@@ -60,6 +60,13 @@ export default function TeamScreen() {
   // l'ora per i permessi «fino alle…» e la strada dei colleghi
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 15_000); return () => clearInterval(i); }, []);
 
+  // la riga «Risposta mandata…» resta qualche secondo (prima del `return` anticipato: gli hook sono sempre gli stessi)
+  useEffect(() => {
+    if (!answered) return undefined;
+    const tm = setTimeout(() => setAnswered(''), 10_000);
+    return () => clearTimeout(tm);
+  }, [answered]);
+
   // Codice arrivato da un link: scritto nella casella, da confermare
   useEffect(() => {
     if (typeof params.code === 'string' && params.code) { setTyping(true); setText(params.code); }
@@ -142,11 +149,6 @@ export default function TeamScreen() {
   const answer = (id: PeerId, grant: 'no' | 'always' | number, said: string) => {
     if (chat.setRemote(id, grant)) setAnswered(`Risposta mandata a ${team?.members[id]?.name || 'Collega'}: ${said}. La legge anche nella chat.`);
   };
-  useEffect(() => {
-    if (!answered) return undefined;
-    const tm = setTimeout(() => setAnswered(''), 10_000);
-    return () => clearTimeout(tm);
-  }, [answered]);
 
   // «Cerca i colleghi sul Wi-Fi»: dopo il tocco si dice sempre com'è andata
   const search = () => {
