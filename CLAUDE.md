@@ -2,10 +2,12 @@
 
 Puntatore sottile: requisiti, stato verificato e cronologia stanno in `piani di implementazione/` (README, PIANO_IMPLEMENTAZIONE.md, CRONOLOGIA.md). Regole graphify in `AGENTS.md`.
 
+Memoria del progetto (dal 2 dicembre 2026): `PROJECT.md` (stato, verificato, blocchi, prossimo passo), `CHANGELOG.md` (cronologia breve) e vault `_memoria/` (VAULT-INDEX, Mappa, Continuità, Prossimi passi, diario). Leggerli a inizio sessione. Il vault è registrato in `~/.claude/skills/checkpoint-sessione/progetti-esterni.json`: a fine lavoro eseguire la skill `checkpoint-sessione` con `--cwd "D:/FurInventory Pro/inventory"`.
+
 ## Architettura e stack
 - React Native 0.81.5 + React 19.1, TypeScript 5.9, entry `index.js` → `App.tsx` (navigazione React Navigation, ex expo-router "ejected"; la cartella `app/` è residuo).
 - Pacchetti Expo ancora presenti (expo 54) e usati per la versione web (`expo start --web`, react-native-web, Metro).
-- Backend: Supabase (`backend-auth/supabase/`, URL e chiave publishable in `app.json` → `extra`), Google Drive/Sheets (`backend-auth/google/`), sync LAN mesh (`src/services/mesh*`).
+- Backend: Supabase (`backend-auth/supabase/`, URL e chiave publishable in `app.json` → `extra`), Google Drive/Sheets (`backend-auth/google/`), sync LAN mesh (`src/services/mesh*`). Chat cifrata e team (2/12): `utils/chat/`, `src/services/chat/` (Wi-Fi del negozio e Supabase Realtime broadcast), `contexts/ChatContext.tsx`, `src/screens/team/`.
 - Stato: React Context in `contexts/` (Inventory, Locations, CustomFields, Layout, Automations, GS1Config, HardwareConfig, Auth).
 - `syncro_flow_flutter/`: app Flutter v2, prodotto SaaS distinto.
 - Repo GitHub: `reda10nafil/inventory` (main). La copia `../onspace-9b4wtn-11197` punta a un altro repo con la stessa storia.
@@ -26,9 +28,10 @@ Puntatore sottile: requisiti, stato verificato e cronologia stanno in `piani di 
 - 2026-11-26 — Accesso facoltativo: «Accedi con Google» nelle Impostazioni del telefono accende il cloud dello spazio (unione dell'inventario intero, foto online, backup su Drive). `LOGIN_ENABLED` resta `false`: nessun obbligo di accesso. Mai provato su due telefoni (ticket 36 in `piani di implementazione/funzionalita/issues/`).
 
 ## Roadmap e stato
-- Vedi `piani di implementazione/PIANO_IMPLEMENTAZIONE.md`.
-- Dal 1° dicembre 2026 l'ordine dei lavori è in `piani di implementazione/funzionalita/map-4.md` (ticket 35-49).
-- Da verificare: Android, NFC e mesh su dispositivo reale.
+- Stato attuale e prossimo passo: `PROJECT.md`. Requisiti: `piani di implementazione/PIANO_IMPLEMENTAZIONE.md`.
+- Dal 1° dicembre 2026 l'ordine dei lavori è in `piani di implementazione/funzionalita/map-4.md` (ticket 35-53).
+- Provati su due telefoni veri (2/12): chat e team. Da verificare: inventario tra telefoni (NET1, non ancora costruito), accesso Google e cloud su due telefoni, NFC su dispositivo reale.
 
 ## Strumenti e MCP del progetto
-- graphify (`graphify-out/`, tracciato in git), Context7, MCP supabase (progetto `ymsnlixracwjgajldryb`).
+- graphify (`graphify-out/`, tracciato in git; aggiornato a `97d5260` il 2/12), Context7, MCP supabase (progetto `ymsnlixracwjgajldryb`).
+- Telefoni via ADB su Tailscale (S25 Ultra e Poco X3 Pro): sempre `adb -s <seriale>`. Skill utili: `checkpoint-sessione`, `react-native-patterns`, `supabase`.
