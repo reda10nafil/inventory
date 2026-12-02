@@ -3,6 +3,32 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 2 dicembre 2026, sera — Rete del team, seconda parte (`claude/rete-fase2b`)
+
+- **Mappa 6** (`funzionalita/map-6-rete-veloce.md`). Decisioni dell'utente:
+  - ordine delle corsie scelto dall'agente;
+  - un account è un'azienda: chi entra prende i dati del team, chi viene tolto li perde.
+- **Codice**:
+  - corsie 0-5 anche su internet: coda, buste raggruppate, freno;
+  - tempi per tappa e andata e ritorno;
+  - inoltro senza doppioni e recupero a cascata oltre il ponte;
+  - ingresso e uscita automatici; schermata «Rete del team» per il titolare;
+  - salvataggi e differenze più leggeri.
+  - Commit `7ae2e3e`, `1c6b2ce` e `6e3b416`; freno corretto a 40 ÷ telefoni dopo l'APK.
+- **Prove**:
+  - jest 981 superati, tsc 0.
+  - Carico con 3-100 telefoni finti, tutti uguali; 5.000 prodotti: 15 ms per modifica invece di 42.
+  - APK `SyncroFlow-2dic-u-rete2.apk` (`6e3b416`) con `install -r` su S25 e Poco.
+  - Sei modifiche Poco → S25 sul Wi-Fi: dal tocco allo schermo p50 228 ms, p95 257 ms (mittente 139 ms).
+- **Aperto**:
+  - obiettivo dei 100 ms (mandare prima del ridisegno);
+  - strada internet con il nuovo APK non provata;
+  - raffica dal computer;
+  - anteprima delle foto;
+  - quota mensile Supabase (2 milioni sul Free);
+  - merge col sì.
+- **Resoconto**: `funzionalita/rete-resoconto.md`.
+
 ## 1° dicembre 2026 — Suoni e notifiche su `main`; mappa 4 e piani (ticket 35-49)
 
 - **Suoni e notifiche su `main`** (sì dell'utente): `main` su GitHub portato a `debf229`, avanzamento diretto di `claude/suoni-notifiche` senza commit di unione. Il `main` locale della cartella principale non è stato toccato (ha file modificati che non sono di questa sessione).

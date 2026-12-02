@@ -105,8 +105,9 @@ installato con `install -r` su S25 e Poco.
 
 - **Corsie** (anche su internet): controllo → tempo reale (riservata alle chiamate) → schede e Cronologia → chat →
   recupero → foto. La chat passa davanti dopo 300 ms di attesa, il recupero dopo 2 s.
-- **Internet**: una coda per corsia, più buste in una richiesta (fino a 20), freno a max(5, 80 ÷ telefoni su internet)
-  buste al secondo, così il team resta sotto i 100 messaggi al secondo del piano Free.
+- **Internet**: una coda per corsia, più buste in una richiesta (fino a 20), freno a max(5, 40 ÷ telefoni su internet)
+  buste al secondo, così il team resta sotto i 100 messaggi al secondo del piano Free (ogni busta conta 2: mandata e
+  ricevuta).
 - **Inoltro**: una modifica costa una busta per collega (prima, sullo stesso Wi-Fi, circa N²).
 - **Tutto automatico**: niente «Prendi / Porta» né conteggi. Il titolare porta i dati, chi entra prende quelli del team,
   chi viene tolto li perde.
@@ -145,18 +146,27 @@ Limiti di Supabase Realtime (documentazione, pagina «Realtime Limits», letta i
 | Collegamenti insieme | 200 | 500 |
 | Messaggi al secondo (tutto il progetto) | 100 | 500 |
 | Dimensione di un messaggio | 256 KB | 3.000 KB |
+| Canali per collegamento | 100 | 100 |
+| Messaggi al mese compresi | 2 milioni | 5 milioni (poi 2,50 $ al milione) |
 
-- **Via internet** ogni modifica è una busta per collega (cifrata per ognuno). Con il freno all'80%: modifiche al
-  secondo di tutto il team ≈ 80 ÷ (operatori − 1). Piano Free: 10 operatori → circa 9 al secondo; 25 → circa 3; 50 →
-  circa 1,6; 100 → meno di 1. Piano Pro: cinque volte tanto (10 operatori → circa 44 al secondo). Oltre, le buste
+Come si contano (pagina «Manage Realtime Messages usage»): una busta in broadcast vale 1 messaggio mandato più 1 per
+ogni telefono che la riceve. Qui ogni telefono ascolta solo il suo indirizzo, quindi **ogni busta vale 2**.
+
+- **Via internet** ogni modifica è una busta per collega (cifrata per ognuno), e ogni busta conta 2. Con il freno
+  all'80%: modifiche al secondo di tutto il team ≈ 40 ÷ (operatori − 1). Piano Free: 10 operatori → circa 4,4 al
+  secondo; 25 → circa 1,7; 50 → circa 0,8; 100 → circa 0,4. Piano Pro: cinque volte tanto (10 operatori → circa 22 al
+  secondo).
+- **Quota del mese**, il limite che arriva prima: sul Free 2 milioni di messaggi. Con 10 operatori via internet una
+  modifica costa 18 messaggi: 2 milioni bastano per circa 110.000 modifiche al mese (circa 3.700 al giorno, senza
+  contare i «ci sono» e i vettori di ogni minuto). Sullo stesso Wi-Fi la quota non si consuma. Oltre, le buste
   aspettano nella coda (la schermata dice «carica») e nessun collegamento viene chiuso.
 - **Sullo stesso Wi-Fi** internet non si usa: il limite è il telefono. Ogni modifica che arriva costa da meno di 1 ms
   a circa 3 ms di calcolo sul computer (5.000 prodotti); su un telefono, stimato, 5-30 ms. Chi fa la modifica cifra una
   busta per collega. Un telefono tiene al massimo 60 collegamenti diretti (`MAX_CONNS`): oltre i 60 operatori sullo
   stesso Wi-Fi servono ponti (provato solo in jest).
 - **Risposta pratica** (da confermare sui telefoni): sullo stesso Wi-Fi 25 operatori con una modifica ogni 2 s a
-  testa (12 al secondo) restano nei limiti misurati. Via internet sul piano Free 25 operatori reggono circa 3 modifiche
-  al secondo in tutto (una ogni 8 s a testa); un ritmo più alto resta in coda e arriva in ritardo. Con 50-100 operatori
+  testa (12 al secondo) restano nei limiti misurati. Via internet sul piano Free 25 operatori reggono circa 1,7 modifiche
+  al secondo in tutto (una ogni 15 s a testa); un ritmo più alto resta in coda e arriva in ritardo. Con 50-100 operatori
   servono il Wi-Fi o il piano Pro, e una prova su telefoni veri.
 
 ### Prova vera sui telefoni (2 dicembre, 16:52-16:55, APK `SyncroFlow-2dic-u-rete2.apk`)
@@ -175,14 +185,28 @@ team» (il titolare). Stesso Wi-Fi, andata e ritorno Poco-S25 41-72 ms. Ogni mod
 | Fino allo schermo (S25) | 49 ms | 58 ms |
 | **Totale, dal tocco allo schermo** | **228 ms** | **257 ms** |
 
-L'obiettivo dei 100 ms **non è raggiunto**. Più di metà del tempo è sul telefono che manda: la modifica parte solo dopo
-che React ha ridisegnato le schermate che usano l'inventario (sul Poco, telefono lento, circa 140 ms), perché il punto
-d'incontro la legge in un `useEffect` di `useShared`. La rete (26 ms) e il telefono che riceve (circa 60 ms) sono già
-sotto i 100. Prossimo passo: far partire la modifica dal contesto prima del ridisegno (chiamare il punto d'incontro
-nel cambio di stato, non dopo); stima di arrivo intorno ai 90-100 ms sul Poco, da misurare.
+Come leggere i numeri:
+- sull'S25 era aperta la schermata della rete, non l'elenco dei prodotti;
+- «Fino allo schermo» è il momento in cui l'elenco del contesto contiene la modifica, non il disegno vero: è un minimo.
 
-Non provati sui telefoni: la raffica dal computer con la chat durante la raffica, il percorso S25 → Poco (la schermata
-c'è solo sul titolare), la prova con gli eventi di accessibilità.
+L'obiettivo dei 100 ms **non è raggiunto**. Più di metà del tempo è sul telefono che manda (139 ms sul Poco, telefono
+lento). La causa probabile è letta nel codice, non misurata a parte: il punto d'incontro prende la modifica in un
+`useEffect` di `useShared`, quindi solo dopo che React ha ridisegnato le schermate che usano l'inventario. La rete
+(26 ms) e il telefono che riceve (circa 60 ms) sono già sotto i 100.
+
+Prossimo passo: far partire la modifica dal cambio di stato del contesto, prima del ridisegno. Quanto si guadagna è
+da misurare.
+
+Non provati sui telefoni:
+- **la strada internet con questo APK**: la coda nuova, le buste raggruppate in una richiesta e il freno sono provati
+  solo in jest, con un servizio finto. Il computer non era collegato e la chat passa dalla stessa coda: va provato un
+  messaggio computer ↔ S25 prima di fidarsi;
+- la raffica dal computer con la chat durante la raffica;
+- il percorso S25 → Poco (la schermata c'è solo sul titolare);
+- la prova con gli eventi di accessibilità.
+
+Il freno a 40 ÷ telefoni (ogni busta conta 2) è in `6d7b1e5`, dopo l'APK: sui telefoni c'è ancora il freno a 80 ÷ telefoni,
+che col team intero su internet può superare i 100 messaggi al secondo.
 
 ## Aperto
 

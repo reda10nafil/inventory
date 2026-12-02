@@ -45,6 +45,11 @@ al secondo».
 
 Ordine: V1 → V2 → (C1 risposta) C2 → (A1 risposta) A2 → S1 → L1 → APK unico → L2 → resoconto.
 
+**Stato al 2/12 sera** (branch `claude/rete-fase2b`): V1, C1, C2, A1, A2, S1 e L1 sono fatti. V2 è in parte: lato
+ricevente e rete sotto i 100 ms; il mittente aspetta il ridisegno di React, per cui il totale Poco → S25 è 228 ms.
+L2 è in parte: Wi-Fi Poco → S25 misurato; internet con il nuovo APK, raffica dal computer e S25 → Poco non provati.
+L'anteprima delle foto non è fatta. Numeri in `rete-resoconto.md`.
+
 ## Sospetti (letti nel codice, da confermare con V1)
 
 1. **Inoltro a tutti:** chi riceve una modifica intera la rigira a tutti i colleghi che raggiunge, anche a quelli che
