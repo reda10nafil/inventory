@@ -68,6 +68,9 @@ export interface TeamSync {
  *  la rete del team si prende (il resto resta di margine). */
 export const PLAN_MSGS_PER_SEC = 100;
 const NET_SHARE = 0.8;
+/** Supabase conta una busta mandata in broadcast come 1 messaggio mandato più 1 per chi la riceve: ogni telefono ascolta
+ *  solo il suo indirizzo, quindi ogni busta vale 2 (documentazione «Manage Realtime Messages usage», 2/12). */
+const MSGS_PER_POST = 2;
 /** Ogni quanto si misura l'andata e ritorno con la schermata della rete aperta. */
 const MONITOR_PING_MS = 3_000;
 /** Rete carica (mappa 6, S1): cornici in coda (schede, chat, recupero) o attesa della più vecchia oltre queste soglie. */
@@ -263,7 +266,7 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     netRate: () => {
       // il margine del piano si divide tra i telefoni del team che usano internet adesso (io compreso)
       const onNet = 1 + members().filter((p) => route(p) === 'net').length;
-      return Math.max(5, Math.floor((PLAN_MSGS_PER_SEC * NET_SHARE) / onNet));
+      return Math.max(5, Math.floor((PLAN_MSGS_PER_SEC * NET_SHARE) / MSGS_PER_POST / onNet));
     },
     setMonitor: (on) => {
       if (monitor) { clearInterval(monitor); monitor = null; }

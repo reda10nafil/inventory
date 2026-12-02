@@ -180,7 +180,7 @@ export default function TeamNetworkScreen() {
             );
           })}
           <Text style={styles.hint}>
-            {`Internet: al massimo ${view.netRate} pacchetti al secondo da questo telefono${view.netHeld ? ' (adesso al limite)' : ''}. Il piano gratuito di Supabase regge ${view.planRate} messaggi al secondo per tutto il team; il Wi-Fi non ha questo limite.`}
+            {`Internet: al massimo ${view.netRate} pacchetti al secondo da questo telefono${view.netHeld ? ' (adesso al limite)' : ''}. Il piano gratuito di Supabase regge ${view.planRate} messaggi al secondo per tutto il team (ogni pacchetto ne conta due, chi manda e chi riceve); il Wi-Fi non ha questo limite.`}
           </Text>
         </View>
       </ScrollView>
