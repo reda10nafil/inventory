@@ -173,8 +173,9 @@ export default function TeamScreen() {
 
   const memberRow = (m: TeamMember) => {
     const isMe = m.id === me;
-    const route = isMe ? null : chat.routeOf(m.id);
     const presence = isMe ? undefined : chat.presenceOf(m.id);
+    // la strada si dice solo di chi è in linea: «Fuori linea» con «Da internet» accanto confondeva
+    const route = isMe || !presence?.online ? null : chat.routeOf(m.id);
     const tappable = chat.isOwner && !isMe;
     return (
       <Pressable

@@ -153,7 +153,9 @@ export default function ChatThreadScreen() {
             <Text style={styles.headerName} numberOfLines={1}>{title}</Text>
             <Text style={styles.headerSub} numberOfLines={1}>
               {conv.kind === 'direct' && directOk
-                ? `${presenceLabel(presence, now)} · ${route === 'lan' ? 'sul Wi-Fi del negozio' : route === 'net' ? 'da internet' : 'i messaggi partono appena vi collegate'}`
+                ? presence.online
+                  ? `In linea · ${route === 'lan' ? 'sul Wi-Fi del negozio' : route === 'net' ? 'da internet' : 'i messaggi partono appena vi collegate'}`
+                  : `${presenceLabel(presence, now)} · i messaggi partono appena si collega`
                 : threadSubtitle(conv, state)}
             </Text>
           </View>
