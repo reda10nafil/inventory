@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Modal, PixelRatio, Pressable, View, useWindowDimensions } from 'react-native';
+import { Image, Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { AppIcon } from './AppIcon';
 import { Text } from './Text';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -8,8 +8,10 @@ import { avatarColor, initials } from '../../utils/chat/view';
 // Avatar di una persona o di un gruppo (OP1-OP2, ticket 35): la foto del profilo se la persona ne ha una (la sua, o
 // quella che il collega ha mandato al team), altrimenti le iniziali sul colore della persona, lo stesso in ogni
 // schermata perché viene dal suo id. Un gruppo ha l'icona delle persone. Con `zoom` la foto si tocca e si vede grande.
-/** quanto si può ingrandire la foto grande rispetto ai suoi pixel prima che si veda sgranata */
-const MAX_UPSCALE = 2;
+/** lato della foto aperta in grande, uguale per tutti (2/12: prima dipendeva dai pixel e le foto avevano misure diverse) */
+const ZOOM_SIDE = 300;
+/** sotto questo lato in pixel la foto è di quelle vecchie (160 px): si dice di sceglierla di nuovo */
+const SMALL_PX = 300;
 
 interface Props {
   /** id stabile della persona o del gruppo: decide il colore */
@@ -65,10 +67,9 @@ function Face({ id, name, size = 48, group, photo, zoom }: Omit<Props, 'online' 
   if (photo && !group) {
     const img = <Image source={{ uri: photo }} style={round} resizeMode="cover" accessibilityIgnoresInvertColors />;
     if (!zoom) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{img}</View>;
-    // grande sì, ma non oltre il doppio dei pixel veri della foto: più in là si sgrana (una foto da 320 px su uno
-    // schermo da 3,75 pixel per punto sta in 85 punti; a tutto schermo era ingrandita più di 4 volte)
-    const room = Math.min(width, height) - 48;
-    const side = px > 0 ? Math.min(room, Math.round((px * MAX_UPSCALE) / PixelRatio.get())) : room;
+    // stessa misura e stesso ritaglio quadrato per tutti; una foto vecchia e piccola si dice, invece di mostrarla minuscola
+    const side = Math.min(Math.min(width, height) - 48, ZOOM_SIDE);
+    const small = px > 0 && px < SMALL_PX;
     return (
       <>
         <Pressable
@@ -89,9 +90,13 @@ function Face({ id, name, size = 48, group, photo, zoom }: Omit<Props, 'online' 
             accessibilityRole="button"
             accessibilityLabel="Chiudi la foto"
           >
-            {/* finché non si sa quanto è grande la foto non si mostra: niente salto di misura */}
-            {px !== 0 && <Image source={{ uri: photo }} style={{ width: side, height: side, borderRadius: 16 }} resizeMode="contain" />}
+            <Image source={{ uri: photo }} style={{ width: side, height: side, borderRadius: 16 }} resizeMode="cover" />
             {!!name && <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700', marginTop: 16 }}>{name}</Text>}
+            {small && (
+              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 14, marginTop: 6, textAlign: 'center', maxWidth: side }}>
+                Foto vecchia a bassa risoluzione: si vede nitida quando viene scelta di nuovo in Impostazioni › Accesso.
+              </Text>
+            )}
           </Pressable>
         </Modal>
       </>
