@@ -76,6 +76,8 @@ export class ChatEngine {
   private readonly busy = new Set<PeerId>();
   private readonly running = new Set<Promise<void>>();
   private openConv: string | null = null;
+  /** la mia app è in secondo piano: lo dice ogni «ci sono» che mando, anche le risposte */
+  private awayNow = false;
   private dirtyMeta = false;
   private readonly dirtyConvs = new Set<string>();
   /** consegne fallite di fila e quando riprovare, per telefono e per tipo di strada (`lane`): una strada chiusa verso
@@ -126,11 +128,12 @@ export class ChatEngine {
   /** «Ci sono» (o, con `away`, «esco») a tutti i colleghi del team con cui posso parlare. Senza risposta: serve a
    *  far sapere agli altri che ho l'app aperta. Va per le strade di sempre (Wi-Fi; internet solo col permesso). */
   beat(away = false): void {
+    this.awayNow = away;
     const team = this.state.team;
     if (!team || team.left) return;
     for (const m of Object.values(team.members)) {
       if (m.id === this.id || m.removed || !this.canTalk(m.id)) continue;
-      this.sendNow(m.id, { t: 'hello', name: this.state.me.name, back: true, ...(away && { away: true }) });
+      this.sendNow(m.id, { t: 'hello', name: this.state.me.name, back: true, ...this.awayField() });
     }
   }
 
@@ -457,7 +460,8 @@ export class ChatEngine {
     const from = env.f;
     // da internet passa solo ciò che poteva passarci (senza conferma: chi l'ha mandata riprova, magari dal Wi-Fi)
     if (via === 'net' && !this.netOk(from, p.t)) return;
-    this.saw(from, p.t === 'hello' && p.away === true);
+    // solo un «ci sono» dice se l'app dell'altro è aperta o dietro; le altre buste aggiornano solo l'ora
+    this.saw(from, p.t === 'hello' ? p.away === true : undefined);
     if (p.t === 'join') this.onJoin(from, p);
     else if (p.t === 'roster') this.onRoster(from, p.eid, p.team);
     else if (p.t === 'ask') this.onAsk(from, p);
@@ -475,7 +479,7 @@ export class ChatEngine {
       else if (p.t === 'read') this.onRead(from, p);
       else if (p.t === 'group') this.onGroup(from, p);
       else if (p.t === 'photo') this.onPhoto(from, p);
-      else if (p.t === 'hello' && !p.back) this.sendNow(from, { t: 'hello', name: this.state.me.name, back: true, ...this.addrsField() });
+      else if (p.t === 'hello' && !p.back) this.sendNow(from, { t: 'hello', name: this.state.me.name, back: true, ...this.addrsField(), ...this.awayField() });
       // un «ci sono» vuol dire che si è appena (ri)acceso: ciò che aspettava la sua conferma riparte subito
       this.heard(from, p.t === 'hello' && !p.back);
     }
@@ -491,7 +495,7 @@ export class ChatEngine {
     for (const c of Object.values(this.state.contacts)) {
       if (!this.canTalk(c.id)) continue;
       this.probed.set(c.id, now);
-      this.sendNow(c.id, { t: 'hello', name: this.state.me.name, ...this.addrsField() });
+      this.sendNow(c.id, { t: 'hello', name: this.state.me.name, ...this.addrsField(), ...this.awayField() });
     }
     this.kick();
   }
@@ -501,7 +505,7 @@ export class ChatEngine {
     for (const k of [`${peer}+`, `${peer}-`]) { this.fails.delete(k); this.retryAt.delete(k); }
     if (this.canTalk(peer)) {
       this.probed.set(peer, this.d.now());
-      this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.addrsField() });
+      this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.addrsField(), ...this.awayField() });
     }
     this.heard(peer, true);
     this.kick();
@@ -520,7 +524,7 @@ export class ChatEngine {
     for (const peer of waiting) {
       if (due.has(peer) || now - (this.probed.get(peer) ?? -PROBE_MS) < PROBE_MS || !this.canTalk(peer)) continue;
       this.probed.set(peer, now);
-      this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.addrsField() });
+      this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.addrsField(), ...this.awayField() });
     }
     await Promise.all([...due].map((peer) => this.pump(peer)));
     this.commit();
@@ -574,6 +578,8 @@ export class ChatEngine {
 
   private kick(): void { this.track(this.tick().catch(() => {})); }
 
+  private awayField(): { away?: true } { return this.awayNow ? { away: true } : {}; }
+
   /** Busta che non si conferma e non si ripete (conferme, «ci sei?»). */
   private sendNow(peer: PeerId, body: Body<Extract<Payload, { t: 'ack' | 'hello' }>>): void {
     this.track(this.post(peer, { ...body, s: this.id, r: peer } as Payload).then(() => {}, () => {}));
@@ -616,10 +622,11 @@ export class ChatEngine {
     }
   }
 
-  /** Quel telefono si è fatto sentire adesso: ora dell'ultimo contatto e «esco». */
-  private saw(peer: PeerId, away: boolean): void {
+  /** Quel telefono si è fatto sentire adesso: ora dell'ultimo contatto e «esco» (`undefined`: resta com'era). */
+  private saw(peer: PeerId, said?: boolean): void {
     const c = this.state.contacts[peer];
     if (!c) return;
+    const away = said ?? !!c.away;
     const now = this.d.now();
     if (!!c.away === away && c.seenAt !== undefined && now - c.seenAt < SEEN_SAVE_MS && now >= c.seenAt) return;
     const next: Contact = { ...c, seenAt: now };

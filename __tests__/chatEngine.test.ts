@@ -998,6 +998,37 @@ describe('in linea e ultimo accesso', () => {
     expect(presenceOf(anna.state.contacts[bruno.id], false, net.now + ONLINE_MS, ONLINE_MS).online).toBe(false);
   });
 
+  it('chi è dietro resta «Raggiungibile» anche quando risponde o scrive: lo dice ogni suo «ci sono»', async () => {
+    const net = new Net();
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    await pair(net, anna, bruno);
+    net.now += 5 * 60_000;
+    bruno.beat(true); // app di Bruno in secondo piano
+    await net.settle();
+    expect(anna.state.contacts[bruno.id].away).toBe(true);
+    // Anna si riaccende e chiede «ci sei?» a tutti: la risposta di Bruno dice ancora «dietro»
+    net.now += 30_000;
+    anna.online();
+    await net.settle();
+    expect(anna.state.contacts[bruno.id].away).toBe(true);
+    expect(anna.state.contacts[bruno.id].seenAt).toBe(net.now);
+    // un messaggio di Bruno (da dietro, per esempio dal servizio) aggiorna l'ora ma non lo fa tornare «In linea»
+    net.now += 30_000;
+    bruno.sendText(anna.id, 'arrivo');
+    await net.settle();
+    expect(anna.state.contacts[bruno.id].away).toBe(true);
+    expect(anna.state.contacts[bruno.id].seenAt).toBe(net.now);
+    // Bruno riapre l'app: In linea
+    net.now += 30_000;
+    bruno.beat();
+    await net.settle();
+    expect(anna.state.contacts[bruno.id].away).toBeUndefined();
+    anna.online();
+    await net.settle();
+    expect(anna.state.contacts[bruno.id].away).toBeUndefined();
+  });
+
   it('da internet il battito passa solo col permesso, come i messaggi', async () => {
     const net = new Net();
     const anna = net.add('Anna');
