@@ -23,6 +23,7 @@ import { cardSurface } from '../../../components/ui/surfaces';
 import { Text, TextInput } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { useChat, type Route } from '../../../contexts/ChatContext';
+import { TeamDataCard } from './TeamDataCard';
 import { setStringAsync } from '../../lib/clipboard';
 import { codeError, teamLink } from '../../../utils/chat/wire';
 import { activeMembers, endOfDay, grantActive, grantLabel, remoteLabel, roleLabel } from '../../../utils/chat/team';
@@ -187,8 +188,11 @@ export default function TeamScreen() {
     const presence = isMe ? undefined : chat.presenceOf(m.id);
     const route = isMe || !presence?.online ? null : chat.routeOf(m.id);
     const tappable = !isMe && m.id !== team?.owner && (canRoles || canPeople);
+    // NET1: senza strada diretta, un collega può fare da ponte (messaggi e dati passano da lui)
+    const bridge = isMe || route ? null : chat.bridgeOf(m.id);
+    const bridgeName = bridge ? team?.members[bridge]?.name || 'un collega' : '';
     const status = isMe ? (Platform.OS === 'web' ? 'Questo dispositivo' : 'Questo telefono')
-      : presence ? `${presenceLabel(presence, now)}${route ? ` · ${routeLabel(route)}` : ''}` : '';
+      : presence ? `${presenceLabel(presence, now)}${route ? ` · ${routeLabel(route)}` : bridge ? ` · tramite ${bridgeName}` : ''}` : '';
     return (
       <Pressable
         key={m.id}
@@ -420,6 +424,9 @@ export default function TeamScreen() {
                 <Text style={styles.hint}>In linea: app aperta. Raggiungibile: app in secondo piano o schermo bloccato.</Text>
               )}
             </View>
+
+            {/* NET1: prodotti, Cronologia e impostazioni condivisi col team (prima unione, stato, copie di riserva) */}
+            <TeamDataCard ownerName={chat.isOwner ? '' : team.members[team.owner]?.name || ''} />
 
             {!chat.isOwner && (
               <View style={styles.card}>

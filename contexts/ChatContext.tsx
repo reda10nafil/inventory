@@ -66,6 +66,8 @@ export interface ChatValue {
   setStayReachable: (on: boolean) => void;
   /** da quale strada arriverebbe adesso una busta per quella persona */
   routeOf: (peer: PeerId) => Route;
+  /** senza strada diretta: il collega che fa da ponte verso questa persona (NET1), o null */
+  bridgeOf: (peer: PeerId) => PeerId | null;
   photoOf: (id: string) => string | undefined;
   /** in linea adesso, o l'ultima volta che si è fatto sentire */
   presenceOf: (id: PeerId) => Presence;
@@ -383,6 +385,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     return null;
   }, []);
 
+  const bridgeOf = useCallback((peer: PeerId): PeerId | null => syncRef.current?.viaBridge(peer) ?? null, []);
+
   const createTeam = useCallback((name: string) => !!engineRef.current?.createTeam(name), []);
   const teamInvite = useCallback(() => {
     const engine = engineRef.current;
@@ -470,7 +474,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     storageError,
     needsName: profileLoaded && !profile.name.trim(),
     setName, sendText, setOpen, createGroup, updateGroup,
-    lan: lanStatus, netEnabled, setNetEnabled, routeOf, photoOf, presenceOf,
+    lan: lanStatus, netEnabled, setNetEnabled, routeOf, bridgeOf, photoOf, presenceOf,
     stayAvailable: teamLinkAvailable, stayReachable, setStayReachable,
     isOwner: !!engine?.isOwner,
     canTalk,
