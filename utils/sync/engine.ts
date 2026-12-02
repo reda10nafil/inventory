@@ -28,6 +28,8 @@ export type Route = 'lan' | 'net' | null;
 /** Nodo di un telefono nelle ore delle modifiche: i primi 11 caratteri della sua chiave pubblica. */
 export const nodeOf = (peer: PeerId): string => peer.slice(0, 11);
 
+/** Una foto chiesta senza pezzi nuovi da tanto si richiede (anche a un altro collega). */
+const FILE_IDLE_MS = 60_000;
 export const HAVE_MS = 30_000;
 /** chi raggiunge chi vale per così tanto dopo l'ultimo `have` */
 export const REACH_MS = 75_000;
@@ -62,6 +64,10 @@ export interface SyncDeps {
   onChat?: (env: Envelope, via: Via) => void;
   /** qualcosa da salvare (copia, vettore) */
   changed?: () => void;
+  /** foto sul Wi-Fi (T9): leggere e scrivere un file dell'app in base64 (null / false: non c'è, non si può) */
+  files?: { read(uri: string): Promise<string | null>; write(uri: string, base64: string): Promise<boolean> };
+  /** una foto è arrivata ed è scritta */
+  onFile?: (uri: string) => void;
   log?: (msg: string) => void;
 }
 
@@ -92,6 +98,11 @@ export class SyncEngine {
   tooBig = 0;
   /** buste girate come ponte (per il resoconto) */
   relayed = 0;
+  /** foto mandate e ricevute sul Wi-Fi */
+  filesOut = 0;
+  filesIn = 0;
+  private readonly wants = new Map<string, { tried: Set<PeerId>; at: number; asked: PeerId | null }>();
+  private readonly incoming = new Map<string, { from: PeerId; n: number; parts: (string | undefined)[]; got: number; at: number }>();
 
   constructor(deps: SyncDeps) { this.d = deps; }
 
@@ -124,6 +135,7 @@ export class SyncEngine {
   tick(): void {
     const now = this.d.now();
     for (const [k, p] of this.passes) if (now - p.at > PASS_MS) this.passes.delete(k);
+    this.fileTick(now);
     for (const peer of this.d.members()) {
       const info = this.info(peer);
       if (this.d.route(peer) && now - info.haveSentAt >= HAVE_MS - 2_000) this.sendHave(peer, false);
@@ -222,6 +234,9 @@ export class SyncEngine {
       case 'end': this.onEnd(from, p); break;
       case 'fw': this.onForward(from, p, via); break;
       case 'fwd': this.d.onChat?.(p.e, via === 'net' || p.net ? 'net' : 'lan'); break;
+      case 'fget': void this.onFileGet(from, p.u, via); break;
+      case 'fpart': this.onFilePart(from, p); break;
+      case 'fno': if (this.wants.get(p.u)?.asked === from) this.askFile(p.u); break;
     }
     if (first && p.t !== 'have') this.sendHave(from, true);
   }
@@ -322,6 +337,74 @@ export class SyncEngine {
     if (anyNet && !this.d.chatNetOk(from, to)) return;
     this.relayed += 1;
     void this.post(to, { t: 'fwd', e: p.e, ...((via === 'net' || p.net) && { net: 1 as const }) }, 0);
+  }
+
+  // -------------------------------------------------------------------------
+  // Foto sul Wi-Fi (T9): il file è nello stesso percorso dell'app sui due telefoni; si chiede a un collega sul Wi-Fi
+  // e arriva a pezzi nella corsia 3, dietro chat e modifiche. Su internet le foto passano dall'archivio online.
+  // -------------------------------------------------------------------------
+  /** Questo file manca qui: lo chiedo a un collega sul Wi-Fi (uno alla volta, poi il prossimo). */
+  wantFile(uri: string): void {
+    if (!this.d.files || this.wants.has(uri)) return;
+    this.wants.set(uri, { tried: new Set(), at: 0, asked: null });
+    this.askFile(uri);
+  }
+
+  /** Quante foto aspetto (per il resoconto). */
+  get filesWanted(): number { return this.wants.size; }
+
+  private askFile(uri: string): void {
+    const w = this.wants.get(uri);
+    if (!w) return;
+    w.at = this.d.now();
+    const peer = this.d.members().find((m) => !w.tried.has(m) && this.d.route(m) === 'lan' && !this.peers.get(m)?.off) ?? null;
+    w.asked = peer;
+    if (!peer) return; // nessuno sul Wi-Fi adesso: si riprova col giro
+    w.tried.add(peer);
+    void this.post(peer, { t: 'fget', u: uri }, 1);
+  }
+
+  private async onFileGet(from: PeerId, uri: string, via: Via): Promise<void> {
+    const files = this.d.files;
+    const data = via === 'lan' && files ? await files.read(uri).catch(() => null) : null;
+    const size = SYNC_LIMITS.chunk;
+    if (!data || data.length > size * SYNC_LIMITS.parts) { void this.post(from, { t: 'fno', u: uri }, 1); return; }
+    const n = Math.max(1, Math.ceil(data.length / size));
+    this.filesOut += 1;
+    for (let i = 0; i < n; i += 1) {
+      // ogni tanto si lascia spazio al resto dell'app (chiudere 6 MB tutti insieme fermerebbe lo schermo)
+      if (i && i % 8 === 0) await new Promise((r) => setTimeout(r, 0));
+      if (this.d.route(from) !== 'lan') return;
+      void this.post(from, { t: 'fpart', u: uri, i, n, d: data.slice(i * size, (i + 1) * size) }, 3);
+    }
+  }
+
+  private onFilePart(from: PeerId, p: Extract<SyncPayload, { t: 'fpart' }>): void {
+    if (!this.wants.has(p.u) || !this.d.files) return; // solo foto chieste da qui
+    let inc = this.incoming.get(p.u);
+    if (!inc || inc.from !== from || inc.n !== p.n) {
+      inc = { from, n: p.n, parts: new Array(p.n).fill(undefined), got: 0, at: this.d.now() };
+      this.incoming.set(p.u, inc);
+    }
+    inc.at = this.d.now();
+    if (inc.parts[p.i] === undefined) { inc.parts[p.i] = p.d; inc.got += 1; }
+    if (inc.got < inc.n) return;
+    this.incoming.delete(p.u);
+    this.wants.delete(p.u);
+    const data = inc.parts.join('');
+    void this.d.files.write(p.u, data).then((ok) => {
+      if (ok) { this.filesIn += 1; this.d.onFile?.(p.u); } else this.d.log?.(`foto non scritta: ${p.u.slice(-40)}`);
+    }, () => undefined);
+  }
+
+  private fileTick(now: number): void {
+    for (const [u, inc] of this.incoming) if (now - inc.at > FILE_IDLE_MS) this.incoming.delete(u);
+    for (const [u, w] of this.wants) {
+      if (this.incoming.has(u) || now - w.at < FILE_IDLE_MS) continue;
+      // nessuna risposta, o nessuno ce l'aveva: si ricomincia dal primo collega sul Wi-Fi
+      if (!w.asked || ![...this.d.members()].some((m) => !w.tried.has(m) && this.d.route(m) === 'lan')) w.tried.clear();
+      this.askFile(u);
+    }
   }
 
   // -------------------------------------------------------------------------

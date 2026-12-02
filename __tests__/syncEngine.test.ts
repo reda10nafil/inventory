@@ -5,12 +5,12 @@ import { newKeyPair, open, seal, sharedKey } from '../utils/chat/crypto';
 import type { Envelope } from '../utils/chat/types';
 import { Replica, type Patch } from '../utils/sync/replica';
 import { SyncEngine, nodeOf, type Route, type Via } from '../utils/sync/engine';
-import type { Lane } from '../utils/sync/wire';
+import { isAppFileUri, type Lane } from '../utils/sync/wire';
 
 const random = (n: number) => new Uint8Array(randomBytes(n));
 const idOf = (r: Record<string, unknown>) => r.id as string;
 
-interface Phone { name: string; id: string; secret: string; replica: Replica; engine: SyncEngine; patches: Patch[]; chat: { env: Envelope; via: Via }[] }
+interface Phone { name: string; id: string; secret: string; replica: Replica; engine: SyncEngine; patches: Patch[]; chat: { env: Envelope; via: Via }[]; files: Map<string, string> }
 
 class Net {
   now = 1_764_662_400_000;
@@ -26,7 +26,7 @@ class Net {
   add(name: string): Phone {
     const kp = newKeyPair(random);
     const replica = new Replica(nodeOf(kp.publicKey), () => this.now);
-    const phone = { name, id: kp.publicKey, secret: kp.secretKey, replica, patches: [], chat: [] } as unknown as Phone;
+    const phone = { name, id: kp.publicKey, secret: kp.secretKey, replica, patches: [], chat: [], files: new Map() } as unknown as Phone;
     phone.engine = new SyncEngine({
       secretKey: kp.secretKey,
       myId: kp.publicKey,
@@ -47,6 +47,10 @@ class Net {
       chatNetOk: () => this.chatNet,
       onPatches: (p) => { phone.patches.push(...p); },
       onChat: (env, via) => { phone.chat.push({ env, via }); },
+      files: {
+        read: async (u) => phone.files.get(u) ?? null,
+        write: async (u, d) => { phone.files.set(u, d); return true; },
+      },
     });
     this.phones.set(name, phone);
     return phone;
@@ -172,6 +176,50 @@ describe('motore della rete del team', () => {
     expect(net.lanes.map((l) => l.lane)).toEqual([1, 2]);
     net.flush();
     expect(net.lanes.some((l) => l.lane === 0)).toBe(true);
+  });
+
+  describe('foto sul Wi-Fi', () => {
+    const uri = 'file:///data/user/0/app/cache/ImagePicker/foto.jpeg';
+    const settle = async (net: Net) => { for (let k = 0; k < 20; k += 1) { net.flush(); await new Promise((r) => setTimeout(r, 1)); } };
+
+    it('la foto che manca arriva a pezzi nella corsia 3, dietro la chat', async () => {
+      const { net, S, P } = three();
+      net.link('S', 'P', 'lan');
+      const photo = 'A'.repeat(24_000 * 3 + 10);
+      S.files.set(uri, photo);
+      net.lanes = [];
+      P.engine.wantFile(uri);
+      await settle(net);
+      expect(P.files.get(uri)).toBe(photo);
+      expect(net.lanes.filter((l) => l.lane === 3 && l.from === 'S')).toHaveLength(4);
+      expect(P.engine.filesIn).toBe(1);
+      expect(P.engine.filesWanted).toBe(0);
+    });
+
+    it("chi non ce l'ha risponde «no» e si chiede al prossimo; su internet le foto non passano", async () => {
+      const { net, S, P, C } = three();
+      net.link('S', 'P', 'lan');
+      net.link('P', 'C', 'lan');
+      const photo = 'B'.repeat(100);
+      C.files.set(uri, photo);
+      P.engine.wantFile(uri);
+      await settle(net);
+      expect(P.files.get(uri)).toBe(photo);
+
+      const far = 'file:///data/user/0/app/cache/x.jpg';
+      S.files.set(far, photo);
+      net.routes.clear();
+      net.link('S', 'C', 'net');
+      C.engine.wantFile(far);
+      await settle(net);
+      expect(C.files.has(far)).toBe(false);
+    });
+
+    it('percorsi non validi non si chiedono né si scrivono', () => {
+      expect(isAppFileUri('file:///data/user/0/app/../../etc/x')).toBe(false);
+      expect(isAppFileUri('https://x.y/foto.jpg')).toBe(false);
+      expect(isAppFileUri(uri)).toBe(true);
+    });
   });
 
   describe('ponte della chat', () => {

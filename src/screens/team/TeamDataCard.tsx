@@ -3,7 +3,7 @@
 //   riserva) o portarli nel team. Il titolare porta i suoi da solo; chi ha l'inventario vuoto prende da solo.
 // - Dopo: quanti prodotti e movimenti, quando è arrivata e partita l'ultima modifica.
 // - Copie di riserva (fatte prima di ogni unione o ripristino): «Ripristina» rimette prodotti e Cronologia di quella
-//   copia; nel team diventano modifiche nuove e arrivano anche ai colleghi.
+//   copia senza togliere niente; nel team diventano modifiche nuove e arrivano anche ai colleghi.
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/ui/AppIcon';
@@ -62,7 +62,7 @@ export function TeamDataCard({ ownerName }: { ownerName: string }) {
   const restore = (b: BackupInfo) => {
     Alert.alert(
       'Ripristina questa copia',
-      `Rimetto ${count(b.counts.products, 'prodotto', 'prodotti')} e ${count(b.counts.timeline, 'movimento', 'movimenti')} della copia (${when(b.at)}). Prima faccio una copia di com'è adesso.${st.choice ? ' Il ripristino arriva anche ai colleghi.' : ''}`,
+      `Rimetto ${count(b.counts.products, 'prodotto', 'prodotti')} e ${count(b.counts.timeline, 'movimento', 'movimenti')} della copia (${when(b.at)}); quelli che ci sono adesso restano. Prima faccio una copia di com'è adesso.${st.choice ? ' I prodotti rimessi arrivano anche ai colleghi.' : ''}`,
       [
         { text: 'Annulla', style: 'cancel' },
         {

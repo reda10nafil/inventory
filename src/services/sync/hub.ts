@@ -425,6 +425,9 @@ export class Hub {
     }
   }
 
+  /** L'elenco di un contesto com'è adesso (per cercare le foto che mancano). */
+  valueOf(name: string): unknown { return this.entries.get(name)?.value; }
+
   status(): HubStatus {
     const counts: Record<string, number> = {};
     for (const [name, e] of this.entries) counts[name] = toRows(e.spec.shape, e.value).length;

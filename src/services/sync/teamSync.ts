@@ -7,8 +7,11 @@
 // - Prima unione (D8): il titolare porta i suoi dati; chi entra con l'inventario vuoto prende quello del team; gli
 //   altri scelgono dalla scheda Team.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+import * as ExpoFS from 'expo-file-system/legacy';
 import { SyncEngine, nodeOf, type Route, type Via } from '../../../utils/sync/engine';
-import type { Lane } from '../../../utils/sync/wire';
+import { isAppFileUri, type Lane } from '../../../utils/sync/wire';
+import type { Patch } from '../../../utils/sync/replica';
 import type { Envelope, PeerId } from '../../../utils/chat/types';
 import { ONLINE_MS, type ChatEngine } from '../../../utils/chat/engine';
 import { activeMembers, isActiveMember, isOwner, netLink } from '../../../utils/chat/team';
@@ -50,6 +53,45 @@ export interface TeamSync {
   stop(): void;
 }
 
+/** Cartella dell'app (`file:///data/user/0/<app>/`): le foto stanno sotto `files/` o `cache/`, uguale sui due telefoni. */
+function appRoot(): string | null {
+  const doc = (ExpoFS as { documentDirectory?: string | null }).documentDirectory;
+  const m = typeof doc === 'string' ? /^(file:\/\/\/.+\/)files\/$/.exec(doc) : null;
+  return m ? m[1] : null;
+}
+
+/** Leggere e scrivere le foto dell'app (T9). Sul web non ci sono file del telefono. */
+function appFiles(): { read(u: string): Promise<string | null>; write(u: string, d: string): Promise<boolean>; has(u: string): Promise<boolean>; ok(u: unknown): u is string } | undefined {
+  const root = Platform.OS === 'web' ? null : appRoot();
+  if (!root) return undefined;
+  const ok = (u: unknown): u is string => isAppFileUri(u) && u.startsWith(root);
+  const has = async (u: string) => { try { return !!(await ExpoFS.getInfoAsync(u)).exists; } catch { return false; } };
+  return {
+    ok,
+    has,
+    read: async (u) => (ok(u) && await has(u) ? ExpoFS.readAsStringAsync(u, { encoding: ExpoFS.EncodingType.Base64 }) : null),
+    write: async (u, d) => {
+      if (!ok(u)) return false;
+      try {
+        await ExpoFS.makeDirectoryAsync(u.slice(0, u.lastIndexOf('/')), { intermediates: true }).catch(() => undefined);
+        await ExpoFS.writeAsStringAsync(u, d, { encoding: ExpoFS.EncodingType.Base64 });
+        return true;
+      } catch { return false; }
+    },
+  };
+}
+
+/** Le foto (file dell'app) di un elenco di prodotti. */
+function photosOf(products: unknown): string[] {
+  if (!Array.isArray(products)) return [];
+  const out: string[] = [];
+  for (const p of products) {
+    const images = p && typeof p === 'object' ? (p as { images?: unknown }).images : undefined;
+    if (Array.isArray(images)) for (const u of images) if (typeof u === 'string' && u.startsWith('file:')) out.push(u);
+  }
+  return out;
+}
+
 /** Inventario vuoto qui: niente da perdere, si prende quello del team. */
 function inventoryEmpty(): boolean {
   const c = syncHub.status().counts;
@@ -77,6 +119,22 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     return activeMembers(team).map((m) => m.id).filter((id) => id !== chat.id);
   };
 
+  const files = appFiles();
+  // foto che mancano qui: si chiedono sul Wi-Fi (una volta per apertura; il motore riprova da solo)
+  const checked = new Set<string>();
+  const checkPhotos = (uris: string[]) => {
+    if (!files) return;
+    for (const u of uris) {
+      if (checked.has(u) || !files.ok(u)) continue;
+      checked.add(u);
+      void files.has(u).then((there) => { if (!there && !stopped) engine.wantFile(u); });
+    }
+  };
+  const onPatches = (p: Patch[]) => {
+    syncHub.patches(p);
+    checkPhotos(photosOf(p.filter((x) => x.c === 'products').map((x) => x.set)));
+  };
+
   const engine = new SyncEngine({
     secretKey: d.secretKey,
     myId: chat.id,
@@ -95,7 +153,9 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
       return d.transport.post(inboxTopic(peer), env, 'sync');
     },
     chatNetOk: (a, b) => netLink(chat.state.team, a, b, Date.now()),
-    onPatches: (p) => syncHub.patches(p),
+    onPatches,
+    files,
+    onFile: (u) => d.log?.(`foto arrivata sul Wi-Fi: ${u.slice(-32)}`),
     onChat: (env, via: Via) => chat.receive(env, via),
     changed: () => syncHub.scheduleSave(),
     log: d.log,
@@ -135,6 +195,7 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
   syncHub.attach(engine);
   await autoChoose();
   refresh(true);
+  checkPhotos(photosOf(syncHub.valueOf('products')));
 
   return {
     receiveNet: (raw) => { if (!stopped) engine.receive(raw, 'net'); },

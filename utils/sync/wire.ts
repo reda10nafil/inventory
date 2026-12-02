@@ -27,6 +27,12 @@ export type SyncPayload = Base & (
   | { t: 'fw'; to: PeerId; e: Envelope; net?: 1 }
   /** ponte, a chi riceve: una busta della chat girata da questo collega */
   | { t: 'fwd'; e: Envelope; net?: 1 }
+  /** foto (T9, solo Wi-Fi): mi manca il file `u` (stesso percorso nell'app dei due telefoni) */
+  | { t: 'fget'; u: string }
+  /** foto: pezzo `i` di `n` del file `u`, in base64 (corsia 3) */
+  | { t: 'fpart'; u: string; i: number; n: number; d: string }
+  /** foto: non ce l'ho */
+  | { t: 'fno'; u: string }
 );
 
 export const SYNC_LIMITS = {
@@ -37,7 +43,17 @@ export const SYNC_LIMITS = {
   vec: 200,
   coll: 40,
   row: 200,
+  /** caratteri base64 di un pezzo di foto (la busta chiusa resta sotto il limite) */
+  chunk: 24_000,
+  /** pezzi di una foto al massimo (circa 6 MB) */
+  parts: 340,
+  uri: 400,
 } as const;
+
+/** Un file dell'app (foto): `file://`, senza `..`, senza parametri. */
+export const isAppFileUri = (u: unknown): u is string =>
+  typeof u === 'string' && u.length <= SYNC_LIMITS.uri && /^file:\/\/\/[^?#\\]+$/.test(u) && !u.split('/').includes('..');
+const B64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 const COLL = /^[a-z][a-z0-9_]{0,39}$/;
 const PASS = /^[A-Za-z0-9_-]{6,40}$/;
@@ -115,6 +131,16 @@ export function parseSyncPayload(json: string): SyncPayload | null {
       const e = parseEnvelope(r.e);
       if (!e) return null;
       return { ...base, t: 'fwd', e, ...(r.net === 1 && { net: 1 as const }) };
+    }
+    case 'fget':
+    case 'fno':
+      return isAppFileUri(r.u) ? { ...base, t: r.t, u: r.u } : null;
+    case 'fpart': {
+      const { i, n, d } = r;
+      if (!isAppFileUri(r.u) || typeof d !== 'string' || d.length > SYNC_LIMITS.chunk || !B64.test(d)) return null;
+      if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > SYNC_LIMITS.parts) return null;
+      if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= n) return null;
+      return { ...base, t: 'fpart', u: r.u, i, n, d };
     }
     default:
       return null;
