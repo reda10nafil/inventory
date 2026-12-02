@@ -81,7 +81,13 @@ internet con permesso», «Senza permesso».
 - messaggi **con lo schermo spento** o l'app in secondo piano: da internet il messaggio è arrivato solo quando il Poco è
   stato riacceso (serve l'avviso ad app chiusa, vedi sotto);
 - **togliere** qualcuno dal team e **rientrare col link** sui telefoni (provati solo con Jest);
-- tre telefoni o più; un modem con l'isolamento dei dispositivi.
+- tre telefoni o più; un modem con l'isolamento dei dispositivi;
+- la versione `a193042` (APK `SyncroFlow-team-2dic-c.apk`, installata su tutti e due alle 09:00): installata e aperta
+  sulla Home, le correzioni sono provate con Jest ma non ancora rifatte sui telefoni.
+
+**Limite noto, da correggere**: «Da internet» vuol dire «la strada è aperta», non «l'altro telefono c'è adesso». Alle
+09:00 l'S25 mostrava Mario «Da internet» mentre sul Poco l'app era chiusa. Per saperlo servirebbe un «ci sono» ogni tanto
+anche da internet.
 
 ## Osservazioni dell'utente (2/12, durante la prova) e che cosa manca
 
