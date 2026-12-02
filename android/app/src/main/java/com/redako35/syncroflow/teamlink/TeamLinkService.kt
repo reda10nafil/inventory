@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.facebook.react.ReactApplication
@@ -27,14 +28,17 @@ import com.facebook.react.jstasks.HeadlessJsTaskContext
  * - tiene l'app nella classe «servizio in primo piano», con un avviso fisso «Raggiungibile dal team»;
  * - avvia un compito JS senza fine (`SyncroTeamLink`, registrato in `index.js`): finché c'è un compito attivo React
  *   Native non ferma i timer JS, quindi il battito («ci sono», ogni 30 s) e il collegamento a internet continuano.
- * Non tiene sveglio il processore (nessun wake lock): con lo schermo spento a lungo e il telefono fermo, Android può
- * comunque mettere il telefono in «sospensione» (Doze) e la rete si ferma a intervalli; poi riprende da sola.
+ * - tiene sveglio il processore (wake lock parziale, lo schermo resta spento) finché il servizio è acceso: senza, con lo
+ *   schermo spento il processore si addormenta, i timer JS si fermano e via internet il battito non parte più (provato
+ *   sul Poco il 2/12: il computer lo vedeva «Ultimo accesso» mentre sul Wi-Fi rispondeva ancora). Costa batteria: si
+ *   spegne con «Raggiungibile con l'app chiusa».
  * Si avvia solo con l'app aperta (Android 12+ non permette di avviarlo da dietro) e si ferma quando si esce dal team o
  * si spegne «Raggiungibile con l'app chiusa».
  */
 class TeamLinkService : Service() {
   private var taskId: Int? = null
   private var taskContext: ReactContext? = null
+  private var wakeLock: PowerManager.WakeLock? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -50,9 +54,24 @@ class TeamLinkService : Service() {
       stopSelf()
       return START_NOT_STICKY
     }
+    holdCpu()
     startTask()
     // se il sistema chiude il processo non si riparte da soli: senza l'app aperta non c'è il motore della chat
     return START_NOT_STICKY
+  }
+
+  private fun holdCpu() {
+    if (wakeLock?.isHeld == true) return
+    try {
+      val pm = getSystemService(PowerManager::class.java) ?: return
+      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SyncroFlow:TeamLink").apply {
+        setReferenceCounted(false)
+        acquire()
+      }
+      Log.i(TAG, "processore tenuto sveglio")
+    } catch (e: Exception) {
+      Log.w(TAG, "wake lock non preso", e)
+    }
   }
 
   private fun startTask() {
@@ -72,6 +91,8 @@ class TeamLinkService : Service() {
   }
 
   override fun onDestroy() {
+    try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) { }
+    wakeLock = null
     val id = taskId
     val context = taskContext
     taskId = null
