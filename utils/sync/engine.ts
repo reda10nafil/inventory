@@ -19,7 +19,9 @@ import { open, randomId, seal, sharedKey, utf8Bytes, type RandomBytes } from '..
 import { parseEnvelope } from '../chat/wire';
 import type { Envelope, PeerId } from '../chat/types';
 import { nodeOfHlc, type Op, type Patch, type Replica, type Vec } from './replica';
-import { SYNC_LIMITS, batches, laneOf, parseSyncPayload, type Lane, type Reach, type SyncPayload } from './wire';
+import { SYNC_LIMITS, batches, parseSyncPayload, type PeerStats, type Reach, type SyncPayload } from './wire';
+import { LANE, type Lane } from './lanes';
+import { mono, type NetMetrics } from './metrics';
 
 export type Via = 'lan' | 'net';
 /** Strada diretta verso un collega adesso. */
@@ -58,8 +60,14 @@ export interface SyncDeps {
   send: (peer: PeerId, env: Envelope, lane: Lane) => Promise<boolean> | boolean;
   /** la chat può passare da internet tra queste due persone (regola del ponte per la chat, D6) */
   chatNetOk: (a: PeerId, b: PeerId) => boolean;
-  /** modifiche arrivate da mettere nella schermata */
-  onPatches?: (patches: Patch[]) => void;
+  /** modifiche arrivate da mettere nella schermata (`info`: da chi, da dove e i tempi di chi riceve, per le misure) */
+  onPatches?: (patches: Patch[], info: ArrivalInfo) => void;
+  /** misure della rete (andata e ritorno, modifiche al secondo, come stanno gli altri) */
+  metrics?: NetMetrics;
+  /** come sto io, da dire ai colleghi nel `have` (code, attese) */
+  stats?: () => Omit<PeerStats, 'rt' | 'o' | 'i'>;
+  /** raccoglie le modifiche fatte nello stesso momento in una busta sola per collega (l'app: a fine giro; prove: subito) */
+  defer?: (fn: () => void) => void;
   /** una busta della chat girata da un ponte, per il motore della chat */
   onChat?: (env: Envelope, via: Via) => void;
   /** qualcosa da salvare (copia, vettore) */
@@ -69,6 +77,21 @@ export interface SyncDeps {
   /** una foto è arrivata ed è scritta */
   onFile?: (uri: string) => void;
   log?: (msg: string) => void;
+}
+
+/** Una busta di modifiche arrivata: da chi, da dove, e le tappe misurate qui (orologio `mono`). */
+export interface ArrivalInfo {
+  peer: PeerId;
+  via: Via;
+  /** dal tocco a quando è partita, misurato da chi l'ha fatta (0 se non lo dice) */
+  sender: number;
+  /** byte arrivati, busta presa dalla coda, busta aperta, modifiche scritte nella copia */
+  arrived: number;
+  started: number;
+  opened: number;
+  applied: number;
+  /** quante modifiche nella busta */
+  n: number;
 }
 
 interface PeerInfo {
@@ -103,6 +126,10 @@ export class SyncEngine {
   filesIn = 0;
   private readonly wants = new Map<string, { tried: Set<PeerId>; at: number; asked: PeerId | null }>();
   private readonly incoming = new Map<string, { from: PeerId; n: number; parts: (string | undefined)[]; got: number; at: number }>();
+  /** modifiche fatte qui che aspettano la fine del giro per partire insieme (`defer`) */
+  private outbox: { ops: Op[]; mark: number } | null = null;
+  /** misure di andata e ritorno in viaggio: ora di partenza → strada */
+  private readonly pings = new Map<number, Via>();
 
   constructor(deps: SyncDeps) { this.d = deps; }
 
@@ -118,13 +145,29 @@ export class SyncEngine {
   // -------------------------------------------------------------------------
   // Modifiche fatte qui
   // -------------------------------------------------------------------------
-  /** Modifiche appena fatte su questo telefono (da `Replica.local`): partono subito a chi raggiungo. */
-  pushLocal(ops: readonly Op[]): void {
+  /**
+   * Modifiche appena fatte su questo telefono (da `Replica.local`): partono subito a chi raggiungo. `mark`: quando è
+   * cominciata (il tocco, orologio `mono`), per misurare il tempo fino a quando la busta parte.
+   */
+  pushLocal(ops: readonly Op[], mark?: number): void {
     if (!this.enabled || !ops.length) return;
     this.d.changed?.();
+    this.d.metrics?.countOut(ops.length);
+    if (!this.d.defer) { this.sendLocal(ops, mark ?? mono()); return; }
+    // le modifiche fatte nello stesso giro (scheda e Cronologia di una vendita) partono in una busta sola
+    if (this.outbox) { this.outbox.ops.push(...ops); return; }
+    this.outbox = { ops: [...ops], mark: mark ?? mono() };
+    this.d.defer(() => {
+      const box = this.outbox;
+      this.outbox = null;
+      if (box) this.sendLocal(box.ops, box.mark);
+    });
+  }
+
+  private sendLocal(ops: readonly Op[], mark: number): void {
     for (const peer of this.d.members()) {
       if (!this.d.route(peer) || this.peers.get(peer)?.off) continue;
-      this.sendOps(peer, ops, { whole: true });
+      this.sendOps(peer, ops, { whole: true, mark });
     }
   }
 
@@ -135,7 +178,9 @@ export class SyncEngine {
   tick(): void {
     const now = this.d.now();
     for (const [k, p] of this.passes) if (now - p.at > PASS_MS) this.passes.delete(k);
+    for (const [a] of this.pings) if (now - a > 60_000) this.pings.delete(a);
     this.fileTick(now);
+    this.ping();
     for (const peer of this.d.members()) {
       const info = this.info(peer);
       if (this.d.route(peer) && now - info.haveSentAt >= HAVE_MS - 2_000) this.sendHave(peer, false);
@@ -154,6 +199,34 @@ export class SyncEngine {
     }
   }
 
+  /** Misura l'andata e ritorno con ogni collega raggiungibile (corsia di controllo; la risposta torna subito). */
+  ping(): void {
+    const now = this.d.now();
+    for (const peer of this.d.members()) {
+      const r = this.d.route(peer);
+      if (!r) continue;
+      // ora con i decimali: due misure nello stesso millisecondo non si confondono
+      const a = now + (this.pings.size % 1000) / 1000;
+      this.pings.set(a, r);
+      void this.post(peer, { t: 'pi', a }, LANE.control);
+    }
+  }
+
+  /** Come sto io: code (da fuori), modifiche al minuto, andata e ritorno verso chi raggiungo. */
+  private myStats(): PeerStats | undefined {
+    const m = this.d.metrics;
+    if (!m || !this.d.stats) return undefined;
+    const rt: PeerStats['rt'] = [];
+    for (const p of this.d.members()) {
+      const r = this.d.route(p);
+      if (!r) continue;
+      const ms = m.rtt(p, r);
+      if (ms !== null) rt.push([nodeOf(p), Math.round(ms), r === 'net' ? 1 : 0]);
+    }
+    const pm = m.perMinute();
+    return { ...this.d.stats(), o: pm.out, i: pm.in, rt };
+  }
+
   /** Chi raggiungo io direttamente (va nel `have`). */
   private myReach(): Reach[] {
     const out: Reach[] = [];
@@ -170,10 +243,11 @@ export class SyncEngine {
     if (reply && now - info.replyAt < REPLY_MS) return;
     if (reply) info.replyAt = now;
     info.haveSentAt = now;
+    const st = this.myStats();
     void this.post(peer, {
       t: 'have', vec: this.enabled ? this.d.replica.vector() : {}, reach: this.myReach(),
-      ...(!this.enabled && { off: 1 as const }), ...(reply && { re: 1 as const }),
-    }, 0);
+      ...(!this.enabled && { off: 1 as const }), ...(reply && { re: 1 as const }), ...(st && { st }),
+    }, LANE.control);
   }
 
   // -------------------------------------------------------------------------
@@ -202,7 +276,7 @@ export class SyncEngine {
     const bridge = this.bridgeFor(to, chatNet);
     if (!bridge) return false;
     const first = this.d.route(bridge);
-    return this.post(bridge, { t: 'fw', to, e: env, ...(first === 'net' && { net: 1 as const }) }, 0);
+    return this.post(bridge, { t: 'fw', to, e: env, ...(first === 'net' && { net: 1 as const }) }, LANE.chat);
   }
 
   /** Strada per la schermata: un collega raggiungibile tramite ponte (il suo id), o null. */
@@ -213,8 +287,11 @@ export class SyncEngine {
   // -------------------------------------------------------------------------
   // Dal trasporto
   // -------------------------------------------------------------------------
-  /** Una busta della rete del team arrivata da un collega (dal Wi-Fi o da internet). */
-  receive(raw: unknown, via: Via): void {
+  /** Una busta della rete del team arrivata da un collega (dal Wi-Fi o da internet). `arrived`: quando sono arrivati i
+   *  byte (orologio `mono`), per misurare l'attesa prima di aprirla. */
+  receive(raw: unknown, via: Via, arrived?: number): void {
+    const started = mono();
+    const t0 = arrived ?? started;
     const env = parseEnvelope(raw);
     if (!env || env.f === this.d.myId) return;
     const from = env.f;
@@ -228,9 +305,18 @@ export class SyncEngine {
     const info = this.info(from);
     const first = this.d.now() - info.heardAt > REACH_MS;
     info.heardAt = this.d.now();
+    this.d.metrics?.heard(from);
     switch (p.t) {
       case 'have': this.onHave(from, p); break;
-      case 'ops': this.onOps(from, p); break;
+      case 'ops': this.onOps(from, p, { via, arrived: t0, started, opened: mono() }); break;
+      case 'pi': void this.post(from, { t: 'po', a: p.a }, LANE.control); break;
+      case 'po': {
+        const sent = this.pings.get(p.a);
+        if (sent === undefined) break;
+        this.pings.delete(p.a);
+        this.d.metrics?.addRtt(from, sent, Math.max(0, this.d.now() - p.a));
+        break;
+      }
       case 'end': this.onEnd(from, p); break;
       case 'fw': this.onForward(from, p, via); break;
       case 'fwd': this.d.onChat?.(p.e, via === 'net' || p.net ? 'net' : 'lan'); break;
@@ -246,6 +332,7 @@ export class SyncEngine {
     info.reach = p.reach.filter((r) => r.p !== this.d.myId);
     info.reachAt = this.d.now();
     info.off = !!p.off;
+    if (p.st) this.d.metrics?.peerStats.set(from, { st: p.st, at: this.d.now() });
     if (!this.enabled) { if (!p.re) this.sendHave(from, true); return; }
     if (p.off) return;
     info.vec = p.vec;
@@ -269,12 +356,13 @@ export class SyncEngine {
     const pass = randomId(this.d.random, 9);
     const { groups, tooBig } = batches(ops, (op) => utf8Bytes(JSON.stringify(op)).length);
     this.tooBig += tooBig;
-    for (const g of groups) void this.post(peer, { t: 'ops', ops: g, pass }, this.laneOfBatch(g));
-    void this.post(peer, { t: 'end', pass, n: groups.length, vec: this.d.replica.vector() }, groups.length ? this.laneOfBatch(groups[groups.length - 1]) : 0);
+    // il recupero (modifiche vecchie) va nella sua corsia, dietro chat e modifiche nuove; la fine dietro ai pacchetti
+    for (const g of groups) void this.post(peer, { t: 'ops', ops: g, pass }, LANE.bulk);
+    void this.post(peer, { t: 'end', pass, n: groups.length, vec: this.d.replica.vector() }, groups.length ? LANE.bulk : LANE.control);
     this.d.log?.(`recupero per ${peer.slice(0, 6)}: ${ops.length} modifiche in ${groups.length} pacchetti`);
   }
 
-  private onOps(from: PeerId, p: Extract<SyncPayload, { t: 'ops' }>): void {
+  private onOps(from: PeerId, p: Extract<SyncPayload, { t: 'ops' }>, t: { via: Via; arrived: number; started: number; opened: number }): void {
     // chi gira può essere chiunque del team: conta chi ha fatto ogni modifica (`authorOk`)
     if (!this.enabled) return;
     const replica = this.d.replica;
@@ -296,12 +384,21 @@ export class SyncEngine {
       this.passes.set(k, pin);
       this.finishPass(k);
     }
-    if (patches.length) this.d.onPatches?.(patches);
+    if (patches.length) {
+      this.d.metrics?.countIn(patches.length, from);
+      this.d.onPatches?.(patches, { peer: from, via: t.via, sender: p.d ?? 0, arrived: t.arrived, started: t.started, opened: t.opened, applied: mono(), n: p.ops.length });
+    }
     if (patches.length || fresh.length || p.pass) this.d.changed?.();
-    // le modifiche intere nuove vanno avanti agli altri che raggiungo (ponte dei dati)
+    // Le modifiche intere nuove vanno avanti agli altri che raggiungo (ponte dei dati), ma solo a chi non le ha già
+    // avute da chi me le ha date: chi me le dà le manda a tutti quelli che raggiunge. Prima (mappa 5) si giravano a
+    // tutti: con N telefoni sullo stesso Wi-Fi una modifica costava circa N² buste (mappa 6, sospetto 1).
     if (fresh.length) {
+      const now = this.d.now();
+      const fromInfo = this.peers.get(from);
+      const fromReach = fromInfo && now - fromInfo.reachAt <= REACH_MS ? new Set(fromInfo.reach.map((r) => r.p)) : null;
       for (const peer of this.d.members()) {
         if (peer === from || !this.d.route(peer) || this.peers.get(peer)?.off) continue;
+        if (fromReach?.has(peer)) continue;
         const ops = fresh.filter((op) => nodeOfHlc(op.h) !== nodeOf(peer));
         if (ops.length) this.sendOps(peer, ops, { whole: true });
       }
@@ -336,7 +433,7 @@ export class SyncEngine {
     const anyNet = via === 'net' || p.net === 1 || next === 'net';
     if (anyNet && !this.d.chatNetOk(from, to)) return;
     this.relayed += 1;
-    void this.post(to, { t: 'fwd', e: p.e, ...((via === 'net' || p.net) && { net: 1 as const }) }, 0);
+    void this.post(to, { t: 'fwd', e: p.e, ...((via === 'net' || p.net) && { net: 1 as const }) }, LANE.chat);
   }
 
   // -------------------------------------------------------------------------
@@ -361,21 +458,21 @@ export class SyncEngine {
     w.asked = peer;
     if (!peer) return; // nessuno sul Wi-Fi adesso: si riprova col giro
     w.tried.add(peer);
-    void this.post(peer, { t: 'fget', u: uri }, 1);
+    void this.post(peer, { t: 'fget', u: uri }, LANE.data);
   }
 
   private async onFileGet(from: PeerId, uri: string, via: Via): Promise<void> {
     const files = this.d.files;
     const data = via === 'lan' && files ? await files.read(uri).catch(() => null) : null;
     const size = SYNC_LIMITS.chunk;
-    if (!data || data.length > size * SYNC_LIMITS.parts) { void this.post(from, { t: 'fno', u: uri }, 1); return; }
+    if (!data || data.length > size * SYNC_LIMITS.parts) { void this.post(from, { t: 'fno', u: uri }, LANE.data); return; }
     const n = Math.max(1, Math.ceil(data.length / size));
     this.filesOut += 1;
     for (let i = 0; i < n; i += 1) {
       // ogni tanto si lascia spazio al resto dell'app (chiudere 6 MB tutti insieme fermerebbe lo schermo)
       if (i && i % 8 === 0) await new Promise((r) => setTimeout(r, 0));
       if (this.d.route(from) !== 'lan') return;
-      void this.post(from, { t: 'fpart', u: uri, i, n, d: data.slice(i * size, (i + 1) * size) }, 3);
+      void this.post(from, { t: 'fpart', u: uri, i, n, d: data.slice(i * size, (i + 1) * size) }, LANE.media);
     }
   }
 
@@ -418,18 +515,15 @@ export class SyncEngine {
     return !!who && this.d.canWrite(who);
   }
 
-  private laneOfBatch(ops: readonly Op[]): Lane {
-    return ops.reduce<Lane>((lane, op) => (laneOf(op.c) > lane ? laneOf(op.c) : lane), 1);
-  }
-
-  private sendOps(peer: PeerId, ops: readonly Op[], o: { whole: boolean }): void {
-    // stessa corsia insieme: la Cronologia non tiene ferme le modifiche piccole
-    for (const lane of [1, 2] as Lane[]) {
-      const part = ops.filter((op) => laneOf(op.c) === lane);
-      if (!part.length) continue;
-      const { groups, tooBig } = batches(part, (op) => utf8Bytes(JSON.stringify(op)).length);
-      this.tooBig += tooBig;
-      for (const g of groups) void this.post(peer, { t: 'ops', ops: g, ...(o.whole && { whole: 1 as const }) }, lane);
+  private sendOps(peer: PeerId, ops: readonly Op[], o: { whole: boolean; mark?: number }): void {
+    // tutte le modifiche nuove nella corsia delle schede (anche la Cronologia: leggera e importante)
+    const { groups, tooBig } = batches(ops, (op) => utf8Bytes(JSON.stringify(op)).length);
+    this.tooBig += tooBig;
+    for (const g of groups) {
+      // `d`: dal tocco a adesso, misurato qui (solo per le modifiche fatte qui)
+      const d = o.mark !== undefined ? Math.max(0, Math.round((mono() - o.mark) * 10) / 10) : undefined;
+      if (d !== undefined) this.d.metrics?.addSend(d);
+      void this.post(peer, { t: 'ops', ops: g, ...(o.whole && { whole: 1 as const }), ...(d !== undefined && { d }) }, LANE.data);
     }
   }
 

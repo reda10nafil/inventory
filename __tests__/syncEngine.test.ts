@@ -6,11 +6,12 @@ import type { Envelope } from '../utils/chat/types';
 import { Replica, type Patch } from '../utils/sync/replica';
 import { SyncEngine, nodeOf, type Route, type Via } from '../utils/sync/engine';
 import { isAppFileUri, type Lane } from '../utils/sync/wire';
+import { NetMetrics } from '../utils/sync/metrics';
 
 const random = (n: number) => new Uint8Array(randomBytes(n));
 const idOf = (r: Record<string, unknown>) => r.id as string;
 
-interface Phone { name: string; id: string; secret: string; replica: Replica; engine: SyncEngine; patches: Patch[]; chat: { env: Envelope; via: Via }[]; files: Map<string, string> }
+interface Phone { name: string; id: string; secret: string; replica: Replica; engine: SyncEngine; patches: Patch[]; chat: { env: Envelope; via: Via }[]; files: Map<string, string>; metrics: NetMetrics }
 
 class Net {
   now = 1_764_662_400_000;
@@ -26,7 +27,7 @@ class Net {
   add(name: string): Phone {
     const kp = newKeyPair(random);
     const replica = new Replica(nodeOf(kp.publicKey), () => this.now);
-    const phone = { name, id: kp.publicKey, secret: kp.secretKey, replica, patches: [], chat: [], files: new Map() } as unknown as Phone;
+    const phone = { name, id: kp.publicKey, secret: kp.secretKey, replica, patches: [], chat: [], files: new Map(), metrics: new NetMetrics(() => this.now) } as unknown as Phone;
     phone.engine = new SyncEngine({
       secretKey: kp.secretKey,
       myId: kp.publicKey,
@@ -45,6 +46,8 @@ class Net {
         return true;
       },
       chatNetOk: () => this.chatNet,
+      metrics: phone.metrics,
+      stats: () => ({ q: [0, 0, 0, 0, 0, 0], w: 0 }),
       onPatches: (p) => { phone.patches.push(...p); },
       onChat: (env, via) => { phone.chat.push({ env, via }); },
       files: {
@@ -167,13 +170,13 @@ describe('motore della rete del team', () => {
     expect(C.replica.rows('products')).toEqual([]);
   });
 
-  it('corsie: la Cronologia parte nella corsia 2, i prodotti nella 1, il controllo nella 0', () => {
+  it('corsie: prodotti e Cronologia nella corsia delle schede (2), il controllo nella 0', () => {
     const { net } = three();
     net.link('S', 'P', 'lan');
     net.lanes = [];
     net.edit('S', 'products', [{ id: 'a' }]);
     net.edit('S', 'timeline', [{ id: 'e' }]);
-    expect(net.lanes.map((l) => l.lane)).toEqual([1, 2]);
+    expect(net.lanes.map((l) => l.lane)).toEqual([2, 2]);
     net.flush();
     expect(net.lanes.some((l) => l.lane === 0)).toBe(true);
   });
@@ -182,7 +185,7 @@ describe('motore della rete del team', () => {
     const uri = 'file:///data/user/0/app/cache/ImagePicker/foto.jpeg';
     const settle = async (net: Net) => { for (let k = 0; k < 20; k += 1) { net.flush(); await new Promise((r) => setTimeout(r, 1)); } };
 
-    it('la foto che manca arriva a pezzi nella corsia 3, dietro la chat', async () => {
+    it('la foto che manca arriva a pezzi nella corsia delle foto (5), dietro a tutto', async () => {
       const { net, S, P } = three();
       net.link('S', 'P', 'lan');
       const photo = 'A'.repeat(24_000 * 3 + 10);
@@ -191,7 +194,7 @@ describe('motore della rete del team', () => {
       P.engine.wantFile(uri);
       await settle(net);
       expect(P.files.get(uri)).toBe(photo);
-      expect(net.lanes.filter((l) => l.lane === 3 && l.from === 'S')).toHaveLength(4);
+      expect(net.lanes.filter((l) => l.lane === 5 && l.from === 'S')).toHaveLength(4);
       expect(P.engine.filesIn).toBe(1);
       expect(P.engine.filesWanted).toBe(0);
     });
@@ -277,5 +280,71 @@ describe('motore della rete del team', () => {
       net.flush();
       expect(C.chat).toHaveLength(0);
     });
+  });
+});
+
+describe('rete del team, seconda parte (mappa 6)', () => {
+  it('tutti sullo stesso Wi-Fi: una modifica costa una busta per collega, non N² (sospetto 1)', () => {
+    const net = new Net();
+    const names = ['A', 'B', 'C', 'D', 'E', 'F'];
+    for (const n of names) net.add(n);
+    for (const a of names) for (const b of names) if (a < b) net.link(a, b, 'lan');
+    for (const p of net.phones.values()) p.engine.enable();
+    net.flush();
+    // si sanno chi raggiunge chi (`have`)
+    for (const p of net.phones.values()) p.engine.tick();
+    net.flush();
+    net.lanes = [];
+    net.edit('A', 'products', [{ id: 'p1', name: 'Visone' }]);
+    net.flush();
+    const data = net.lanes.filter((l) => l.lane === 2);
+    expect(data).toHaveLength(names.length - 1);
+    for (const n of names.slice(1)) expect(net.phones.get(n)!.replica.rows('products')).toEqual([{ id: 'p1', name: 'Visone' }]);
+  });
+
+  it('chi non è raggiunto da chi ha fatto la modifica la riceve ancora tramite ponte', () => {
+    const { net, S, P, C } = three();
+    net.link('S', 'P', 'lan');
+    net.link('P', 'C', 'net');
+    for (const p of [S, P, C]) p.engine.tick();
+    net.flush();
+    net.edit('S', 'products', [{ id: 'p2', name: 'Lince' }]);
+    net.flush();
+    expect(C.replica.rows('products')).toEqual([{ id: 'p2', name: 'Lince' }]);
+  });
+
+  it('andata e ritorno misurata per collega e strada; come sto io arriva ai colleghi nel «have»', () => {
+    const { net, S, P } = three();
+    net.link('S', 'P', 'lan');
+    S.engine.ping();
+    net.now += 0; // la rete finta consegna subito: andata e ritorno 0 ms
+    net.flush();
+    expect(S.metrics.rtt(P.id, 'lan')).toBe(0);
+    S.engine.tick();
+    net.flush();
+    expect(P.metrics.peerStats.get(S.id)?.st.rt).toEqual([[nodeOf(P.id), 0, 0]]);
+  });
+
+  it('le modifiche fatte nello stesso giro partono in una busta sola (`defer`)', () => {
+    const net = new Net();
+    const A = net.add('A');
+    const B = net.add('B');
+    const later: (() => void)[] = [];
+    // stesso motore ma con `defer`: ricreato con le stesse dipendenze più il rinvio
+    const deps = (A.engine as unknown as { d: ConstructorParameters<typeof SyncEngine>[0] }).d;
+    A.engine = new SyncEngine({ ...deps, defer: (fn) => later.push(fn) });
+    A.engine.enable();
+    B.engine.enable();
+    net.link('A', 'B', 'lan');
+    net.flush();
+    net.lanes = [];
+    net.edit('A', 'products', [{ id: 'x' }]);
+    net.edit('A', 'timeline', [{ id: 'e1' }]);
+    expect(net.lanes).toHaveLength(0);
+    later.splice(0).forEach((f) => f());
+    expect(net.lanes.filter((l) => l.lane === 2)).toHaveLength(1);
+    net.flush();
+    expect(B.replica.rows('timeline')).toEqual([{ id: 'e1' }]);
+    expect(B.metrics.perMinute().in).toBe(2);
   });
 });

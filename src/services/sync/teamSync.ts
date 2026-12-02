@@ -10,7 +10,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as ExpoFS from 'expo-file-system/legacy';
 import { SyncEngine, nodeOf, type Route, type Via } from '../../../utils/sync/engine';
-import { isAppFileUri, type Lane } from '../../../utils/sync/wire';
+import { isAppFileUri } from '../../../utils/sync/wire';
+import { LANE, type Lane } from '../../../utils/sync/lanes';
 import type { Patch } from '../../../utils/sync/replica';
 import type { Envelope, PeerId } from '../../../utils/chat/types';
 import { ONLINE_MS, type ChatEngine } from '../../../utils/chat/engine';
@@ -37,8 +38,8 @@ export interface TeamSync {
   receiveNet(raw: unknown): void;
   /** una busta della chat arrivata da internet (conta per «si sente da internet») */
   heardNet(raw: unknown): void;
-  /** una cornice 'sync' arrivata dal Wi-Fi */
-  receiveLan(env: Envelope): void;
+  /** una cornice 'sync' arrivata dal Wi-Fi (`arrived`: quando sono arrivati i byte, orologio `mono`) */
+  receiveLan(env: Envelope, arrived?: number): void;
   /** ogni 30 s (col battito) e quando cambia qualcosa nel team o nelle strade */
   tick(): void;
   refresh(): void;
@@ -52,8 +53,21 @@ export interface TeamSync {
   netAlive(peer: PeerId): boolean;
   /** un collega raggiungibile solo tramite ponte: chi fa da ponte */
   viaBridge(peer: PeerId): PeerId | null;
+  /** buste al secondo che questo telefono può mandare da internet adesso (freno sotto il limite del piano) */
+  netRate(): number;
+  /** schermata della rete aperta: misure di andata e ritorno ogni pochi secondi (chiusa: col giro di 30 s) */
+  setMonitor(on: boolean): void;
+  /** strada diretta adesso verso un collega */
+  routeOf(peer: PeerId): Route;
   stop(): void;
 }
+
+/** Messaggi al secondo di Supabase Realtime per tutto il progetto, piano Free (documentazione, 2/12), e la parte che
+ *  la rete del team si prende (il resto resta di margine). */
+export const PLAN_MSGS_PER_SEC = 100;
+const NET_SHARE = 0.8;
+/** Ogni quanto si misura l'andata e ritorno con la schermata della rete aperta. */
+const MONITOR_PING_MS = 3_000;
 
 /** Cartella dell'app (`file:///data/user/0/<app>/`): le foto stanno sotto `files/` o `cache/`, uguale sui due telefoni. */
 function appRoot(): string | null {
@@ -105,6 +119,7 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
   const replica = await syncHub.load(AsyncStorage, d.space, nodeOf(chat.id), Date.now);
   syncHub.log = (m) => d.log?.(m);
   let stopped = false;
+  let monitor: ReturnType<typeof setInterval> | null = null;
 
   // «si sente da internet» solo se una busta è arrivata da internet direttamente da lui: chi arriva tramite un ponte
   // aggiorna «visto da poco» nella chat ma non è raggiungibile da internet (Poco con internet spento nell'app)
@@ -139,8 +154,8 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
       void files.has(u).then((there) => { if (!there && !stopped) engine.wantFile(u); });
     }
   };
-  const onPatches = (p: Patch[]) => {
-    syncHub.patches(p);
+  const onPatches = (p: Patch[], info?: Parameters<typeof syncHub.patches>[1]) => {
+    syncHub.patches(p, info);
     checkPhotos(photosOf(p.filter((x) => x.c === 'products').map((x) => x.set)));
   };
 
@@ -158,9 +173,19 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     route,
     send: (peer: PeerId, env: Envelope, lane: Lane) => {
       if (d.lan()?.sendSync(peer, env, lane)) return true;
-      if (lane === 3 || !d.netUsable() || !chat.netOk(peer, 'msg')) return false;
-      return d.transport.post(inboxTopic(peer), env, 'sync');
+      // le foto intere da internet passano dall'archivio online, non da qui
+      if (lane === LANE.media || !d.netUsable() || !chat.netOk(peer, 'msg')) return false;
+      return d.transport.post(inboxTopic(peer), env, 'sync', lane);
     },
+    metrics: syncHub.metrics,
+    stats: () => {
+      const lanQ = d.lan()?.queues();
+      const netQ = d.transport.queue.sizes();
+      const q = [0, 1, 2, 3, 4, 5].map((i) => (lanQ?.out[i] ?? 0) + (lanQ?.in[i] ?? 0) + (netQ[i] ?? 0));
+      return { q, w: Math.round(Math.max(lanQ?.oldest ?? 0, d.transport.queue.oldest())) };
+    },
+    // le modifiche fatte nello stesso giro di React (scheda e Cronologia) partono in una busta sola
+    defer: (fn) => { if (typeof queueMicrotask === 'function') queueMicrotask(fn); else void Promise.resolve().then(fn); },
     chatNetOk: (a, b) => netLink(chat.state.team, a, b, Date.now()),
     onPatches,
     files,
@@ -209,7 +234,7 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
   return {
     receiveNet: (raw) => { if (stopped) return; heardNet(raw); engine.receive(raw, 'net'); },
     heardNet,
-    receiveLan: (env) => { if (!stopped) engine.receive(env, 'lan'); },
+    receiveLan: (env, arrived) => { if (!stopped) engine.receive(env, 'lan', arrived); },
     tick: () => { if (stopped) return; void autoChoose(); refresh(true); engine.tick(); },
     refresh: () => refresh(false),
     linkUp: (peer) => { if (stopped) return; routes.set(peer, route(peer)); engine.linkUp(peer); },
@@ -217,6 +242,16 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     relay: (peer, env, chatNet) => (stopped ? Promise.resolve(false) : engine.relay(peer, env, chatNet)),
     netAlive,
     viaBridge: (peer) => (stopped ? null : engine.viaBridge(peer)),
-    stop: () => { stopped = true; syncHub.detach(); },
+    netRate: () => {
+      // il margine del piano si divide tra i telefoni del team che usano internet adesso (io compreso)
+      const onNet = 1 + members().filter((p) => route(p) === 'net').length;
+      return Math.max(5, Math.floor((PLAN_MSGS_PER_SEC * NET_SHARE) / onNet));
+    },
+    setMonitor: (on) => {
+      if (monitor) { clearInterval(monitor); monitor = null; }
+      if (on && !stopped) { engine.ping(); monitor = setInterval(() => { if (!stopped) engine.ping(); }, MONITOR_PING_MS); }
+    },
+    routeOf: (peer) => route(peer),
+    stop: () => { stopped = true; if (monitor) clearInterval(monitor); monitor = null; syncHub.detach(); },
   };
 }

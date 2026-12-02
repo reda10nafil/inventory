@@ -8,7 +8,8 @@
 // PRIMA UNIONE (D8): finché questo telefono non ha scelto, niente entra e niente esce. Prima di unire, copia di riserva
 // di tutti gli elenchi (si può ripristinare dal Team).
 import { Replica, type Patch, type ReplicaState, type Row } from '../../../utils/sync/replica';
-import type { SyncEngine } from '../../../utils/sync/engine';
+import type { ArrivalInfo, SyncEngine } from '../../../utils/sync/engine';
+import { NetMetrics, mono } from '../../../utils/sync/metrics';
 import { SPECS, applyPatches, emptyOf, rowId, toRows, type CollSpec } from '../../../utils/sync/collections';
 
 export type Choice = 'porta' | 'prendi';
@@ -35,6 +36,15 @@ interface Entry {
   pending: Pending[];
 }
 
+/** L'ultimo tocco sullo schermo (orologio `mono`): da lì parte la misura «dal tocco allo schermo» (mappa 6, V1). */
+let lastTouch = 0;
+export const markTouch = (): void => { lastTouch = mono(); };
+/** Il tocco che ha portato a questa modifica, se è di poco fa. */
+const touchMark = (now: number): number => (lastTouch && now - lastTouch < 3_000 ? lastTouch : now);
+
+/** Una busta arrivata da misurare finché tutti i suoi elenchi la mostrano. */
+interface Tracking { info: ArrivalInfo; setAt: number; left: number }
+
 /** Quanto resta una modifica arrivata sotto controllo (in attesa nell'elenco, o tolta da un elenco vecchio). */
 const PENDING_MS = 10_000;
 
@@ -45,6 +55,8 @@ interface Pending {
   landed: boolean;
   /** la riga di prima (lo stesso oggetto): se torna lei, è un elenco vecchio, non una modifica fatta qui */
   before: Map<string, unknown>;
+  /** misura della busta arrivata (una per busta, anche se tocca più elenchi) */
+  track?: Tracking;
 }
 
 /** La riga (o il testo, o l'oggetto unico) `id` nell'elenco, lo stesso oggetto. */
@@ -109,7 +121,8 @@ export class Hub {
   private lastOut = 0;
   private changesIn = 0;
   private changesOut = 0;
-  /** elenchi in cui la modifica arrivata è appena stata messa: la prossima differenza non riparte da qui */
+  /** misure della rete su questo telefono (tempi per tappa, andata e ritorno, modifiche al secondo) */
+  readonly metrics = new NetMetrics();
   log: (m: string) => void = () => {};
 
   // -------------------------------------------------------------------------
@@ -170,11 +183,12 @@ export class Hub {
     const fresh = !replica.state.colls[name];
     if (!fresh && !this.reconciled.has(name)) this.reconcile(name, e, replica);
     const value = e.pending.length ? applyPatches(e.spec, e.value, e.pending.flatMap((b) => b.patches)) : e.value;
+    const t0 = mono();
     const ops = replica.local(name, toRows(e.spec.shape, value), rowId, fresh ? { rank: RANK[this.choice] } : undefined);
     if (!ops.length) return;
     this.changesOut += ops.length;
     this.lastOut = Date.now();
-    this.engine.pushLocal(ops);
+    this.engine.pushLocal(ops, touchMark(t0));
     this.scheduleSave();
     this.emit();
   }
@@ -206,7 +220,11 @@ export class Hub {
     e.pending = e.pending.filter((b) => {
       if (now >= b.until) return false;
       const all = b.patches.every((p) => landed(e.spec, value, p));
-      if (all) { b.landed = true; return true; }
+      if (all) {
+        if (!b.landed && b.track) this.measured(b.track);
+        b.landed = true;
+        return true;
+      }
       if (!b.landed) return true;
       b.patches = b.patches.filter((p) => {
         if (landed(e.spec, value, p)) return true;
@@ -223,11 +241,23 @@ export class Hub {
     e.set((cur) => applyPatches(e.spec, cur, heal));
   }
 
+  /** Una busta arrivata è a video in tutti i suoi elenchi: tappe misurate (mappa 6, V1). */
+  private measured(t: Tracking): void {
+    t.left -= 1;
+    if (t.left > 0) return;
+    const { info } = t;
+    const rtt = this.metrics.rtt(info.peer, info.via);
+    this.metrics.addArrival({
+      peer: info.peer, via: info.via, sender: info.sender, net: rtt === null ? null : rtt / 2,
+      wait: info.started - info.arrived, open: info.opened - info.started, apply: info.applied - info.opened, screen: mono() - t.setAt, n: info.n,
+    });
+  }
+
   /** Modifiche nell'elenco del contesto (non partono: la copia le ha già). */
-  private applyRemote(e: Entry, ps: Patch[]): void {
+  private applyRemote(e: Entry, ps: Patch[], track?: Tracking): void {
     const before = new Map<string, unknown>();
     for (const p of ps) if (!before.has(p.r)) before.set(p.r, rowIn(e.spec, e.value, p.r));
-    e.pending.push({ patches: ps, until: Date.now() + PENDING_MS, landed: false, before });
+    e.pending.push({ patches: ps, until: Date.now() + PENDING_MS, landed: false, before, track });
     e.value = applyPatches(e.spec, e.value, ps);
     e.set((cur) => applyPatches(e.spec, cur, ps));
   }
@@ -235,15 +265,17 @@ export class Hub {
   // -------------------------------------------------------------------------
   // Dal motore
   // -------------------------------------------------------------------------
-  /** Modifiche arrivate: nell'elenco del contesto, solo i campi arrivati. */
-  patches(list: Patch[]): void {
+  /** Modifiche arrivate: nell'elenco del contesto, solo i campi arrivati. `info`: per misurare le tappe. */
+  patches(list: Patch[], info?: ArrivalInfo): void {
     const by = new Map<string, Patch[]>();
     for (const p of list) { const l = by.get(p.c) ?? []; l.push(p); by.set(p.c, l); }
+    const names = [...by.keys()].filter((n) => this.entries.has(n));
+    const track: Tracking | undefined = info && names.length ? { info, setAt: mono(), left: names.length } : undefined;
     for (const [name, ps] of by) {
       const e = this.entries.get(name);
       if (!e) continue;
       // la copia ha già i valori nuovi: l'elenco del contesto li prende, la differenza dopo non trova niente da mandare
-      this.applyRemote(e, ps);
+      this.applyRemote(e, ps, track);
       try { e.after?.(ps); } catch { /* solo un ricalcolo */ }
     }
     this.changesIn += list.length;

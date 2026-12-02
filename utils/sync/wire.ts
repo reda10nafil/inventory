@@ -7,20 +7,30 @@ import { parseEnvelope } from '../chat/wire';
 import type { Envelope, PeerId } from '../chat/types';
 import { isHlc } from './hlc';
 import type { Op, Vec } from './replica';
+import { LANE, type Lane } from './lanes';
 
-/** Corsie (D5 della mappa 5): 0 chat e controllo, 1 modifiche piccole, 2 Cronologia, 3 foto e invii grossi. */
-export type Lane = 0 | 1 | 2 | 3;
-export const LANES: readonly Lane[] = [0, 1, 2, 3];
+export type { Lane };
 
 /** Un collega che raggiungo direttamente (`n`: da internet). */
 export interface Reach { p: PeerId; n?: 1 }
 
+/**
+ * Come sta un telefono, detto da lui ai colleghi nel `have` (la schermata della rete del titolare): cornici in coda per
+ * corsia, attesa della più vecchia, modifiche al minuto mandate e arrivate, andata e ritorno verso chi raggiunge
+ * (`[primi 11 caratteri del collega, ms, 1 se da internet]`).
+ */
+export interface PeerStats { q: number[]; w: number; o: number; i: number; rt: [string, number, 0 | 1][] }
+
 interface Base { s: PeerId; r: PeerId }
 export type SyncPayload = Base & (
   /** il mio vettore e chi raggiungo; `off`: non prendo ancora dati (prima unione non scelta); `re`: è una risposta */
-  | { t: 'have'; vec: Vec; reach: Reach[]; off?: 1; re?: 1 }
-  /** modifiche: intere (`whole`, appena fatte o girate) o pezzi di un giro di recupero (`pass`) */
-  | { t: 'ops'; ops: Op[]; whole?: 1; pass?: string }
+  | { t: 'have'; vec: Vec; reach: Reach[]; off?: 1; re?: 1; st?: PeerStats }
+  /** modifiche: intere (`whole`, appena fatte o girate) o pezzi di un giro di recupero (`pass`); `d`: ms dal tocco a
+   *  quando sono partite, misurati da chi le ha fatte (per i tempi per tappa) */
+  | { t: 'ops'; ops: Op[]; whole?: 1; pass?: string; d?: number }
+  /** misura dell'andata e ritorno: `a` è l'ora di chi chiede, torna uguale nella risposta `po` */
+  | { t: 'pi'; a: number }
+  | { t: 'po'; a: number }
   /** fine del giro di recupero `pass`: erano `n` pacchetti; chi li ha presi tutti unisce `vec` al suo */
   | { t: 'end'; pass: string; n: number; vec: Vec }
   /** ponte, a chi gira: consegna questa busta della chat a `to` (`net`: un tratto è già passato da internet) */
@@ -84,6 +94,23 @@ export function parseOp(v: unknown): Op | null {
   return { s: o.s, h: o.h as string, c: o.c, r: o.r, f };
 }
 
+const num = (x: unknown, max: number): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= max ? x : null);
+
+export function parseStats(v: unknown): PeerStats | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = v as Record<string, unknown>;
+  const q = Array.isArray(o.q) ? o.q.slice(0, 6).map((x) => num(x, 1e7) ?? 0) : [];
+  const rt: PeerStats['rt'] = [];
+  if (Array.isArray(o.rt)) {
+    for (const x of o.rt.slice(0, SYNC_LIMITS.reach)) {
+      if (!Array.isArray(x) || typeof x[0] !== 'string' || !NODE.test(x[0])) continue;
+      const ms = num(x[1], 600_000);
+      if (ms !== null) rt.push([x[0], Math.round(ms), x[2] === 1 ? 1 : 0]);
+    }
+  }
+  return { q, w: Math.round(num(o.w, 1e9) ?? 0), o: Math.round(num(o.o, 1e9) ?? 0), i: Math.round(num(o.i, 1e9) ?? 0), rt };
+}
+
 function parseReach(v: unknown): Reach[] {
   if (!Array.isArray(v)) return [];
   const out: Reach[] = [];
@@ -108,14 +135,21 @@ export function parseSyncPayload(json: string): SyncPayload | null {
     case 'have': {
       const vec = parseVec(r.vec);
       if (!vec) return null;
-      return { ...base, t: 'have', vec, reach: parseReach(r.reach), ...(r.off === 1 && { off: 1 as const }), ...(r.re === 1 && { re: 1 as const }) };
+      const st = parseStats(r.st);
+      return { ...base, t: 'have', vec, reach: parseReach(r.reach), ...(r.off === 1 && { off: 1 as const }), ...(r.re === 1 && { re: 1 as const }), ...(st && { st }) };
     }
     case 'ops': {
       if (!Array.isArray(r.ops) || r.ops.length > SYNC_LIMITS.ops) return null;
       const ops: Op[] = [];
       for (const x of r.ops) { const op = parseOp(x); if (op) ops.push(op); }
       if (r.pass !== undefined && (typeof r.pass !== 'string' || !PASS.test(r.pass))) return null;
-      return { ...base, t: 'ops', ops, ...(r.whole === 1 && { whole: 1 as const }), ...(typeof r.pass === 'string' && { pass: r.pass }) };
+      const d = num(r.d, 600_000);
+      return { ...base, t: 'ops', ops, ...(r.whole === 1 && { whole: 1 as const }), ...(typeof r.pass === 'string' && { pass: r.pass }), ...(d !== null && { d }) };
+    }
+    case 'pi':
+    case 'po': {
+      const a = num(r.a, Number.MAX_SAFE_INTEGER);
+      return a === null ? null : { ...base, t: r.t, a };
     }
     case 'end': {
       const vec = parseVec(r.vec);
@@ -147,8 +181,8 @@ export function parseSyncPayload(json: string): SyncPayload | null {
   }
 }
 
-/** Corsia di una raccolta: la Cronologia dopo le modifiche piccole. */
-export const laneOf = (coll: string): Lane => (coll === 'timeline' ? 2 : 1);
+/** Corsia delle modifiche appena fatte: tutte nella corsia delle schede (anche la Cronologia, leggera e importante). */
+export const laneOf = (_coll: string): Lane => LANE.data;
 
 /** Divide le modifiche in pacchetti che stanno in una busta (`size`: byte di una modifica scritta). Una modifica troppo
  *  grande da sola non parte (si conta in `tooBig`). */

@@ -25,7 +25,8 @@ import type { CodeCheck } from '../utils/chat/wire';
 import type { ChatState, Conversation, Message, PeerId, RemoteGrant, TeamRole } from '../utils/chat/types';
 import { normalizePermissions, type Action, type Permissions } from '../utils/roles';
 import { loadIdentity, systemRandom } from '../src/services/chat/identity';
-import { createBroadcastTransport, type ChatTransport, type TransportStatus } from '../src/services/chat/broadcastTransport';
+import { DEFAULT_NET_RATE, createBroadcastTransport, type ChatTransport, type TransportStatus } from '../src/services/chat/broadcastTransport';
+import { syncHub } from '../src/services/sync/hub';
 import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '../src/services/chat/lanTransport';
 import { askNotificationPermission, onTeamLinkTick, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
 import { startTeamSync, type TeamSync } from '../src/services/sync/teamSync';
@@ -182,7 +183,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         if (!active) return;
         setStayReachableState(savedStay !== 'off');
 
-        const transport = createBroadcastTransport({ url: extra.supabaseUrl, key: extra.supabasePublishableKey });
+        const transport = createBroadcastTransport({
+          url: extra.supabaseUrl,
+          key: extra.supabasePublishableKey,
+          // freno sotto il limite del piano Supabase, diviso tra i telefoni che usano internet (mappa 6)
+          rate: () => syncRef.current?.netRate() ?? DEFAULT_NET_RATE,
+          onPosted: (_n, ms, waited, lanes) => { for (const l of lanes) syncHub.metrics.addWrite(l, waited, ms, 'net'); },
+        });
         let lan: LanTransport | null = null;
         let saver: Saver | null = null;
         const engine: ChatEngine = new ChatEngine({
@@ -226,7 +233,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             return out;
           },
           onEnvelope: (env) => { engine.receive(env, 'lan'); },
-          onSync: (env) => { syncRef.current?.receiveLan(env); },
+          onSync: (env, _from, arrived) => { syncRef.current?.receiveLan(env, arrived); },
+          onWrite: (lane, waited, ms) => syncHub.metrics.addWrite(lane, waited, ms, 'lan'),
           onLink: (peer, up) => { if (up) { engine.linkUp(peer); syncRef.current?.linkUp(peer); } if (active) { setVersion((v) => v + 1); schedule(); } },
           onStatus: (st) => { if (active) setLanStatus(st); },
           log: (m) => console.log(`[chat-lan] ${m}`),

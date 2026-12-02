@@ -26,6 +26,7 @@ import { linking } from './src/navigation/linking';
 import { AuthProvider, LOGIN_ENABLED, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import AuthScreen from './src/screens/AuthScreen';
+import { markTouch } from './src/services/sync/hub';
 
 // BatteryMonitor — Fase 4: expo-battery -> react-native-device-info
 import * as Battery from './src/lib/battery';
@@ -157,7 +158,8 @@ function SignedInApp() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider></ThemeProvider></SafeAreaProvider>;
+  // l'ultimo tocco sullo schermo: da lì parte la misura «dal tocco allo schermo» della rete del team (mappa 6)
+  return <View style={{ flex: 1 }} onTouchEndCapture={markTouch}><SafeAreaProvider><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider></ThemeProvider></SafeAreaProvider></View>;
 }
 
 const useStyles = makeStyles((t) => ({

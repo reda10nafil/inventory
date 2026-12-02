@@ -38,15 +38,43 @@ describe('elenchi come righe', () => {
 });
 
 describe('coda a corsie', () => {
-  it('la chat (corsia 0) passa davanti alle foto anche se arriva dopo', () => {
-    const q = new LaneQueue<string>();
-    for (let i = 0; i < 5; i += 1) q.push(3, `foto${i}`);
-    q.push(2, 'cronologia');
-    q.push(0, 'ciao');
-    expect(q.shift()).toEqual({ lane: 0, item: 'ciao' });
-    expect(q.shift()).toEqual({ lane: 2, item: 'cronologia' });
-    expect(q.shift()?.lane).toBe(3);
+  it('ordine: controllo, schede, chat, recupero, foto, anche se arrivano al contrario', () => {
+    const q = new LaneQueue<string>(() => 0);
+    for (let i = 0; i < 5; i += 1) q.push(5, `foto${i}`);
+    q.push(4, 'recupero');
+    q.push(3, 'ciao');
+    q.push(2, 'scheda');
+    q.push(0, 'have');
+    expect(q.shift()).toEqual({ lane: 0, item: 'have', waited: 0 });
+    expect(q.shift()).toEqual({ lane: 2, item: 'scheda', waited: 0 });
+    expect(q.shift()).toEqual({ lane: 3, item: 'ciao', waited: 0 });
+    expect(q.shift()?.item).toBe('recupero');
+    expect(q.shift()?.lane).toBe(5);
     expect(q.size()).toBe(4);
+  });
+
+  it('sotto un carico continuo di schede la chat aspetta al massimo 300 ms; le foto aspettano', () => {
+    let now = 0;
+    const q = new LaneQueue<string>(() => now);
+    q.push(3, 'ciao');
+    q.push(5, 'foto');
+    for (let i = 0; i < 100; i += 1) q.push(2, `scheda${i}`);
+    const order: string[] = [];
+    for (let i = 0; i < 50; i += 1) { now += 10; order.push(q.shift()!.item); }
+    // a 300 ms la chat passa davanti alle schede rimaste; la foto no
+    expect(order.indexOf('ciao')).toBe(29);
+    expect(order).not.toContain('foto');
+  });
+
+  it('tempo reale (chiamate): passa subito ma un pezzo in ritardo si butta', () => {
+    let now = 0;
+    const q = new LaneQueue<string>(() => now);
+    q.push(1, 'voce-vecchia');
+    now = 500;
+    q.push(1, 'voce');
+    q.push(2, 'scheda');
+    expect(q.shift()?.item).toBe('voce');
+    expect(q.dropped).toBe(1);
   });
 
   it('una corsia piena lascia perdere le cornici più vecchie', () => {

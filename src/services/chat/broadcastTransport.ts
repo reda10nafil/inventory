@@ -10,14 +10,19 @@
 // Usa un client Realtime tutto suo, senza sessione: l'accesso con Google e il canale dell'inventario non lo toccano.
 import { RealtimeClient, type RealtimeChannel } from '@supabase/supabase-js';
 import type { Envelope } from '../../../utils/chat/types';
+import { LANE, type Lane } from '../../../utils/sync/lanes';
+import { NetQueue, type NetMessage } from '../../../utils/sync/netQueue';
 
 export type TransportStatus = 'connecting' | 'online' | 'offline';
 
 export interface ChatTransport {
   /** Comincia ad ascoltare la mia casella. `onSync`: le buste della rete del team (dati, NET1) sulla stessa casella. */
   start(topic: string, onEnvelope: (raw: unknown) => void, onStatus: (status: TransportStatus) => void, onSync?: (raw: unknown) => void): void;
-  /** Consegna una busta alla casella di un altro telefono: true se il trasporto l'ha presa. `kind` 'sync': dati del team. */
-  post(topic: string, envelope: Envelope, kind?: 'chat' | 'sync'): Promise<boolean>;
+  /** Consegna una busta alla casella di un altro telefono: true se il trasporto l'ha presa. `kind` 'sync': dati del team.
+   *  `lane`: la corsia (mappa 6); la chat va nella sua. Le buste pronte insieme partono in una richiesta sola. */
+  post(topic: string, envelope: Envelope, kind?: 'chat' | 'sync', lane?: Lane): Promise<boolean>;
+  /** la coda verso internet (per la schermata della rete) */
+  readonly queue: NetQueue;
   /** L'app torna in primo piano o torna la rete: ricollega se serve. */
   wake(): void;
   stop(): void;
@@ -30,7 +35,14 @@ export interface BroadcastConfig {
   /** fuori dal telefono e dal browser (prove in Node): il costruttore di WebSocket da usare */
   webSocket?: unknown;
   timeoutMs?: number;
+  /** buste al secondo al massimo da questo telefono (freno sotto il limite del piano Supabase) */
+  rate?: () => number;
+  /** una richiesta è finita (per le misure) */
+  onPosted?: (n: number, ms: number, waited: number, lanes: Lane[]) => void;
 }
+
+/** Buste al secondo di un telefono se non si sa altro: metà dei 100 del piano Free (mappa 6). */
+export const DEFAULT_NET_RATE = 50;
 
 const EVENT = 'env';
 /** buste della rete del team (dati): stessa casella, evento diverso, così la chat non le vede */
@@ -46,7 +58,27 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
   // ogni avvio ha il suo numero: le risposte tardive di un collegamento già chiuso non contano più
   let generation = 0;
 
+  const postMany = async (messages: NetMessage[]): Promise<boolean> => {
+    const abort = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = setTimeout(() => abort?.abort(), timeoutMs);
+    try {
+      const res = await doFetch(`${base}/realtime/v1/api/broadcast`, {
+        method: 'POST',
+        headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages }),
+        ...(abort && { signal: abort.signal }),
+      });
+      return res.status >= 200 && res.status < 300;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  const queue = new NetQueue({ postMany, rate: cfg.rate ?? (() => DEFAULT_NET_RATE), onPosted: cfg.onPosted });
+
   return {
+    queue,
     start(topic, onEnvelope, onStatus, onSync) {
       stopped = false;
       const gen = ++generation;
@@ -73,22 +105,8 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
       });
     },
 
-    async post(topic, envelope, kind = 'chat') {
-      const abort = typeof AbortController === 'function' ? new AbortController() : null;
-      const timer = setTimeout(() => abort?.abort(), timeoutMs);
-      try {
-        const res = await doFetch(`${base}/realtime/v1/api/broadcast`, {
-          method: 'POST',
-          headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: [{ topic, event: kind === 'sync' ? SYNC_EVENT : EVENT, payload: envelope }] }),
-          ...(abort && { signal: abort.signal }),
-        });
-        return res.status >= 200 && res.status < 300;
-      } catch {
-        return false;
-      } finally {
-        clearTimeout(timer);
-      }
+    post(topic, envelope, kind = 'chat', lane) {
+      return queue.push(lane ?? LANE.chat, { topic, event: kind === 'sync' ? SYNC_EVENT : EVENT, payload: envelope });
     },
 
     wake() {

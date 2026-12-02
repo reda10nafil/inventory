@@ -12,8 +12,8 @@ import { Buffer } from 'buffer';
 import type { RandomBytes } from '../../../utils/chat/crypto';
 import { LineReader, checkProof, frameLine, isPrivateIp, makeHi, makeProof, parseFrame, splitAddr, subnetCandidates, type LanFrame } from '../../../utils/chat/lan';
 import type { Envelope, PeerId } from '../../../utils/chat/types';
-import { LaneQueue } from '../../../utils/sync/lanes';
-import type { Lane } from '../../../utils/sync/wire';
+import { LANE, LaneQueue, type Lane } from '../../../utils/sync/lanes';
+import { mono } from '../../../utils/sync/metrics';
 
 export interface LanWanted { peer: PeerId; addrs: string[] }
 
@@ -38,6 +38,8 @@ export interface LanTransport {
   sendSync(peer: PeerId, envelope: Envelope, lane: Lane): boolean;
   /** cornici in coda verso quel collega (per la schermata e le prove) */
   queued(peer: PeerId): number;
+  /** cornici in coda per corsia (tutti i collegamenti, in uscita e in entrata) e attesa della più vecchia (ms) */
+  queues(): { out: number[]; in: number[]; oldest: number };
   isLinked(peer: PeerId): boolean;
   /** cerca subito i colleghi mancanti (anche sulla rete, se è passato abbastanza tempo) */
   poke(scan?: boolean): void;
@@ -56,8 +58,10 @@ export interface LanConfig {
   /** chi cercare: i colleghi del team (e il titolare, mentre uso il suo invito) */
   wanted: () => LanWanted[];
   onEnvelope: (env: Envelope, from: PeerId) => void;
-  /** rete del team: busta dei dati o del ponte */
-  onSync?: (env: Envelope, from: PeerId) => void;
+  /** rete del team: busta dei dati o del ponte (`arrived`: quando sono arrivati i byte, orologio `mono`) */
+  onSync?: (env: Envelope, from: PeerId, arrived: number) => void;
+  /** una cornice è partita: corsia, quanto ha aspettato in coda e quanto è durata la scrittura (ms) */
+  onWrite?: (lane: Lane, waited: number, writeMs: number) => void;
   onLink: (peer: PeerId, up: boolean) => void;
   onStatus?: (s: LanStatus) => void;
   log?: (msg: string) => void;
@@ -75,6 +79,8 @@ const SCAN_CONNECT_MS = 900;
 const SCAN_PARALLEL = 24;
 const MAX_CONNS = 60;
 const WRITE_STUCK_MS = 10_000;
+/** lavoro di fila sulle buste arrivate prima di lasciar respirare lo schermo (ms) */
+const SLICE_MS = 8;
 
 interface Conn {
   socket: any;
@@ -121,19 +127,21 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
   let scanning = false;
   let lastScanAt = 0;
   let error = '';
-  // buste dei dati arrivate, aperte una alla volta lasciando respirare il resto dell'app
-  const syncIn: (() => void)[] = [];
+  // Buste dei dati arrivate: si aprono per corsia (prima le schede, poi la chat girata, poi recupero e foto), subito,
+  // finché il lavoro sta sotto `SLICE_MS`; poi si lascia respirare lo schermo e si riprende. Prima (mappa 5) ogni busta
+  // aspettava un giro del timer (su Android circa un fotogramma, 16 ms; due per la prima): sospetto 2 della mappa 6.
+  const syncIn = new LaneQueue<() => void>();
   let syncDraining = false;
   function drainSync(): void {
     if (syncDraining) return;
     syncDraining = true;
-    const step = () => {
-      const job = syncIn.shift();
-      if (!job) { syncDraining = false; return; }
-      try { job(); } catch { /* un pacchetto rotto non ferma gli altri */ }
-      setTimeout(step, 0);
-    };
-    setTimeout(step, 0);
+    const start = mono();
+    try {
+      for (let next = syncIn.shift(); next; next = syncIn.shift()) {
+        try { next.item(); } catch { /* un pacchetto rotto non ferma gli altri */ }
+        if (mono() - start > SLICE_MS && syncIn.size()) { setTimeout(() => { syncDraining = false; drainSync(); }, 0); return; }
+      }
+    } finally { if (!syncIn.size()) syncDraining = false; }
   }
 
   const status = (): LanStatus => ({ listening, ip, port: cfg.port, linked: [...links.keys()], scanning, lastScanAt, error });
@@ -159,12 +167,14 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     const next = c.queue.shift();
     if (!next) { c.writing = 0; return; }
     c.writing = Date.now();
+    const t0 = mono();
     let done = false;
     const after = (err?: Error) => {
       if (done) return;
       done = true;
       c.writing = 0;
       if (err) { close(c); return; }
+      try { cfg.onWrite?.(next.lane, next.waited, mono() - t0); } catch { /* solo una misura */ }
       pump(c);
     };
     try {
@@ -222,10 +232,10 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     if (f.t === 'sync') {
       if (f.e.f !== c.theirId) return;
       const from = c.theirId!;
-      // corsia 0 (ponte della chat, vettori) subito; i dati si aprono dopo, uno per volta: un pacchetto grosso non
-      // ferma la lettura dei messaggi che seguono
-      if (f.l === 0) { try { cfg.onSync?.(f.e, from); } catch { /* niente */ } return; }
-      syncIn.push(() => cfg.onSync?.(f.e, from));
+      const arrived = mono();
+      // corsia di controllo (vettori, misure) subito; il resto in coda per corsia (`drainSync`)
+      if (f.l === LANE.control) { try { cfg.onSync?.(f.e, from, arrived); } catch { /* niente */ } return; }
+      syncIn.push(f.l, () => cfg.onSync?.(f.e, from, arrived));
       drainSync();
     }
   }
@@ -402,7 +412,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     send(peer, envelope) {
       const c = links.get(peer);
       if (!c || c.closed || !c.proven) return false;
-      return enqueue(c, { t: 'env', e: envelope }, 0);
+      return enqueue(c, { t: 'env', e: envelope }, LANE.chat);
     },
     sendSync(peer, envelope, lane) {
       const c = links.get(peer);
@@ -410,6 +420,15 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       return enqueue(c, { t: 'sync', l: lane, e: envelope }, lane);
     },
     queued(peer) { return links.get(peer)?.queue.size() ?? 0; },
+    queues() {
+      const out = [0, 0, 0, 0, 0, 0];
+      let oldest = 0;
+      for (const c of links.values()) {
+        c.queue.sizes().forEach((n, i) => { out[i] += n; });
+        oldest = Math.max(oldest, c.queue.oldest());
+      }
+      return { out, in: syncIn.sizes(), oldest };
+    },
     isLinked: (peer) => links.has(peer),
     poke(scanNow = false) { void round(scanNow); },
     tick() {

@@ -213,13 +213,19 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
   useShared('deleted', deletedProductIds, setDeletedProductIds, sharedReady);
 
   // Persist offline immediately and coalesce cloud writes while editing.
+  // Mappa 6 (sospetto 3): si riscrive solo l'elenco cambiato. Prima ogni cambio (anche una sola voce di Cronologia
+  // arrivata dal team) riscriveva tutti e cinque gli elenchi: con migliaia di prodotti, megabyte a ogni modifica.
+  const savedLists = useRef<{ prefix: string; values: Record<string, unknown> }>({ prefix: '', values: {} });
   useEffect(() => {
     if (!organizationId || loadedOrganization.current !== organizationId) return;
     const prefix = `inventory:v1:${organizationId}`;
-    const serialized = { products, timeline, alerts, libraries, deleted_product_ids: deletedProductIds };
-    void Promise.all(Object.entries(serialized).map(([key, value]) =>
-      AsyncStorage.setItem(`${prefix}:${key}`, JSON.stringify(value)),
-    ));
+    const serialized: Record<string, unknown> = { products, timeline, alerts, libraries, deleted_product_ids: deletedProductIds };
+    if (savedLists.current.prefix !== prefix) savedLists.current = { prefix, values: {} };
+    const last = savedLists.current.values;
+    void Promise.all(Object.entries(serialized).filter(([key, value]) => last[key] !== value).map(([key, value]) => {
+      last[key] = value;
+      return AsyncStorage.setItem(`${prefix}:${key}`, JSON.stringify(value));
+    }));
     if (!cloudEnabled) return;
 
     const timer = setTimeout(() => {
