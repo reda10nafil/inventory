@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, Platform, Linking } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarSpace } from '../../navigation/useTabBarSpace';
 import { useRouter } from '../../navigation/compat';
 import * as FileSystem from '../../lib/fileSystem';
 import * as Sharing from '../../lib/sharing';
@@ -39,6 +40,7 @@ export default function SettingsScreen() {
   const t = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const tabBarSpace = useTabBarSpace(); // la barra in basso sta sopra la schermata
   const router = useRouter();
   const { products, timeline, libraries } = useInventory();
   const photos = photoCounts(products);
@@ -232,12 +234,12 @@ export default function SettingsScreen() {
   const openImport = () => { if (addPerm.allowed) router.push('/settings/import'); };
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
+    <SafeAreaView edges={['top']} style={styles.container}>
       <Backdrop />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: t.spacing.screenPadding,
-          paddingBottom: insets.bottom + 16,
+          paddingBottom: tabBarSpace + 16,
         }}
         showsVerticalScrollIndicator={false}
       >
@@ -655,8 +657,8 @@ export default function SettingsScreen() {
                 </Text>
                 <Text style={styles.settingDescription}>
                   {session
-                    ? (cloudOrganizationId ? 'Prodotti e foto salvati nel cloud del tuo negozio. Tocca per uscire.' : 'Collegamento al cloud in corso…')
-                    : 'Usa l’account Google del telefono: prodotti e foto nel cloud del tuo negozio, anche su altri telefoni'}
+                    ? (cloudOrganizationId ? 'Prodotti e foto salvati nel tuo cloud. Tocca per uscire.' : 'Collegamento al cloud in corso…')
+                    : 'Usa l’account Google del telefono: prodotti e foto nel tuo cloud, anche su altri telefoni'}
                 </Text>
               </View>
             </View>
@@ -758,7 +760,7 @@ export default function SettingsScreen() {
               <AppIcon name="wifi" size={24} color={t.colors.onData} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={styles.settingTitle}>Rete del negozio</Text>
+              <Text style={styles.settingTitle}>Rete locale</Text>
               <Text style={styles.settingDescription}>
                 {networkState}
               </Text>

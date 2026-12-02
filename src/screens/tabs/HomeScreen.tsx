@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Pressable, ScrollView, Alert, Modal, FlatList } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarSpace } from '../../navigation/useTabBarSpace';
 import { useRouter, useLocalSearchParams } from '../../navigation/compat';
 import { FlashList } from '@shopify/flash-list';
 import { Image } from '../../lib/ExpoImage';
@@ -57,6 +58,7 @@ export default function HomeScreen() {
   const t = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const tabBarSpace = useTabBarSpace(); // la barra in basso sta sopra la schermata
   const router = useRouter();
   const params = useLocalSearchParams(); // Read params
   const { products, alerts, filterProducts, deleteProduct, updateProduct, libraries } = useInventory();
@@ -330,18 +332,141 @@ export default function HomeScreen() {
     );
   };
 
+  // Categorie e filtri scorrono via con l'elenco (2/12, richiesta dell'utente): scorrendo in giù i prodotti prendono
+  // tutto lo schermo. I riquadri Disponibili / Venduti / Richiedono attenzione sono tolti: ripetevano i numeri dei
+  // filtri qui sotto; «Attenzione» resta un filtro, colorato quando ci sono avvisi.
+  const listHeader = (
+    <View style={styles.listHeader}>
+        {/* Categorie principali (C1: le cartelle di prima) */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.libraryContainer}
+          style={styles.libraryScroll}
+        >
+          <Pressable
+            style={[
+              styles.libraryChip,
+              activeLibraryId === null && styles.libraryChipActive,
+            ]}
+            onPress={() => setActiveLibraryId(null)}
+          >
+            {activeLibraryId === null && <GradientFill gradient={t.gradients.chipActive} style={styles.chipFill} />}
+            <AppIcon
+              name="apps"
+              size={18}
+              color={activeLibraryId === null ? t.colors.chipActiveText : t.colors.textSecondary}
+            />
+            <Text
+              style={[
+                styles.libraryText,
+                activeLibraryId === null && styles.libraryTextActive,
+              ]}
+            >
+              Tutti
+            </Text>
+          </Pressable>
+
+          {rootCategories(libraries).map((lib) => {
+            const active = picker.rootId === lib.id;
+            return (
+              <Pressable
+                key={lib.id}
+                style={[styles.libraryChip, active && styles.libraryChipActive]}
+                onPress={() => setActiveLibraryId(lib.id)}
+              >
+                {active && <GradientFill gradient={t.gradients.chipActive} style={styles.chipFill} />}
+                <AppIcon
+                  name={lib.icon as any}
+                  size={18}
+                  color={active ? t.colors.chipActiveText : t.colors.textSecondary}
+                />
+                <Text style={[styles.libraryText, active && styles.libraryTextActive]}>
+                  {lib.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Sottocategorie della categoria scelta: «Tutte» = la categoria con le sue sottocategorie */}
+        {picker.rootId && picker.children.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.libraryContainer, styles.subLibraryContainer]}
+            style={styles.libraryScroll}
+          >
+            {[{ id: picker.rootId, name: 'Tutte', icon: 'apps' }, ...picker.children].map((lib, i) => {
+              const active = i === 0 ? activeLibraryId === picker.rootId : picker.childId === lib.id;
+              return (
+                <Pressable
+                  key={i === 0 ? 'tutte' : lib.id}
+                  style={[styles.libraryChip, styles.subLibraryChip, active && styles.libraryChipActive]}
+                  onPress={() => setActiveLibraryId(lib.id)}
+                >
+                  {active && <GradientFill gradient={t.gradients.chipActive} style={styles.chipFill} />}
+                  <AppIcon
+                    name={(i === 0 ? 'apps' : lib.icon || 'subdirectory-arrow-right') as any}
+                    size={16}
+                    color={active ? t.colors.chipActiveText : t.colors.textSecondary}
+                  />
+                  <Text style={[styles.libraryText, styles.subLibraryText, active && styles.libraryTextActive]}>
+                    {lib.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+
+        {/* Filter Chips */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterContainer}
+          style={styles.filterScroll}
+        >
+          {filters.map((filter) => {
+            const active = activeFilter === filter.id;
+            // «Attenzione» con degli avvisi: colore d'avviso e il triangolo, al posto del riquadro grande di prima
+            const warn = filter.id === 'alert' && filter.count > 0 && !active;
+            return (
+              <Pressable
+                key={filter.id}
+                style={[styles.filterChip, warn && styles.filterChipWarn, active && styles.filterChipActive]}
+                onPress={() => setActiveFilter(filter.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`${filter.label}: ${filter.count}`}
+              >
+                {active && <GradientFill gradient={t.gradients.chipActive} style={styles.chipFill} />}
+                {warn && <AppIcon name="warning" size={16} color={t.colors.warningText} />}
+                <Text style={[styles.filterText, warn && styles.filterTextWarn, active && styles.filterTextActive]}>
+                  {filter.label}{' '}
+                  <Text style={active ? styles.filterCountActive : warn ? styles.filterTextWarn : styles.filterCount}>{filter.count}</Text>
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+    </View>
+  );
+
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
+    <SafeAreaView edges={['top']} style={styles.container}>
       <Backdrop />
       {/* Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.headerTitle}>Syncro Flow</Text>
-          <Text style={styles.headerSubtitle}>{filteredProducts.length} prodotti</Text>
-          <Pressable onPress={nextSort} accessibilityRole="button" accessibilityLabel={`Ordine: ${SORTS[sortKey].label}. Tocca per cambiarlo`} hitSlop={8}>
-            <Text style={[styles.headerSubtitle, { color: t.colors.accentInk }]}>⇅ {SORTS[sortKey].label}</Text>
-          </Pressable>
-
+        <View style={styles.headerTexts}>
+          <Text style={styles.headerTitle} numberOfLines={1}>Syncro Flow</Text>
+          {/* quanti prodotti e l'ordine su una riga sola: la parte alta lascia spazio all'elenco */}
+          <View style={styles.headerMeta}>
+            <Text style={styles.headerSubtitle}>{filteredProducts.length} prodotti</Text>
+            <Pressable onPress={nextSort} accessibilityRole="button" accessibilityLabel={`Ordine: ${SORTS[sortKey].label}. Tocca per cambiarlo`} hitSlop={8}>
+              <Text style={[styles.headerSubtitle, { color: t.colors.accentInk }]}>⇅ {SORTS[sortKey].label}</Text>
+            </Pressable>
+          </View>
         </View>
         <View style={styles.headerActions}>
           {selectedIds.length > 0 ? (
@@ -421,135 +546,6 @@ export default function HomeScreen() {
           </View>
         </View>
       )}
-      {/* Categorie principali (C1: le cartelle di prima) */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.libraryContainer}
-        style={styles.libraryScroll}
-      >
-        <Pressable
-          style={[
-            styles.libraryChip,
-            activeLibraryId === null && styles.libraryChipActive,
-          ]}
-          onPress={() => setActiveLibraryId(null)}
-        >
-          {activeLibraryId === null && <GradientFill gradient={t.gradients.chipActive} style={styles.chipFill} />}
-          <AppIcon
-            name="apps"
-            size={18}
-            color={activeLibraryId === null ? t.colors.chipActiveText : t.colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.libraryText,
-              activeLibraryId === null && styles.libraryTextActive,
-            ]}
-          >
-            Tutti
-          </Text>
-        </Pressable>
-
-        {rootCategories(libraries).map((lib) => {
-          const active = picker.rootId === lib.id;
-          return (
-            <Pressable
-              key={lib.id}
-              style={[styles.libraryChip, active && styles.libraryChipActive]}
-              onPress={() => setActiveLibraryId(lib.id)}
-            >
-              {active && <GradientFill gradient={t.gradients.chipActive} style={styles.chipFill} />}
-              <AppIcon
-                name={lib.icon as any}
-                size={18}
-                color={active ? t.colors.chipActiveText : t.colors.textSecondary}
-              />
-              <Text style={[styles.libraryText, active && styles.libraryTextActive]}>
-                {lib.name}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {/* Sottocategorie della categoria scelta: «Tutte» = la categoria con le sue sottocategorie */}
-      {picker.rootId && picker.children.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.libraryContainer, styles.subLibraryContainer]}
-          style={styles.libraryScroll}
-        >
-          {[{ id: picker.rootId, name: 'Tutte', icon: 'apps' }, ...picker.children].map((lib, i) => {
-            const active = i === 0 ? activeLibraryId === picker.rootId : picker.childId === lib.id;
-            return (
-              <Pressable
-                key={i === 0 ? 'tutte' : lib.id}
-                style={[styles.libraryChip, styles.subLibraryChip, active && styles.libraryChipActive]}
-                onPress={() => setActiveLibraryId(lib.id)}
-              >
-                {active && <GradientFill gradient={t.gradients.chipActive} style={styles.chipFill} />}
-                <AppIcon
-                  name={(i === 0 ? 'apps' : lib.icon || 'subdirectory-arrow-right') as any}
-                  size={16}
-                  color={active ? t.colors.chipActiveText : t.colors.textSecondary}
-                />
-                <Text style={[styles.libraryText, styles.subLibraryText, active && styles.libraryTextActive]}>
-                  {lib.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      )}
-
-      {/* Stats Cards: tre colonne uguali, tutte visibili. Il riquadro degli avvisi si colora solo se ce ne sono. */}
-      <View style={styles.statsRow}>
-        <View style={styles.statCard}>
-          <Text style={styles.statValue}>{stats.available}</Text>
-          <Text style={styles.statLabel}>Disponibili</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statValue}>{stats.sold}</Text>
-          <Text style={styles.statLabel}>Venduti</Text>
-        </View>
-        <View style={stats.alerts > 0 ? styles.statCardAlert : styles.statCard}>
-          <View style={styles.statValueRow}>
-            <Text style={[styles.statValue, stats.alerts > 0 && styles.statTextAlert]}>{stats.alerts}</Text>
-            {stats.alerts > 0 && (
-              <AppIcon name="warning" size={20} color={t.colors.warningText} />
-            )}
-          </View>
-          <Text style={[styles.statLabel, stats.alerts > 0 && styles.statTextAlert]}>Richiedono attenzione</Text>
-        </View>
-      </View>
-
-      {/* Filter Chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterContainer}
-        style={styles.filterScroll}
-      >
-        {filters.map((filter) => {
-          const active = activeFilter === filter.id;
-          return (
-            <Pressable
-              key={filter.id}
-              style={[styles.filterChip, active && styles.filterChipActive]}
-              onPress={() => setActiveFilter(filter.id)}
-            >
-              {active && <GradientFill gradient={t.gradients.chipActive} style={styles.chipFill} />}
-              <Text style={[styles.filterText, active && styles.filterTextActive]}>
-                {filter.label}{' '}
-                <Text style={active ? styles.filterCountActive : styles.filterCount}>{filter.count}</Text>
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
       {/* Products Grid */}
       <FlatList
         data={filteredProducts}
@@ -557,9 +553,10 @@ export default function HomeScreen() {
         numColumns={2}
         style={{ flex: 1 }}
         columnWrapperStyle={styles.gridRow}
-        contentContainerStyle={[styles.grid, { paddingBottom: insets.bottom + 16 }]}
+        contentContainerStyle={[styles.grid, { paddingBottom: tabBarSpace + 16 }]}
         showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
+        ListHeaderComponent={listHeader}
         ListEmptyComponent={
           // D06: un messaggio quando l'inventario è vuoto o nessun prodotto passa cartella, filtro e ricerca
           <View style={styles.empty}>
@@ -576,7 +573,7 @@ export default function HomeScreen() {
 
       {/* Selection Bottom Bar */}
       {selectedIds.length > 0 && (
-        <View style={styles.bottomActionBar}>
+        <View style={[styles.bottomActionBar, { bottom: tabBarSpace + 8 }]}>
           <PermissionNote text={deletePerm.reason} floating />
           <View style={styles.selectionInfo}>
             <Text style={styles.selectionCount}>{selectedIds.length}</Text>
@@ -673,9 +670,25 @@ const useStyles = makeStyles((t) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
     paddingHorizontal: t.spacing.screenPadding,
-    paddingTop: 20,
+    paddingTop: 12,
     paddingBottom: 8,
+  },
+  headerTexts: {
+    flex: 1,
+    minWidth: 0,
+  },
+  headerMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: 12,
+  },
+  // categorie e filtri dentro l'elenco: tornano a tutta larghezza (l'elenco ha il suo margine ai lati)
+  listHeader: {
+    marginHorizontal: -t.spacing.screenPadding,
+    marginTop: -8,
   },
   headerTitle: {
     fontSize: t.title.size,
@@ -697,48 +710,6 @@ const useStyles = makeStyles((t) => ({
     ...cardSurface(t),
     borderRadius: t.radius.chip,
   },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: t.spacing.screenPadding,
-    paddingVertical: 8,
-  },
-  statCard: {
-    flex: 1,
-    padding: 12,
-    ...cardSurface(t),
-    borderRadius: t.radius.tile,
-  },
-  // Al posto di `statCard` quando ci sono avvisi (senza ombra, come nella tela)
-  statCardAlert: {
-    flex: 1,
-    padding: 12,
-    borderRadius: t.radius.tile,
-    borderWidth: 1,
-    borderColor: t.colors.warningLine,
-    backgroundColor: t.colors.warningSoft,
-  },
-  statValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  statValue: {
-    fontSize: 26,
-    lineHeight: 30,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-    color: t.colors.statNumber,
-  },
-  statLabel: {
-    marginTop: 4,
-    fontSize: 12,
-    lineHeight: 16,
-    color: t.colors.textSecondary,
-  },
-  statTextAlert: {
-    color: t.colors.warningText,
-  },
   filterScroll: {
     flexGrow: 0,
   },
@@ -750,6 +721,8 @@ const useStyles = makeStyles((t) => ({
   filterChip: {
     height: 36,
     paddingHorizontal: 14,
+    flexDirection: 'row',
+    gap: 6,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: t.colors.chip,
@@ -757,6 +730,13 @@ const useStyles = makeStyles((t) => ({
     borderWidth: 1,
     borderColor: t.colors.chipBorder,
     overflow: 'hidden',
+  },
+  filterChipWarn: {
+    backgroundColor: t.colors.warningSoft,
+    borderColor: t.colors.warningLine,
+  },
+  filterTextWarn: {
+    color: t.colors.warningText,
   },
   filterChipActive: {
     backgroundColor: t.colors.chipActive,

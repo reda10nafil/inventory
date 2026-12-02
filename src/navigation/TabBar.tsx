@@ -1,13 +1,14 @@
 // Barra in basso ridisegnata (lavoro L6f, tavola «Barra» della tela), stesse 5 voci in tutti gli stili.
 // Varianti lette dal tema: sospesa con margini e raggio o ancorata al fondo (`t.bar.floating`), vetro o fondo pieno
 // (`Glass`), voce attiva su pillola sfumata, riquadro, lineetta sopra o solo colore (`t.tab`).
-// La barra occupa il suo spazio (le schermate non le passano sotto): intorno alla barra sospesa si vede lo sfondo
-// dello stile, disegnato allineato a quello delle schermate.
-import React from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+// La barra sta SOPRA le schermate (2 dicembre 2026, richiesta dell'utente): l'elenco scorre sotto la barra sospesa e
+// semitrasparente, e nessuna fascia piena copre il fondo dello schermo. La barra dice la sua altezza al navigatore
+// (`BottomTabBarHeightCallbackContext`): le schermate delle schede la leggono con `useBottomTabBarHeight()` e lasciano
+// quello spazio in fondo ai loro elenchi, così l'ultima riga si può sempre portare sopra la barra.
+import React, { useContext } from 'react';
+import { Pressable, View } from 'react-native';
+import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Backdrop } from '../../components/ui/Backdrop';
 import { Glass } from '../../components/ui/Glass';
 import { GradientFill } from '../../components/ui/GradientFill';
 import { Text } from '../../components/ui/Text';
@@ -17,16 +18,15 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const t = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const floating = t.bar.floating;
+  const reportHeight = useContext(BottomTabBarHeightCallbackContext);
 
   return (
-    <View style={styles.wrapper}>
-      {floating && (
-        <View pointerEvents="none" style={[styles.backdropSlice, { height }]}>
-          <Backdrop />
-        </View>
-      )}
+    <View
+      style={styles.wrapper}
+      pointerEvents="box-none"
+      onLayout={(e) => reportHeight?.(Math.round(e.nativeEvent.layout.height))}
+    >
       <View
         style={[
           styles.bar,
@@ -72,10 +72,6 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
 const useStyles = makeStyles((t) => ({
   wrapper: {
-    backgroundColor: t.bar.floating ? t.colors.background : 'transparent',
-    overflow: 'hidden',
-  },
-  backdropSlice: {
     position: 'absolute',
     left: 0,
     right: 0,

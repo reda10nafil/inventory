@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { View, Pressable, ScrollView, Alert } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarSpace } from '../../navigation/useTabBarSpace';
 import { useRouter } from '../../navigation/compat';
 import { useInventory } from '../../../contexts/InventoryContext';
 import { usePlaceLabel } from '../../../hooks/usePlaceLabel';
@@ -42,6 +43,7 @@ export default function TimelineScreen() {
   const t = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const tabBarSpace = useTabBarSpace(); // la barra in basso sta sopra la schermata
   const router = useRouter();
   const { timeline, getProductById } = useInventory();
   // Nome della posizione, con lo scaffale per la giacenza sugli scaffali (S1b): «Magazzino › A1»
@@ -201,7 +203,7 @@ export default function TimelineScreen() {
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: t.spacing.screenPadding,
-          paddingBottom: insets.bottom + 16,
+          paddingBottom: tabBarSpace + 16,
         }}
         showsVerticalScrollIndicator={false}
       >

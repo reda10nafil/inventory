@@ -2,6 +2,7 @@
 import React from 'react';
 import { View, Pressable, ScrollView, Alert } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarSpace } from '../../navigation/useTabBarSpace';
 import { useRouter } from '../../navigation/compat';
 import { useAutomations } from '../../../contexts/AutomationsContext';
 import { AppIcon } from '../../../components/ui/AppIcon';
@@ -59,6 +60,7 @@ export default function AutomationsScreen() {
     const t = useTheme();
     const styles = useStyles();
     const insets = useSafeAreaInsets();
+  const tabBarSpace = useTabBarSpace(); // la barra in basso sta sopra la schermata
     const router = useRouter();
     const { automations, deleteAutomation } = useAutomations();
 
@@ -85,7 +87,7 @@ export default function AutomationsScreen() {
         <SafeAreaView edges={['top']} style={styles.container}>
             <Backdrop />
             <ScrollView
-                contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+                contentContainerStyle={{ paddingBottom: tabBarSpace + 20 }}
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.header}>

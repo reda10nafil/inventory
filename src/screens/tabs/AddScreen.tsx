@@ -5,6 +5,7 @@ import { useFormModels } from '../../../hooks/useFormModels';
 import { ModelPickerSheet } from '../../../components/ModelPickerSheet';
 import { View, Pressable, ScrollView, KeyboardAvoidingView, Platform, Alert, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarSpace } from '../../navigation/useTabBarSpace';
 import { useRouter } from '../../navigation/compat';
 import { useInventory } from '../../../contexts/InventoryContext';
 import { parseNumber } from '../../../utils/number';
@@ -47,6 +48,7 @@ export default function AddProductScreen() {
   const t = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const tabBarSpace = useTabBarSpace(); // la barra in basso sta sopra la schermata
   const router = useRouter();
   const { addProduct, products, libraries } = useInventory();
   const { locations } = useLocations();
@@ -460,7 +462,7 @@ export default function AddProductScreen() {
   };
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
+    <SafeAreaView edges={['top']} style={styles.container}>
       <Backdrop />
       <KeyboardAvoidingView
         style={styles.keyboardView}
@@ -470,7 +472,7 @@ export default function AddProductScreen() {
         <ScrollView
           contentContainerStyle={{
             paddingHorizontal: t.spacing.screenPadding,
-            paddingBottom: insets.bottom + 24,
+            paddingBottom: tabBarSpace + 24,
           }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
