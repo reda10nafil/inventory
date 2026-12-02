@@ -66,6 +66,8 @@ export interface SyncDeps {
   metrics?: NetMetrics;
   /** come sto io, da dire ai colleghi nel `have` (code, attese) */
   stats?: () => Omit<PeerStats, 'rt' | 'o' | 'i'>;
+  /** la rete è carica: le foto aspettano (alleggerimento automatico, mappa 6) */
+  busy?: () => boolean;
   /** raccoglie le modifiche fatte nello stesso momento in una busta sola per collega (l'app: a fine giro; prove: subito) */
   defer?: (fn: () => void) => void;
   /** una busta della chat girata da un ponte, per il motore della chat */
@@ -454,6 +456,8 @@ export class SyncEngine {
     const w = this.wants.get(uri);
     if (!w) return;
     w.at = this.d.now();
+    // rete carica: la foto aspetta il prossimo giro (schede, chat e recupero passano prima)
+    if (this.d.busy?.()) { w.asked = null; w.at = 0; return; }
     const peer = this.d.members().find((m) => !w.tried.has(m) && this.d.route(m) === 'lan' && !this.peers.get(m)?.off) ?? null;
     w.asked = peer;
     if (!peer) return; // nessuno sul Wi-Fi adesso: si riprova col giro

@@ -30,6 +30,7 @@ function parseHref(href: Href): { name: string; params?: any } {
     // OP2 (2/12): team e collegamento
     if (href.split('?')[0] === '/team') return { name: 'Team' };
     if (href.split('?')[0] === '/team/join') return { name: 'TeamJoin' };
+    if (href.split('?')[0] === '/team/rete') return { name: 'TeamNetwork' };
     // CHAT2 (ticket 37): conversazione, collega un collega, gruppo
     if (href.startsWith('/chat/')) {
       const chat: Record<string, string> = { '/chat/thread': 'ChatThread', '/chat/pair': 'ChatPair', '/chat/group': 'ChatGroup' };

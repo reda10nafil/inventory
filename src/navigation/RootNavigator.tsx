@@ -32,6 +32,7 @@ import ChatListScreen from '../screens/chat/ChatListScreen';
 import ChatThreadScreen from '../screens/chat/ChatThreadScreen';
 // OP2 (2/12): il collegamento a due col QR della chat è sostituito dall'invito nel team
 import TeamScreen from '../screens/team/TeamScreen';
+import TeamNetworkScreen from '../screens/team/TeamNetworkScreen';
 import ChatGroupScreen from '../screens/chat/ChatGroupScreen';
 
 import AutomationFlowScreen from '../screens/automations/AutomationFlowScreen';
@@ -71,6 +72,7 @@ export type RootStackParamList = {
   ChatPair: { code?: string } | undefined;
   Team: { code?: string } | undefined;
   TeamJoin: { code?: string } | undefined;
+  TeamNetwork: undefined;
   ChatGroup: { id?: string } | undefined;
   SettingsAutomationBuilder: { editId?: string } | undefined;
   AutomationFlow: { id: string } | undefined;
@@ -143,6 +145,7 @@ export default function RootNavigator() {
       <Stack.Screen name="ChatPair" component={TeamScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Team" component={TeamScreen} options={{ headerShown: false }} />
       <Stack.Screen name="TeamJoin" component={TeamScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="TeamNetwork" component={TeamNetworkScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ChatGroup" component={ChatGroupScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsAutomationBuilder" component={AutomationBuilderScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AutomationFlow" component={AutomationFlowScreen} options={{ headerShown: false }} />

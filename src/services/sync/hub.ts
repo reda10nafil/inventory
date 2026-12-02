@@ -78,6 +78,37 @@ function landed(spec: CollSpec, value: unknown, p: Patch): boolean {
 
 const rowPatch = (c: string, row: Row): Patch => ({ c, r: rowId(row)!, set: { ...row }, unset: [], del: false, row: { ...row } });
 
+/** Come sta la rete adesso, per la schermata del titolare (dal motore avviato, `teamSync.ts`). */
+export interface NetPeerView {
+  id: string;
+  /** strada diretta adesso, o il collega che fa da ponte */
+  route: 'lan' | 'net' | null;
+  bridge: string | null;
+  rttLan: number | null;
+  rttNet: number | null;
+  lastHeard: number;
+  lastData: number;
+  /** come sta lui, detto da lui (ogni 30 s) */
+  stats: { q: number[]; w: number; o: number; i: number; rt: [string, number, 0 | 1][]; at: number } | null;
+}
+export interface NetView {
+  peers: NetPeerView[];
+  /** cornici in coda qui per corsia (Wi-Fi in uscita e in entrata, internet) e attesa della più vecchia */
+  queues: number[];
+  oldest: number;
+  netQueue: number[];
+  /** buste al secondo al massimo da internet per questo telefono, e il limite del piano per tutto il team */
+  netRate: number;
+  planRate: number;
+  /** il freno di internet sta trattenendo buste */
+  netHeld: boolean;
+  /** foto che aspettano perché la rete è carica */
+  photosWaiting: number;
+  saturated: boolean;
+  /** perché è satura, in parole */
+  reason: string;
+}
+
 export interface BackupInfo { key: string; at: number; counts: Record<string, number>; why: string }
 
 export interface HubStatus {
@@ -123,6 +154,9 @@ export class Hub {
   private changesOut = 0;
   /** misure della rete su questo telefono (tempi per tappa, andata e ritorno, modifiche al secondo) */
   readonly metrics = new NetMetrics();
+  /** come sta la rete adesso (null: motore fermo) e schermata della rete aperta o chiusa (misure più fitte) */
+  view: (() => NetView) | null = null;
+  monitor: ((on: boolean) => void) | null = null;
   log: (m: string) => void = () => {};
 
   // -------------------------------------------------------------------------
@@ -368,6 +402,43 @@ export class Hub {
     const replica = this.replica;
     if (!e || !replica || replica.state.colls[name]) return;
     replica.local(name, toRows(e.spec.shape, e.value), rowId, { rank: RANK[choice] });
+  }
+
+  /**
+   * Uscita dal team (decisione dell'utente del 2/12): i dati del team escono da questo telefono. Si svuotano gli elenchi
+   * condivisi (prodotti, Cronologia, librerie, eliminati, posizioni, scaffali, campi, automazioni, contatti, tipi di
+   * pelle); layout e GS1 restano com'erano (sono le impostazioni dello schermo, svuotarle romperebbe l'app). Via anche
+   * la copia della rete, la scelta e le copie di riserva (contengono i dati del team).
+   */
+  async wipe(): Promise<void> {
+    // prima si ferma tutto: gli elenchi svuotati non devono partire verso il team come cancellazioni
+    if (this.engine) this.engine.enabled = false;
+    this.choice = null;
+    for (const e of this.entries.values()) {
+      if (e.spec.shape === 'doc') continue;
+      const empty = emptyOf(e.spec.shape);
+      e.pending = [];
+      e.value = empty;
+      e.set(() => empty);
+    }
+    const replica = this.replica;
+    if (replica) {
+      for (const c of Object.keys(replica.state.colls)) replica.clear(c);
+      replica.state.vec = {};
+      replica.state.ahead = {};
+      replica.state.journal = [];
+      replica.dirtyMeta = true;
+    }
+    const store = this.store;
+    if (store) {
+      const keys = k(this.space);
+      await store.removeItem?.(keys.choice).catch(() => undefined);
+      for (const b of this.backups) await store.removeItem?.(b.key).catch(() => undefined);
+      await store.removeItem?.(keys.backups).catch(() => undefined);
+    }
+    this.backups = [];
+    await this.flush();
+    this.emit();
   }
 
   /** Copia di riserva di tutti gli elenchi condivisi. */

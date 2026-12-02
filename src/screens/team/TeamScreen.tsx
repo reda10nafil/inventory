@@ -246,7 +246,7 @@ export default function TeamScreen() {
         {state.team?.left && (
           <View style={[styles.card, styles.warn]}>
             <Text style={styles.cardTitle}>Sei stato tolto dal team «{state.team.name}»</Text>
-            <Text style={styles.note}>I messaggi di prima restano. Per rientrare serve un nuovo invito del titolare.</Text>
+            <Text style={styles.note}>I dati del team (prodotti, Cronologia, impostazioni) sono stati tolti da questo telefono; i messaggi di prima restano. Per rientrare serve un nuovo invito del titolare.</Text>
           </View>
         )}
 
@@ -425,8 +425,8 @@ export default function TeamScreen() {
               )}
             </View>
 
-            {/* NET1: prodotti, Cronologia e impostazioni condivisi col team (prima unione, stato, copie di riserva) */}
-            <TeamDataCard ownerName={chat.isOwner ? '' : team.members[team.owner]?.name || ''} />
+            {/* NET1: prodotti, Cronologia e impostazioni condivisi col team (stato; per il titolare rete e copie di riserva) */}
+            <TeamDataCard isOwner={chat.isOwner} />
 
             {!chat.isOwner && (
               <View style={styles.card}>

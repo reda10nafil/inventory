@@ -4,8 +4,10 @@
 // - Strade: prima il Wi-Fi del negozio (cornici 'sync' a corsie); internet solo tra due persone col permesso del
 //   titolare (`netLink`) e se l'altro si è sentito da poco (se no la busta si perde nel vuoto: la recupera il giro).
 // - Le foto e gli invii grossi (corsia 3) solo sul Wi-Fi.
-// - Prima unione (D8): il titolare porta i suoi dati; chi entra con l'inventario vuoto prende quello del team; gli
-//   altri scelgono dalla scheda Team.
+// - Ingresso (decisione dell'utente del 2/12, mappa 6 A1): un team è un'azienda, un account con più telefoni. Il
+//   titolare porta i suoi dati; chiunque altro prende quelli del team da solo (i suoi vanno prima in una copia di
+//   riserva). Nessuna scelta da fare.
+// - Uscita: chi viene tolto dal team perde i dati del team su questo telefono (`Hub.wipe`), copie di riserva comprese.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as ExpoFS from 'expo-file-system/legacy';
@@ -20,7 +22,7 @@ import { inboxTopic } from '../../../utils/chat/crypto';
 import { systemRandom } from '../chat/identity';
 import type { ChatTransport } from '../chat/broadcastTransport';
 import type { LanTransport } from '../chat/lanTransport';
-import { syncHub } from './hub';
+import { syncHub, type NetView } from './hub';
 
 export interface TeamSyncDeps {
   secretKey: string;
@@ -68,6 +70,9 @@ export const PLAN_MSGS_PER_SEC = 100;
 const NET_SHARE = 0.8;
 /** Ogni quanto si misura l'andata e ritorno con la schermata della rete aperta. */
 const MONITOR_PING_MS = 3_000;
+/** Rete carica (mappa 6, S1): cornici in coda (schede, chat, recupero) o attesa della più vecchia oltre queste soglie. */
+const BUSY_QUEUE = 200;
+const BUSY_WAIT_MS = 1_000;
 
 /** Cartella dell'app (`file:///data/user/0/<app>/`): le foto stanno sotto `files/` o `cache/`, uguale sui due telefoni. */
 function appRoot(): string | null {
@@ -108,12 +113,6 @@ function photosOf(products: unknown): string[] {
   return out;
 }
 
-/** Inventario vuoto qui: niente da perdere, si prende quello del team. */
-function inventoryEmpty(): boolean {
-  const c = syncHub.status().counts;
-  return !c.products && !c.timeline;
-}
-
 export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
   const chat = d.chat;
   const replica = await syncHub.load(AsyncStorage, d.space, nodeOf(chat.id), Date.now);
@@ -141,6 +140,18 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     const team = chat.state.team;
     if (!isActiveMember(team, chat.id)) return [];
     return activeMembers(team).map((m) => m.id).filter((id) => id !== chat.id);
+  };
+
+  /** La rete è carica? Code di schede, chat e recupero lunghe, o il freno di internet che trattiene. */
+  const busy = (): { on: boolean; reason: string } => {
+    const lanQ = d.lan()?.queues();
+    const netQ = d.transport.queue.sizes();
+    const urgent = [0, 1, 2, 3, 4].reduce((n, i) => n + (lanQ?.out[i] ?? 0) + (lanQ?.in[i] ?? 0) + (netQ[i] ?? 0), 0);
+    const oldest = Math.max(lanQ?.oldest ?? 0, d.transport.queue.oldest());
+    if (d.transport.queue.saturated()) return { on: true, reason: 'internet al limite di velocità: le buste aspettano il loro turno' };
+    if (urgent > BUSY_QUEUE) return { on: true, reason: `${urgent} pacchetti in coda` };
+    if (oldest > BUSY_WAIT_MS) return { on: true, reason: `un pacchetto aspetta da ${(oldest / 1000).toFixed(1)} s` };
+    return { on: false, reason: '' };
   };
 
   const files = appFiles();
@@ -184,6 +195,8 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
       const q = [0, 1, 2, 3, 4, 5].map((i) => (lanQ?.out[i] ?? 0) + (lanQ?.in[i] ?? 0) + (netQ[i] ?? 0));
       return { q, w: Math.round(Math.max(lanQ?.oldest ?? 0, d.transport.queue.oldest())) };
     },
+    // rete carica: le foto aspettano (alleggerimento automatico, mappa 6)
+    busy: () => busy().on,
     // le modifiche fatte nello stesso giro di React (scheda e Cronologia) partono in una busta sola
     defer: (fn) => { if (typeof queueMicrotask === 'function') queueMicrotask(fn); else void Promise.resolve().then(fn); },
     chatNetOk: (a, b) => netLink(chat.state.team, a, b, Date.now()),
@@ -210,16 +223,21 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     }
   };
 
-  // prima unione automatica dove non c'è niente da decidere (anche più tardi: il team può nascere dopo l'avvio)
+  // Ingresso automatico (anche più tardi: il team può nascere dopo l'avvio). Uscita: tolto dal team dal titolare
+  // (`team.left`, segnale esplicito del suo elenco) → i dati del team escono da questo telefono.
   let choosing = false;
   const autoChoose = async () => {
-    if (stopped || choosing || syncHub.choice || !syncHub.status().ready) return;
+    if (stopped || choosing || !syncHub.status().ready) return;
     const team = chat.state.team;
-    if (!team || !isActiveMember(team, chat.id)) return;
+    if (syncHub.choice && team?.left && team.owner !== chat.id) {
+      choosing = true;
+      try { d.log?.('tolto dal team: i dati del team escono da questo telefono'); await syncHub.wipe(); } finally { choosing = false; }
+      return;
+    }
+    if (syncHub.choice || !team || !isActiveMember(team, chat.id)) return;
     choosing = true;
     try {
-      if (isOwner(team, chat.id)) await syncHub.choose('porta');
-      else if (inventoryEmpty()) await syncHub.choose('prendi');
+      await syncHub.choose(isOwner(team, chat.id) ? 'porta' : 'prendi');
     } finally { choosing = false; }
   };
 
@@ -231,7 +249,7 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
   refresh(true);
   checkPhotos(photosOf(syncHub.valueOf('products')));
 
-  return {
+  const api: TeamSync = {
     receiveNet: (raw) => { if (stopped) return; heardNet(raw); engine.receive(raw, 'net'); },
     heardNet,
     receiveLan: (env, arrived) => { if (!stopped) engine.receive(env, 'lan', arrived); },
@@ -252,6 +270,42 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
       if (on && !stopped) { engine.ping(); monitor = setInterval(() => { if (!stopped) engine.ping(); }, MONITOR_PING_MS); }
     },
     routeOf: (peer) => route(peer),
-    stop: () => { stopped = true; if (monitor) clearInterval(monitor); monitor = null; syncHub.detach(); },
+    stop: () => {
+      stopped = true;
+      if (monitor) clearInterval(monitor);
+      monitor = null;
+      syncHub.view = null;
+      syncHub.monitor = null;
+      syncHub.detach();
+    },
   };
+  syncHub.view = (): NetView => {
+    const m = syncHub.metrics;
+    const lanQ = d.lan()?.queues();
+    const netQ = d.transport.queue.sizes();
+    const b = busy();
+    return {
+      peers: members().map((id) => {
+        const r = route(id);
+        const ps = m.peerStats.get(id);
+        return {
+          id, route: r, bridge: r ? null : engine.viaBridge(id),
+          rttLan: m.rtt(id, 'lan'), rttNet: m.rtt(id, 'net'),
+          lastHeard: m.lastHeard.get(id) ?? 0, lastData: m.lastData.get(id) ?? 0,
+          stats: ps ? { ...ps.st, at: ps.at } : null,
+        };
+      }),
+      queues: [0, 1, 2, 3, 4, 5].map((i) => (lanQ?.out[i] ?? 0) + (lanQ?.in[i] ?? 0) + (netQ[i] ?? 0)),
+      oldest: Math.max(lanQ?.oldest ?? 0, d.transport.queue.oldest()),
+      netQueue: netQ,
+      netRate: api.netRate(),
+      planRate: PLAN_MSGS_PER_SEC,
+      netHeld: d.transport.queue.saturated(),
+      photosWaiting: engine.filesWanted,
+      saturated: b.on,
+      reason: b.reason,
+    };
+  };
+  syncHub.monitor = (on) => api.setMonitor(on);
+  return api;
 }

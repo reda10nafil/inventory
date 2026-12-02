@@ -37,6 +37,7 @@ export const PARENT_TAB: Record<string, 'index' | 'automations' | 'settings'> = 
   ChatPair: 'index', // indirizzo vecchio (prima versione della chat): apre il Team
   Team: 'settings', // Impostazioni › Persone e telefoni › Team e collegamento (OP2)
   TeamJoin: 'settings', // dal link `syncroflow://team/join?code=…`
+  TeamNetwork: 'settings', // Team › Dati del team › Rete del team (mappa 6)
   ChatGroup: 'index',
   SettingsAutomationBuilder: 'automations', // Automazioni › Crea Nuova; Flusso di un'automazione › modifica
   Audit: 'automations',
@@ -87,6 +88,7 @@ const config = {
     ChatPair: 'chat/pair',
     Team: 'team',
     TeamJoin: 'team/join',
+    TeamNetwork: 'team/rete',
     ChatGroup: 'chat/group',
     SettingsAutomationBuilder: 'settings/automation-builder',
     Audit: 'automations/audit',
