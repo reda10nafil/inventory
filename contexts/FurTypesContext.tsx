@@ -72,8 +72,10 @@ export function FurTypesProvider({ children }: { children: ReactNode }) {
     await commit(listRef.current.filter((c) => c.id !== id));
   }, [commit]);
 
-  // Rete del team (NET1): elenco condiviso con i colleghi; quello arrivato si salva con `commit`
-  useShared('furtypes', furTypes, setFurTypes, !!organizationId && !loading, (v) => { void commit(v); });
+  // Rete del team (NET1): elenco condiviso con i colleghi; quello arrivato si salva (solo il salvataggio: lo stato è già a video)
+  useShared('furtypes', furTypes, setFurTypes, !!organizationId && !loading, (v) => {
+    if (organizationId) AsyncStorage.setItem(`${STORAGE_KEY}:${organizationId}`, JSON.stringify(v)).catch(() => undefined);
+  });
 
   const labelOf = useCallback((id: string | undefined) => furTypeLabel(furTypes, id), [furTypes]);
 

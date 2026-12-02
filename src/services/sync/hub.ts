@@ -7,7 +7,7 @@
 // Il motore lo avvia la chat (`contexts/ChatContext.tsx`), che ha le strade (Wi-Fi e internet) e il team.
 // PRIMA UNIONE (D8): finché questo telefono non ha scelto, niente entra e niente esce. Prima di unire, copia di riserva
 // di tutti gli elenchi (si può ripristinare dal Team).
-import { Replica, type Patch, type ReplicaState } from '../../../utils/sync/replica';
+import { Replica, type Patch, type ReplicaState, type Row } from '../../../utils/sync/replica';
 import type { SyncEngine } from '../../../utils/sync/engine';
 import { SPECS, applyPatches, emptyOf, rowId, toRows, type CollSpec } from '../../../utils/sync/collections';
 
@@ -27,7 +27,44 @@ interface Entry {
   set: (fn: (cur: unknown) => unknown) => void;
   /** dopo modifiche arrivate (giacenze dai movimenti) */
   after?: (patches: Patch[]) => void;
+  /**
+   * Modifiche arrivate (o righe rimesse dalla copia) che l'elenco del contesto forse non ha ancora: React le mette al
+   * render dopo, e intanto può arrivare l'elenco di un render di prima. La differenza le riapplica (è idempotente),
+   * così una riga appena arrivata non sembra tolta qui e non parte come cancellazione verso il team.
+   */
+  pending: Pending[];
 }
+
+/** Quanto resta una modifica arrivata sotto controllo (in attesa nell'elenco, o tolta da un elenco vecchio). */
+const PENDING_MS = 10_000;
+
+interface Pending {
+  patches: Patch[];
+  until: number;
+  /** l'elenco del contesto l'ha già mostrata */
+  landed: boolean;
+  /** la riga di prima (lo stesso oggetto): se torna lei, è un elenco vecchio, non una modifica fatta qui */
+  before: Map<string, unknown>;
+}
+
+/** La riga (o il testo, o l'oggetto unico) `id` nell'elenco, lo stesso oggetto. */
+function rowIn(spec: CollSpec, value: unknown, id: string): unknown {
+  if (spec.shape === 'doc') return value;
+  if (spec.shape === 'set') return Array.isArray(value) && value.includes(id) ? id : undefined;
+  return Array.isArray(value) ? (value as Row[]).find((r) => r && rowId(r) === id) : undefined;
+}
+
+/** La modifica arrivata si vede già nell'elenco del contesto. */
+function landed(spec: CollSpec, value: unknown, p: Patch): boolean {
+  const same = (row: Row | undefined) => !!row
+    && Object.keys(p.set).every((k) => k === 'id' || row[k] === p.set[k]) && p.unset.every((k) => !(k in row));
+  if (spec.shape === 'doc') return p.del || same(value && typeof value === 'object' ? value as Row : undefined);
+  if (spec.shape === 'set') return Array.isArray(value) && value.includes(p.r) !== p.del;
+  const row = Array.isArray(value) ? (value as Row[]).find((r) => r && rowId(r) === p.r) : undefined;
+  return p.del ? !row : same(row);
+}
+
+const rowPatch = (c: string, row: Row): Patch => ({ c, r: rowId(row)!, set: { ...row }, unset: [], del: false, row: { ...row } });
 
 export interface BackupInfo { key: string; at: number; counts: Record<string, number>; why: string }
 
@@ -58,6 +95,8 @@ const RANK: Record<Choice, number> = { porta: 1, prendi: 0 };
 export class Hub {
   private readonly entries = new Map<string, Entry>();
   private readonly listeners = new Set<() => void>();
+  /** elenchi già confrontati con la copia dopo l'avvio (righe della copia che mancano nell'elenco: si rimettono) */
+  private readonly reconciled = new Set<string>();
   private readyWaiters: (() => void)[] = [];
   private store: KeyValue | null = null;
   private space = 'local';
@@ -80,7 +119,7 @@ export class Hub {
     const spec = SPECS[name];
     if (!spec) return () => {};
     const prev = this.entries.get(name);
-    const entry: Entry = { spec, value: prev?.value, ready: false, set, after };
+    const entry: Entry = { spec, value: prev?.value, ready: false, set, after, pending: prev?.pending ?? [] };
     this.entries.set(name, entry);
     return () => { if (this.entries.get(name) === entry) this.entries.delete(name); };
   }
@@ -90,6 +129,7 @@ export class Hub {
     const e = this.entries.get(name);
     if (!e) return;
     e.value = value;
+    if (e.pending.length) this.watchPending(e, value);
     const was = e.ready;
     e.ready = ready;
     if (ready && !was) this.checkReady();
@@ -128,13 +168,68 @@ export class Hub {
     const replica = this.replica;
     if (!e || !e.ready || !replica || !this.choice || !this.engine?.enabled) return;
     const fresh = !replica.state.colls[name];
-    const ops = replica.local(name, toRows(e.spec.shape, e.value), rowId, fresh ? { rank: RANK[this.choice] } : undefined);
+    if (!fresh && !this.reconciled.has(name)) this.reconcile(name, e, replica);
+    const value = e.pending.length ? applyPatches(e.spec, e.value, e.pending.flatMap((b) => b.patches)) : e.value;
+    const ops = replica.local(name, toRows(e.spec.shape, value), rowId, fresh ? { rank: RANK[this.choice] } : undefined);
     if (!ops.length) return;
     this.changesOut += ops.length;
     this.lastOut = Date.now();
     this.engine.pushLocal(ops);
     this.scheduleSave();
     this.emit();
+  }
+
+  /**
+   * Primo confronto dopo l'avvio: righe che la copia ha e l'elenco no (l'app chiusa dopo aver salvato la copia e prima
+   * dell'elenco) tornano nell'elenco invece di partire come cancellazioni.
+   */
+  private reconcile(name: string, e: Entry, replica: Replica): void {
+    this.reconciled.add(name);
+    if (e.spec.shape === 'doc') return;
+    const have = new Set(toRows(e.spec.shape, e.value).map(rowId));
+    const missing = replica.rows(name).filter((r) => !have.has(rowId(r)));
+    if (!missing.length) return;
+    this.log(`${name}: ${missing.length} righe della copia rimesse nell'elenco`);
+    this.applyRemote(e, missing.map((r) => rowPatch(name, r)));
+  }
+
+  /**
+   * L'elenco del contesto è cambiato mentre ci sono modifiche arrivate sotto controllo:
+   * - se le mostra, sono a posto (restano sotto controllo fino alla scadenza);
+   * - se le aveva mostrate e adesso c'è di nuovo la riga di prima (lo stesso oggetto) o la riga manca, è un elenco
+   *   vecchio (un salvataggio partito da una copia di prima): si rimettono, invece di mandare al team il passo indietro;
+   * - se la riga è un oggetto nuovo, è una modifica fatta qui dopo: vince lei.
+   */
+  private watchPending(e: Entry, value: unknown): void {
+    const now = Date.now();
+    const heal: Patch[] = [];
+    e.pending = e.pending.filter((b) => {
+      if (now >= b.until) return false;
+      const all = b.patches.every((p) => landed(e.spec, value, p));
+      if (all) { b.landed = true; return true; }
+      if (!b.landed) return true;
+      b.patches = b.patches.filter((p) => {
+        if (landed(e.spec, value, p)) return true;
+        const cur = rowIn(e.spec, value, p.r);
+        const stale = p.del ? cur !== undefined && cur === b.before.get(p.r) : cur === undefined || cur === b.before.get(p.r);
+        if (stale) heal.push(p);
+        return stale;
+      });
+      return b.patches.length > 0;
+    });
+    if (!heal.length) return;
+    this.log(`${e.spec.name}: ${heal.length} modifiche del team rimesse (elenco vecchio)`);
+    e.value = applyPatches(e.spec, value, heal);
+    e.set((cur) => applyPatches(e.spec, cur, heal));
+  }
+
+  /** Modifiche nell'elenco del contesto (non partono: la copia le ha già). */
+  private applyRemote(e: Entry, ps: Patch[]): void {
+    const before = new Map<string, unknown>();
+    for (const p of ps) if (!before.has(p.r)) before.set(p.r, rowIn(e.spec, e.value, p.r));
+    e.pending.push({ patches: ps, until: Date.now() + PENDING_MS, landed: false, before });
+    e.value = applyPatches(e.spec, e.value, ps);
+    e.set((cur) => applyPatches(e.spec, cur, ps));
   }
 
   // -------------------------------------------------------------------------
@@ -148,8 +243,7 @@ export class Hub {
       const e = this.entries.get(name);
       if (!e) continue;
       // la copia ha già i valori nuovi: l'elenco del contesto li prende, la differenza dopo non trova niente da mandare
-      e.value = applyPatches(e.spec, e.value, ps);
-      e.set((cur) => applyPatches(e.spec, cur, ps));
+      this.applyRemote(e, ps);
       try { e.after?.(ps); } catch { /* solo un ricalcolo */ }
     }
     this.changesIn += list.length;
@@ -165,6 +259,7 @@ export class Hub {
   async load(store: KeyValue, space: string, node: string, now: () => number): Promise<Replica> {
     this.store = store;
     this.space = space;
+    this.reconciled.clear();
     const keys = k(space);
     let saved: ReplicaState | null = null;
     try {
@@ -214,7 +309,8 @@ export class Hub {
    */
   async choose(choice: Choice): Promise<boolean> {
     if (this.choice || !this.store || !this.replica || !this.allReady()) return false;
-    await this.backup(choice === 'porta' ? 'Prima dell\'unione col team' : 'Messi da parte all\'ingresso nel team');
+    // senza copia di riserva non si unisce niente (con «prendi» i miei prodotti sparirebbero)
+    if (!await this.backup(choice === 'porta' ? 'Prima dell\'unione col team' : 'Messi da parte all\'ingresso nel team')) return false;
     if (choice === 'prendi') {
       for (const [name, e] of this.entries) {
         if (e.spec.group !== 'inventory') continue;
@@ -256,8 +352,10 @@ export class Hub {
     try {
       await this.store.setItem(key, JSON.stringify({ at, why, colls }));
       const info = { key, at, counts, why };
-      this.backups = [info, ...this.backups].slice(0, 10);
+      const all = [info, ...this.backups];
+      this.backups = all.slice(0, 10);
       await this.store.setItem(k(this.space).backups, JSON.stringify(this.backups));
+      for (const old of all.slice(10)) await this.store.removeItem?.(old.key).catch(() => undefined);
       this.emit();
       return info;
     } catch (e) {
@@ -267,8 +365,10 @@ export class Hub {
   }
 
   /**
-   * Rimette gli elenchi di una copia di riserva. Nel team diventano modifiche nuove: arrivano anche ai colleghi.
-   * `only`: solo questi elenchi (di solito l'inventario). Prima, una copia di riserva di com'è adesso.
+   * Rimette le righe di una copia di riserva, SENZA togliere niente: le righe della copia tornano (coi loro campi), quelle
+   * che ci sono adesso e non erano nella copia restano. Nel team diventano modifiche nuove: arrivano anche ai colleghi.
+   * I prodotti rimessi escono dagli «eliminati per sempre». `only`: solo questi elenchi (di solito l'inventario).
+   * Prima, una copia di riserva di com'è adesso (se non riesce, niente ripristino).
    */
   async restore(key: string, only?: readonly string[]): Promise<boolean> {
     if (!this.store) return false;
@@ -276,13 +376,20 @@ export class Hub {
       const raw = await this.store.getItem(key);
       if (!raw) return false;
       const saved = JSON.parse(raw) as { colls: Record<string, unknown> };
-      await this.backup('Prima del ripristino');
+      if (!await this.backup('Prima del ripristino')) return false;
+      const back = new Set<string>();
       for (const [name, value] of Object.entries(saved.colls ?? {})) {
         if (only && !only.includes(name)) continue;
         const e = this.entries.get(name);
-        if (!e || value === undefined) continue;
-        e.set(() => value);
+        if (!e || value === undefined || e.spec.shape !== 'list') continue;
+        const ps = toRows('list', value).map((r) => rowPatch(name, r));
+        if (!ps.length) continue;
+        if (name === 'products') ps.forEach((p) => back.add(p.r));
+        // modifiche fatte qui: l'elenco cambia e la differenza le manda al team
+        e.set((cur) => applyPatches(e.spec, cur, ps));
       }
+      const del = this.entries.get('deleted');
+      if (del && back.size) del.set((cur) => (Array.isArray(cur) ? cur.filter((id) => !back.has(id as string)) : cur));
       return true;
     } catch { return false; }
   }

@@ -78,8 +78,10 @@ export function ShelvesProvider({ children }: { children: ReactNode }) {
     await commit(listRef.current.filter((s) => s.id !== id));
   }, [commit]);
 
-  // Rete del team (NET1): elenco condiviso con i colleghi; quello arrivato si salva con `commit`
-  useShared('shelves', shelves, setShelves, !!organizationId && !loading, (v) => { void commit(v); });
+  // Rete del team (NET1): elenco condiviso con i colleghi; quello arrivato si salva (solo il salvataggio: lo stato è già a video)
+  useShared('shelves', shelves, setShelves, !!organizationId && !loading, (v) => {
+    if (organizationId) AsyncStorage.setItem(`${STORAGE_KEY}:${organizationId}`, JSON.stringify(v)).catch(() => undefined);
+  });
 
   const shelfOf = useCallback((product: Pick<Product, 'location' | 'stock' | 'shelfId'>) => productShelf(product, shelves), [shelves]);
 

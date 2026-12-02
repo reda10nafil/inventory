@@ -74,8 +74,10 @@ export function ContactsProvider({ children }: { children: ReactNode }) {
     await commit(listRef.current.filter((c) => c.id !== id));
   }, [commit]);
 
-  // Rete del team (NET1): elenco condiviso con i colleghi; quello arrivato si salva con `commit`
-  useShared('contacts', contacts, setContacts, !!organizationId && !loading, (v) => { void commit(v); });
+  // Rete del team (NET1): elenco condiviso con i colleghi; quello arrivato si salva (solo il salvataggio: lo stato è già a video)
+  useShared('contacts', contacts, setContacts, !!organizationId && !loading, (v) => {
+    if (organizationId) AsyncStorage.setItem(`${STORAGE_KEY}:${organizationId}`, JSON.stringify(v)).catch(() => undefined);
+  });
 
   const nameOf = useCallback((id: string | undefined) => contactName(contacts, id), [contacts]);
   const labelOf = useCallback((id: string | undefined) => contactLabel(contacts, id), [contacts]);

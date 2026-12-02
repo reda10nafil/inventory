@@ -74,16 +74,22 @@ function fakeEngine() {
 }
 
 /** Un contesto finto per ogni elenco: tiene il valore e lo rimanda al punto d'incontro come fa `useShared`. */
-function contexts(hub: Hub, init: Record<string, unknown>) {
+function contexts(hub: Hub, init: Record<string, unknown>, deferred = false) {
   const values: Record<string, unknown> = {};
+  const queued: (() => void)[] = [];
   for (const name of Object.keys(SPECS)) {
     values[name] = init[name] ?? (SPECS[name].shape === 'doc' ? {} : []);
-    hub.register(name, (fn) => { values[name] = fn(values[name]); hub.update(name, values[name], true); });
+    hub.register(name, (fn) => {
+      const run = () => { values[name] = fn(values[name]); hub.update(name, values[name], true); };
+      if (deferred) queued.push(run); else run();
+    });
   }
   for (const name of Object.keys(SPECS)) hub.update(name, values[name], true);
   return {
     values,
     edit(name: string, value: unknown) { values[name] = value; hub.update(name, value, true); },
+    /** come React: le modifiche col setter arrivano al render dopo */
+    render() { while (queued.length) queued.shift()!(); },
   };
 }
 
@@ -140,12 +146,81 @@ describe('punto d\'incontro', () => {
     expect(hub.status().changesIn).toBe(1);
 
     const key = hub.status().backups[0].key;
+    jest.advanceTimersByTime(11_000); // più tardi l'utente svuota l'elenco
     ctx.edit('products', []);
     expect(await hub.restore(key, ['products'])).toBe(true);
     expect(ctx.values.products).toEqual([{ id: 'a', name: 'A' }]);
     // il ripristino è una modifica nuova: parte verso i colleghi
     expect(sent.length).toBeGreaterThan(before);
     expect(hub.status().backups[0].why).toBe('Prima del ripristino');
+  });
+
+  it('un elenco vecchio arrivato dopo una modifica del team non la cancella', async () => {
+    const hub = new Hub();
+    await hub.load(new MemStore(), 'local', 'nodoPoco001', () => 1_764_662_400_000);
+    const ctx = contexts(hub, { products: [{ id: 'a', name: 'A' }] }, true);
+    const { engine, sent } = fakeEngine();
+    hub.attach(engine);
+    await hub.choose('porta');
+    hub.patches([{ c: 'products', r: 'b', set: { id: 'b', name: 'B' }, unset: [], del: false, row: { id: 'b', name: 'B' } }]);
+    // l'effetto di un render di prima porta l'elenco senza «b», con una modifica fatta qui
+    hub.update('products', [{ id: 'a', name: 'A cambiato' }], true);
+    expect(sent.some((o) => o.r === 'b' && o.f._del === true)).toBe(false);
+    expect(sent.some((o) => o.r === 'a' && o.f.name === 'A cambiato')).toBe(true);
+    // e dopo: «b» si vede; un salvataggio partito da un elenco vecchio (senza «b») la rimette invece di cancellarla
+    ctx.render();
+    expect((ctx.values.products as { id: string }[]).map((p) => p.id).sort()).toEqual(['a', 'b']);
+    ctx.edit('products', [{ id: 'a', name: 'A cambiato' }]);
+    ctx.render();
+    expect((ctx.values.products as { id: string }[]).map((p) => p.id).sort()).toEqual(['a', 'b']);
+    expect(sent.some((o) => o.r === 'b' && o.f._del === true)).toBe(false);
+  });
+
+  it('ripristino: rimette le righe della copia senza togliere quelle di adesso', async () => {
+    const hub = new Hub();
+    await hub.load(new MemStore(), 'local', 'nodoPoco001', () => 1_764_662_400_000);
+    const ctx = contexts(hub, { products: [{ id: 'mio', name: 'Mio' }], deleted: [] });
+    const { engine, sent } = fakeEngine();
+    hub.attach(engine);
+    await hub.choose('prendi');
+    const key = hub.status().backups[0].key;
+    hub.patches([{ c: 'products', r: 't1', set: { id: 't1', name: 'Del team' }, unset: [], del: false, row: { id: 't1', name: 'Del team' } }]);
+    ctx.edit('deleted', ['mio']);
+    expect(await hub.restore(key, ['products', 'timeline', 'deleted'])).toBe(true);
+    expect((ctx.values.products as { id: string }[]).map((p) => p.id).sort()).toEqual(['mio', 't1']);
+    expect(ctx.values.deleted).toEqual([]);
+    expect(sent.some((o) => o.c === 'products' && o.f._del === true)).toBe(false);
+  });
+
+  it('senza copia di riserva la prima unione non parte', async () => {
+    const hub = new Hub();
+    const store = new MemStore();
+    await hub.load(store, 'local', 'nodoPoco001', () => 1_764_662_400_000);
+    const ctx = contexts(hub, { products: [{ id: 'mio' }] });
+    hub.attach(fakeEngine().engine);
+    store.setItem = async () => { throw new Error('memoria piena'); };
+    expect(await hub.choose('prendi')).toBe(false);
+    expect(ctx.values.products).toEqual([{ id: 'mio' }]);
+    expect(hub.choice).toBeNull();
+  });
+
+  it('dopo un riavvio, righe della copia che mancano nell\'elenco tornano invece di partire come cancellazioni', async () => {
+    const store = new MemStore();
+    const hub = new Hub();
+    await hub.load(store, 'local', 'nodoS250001', () => 1_764_662_400_000);
+    contexts(hub, { products: [{ id: 'a' }] });
+    hub.attach(fakeEngine().engine);
+    await hub.choose('porta');
+    hub.patches([{ c: 'products', r: 'b', set: { id: 'b' }, unset: [], del: false, row: { id: 'b' } }]);
+    await hub.flush();
+    // l'app si chiude prima di salvare l'elenco dei prodotti: al riavvio l'elenco ha solo «a»
+    const again = new Hub();
+    await again.load(store, 'local', 'nodoS250001', () => 1_764_662_401_000);
+    const ctx = contexts(again, { products: [{ id: 'a' }] });
+    const { engine, sent } = fakeEngine();
+    again.attach(engine);
+    expect((ctx.values.products as { id: string }[]).map((p) => p.id).sort()).toEqual(['a', 'b']);
+    expect(sent.some((o) => o.f._del === true)).toBe(false);
   });
 
   it('la copia si salva e si rilegge: dopo un riavvio niente riparte due volte', async () => {
