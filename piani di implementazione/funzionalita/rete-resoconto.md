@@ -62,8 +62,26 @@ telefono con `uiautomator`: ogni lettura costa circa 3 s, quindi «circa 3 s» v
 | Chat durante un invio grosso | **non provata sui telefoni**, solo nei test (corsie: la chat aspetta al massimo la cornice che sta partendo) |
 | Foto sul Wi-Fi | **non provata sui telefoni**: i prodotti avevano già le foto online |
 
-Difetti trovati sui telefoni e corretti nel codice (`13d8bc3`, `c51a391`, `6820439`): i primi due **non sono ancora
-sui telefoni** (serve un APK nuovo); il terzo è provato solo sul computer, che era chi mandava.
+### Tempi misurati (2 dicembre, 15:45-16:00, metodo preciso)
+
+I «circa 3 s» sopra erano il tempo di lettura dello schermo, non quello dell'app. Misura precisa: ora del tocco
+(comando adb, o il clic registrato nel browser) contro l'ora in cui l'altro dispositivo aggiorna lo schermo (eventi di
+accessibilità del telefono, o il testo nella pagina del computer), con gli orologi dei telefoni allineati al computer
+(margine ±0,1 s).
+
+| Prova | Tempo |
+| --- | --- |
+| Chat S25 → computer, internet (7 messaggi) | 0,08-0,25 s |
+| Chat Poco → S25, Wi-Fi (5 messaggi) | 0,1-0,3 s |
+| Chat di gruppo computer → S25 e Poco (3 messaggi) | S25 0,15-0,27 s; Poco 0,22-0,50 s |
+| Prodotto nuovo con 4 foto (circa 300 KB l'una) dal computer | scheda: S25 circa 0,2 s, Poco circa 0,35 s; foto: S25 circa 1,6 s, Poco circa 1,8 s |
+
+La scheda arriva prima delle foto: i dati viaggiano subito, le foto (da internet) passano dall'archivio online.
+Dopo l'APK `SyncroFlow-2dic-t-rete.apk` (commit `6820439`) su S25 e Poco: Cronologia uguale sui tre (58 eventi, 28
+prodotti), voci nuove in alto anche nella scheda del prodotto.
+
+Difetti trovati sui telefoni e corretti nel codice (`13d8bc3`, `c51a391`, `6820439`): dal 15:58 sono sui telefoni
+(APK `SyncroFlow-2dic-t-rete.apk`).
 - Sull'S25 le voci nuove della Cronologia finivano in fondo (sotto «Altro»): l'S25 ha anche «Accedi con Google» e il
   vecchio cloud dell'inventario riscriveva l'elenco intero col suo ordine. Oltre all'ordine era un rischio: una sua
   copia vecchia poteva partire verso il team come modifica nuova.
