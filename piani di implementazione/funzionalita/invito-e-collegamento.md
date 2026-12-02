@@ -1,0 +1,104 @@
+# Invito nel team e collegamento dei telefoni (OP2 + NET3 minimo)
+
+Sessione del 2 dicembre 2026, branch `claude/invito-team-9ed65f` (tagliato da `9ce1c40`, chat prima versione).
+Ticket: [`issues/35-operatore-profilo-e-identita.md`](issues/35-operatore-profilo-e-identita.md) (OP2),
+[`issues/36-telefoni-collegati.md`](issues/36-telefoni-collegati.md) (NET3). Decisioni prese senza l'utente: in fondo a
+[`../DECISIONI_DA_RIVEDERE.md`](../DECISIONI_DA_RIVEDERE.md), righe del 2/12 di questo branch. Nessuna modifica al
+progetto Supabase.
+
+## Che cosa c'è adesso
+
+**Per l'utente.** Impostazioni › Persone e telefoni › **Team e collegamento** (anche dall'icona in alto nella Chat).
+
+- **Titolare**: «Crea il team» (nome del team) → «Invita un operatore»: QR, codice da copiare, link
+  `syncroflow://team/join?code=…`, «Manda». L'invito vale 24 ore e una persona sola, poi se ne crea uno nuovo da solo.
+- **Operaio**: «Hai un invito?» → legge il QR o incolla codice o link, scrive il suo nome, «Entra nel team». Niente
+  account e niente password. Il ruolo lo dà il titolare (diventa il ruolo del profilo in Accesso).
+- **Persone del team**: nome, ruolo, «Fuori dal negozio: sì/no», e come è collegato adesso: «Sul Wi-Fi», «Da internet»,
+  «Non collegato» (con la spiegazione sotto l'elenco). Il titolare tocca una persona: ruolo, permesso fuori dal negozio
+  (No / Per oggi / Sempre), «Togli dal team».
+- **Permesso fuori dal negozio** in due modi: il titolare lo dà prima, oppure l'operaio tocca «Chiedi il permesso al
+  titolare» e il titolare risponde «Sì, per oggi», «Sempre» o «No». La risposta (anche il no) compare nella chat tra i
+  due, su tutti e due i telefoni, e nella scheda «Fuori dal negozio» dell'operaio.
+- **Collegamento**: stato del Wi-Fi del negozio (indirizzo del telefono, quanti colleghi collegati), «Cerca i colleghi
+  sul Wi-Fi» (dice sempre com'è andata), interruttore «Internet» per telefono.
+- In chat compaiono da soli i colleghi del team. Il vecchio QR della chat non c'è più.
+
+**Come funziona dentro.**
+
+| Pezzo | File | Che cosa fa |
+| --- | --- | --- |
+| Regole del team | `utils/chat/team.ts` | chi è nel team, chi può usare internet, scritte dei permessi |
+| Motore | `utils/chat/engine.ts` | `join` (ingresso col codice), `roster` (elenco del titolare, versione crescente), `ask` (richiesta), risposta nel `roster` (`answeredAt`) |
+| Codice e controlli | `utils/chat/wire.ts` | codice `SFTEAM1`, link, lettura sicura di ogni busta |
+| Wi-Fi: regole | `utils/chat/lan.ts` | stretta di mano con la prova della chiave, righe JSON, indirizzi da provare |
+| Wi-Fi: prese | `src/services/chat/lanTransport.ts` | ascolto sulla porta 47821, collegamenti, ricerca sulla rete /24 |
+| Internet | `src/services/chat/broadcastTransport.ts` | Supabase Realtime broadcast, come la chat; si ricollega quando il telefono cambia rete |
+| Strade | `contexts/ChatContext.tsx` | prima il Wi-Fi, poi internet se il permesso c'è e l'interruttore è acceso |
+| Schermata | `src/screens/team/TeamScreen.tsx` | tutto quello sopra |
+
+Regola di internet: passa solo se **tutti e due** i telefoni hanno il permesso (il titolare sempre). Passano sempre:
+ingresso col codice, richiesta del permesso, elenco del team mandato dal titolare, conferme. Chi riceve scarta le buste
+arrivate da internet che non dovevano passare.
+
+## Provato
+
+**Con Jest** (60 file, 904 prove verdi al 2/12): codice d'invito, stretta di mano (impostore, prova riflessa, numeri
+vecchi), regole del team, ingresso, elenco, permessi, richiesta e risposta (anche il no), telefoni della prima versione.
+
+**Con Supabase vero** (`scripts/chat-prova-supabase.test.ts`, dal computer): ingresso 484 ms, richiesta 122 ms,
+permesso 187 ms, messaggio in attesa consegnato 358 ms; chi spia il canale vede 32 buste e nessun testo.
+
+**Sui due telefoni** (S25 Ultra = Sara, titolare; POCO X3 Pro = Mario, operatore), build `7592c9a`, 2/12 mattina:
+
+| Prova | Esito |
+| --- | --- |
+| Team creato sull'S25, Mario entra col QR | fatto dall'utente, 08:22-08:25; Mario vede «Operatore» anche in Accesso |
+| Ricollegamento sul Wi-Fi dopo l'aggiornamento | Poco → S25 in 0,2 s, da solo |
+| Messaggio solo Wi-Fi, «Internet» spento su tutti e due | Poco → S25 «Consegnato» poi «Letto»; S25 → Poco «Letto». Sottotitolo «Sul Wi-Fi del negozio · cifrata» |
+| Poco senza Wi-Fi (sui dati), col permesso «per oggi» | S25 → Poco arriva da internet («Da internet · cifrata»), «Letto» |
+| Poco senza Wi-Fi, permesso tolto («No») | il messaggio dell'S25 resta «In attesa di partire»: non passa da internet |
+| Richiesta al momento | Mario tocca «Chiedi…», sull'S25 compare la scheda; «Sì, per oggi»; il messaggio fermo parte da internet e risulta «Letto» |
+| Wi-Fi che torna | il Poco prende un indirizzo nuovo (.121) e si ricollega all'S25 in 0,2 s |
+
+Messaggi di prova rimasti nella chat Sara-Mario: «Prova solo Wi-Fi dal Poco», «Risposta solo Wi-Fi da Sara», «Da
+internet con permesso», «Senza permesso».
+
+**Problemi visti nella prova, corretti in `a193042`** (da riprovare sui telefoni):
+
+- la risposta del titolare ci ha messo **45 s** ad arrivare al Poco: passato da Wi-Fi a dati, il suo collegamento a
+  internet era morto e nessuno lo rifaceva. Ora si rifà appena il telefono cambia rete;
+- l'S25 ha creduto per **~65 s** che il Poco fosse ancora sul Wi-Fi: ora ~30 s;
+- un «no» uguale al permesso di prima non arrivava all'operaio; la risposta non si vedeva da nessuna parte;
+- «Cerca i colleghi sul Wi-Fi» non diceva niente se erano già tutti collegati;
+- l'app riaperta dal sistema tornava sempre nella chat: ricordava il link con cui era stata aperta la prima volta
+  (`syncroflow://chat`). Ora riparte dalla Home. Non era un crash: il Poco non ne ha registrati (solo gli arresti delle
+  installazioni).
+
+**Non provato:**
+
+- un modem **senza internet** vero: la prova «solo Wi-Fi» è stata fatta spegnendo l'interruttore Internet dell'app;
+- messaggi **con lo schermo spento** o l'app in secondo piano: da internet il messaggio è arrivato solo quando il Poco è
+  stato riacceso (serve l'avviso ad app chiusa, vedi sotto);
+- **togliere** qualcuno dal team e **rientrare col link** sui telefoni (provati solo con Jest);
+- tre telefoni o più; un modem con l'isolamento dei dispositivi.
+
+## Osservazioni dell'utente (2/12, durante la prova) e che cosa manca
+
+1. *«Cerca i colleghi sul Wi-Fi» non dà segno* → corretto (esito sempre scritto sotto il pulsante).
+2. *La risposta al permesso (sì per oggi, sempre, no) non dà conferma e l'altro non la legge* → corretto: riga di
+   conferma per il titolare, frase nella chat per tutti e due, «Ultima risposta» nella scheda dell'operaio. In più il
+   ritardo di 45 s.
+3. *Sul Poco l'app si riapre sempre nella chat* → corretto (vedi sopra).
+4. *Team e collegamento poco chiaro* («Sara titolare non raggiungibile», «Mario operatore da lontano no», non si capisce
+   come collegarli) → scritte nuove e spiegazione sotto l'elenco. Molti stati strani di quel momento li ho causati io con
+   la prova (Internet spento, Wi-Fi del Poco tolto, permesso messo a «No»).
+5. **Avvisi e suoni della chat**: oggi nessun avviso a comparsa né suono, e la chat non è in Impostazioni › Suoni e
+   notifiche. Lavoro a parte (ticket 44, CHAT5): servono gli avvisi ad app chiusa, quindi un servizio di notifiche.
+6. **Primo avvio di un telefono nuovo**: scegliere tra «Accedi con Google», «Registrati con Google» ed «Entra con
+   l'invito» (codice o QR del titolare). Oggi l'invito si apre solo da Impostazioni o dal link. Lavoro a parte, legato
+   agli account (ACC3) e al team.
+7. **Telefoni sincronizzati**: prodotti, automazioni, movimenti non passano ancora tra i telefoni del team. Servono
+   «corsie» che portino i cambiamenti senza doppioni e senza errori, e il coordinamento del lavoro tra operatori. È
+   NET1: grande, da mappare prima (le strade Wi-Fi e internet di questo branch si possono riusare); se tocca Supabase
+   serve il sì dell'utente.
