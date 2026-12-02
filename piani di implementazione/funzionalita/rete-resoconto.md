@@ -130,9 +130,11 @@ modifiche sono una nota cambiata più una voce di Cronologia (due elenchi, quind
 | 3 | 5.000 | 1,0 s | 172 | 300 | 4 | 14,7 ms (prima 42) | 3,2 ms (prima 10) | sì |
 | 10 | 300 | 1,5 s | 981 | 1.000 | 18 | 4,4 ms | 0,7 ms | sì |
 | 25 | 200 | 8,2 s | 5.976 | 500 | 48 | 6,4 ms | 0,24 ms | sì |
-| 50 | 100 | 37 s | 24.451 | 500 | 98 | 37,6 ms | 0,67 ms | sì |
-| 100 | 50 | 140 s | 114.541 | 500 | 198 | 37,2 ms | 0,48 ms | sì |
+| 50 | 100 | 28 s | 24.451 | 500 | 98 | 14,4 ms | 0,34 ms | sì |
+| 100 | 50 | 113 s | 106.006 | 500 | 198 | 35,1 ms | 0,47 ms | sì |
 
+Le righe 50 e 100 vengono da un giro da solo (`LOAD=1`), senza altri lavori sul computer. Le buste dell'ingresso con
+100 telefoni cambiano un po' da un giro all'altro (106.006 e 114.541), perché dipendono da quando arrivano i vettori.
 Anche il negozio con due Wi-Fi e un ponte (10 telefoni) finisce uguale. Prima della correzione dell'inoltro, 25
 telefoni facevano 36.012 buste per l'ingresso (61 s). Sul telefono il calcolo costa di più: stima 5-10 volte, non
 misurata oltre i due telefoni.
