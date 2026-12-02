@@ -235,8 +235,14 @@ Risultati:
   610 s prima della lettura). Il computer, senza ricaricare la pagina, vede Mario «Raggiungibile · da remoto, via
   internet» a 3 min 31 s, 6 min 55 s e 10 min 10 s. Con la m dopo 2 minuti lo vedeva «Ultimo accesso». **OK**
   (consumo di batteria non misurato; l'S25 non letto in questa prova).
+- Permessi decisi dal Titolare (versione q, commit 626789c, su entrambi i telefoni): sul Poco Mario (Responsabile)
+  vede «Invita un operatore»; toccato, il codice arriva dal telefono di Sara (app aperta, stessa rete Wi-Fi) in meno
+  di 8 secondi, con QR, Codice, Link e Manda. In Accesso la tabella mostra le tre voci nuove (Invitare persone,
+  Gestire le persone, Gestire ruoli e permessi) e, senza «Gestire ruoli e permessi», Mario la vede senza poterla
+  cambiare. **OK**. Non provati sui telefoni: l'ingresso di una persona nuova col codice di Mario (coperto dal test
+  `permessi del team decisi dal titolare`), il cambio di ruolo o di permessi chiesto da chi non è titolare.
 - Computer sul Wi-Fi: non si può dal browser (niente connessioni TCP sulla rete locale). Vedi
   `DECISIONI_DA_RIVEDERE.md`. **Limite**, non difetto.
 
-Test automatici: `npx tsc --noEmit` 0 errori; jest 912/912 (60 suite).
+Test automatici: `npx tsc --noEmit` 0 errori; jest 916/916 (60 suite).
 Schermate nella cartella `prova/correzioni-2dic/`; nel repository solo quelle senza la foto personale di Sara.
