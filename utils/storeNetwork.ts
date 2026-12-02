@@ -61,7 +61,7 @@ export function codeError(reason: CodeProblem): string {
   switch (reason) {
     case 'vuoto': return 'Scrivi o leggi il codice mostrato dal centro.';
     case 'senza-chiave': return 'Al codice manca una parte: copialo di nuovo dal centro.';
-    case 'fuori-rete': return 'Questo codice non è della rete del negozio: usa quello del centro.';
+    case 'fuori-rete': return 'Questo codice non è di questa rete locale: usa quello del centro.';
     default: return 'Questo non è il codice di un centro: copialo di nuovo dal centro.';
   }
 }

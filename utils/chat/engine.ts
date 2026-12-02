@@ -179,7 +179,7 @@ export class ChatEngine {
 
   /** Divento titolare di un team nuovo. Non si può se sono già in un team con altre persone. */
   createTeam(rawName: string): boolean {
-    const name = cleanName(rawName, LIMITS.teamName) || 'Il mio negozio';
+    const name = cleanName(rawName, LIMITS.teamName) || 'Il mio team';
     const team = this.state.team;
     if (team && !team.left && Object.values(team.members).some((m) => m.id !== this.id && !m.removed)) return false;
     const now = this.d.now();

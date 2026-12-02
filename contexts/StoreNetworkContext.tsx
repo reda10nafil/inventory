@@ -21,7 +21,7 @@ import {
 
 /** Sul web un centro non può esistere (il browser non fa da server). */
 export const CAN_HOST = Platform.OS !== 'web';
-export const HOST_REASON = 'Sul computer non si può: usa un telefono che resta acceso in negozio.';
+export const HOST_REASON = 'Sul computer non si può: usa un telefono che resta acceso sul posto.';
 
 interface State {
   role: NetworkRole;
@@ -245,7 +245,7 @@ export function StoreNetworkProvider({ children }: { children: React.ReactNode }
     if (!CAN_HOST) return;
     setState((s) => ({ ...s, role: 'host', link: 'connecting', hostError: undefined }));
     const token = settingsRef.current.hostToken || mesh.randomToken();
-    const name = cleanName(profile.device || profile.name, 'Centro del negozio');
+    const name = cleanName(profile.device || profile.name, 'Centro della rete');
     try {
       const addr = await mesh.startCenter({ token, name, port: DEFAULT_PORT });
       hostAddrRef.current = addr;
@@ -253,7 +253,7 @@ export function StoreNetworkProvider({ children }: { children: React.ReactNode }
       setState((s) => ({ ...s, role: 'host', link: 'connected', centerName: name, hostCode: buildCenterCode({ ...addr, token, name }), phones: [] }));
       pollHost();
     } catch {
-      setState((s) => ({ ...s, role: 'host', link: 'idle', hostError: 'Il centro non si è acceso: controlla che il telefono sia collegato al Wi-Fi del negozio e riprova.' }));
+      setState((s) => ({ ...s, role: 'host', link: 'idle', hostError: 'Il centro non si è acceso: controlla che il telefono sia collegato al Wi-Fi e riprova.' }));
     }
   }, [profile.device, profile.name, save, pollHost]);
 

@@ -112,6 +112,7 @@ export default function ChatListScreen() {
         id={item.id}
         photo={item.kind === 'group' ? undefined : chat.photoOf(item.id)}
         online={item.kind === 'group' || !chat.canTalk(item.id) ? undefined : chat.presenceOf(item.id).online}
+        away={item.kind === 'group' ? undefined : chat.presenceOf(item.id).away}
         name={item.title}
         group={item.kind === 'group'}
         size={50}
@@ -141,7 +142,7 @@ export default function ChatListScreen() {
       {contacts.length > 0 && !chat.reachable && (
         <View style={styles.strip} accessibilityRole="alert">
           <AppIcon name="cloud-off" size={16} color={t.colors.onWarningSurface} />
-          <Text style={styles.stripText}>Nessun collega raggiungibile adesso: ciò che scrivi parte appena vi collegate (Wi-Fi del negozio o internet).</Text>
+          <Text style={styles.stripText}>Nessun collega raggiungibile adesso: ciò che scrivi parte appena vi collegate (stessa rete Wi-Fi o internet).</Text>
         </View>
       )}
       {chat.storageError && (

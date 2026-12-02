@@ -3,7 +3,7 @@
 // - Titolare: «Invita un operatore» (QR, codice da copiare o mandare, link), elenco delle persone con la strada di
 //   adesso (Wi-Fi o internet), ruolo e permesso di collegarsi da lontano; toglie qualcuno; risponde alle richieste.
 // - Operaio: il team, il suo ruolo, il suo permesso; «Chiedi di collegarti da lontano».
-// - Collegamento: Wi-Fi del negozio (anche senza internet) e interruttore di internet su questo telefono.
+// - Collegamento: stessa rete Wi-Fi (anche senza internet) e interruttore «da remoto, via internet» su questo telefono.
 // Arriva anche da un link `syncroflow://team/join?code=…` (il codice è già scritto, si conferma col pulsante).
 // Niente account e niente password: chi entra è riconosciuto dalla chiave del suo telefono (la stessa della chat).
 import React, { useEffect, useMemo, useState } from 'react';
@@ -28,10 +28,11 @@ import type { PeerId, TeamMember, TeamRole } from '../../../utils/chat/types';
 
 const ROLE_CHOICES: TeamRole[] = ['responsabile', 'operatore', 'lettura'];
 
+/** Com'è collegato un collega (2/12: parole neutre, niente «negozio»: può essere un magazzino o uno stabilimento). */
 export function routeLabel(route: Route): string {
-  if (route === 'lan') return 'Wi-Fi negozio';
-  if (route === 'net') return 'Da fuori';
-  return 'Non collegato';
+  if (route === 'lan') return 'stessa rete Wi-Fi';
+  if (route === 'net') return 'da remoto, via internet';
+  return 'non collegato';
 }
 
 export default function TeamScreen() {
@@ -171,12 +172,15 @@ export default function TeamScreen() {
     />
   );
 
+  // Una riga per persona (2/12): nome e ruolo, poi com'è adesso e per quale strada. Il permesso da remoto sta nella
+  // scheda che il titolare apre toccando la persona, e nella scheda «Da remoto» dell'operaio.
   const memberRow = (m: TeamMember) => {
     const isMe = m.id === me;
     const presence = isMe ? undefined : chat.presenceOf(m.id);
-    // la strada si dice solo di chi è in linea: «Fuori linea» con «Da internet» accanto confondeva
     const route = isMe || !presence?.online ? null : chat.routeOf(m.id);
     const tappable = chat.isOwner && !isMe;
+    const status = isMe ? 'Questo telefono'
+      : presence ? `${presenceLabel(presence, now)}${route ? ` · ${routeLabel(route)}` : ''}` : '';
     return (
       <Pressable
         key={m.id}
@@ -186,40 +190,37 @@ export default function TeamScreen() {
         accessibilityRole={tappable ? 'button' : undefined}
         testID={`team-persona-${m.name}`}
       >
-        <Avatar id={m.id} photo={chat.photoOf(m.id)} online={presence?.online} zoom name={m.name} size={40} />
+        <Avatar id={m.id} photo={chat.photoOf(m.id)} online={presence?.online} away={presence?.away} zoom name={m.name} size={40} />
         <View style={styles.memberText}>
-          <Text style={styles.memberName}>{isMe ? `${m.name || 'Tu'} (tu)` : m.name || 'Collega'}</Text>
-          <Text style={styles.memberSub}>
-            {roleLabel(m.role)}
-            {m.role !== 'titolare' ? ` · ${remoteLabel(m.remote, now)}` : ''}
+          <Text style={styles.memberName} numberOfLines={1}>
+            {isMe ? `${m.name || 'Tu'} (tu)` : m.name || 'Collega'}
+            <Text style={styles.memberRole}>{`  ${roleLabel(m.role)}`}</Text>
           </Text>
-          {presence && (
-            <Text style={[styles.memberSub, presence.online && { color: t.colors.success, fontWeight: '600' }]} testID={`team-presenza-${m.name}`}>
-              {presenceLabel(presence, now)}
-            </Text>
-          )}
+          <Text
+            style={[styles.memberSub, presence?.online && !presence.away && { color: t.colors.success }]}
+            numberOfLines={1}
+            testID={isMe ? undefined : `team-presenza-${m.name}`}
+          >
+            {status}
+          </Text>
         </View>
-        {!isMe && (
-          <View style={[styles.chip, route === 'lan' ? styles.chipLan : route === 'net' ? styles.chipNet : styles.chipOff]}>
-            <AppIcon name={route === 'lan' ? 'wifi' : route === 'net' ? 'public' : 'cloud-off'} size={14} color={t.colors.textPrimary} />
-            <Text style={styles.chipText}>{routeLabel(route)}</Text>
-          </View>
-        )}
         {tappable && <AppIcon name="chevron-right" size={22} color={t.colors.textSecondary} />}
       </Pressable>
     );
   };
 
   const lan = chat.lan;
-  const lanText = !lan ? 'Non disponibile su questo dispositivo.'
-    : !lan.listening ? `Non parte${lan.error ? `: ${lan.error}` : '.'}`
-    : !lan.ip ? 'Questo telefono non è su un Wi-Fi.'
-    : `Attivo. Questo telefono: ${lan.ip}. Collegati adesso: ${lan.linked.length}.`;
+  const lanText = !lan ? 'Non disponibile su questo dispositivo'
+    : !lan.listening ? `Non parte${lan.error ? `: ${lan.error}` : ''}`
+    : !lan.ip ? 'Questo telefono non è su un Wi-Fi'
+    : `Attivo · ${lan.ip} · ${lan.linked.length === 1 ? '1 collega collegato' : `${lan.linked.length} colleghi collegati`}`;
   const linkedNames = (lan?.linked ?? []).map((id) => team?.members[id]?.name || state?.contacts[id]?.name || 'Collega');
-  const searchText = !searchAt || !lan || lan.scanning || now - searchAt < 1_200 ? ''
-    : !lan.ip ? 'Questo telefono non è su un Wi-Fi: collegalo al Wi-Fi del negozio.'
-    : linkedNames.length ? `Collegati sul Wi-Fi: ${linkedNames.join(', ')}.`
-    : 'Nessun collega trovato su questo Wi-Fi. Sull\'altro telefono apri Syncro Flow e collegalo allo stesso Wi-Fi.';
+  const searchText = !searchAt ? ''
+    : !lan ? 'La ricerca sul Wi-Fi c\'è solo nell\'app del telefono: qui i colleghi si raggiungono da remoto, via internet.'
+    : lan.scanning || now - searchAt < 1_200 ? ''
+    : !lan.ip ? 'Questo telefono non è su un Wi-Fi: collegalo alla stessa rete dei colleghi.'
+    : linkedNames.length ? `Collegati sulla stessa rete Wi-Fi: ${linkedNames.join(', ')}.`
+    : 'Nessun collega trovato su questa rete Wi-Fi. Sull\'altro telefono apri Syncro Flow e collegalo alla stessa rete.';
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
@@ -291,12 +292,12 @@ export default function TeamScreen() {
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Sei il titolare?</Text>
-              <Text style={styles.note}>Crea il team del negozio, poi invita gli operatori. Non serve nessun account.</Text>
+              <Text style={styles.note}>Crea il team, poi invita gli operatori. Non serve nessun account.</Text>
               {nameInput}
               <TextInput
                 value={teamName}
                 onChangeText={(v) => { setTeamName(v); setError(''); }}
-                placeholder="Nome del negozio"
+                placeholder="Nome del team (es. Magazzino)"
                 placeholderTextColor={t.colors.placeholder}
                 style={styles.inputLine}
                 maxLength={40}
@@ -365,8 +366,8 @@ export default function TeamScreen() {
 
             {asks.map(([id]) => (
               <View key={id} style={[styles.card, styles.warn]} testID="team-richiesta">
-                <Text style={styles.cardTitle}>{team.members[id].name || 'Un operatore'} chiede di collegarsi anche fuori dal negozio</Text>
-                <Text style={styles.note}>Fuori dal negozio i messaggi passano da internet. Puoi cambiarlo quando vuoi toccando il suo nome.</Text>
+                <Text style={styles.cardTitle}>{team.members[id].name || 'Un operatore'} chiede di collegarsi anche da remoto</Text>
+                <Text style={styles.note}>Da remoto i messaggi passano da internet. Puoi cambiarlo quando vuoi toccando il suo nome.</Text>
                 <View style={styles.buttons}>
                   <Pressable style={styles.secondaryBtn} onPress={() => answer(id, endOfDay(Date.now()), 'sì, per oggi')} accessibilityRole="button" testID="team-si-oggi">
                     <Text style={styles.secondaryBtnText}>Sì, per oggi</Text>
@@ -374,7 +375,7 @@ export default function TeamScreen() {
                   <Pressable style={styles.secondaryBtn} onPress={() => answer(id, 'always', 'sì, sempre')} accessibilityRole="button" testID="team-si-sempre">
                     <Text style={styles.secondaryBtnText}>Sempre</Text>
                   </Pressable>
-                  <Pressable style={styles.secondaryBtn} onPress={() => answer(id, 'no', 'no, solo sul Wi-Fi del negozio')} accessibilityRole="button" testID="team-no">
+                  <Pressable style={styles.secondaryBtn} onPress={() => answer(id, 'no', 'no, solo sulla stessa rete Wi-Fi')} accessibilityRole="button" testID="team-no">
                     <Text style={styles.secondaryBtnText}>No</Text>
                   </Pressable>
                 </View>
@@ -392,27 +393,23 @@ export default function TeamScreen() {
               {members.map(memberRow)}
               {chat.isOwner && members.length < 2 && <Text style={styles.hint}>Ancora nessun operatore: tocca «Invita un operatore».</Text>}
               {members.length >= 2 && (
-                <Text style={styles.hint}>
-                  Pallino verde: ha Syncro Flow aperto adesso. «Wi-Fi negozio»: siete sulla stessa rete, i dati vanno da telefono
-                  a telefono, anche senza internet e senza dati mobili. «Da fuori»: è su un'altra rete o sui dati mobili, i dati
-                  passano da internet (solo con il permesso del titolare). Il passaggio dall'uno all'altro è automatico.
-                </Text>
+                <Text style={styles.hint}>In linea: app aperta. Raggiungibile: app in secondo piano o schermo bloccato.</Text>
               )}
             </View>
 
             {!chat.isOwner && (
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Fuori dal negozio</Text>
+                <Text style={styles.cardTitle}>Da remoto</Text>
                 <Text style={styles.note}>
                   {remoteOk
-                    ? `Puoi collegarti anche fuori dal negozio (${grantLabel(mine?.remote, now).toLowerCase()}): i messaggi passano da internet.`
+                    ? `Puoi collegarti anche da remoto (${grantLabel(mine?.remote, now).toLowerCase()}): i messaggi passano da internet.`
                     : askPending
                       ? `Richiesta mandata: aspetto la risposta di ${ownerName}.`
-                      : 'Senza il permesso del titolare ti colleghi solo sul Wi-Fi del negozio.'}
+                      : 'Senza il permesso del titolare ti colleghi solo sulla stessa rete Wi-Fi.'}
                 </Text>
                 {!!mine?.answeredAt && !askPending && (
                   <Text style={styles.hint} testID="team-ultima-risposta">
-                    {`Ultima risposta di ${ownerName}: ${remoteLabel(mine.remote, now).replace('Fuori dal negozio: ', '')} (alle ${new Date(mine.answeredAt).toTimeString().slice(0, 5)}).`}
+                    {`Ultima risposta di ${ownerName}: ${remoteLabel(mine.remote, now).replace('Da remoto: ', '')} (alle ${new Date(mine.answeredAt).toTimeString().slice(0, 5)}).`}
                   </Text>
                 )}
                 {!remoteOk && (
@@ -432,40 +429,48 @@ export default function TeamScreen() {
           </>
         )}
 
+        {/* Collegamento: due righe e un pulsante (2/12: prima tre spiegazioni lunghe) */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Collegamento</Text>
-          <Text style={styles.hint} testID="team-come-funziona">
-            Automatico: prima il Wi-Fi del negozio (diretto tra i telefoni, anche senza internet, niente dati mobili). Se un
-            collega non è sulla stessa rete, si passa da internet (dati mobili o un altro Wi-Fi). Quando torna in negozio si
-            torna da soli al Wi-Fi.
-          </Text>
           <View style={styles.connRow}>
             <AppIcon name="wifi" size={22} color={t.colors.textPrimary} />
             <View style={styles.memberText}>
-              <Text style={styles.memberName}>Wi-Fi del negozio</Text>
+              <Text style={styles.memberName}>Stessa rete Wi-Fi</Text>
               <Text style={styles.memberSub} testID="team-stato-wifi">{lanText}</Text>
-              <Text style={styles.hint}>Funziona anche se il modem non ha internet.</Text>
             </View>
           </View>
-          <Pressable style={[styles.secondaryBtn, lan?.scanning && styles.off]} disabled={!!lan?.scanning} onPress={search} accessibilityRole="button" testID="team-cerca-wifi">
+          <Pressable style={styles.secondaryBtn} onPress={search} accessibilityRole="button" testID="team-cerca-wifi">
             <AppIcon name="search" size={18} color={t.colors.onButtonSecondary} />
-            <Text style={styles.secondaryBtnText}>{lan?.scanning ? 'Cerco sul Wi-Fi…' : 'Cerca i colleghi sul Wi-Fi'}</Text>
+            <Text style={styles.secondaryBtnText}>{lan?.scanning ? 'Cerco sulla rete Wi-Fi…' : 'Cerca i colleghi sul Wi-Fi'}</Text>
           </Pressable>
           {!!searchText && <Text style={styles.note} testID="team-esito-ricerca">{searchText}</Text>}
           <View style={styles.connRow}>
             <AppIcon name="public" size={22} color={t.colors.textPrimary} />
             <View style={styles.memberText}>
-              <Text style={styles.memberName}>Collegarsi anche da fuori</Text>
+              <Text style={styles.memberName}>Anche da remoto, via internet</Text>
               <Text style={styles.memberSub} testID="team-stato-internet">
                 {!chat.netEnabled
-                  ? 'Spento: questo telefono parla solo sul Wi-Fi del negozio, mai da internet.'
+                  ? 'Spento: solo stessa rete Wi-Fi'
                   : chat.link === 'online'
-                    ? 'Acceso: se un collega non è sul Wi-Fi del negozio, passa da internet.'
-                    : 'Acceso, ma adesso internet manca: si usa solo il Wi-Fi del negozio.'}
+                    ? 'Acceso: chi non è sulla stessa rete passa da internet'
+                    : 'Acceso, ma adesso internet manca'}
               </Text>
             </View>
-            <Switch value={chat.netEnabled} onValueChange={chat.setNetEnabled} accessibilityLabel="Collegarsi anche da fuori, da internet" testID="team-internet" />
+            <Switch value={chat.netEnabled} onValueChange={chat.setNetEnabled} accessibilityLabel="Collegarsi anche da remoto, via internet" testID="team-internet" />
           </View>
+          {chat.stayAvailable && (
+            <View style={styles.connRow}>
+              <AppIcon name="lock-clock" size={22} color={t.colors.textPrimary} />
+              <View style={styles.memberText}>
+                <Text style={styles.memberName}>Raggiungibile con l'app chiusa</Text>
+                <Text style={styles.memberSub} testID="team-stato-secondo-piano">
+                  {chat.stayReachable ? 'Acceso: anche a schermo bloccato, con un avviso fisso' : 'Spento: chiusa l’app, i colleghi ti vedono fuori linea'}
+                </Text>
+              </View>
+              <Switch value={chat.stayReachable} onValueChange={chat.setStayReachable} accessibilityLabel="Raggiungibile con l'app chiusa" testID="team-secondo-piano" />
+            </View>
+          )}
+          <Text style={styles.hint}>Il passaggio tra Wi-Fi e internet è automatico. La stessa rete Wi-Fi funziona anche senza internet.</Text>
         </View>
       </ScrollView>
 
@@ -485,7 +490,7 @@ export default function TeamScreen() {
                   </Pressable>
                 ))}
               </View>
-              <Text style={styles.codeLabel}>Può collegarsi fuori dal negozio (da internet)</Text>
+              <Text style={styles.codeLabel}>Può collegarsi da remoto (via internet)</Text>
               <View style={styles.choices}>
                 {([['No', 'no'], ['Per oggi', 'oggi'], ['Sempre', 'always']] as const).map(([label, v]) => {
                   const on = v === 'no' ? !grantActive(sel.remote, now) : v === 'always' ? sel.remote === 'always' : typeof sel.remote === 'number' && grantActive(sel.remote, now);
@@ -568,14 +573,14 @@ const useStyles = makeStyles((t) => ({
   memberText: { flex: 1, gap: 2 },
   memberName: { fontSize: 16, fontWeight: t.weights.strong, color: t.colors.textPrimary },
   memberSub: { fontSize: 13.5, lineHeight: 18, color: t.colors.textSecondary },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
-  chipLan: { backgroundColor: 'rgba(16,185,129,0.18)' },
-  chipNet: { backgroundColor: 'rgba(59,130,246,0.18)' },
-  chipOff: { backgroundColor: 'rgba(148,163,184,0.18)' },
-  chipText: { fontSize: 12, fontWeight: '600', color: t.colors.textPrimary },
+  memberRole: { fontSize: 13, fontWeight: '400', color: t.colors.textMuted },
   connRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  sheetBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-  sheet: { ...cardSurface(t), margin: 12, padding: 18, gap: 10 },
+  sheetBack: { flex: 1, backgroundColor: t.colors.scrimStrong, justifyContent: 'flex-end' },
+  // fondo pieno (2/12): con `cardSurface` nello stile a vetro la finestra era trasparente sopra l'elenco e non si leggeva
+  sheet: {
+    backgroundColor: t.colors.backgroundSecondary, borderRadius: t.radius.card, borderWidth: 1, borderColor: t.colors.border,
+    ...t.shadows.cardElevated, margin: 12, padding: 18, gap: 10,
+  },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', borderRadius: 20, borderWidth: 1, borderColor: t.colors.border },
   choiceOn: { backgroundColor: t.colors.button, borderColor: t.colors.button },

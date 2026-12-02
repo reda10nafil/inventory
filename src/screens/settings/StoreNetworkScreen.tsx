@@ -81,7 +81,7 @@ export default function StoreNetworkScreen() {
       ? `Centro · online ${sinceText(net.centerSince ?? net.connectedSince ?? now, now)}`
       : net.silentSince !== undefined ? `Centro · visto ${atText(net.silentSince, now)}` : 'Centro';
     return (
-      <PhoneLine key="centro" name={net.centerName || 'Centro del negozio'} detail={detail} online={online && !silent} first />
+      <PhoneLine key="centro" name={net.centerName || 'Centro della rete'} detail={detail} online={online && !silent} first />
     );
   };
 
@@ -110,12 +110,12 @@ export default function StoreNetworkScreen() {
                   style={styles.choice}
                   onPress={() => { if (CAN_HOST) void net.startHost(); }}
                   accessibilityRole="button"
-                  accessibilityLabel="Fai da centro del negozio"
+                  accessibilityLabel="Fai da centro della rete"
                 >
                   <View style={styles.iconWrap}><AppIcon name="hub" size={20} color={t.colors.textSecondary} /></View>
                   <View style={styles.rowTexts}>
-                    <Text style={styles.rowTitle}>Fai da centro del negozio</Text>
-                    <Text style={styles.rowSub}>Gli altri telefoni si collegano a questo, che resta acceso in negozio.</Text>
+                    <Text style={styles.rowTitle}>Fai da centro della rete</Text>
+                    <Text style={styles.rowSub}>Gli altri telefoni si collegano a questo, che resta acceso sul posto.</Text>
                   </View>
                   <AppIcon name="chevron-right" size={22} color={t.colors.textSecondary} />
                 </Pressable>
@@ -207,11 +207,11 @@ export default function StoreNetworkScreen() {
         {/* QUESTO TELEFONO È IL CENTRO (solo sul telefono) */}
         {net.role === 'host' && (
           <>
-            <Text style={styles.sectionTitle}>Centro del negozio</Text>
+            <Text style={styles.sectionTitle}>Centro della rete</Text>
             <View style={styles.card}>
               {net.link === 'connected' && net.hostCode ? (
                 <>
-                  <Text style={styles.rowSub}>Dagli altri telefoni: Impostazioni › Rete del negozio › Collegati a un centro, poi leggi questo codice.</Text>
+                  <Text style={styles.rowSub}>Dagli altri telefoni: Impostazioni › Rete locale › Collegati a un centro, poi leggi questo codice.</Text>
                   <View style={styles.qrWrap}>
                     <View style={styles.qrBox}>
                       <QRCode value={net.hostCode} size={200} color={t.colors.qrInk} backgroundColor={t.colors.qrPaper} />

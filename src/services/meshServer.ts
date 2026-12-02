@@ -56,7 +56,7 @@ let clients: Set<any> = new Set();
 let clientMeta = new Map<any, ClientMeta>();
 let serverMode: 'tcp' | 'http' | 'shim' = 'shim';
 // RETE0 (ticket 32): nome del centro, accensione, telefoni andati via («visto alle…»), controllo dei silenzi
-let centerName = 'Centro del negozio';
+let centerName = 'Centro della rete';
 let centerSince = 0;
 const departed = new Map<string, PresencePhone>();
 let sweepTimer: ReturnType<typeof setInterval> | null = null;
@@ -684,7 +684,7 @@ export async function startMeshServer(port: number, token: string, onMessage?: O
   activePort = port;
   activeToken = token;
   onMessageCb = onMessage ?? null;
-  centerName = opts?.name || 'Centro del negozio';
+  centerName = opts?.name || 'Centro della rete';
   centerSince = Date.now();
   departed.clear();
   // Battito (RETE0): chi tace da più di 30 s si scollega e diventa «visto alle…»
@@ -1007,7 +1007,7 @@ export function setMeshServerToken(token: string) {
 }
 
 export function setMeshCenterName(name: string) {
-  centerName = name || 'Centro del negozio';
+  centerName = name || 'Centro della rete';
   if (server || httpFallbackServer) broadcastPresence();
 }
 export function broadcastToMeshClients(obj: any) { return broadcastWs(obj); }

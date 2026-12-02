@@ -132,8 +132,8 @@ export default function RootNavigator() {
       <Stack.Screen name="SettingsShare" component={ShareScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsSector" component={SectorTemplatesScreen} options={{ headerShown: false }} />
       {/* RETE0 (ticket 32): Rete del negozio; `settings/team` resta come indirizzo vecchio verso la stessa schermata */}
-      <Stack.Screen name="SettingsNetwork" component={StoreNetworkScreen} options={{ headerShown: true, headerTitle: 'Rete del negozio', title: 'Rete del negozio' }} />
-      <Stack.Screen name="SettingsTeam" component={StoreNetworkScreen} options={{ headerShown: true, headerTitle: 'Rete del negozio', title: 'Rete del negozio' }} />
+      <Stack.Screen name="SettingsNetwork" component={StoreNetworkScreen} options={{ headerShown: true, headerTitle: 'Rete locale', title: 'Rete locale' }} />
+      <Stack.Screen name="SettingsTeam" component={StoreNetworkScreen} options={{ headerShown: true, headerTitle: 'Rete locale', title: 'Rete locale' }} />
       {/* ACC1 (ticket 32): profilo dell'operatore, account onesto, ruoli e permessi di questo telefono */}
       <Stack.Screen name="SettingsAccess" component={AccessScreen} options={{ headerShown: true, headerTitle: 'Accesso' }} />
       {/* IMP (DATI, ticket 26): Impostazioni › Dati e backup › Importa prodotti */}
