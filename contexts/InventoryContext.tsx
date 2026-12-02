@@ -726,7 +726,9 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const getTimelineForProduct = (productId: string) => {
-    return timeline.filter((t) => t.productId === productId);
+    // più recente in alto, come la Cronologia: l'ordine dell'elenco cambia da telefono a telefono con la rete del team
+    const at = (t: TimelineEvent) => new Date(t.timestamp).getTime() || 0;
+    return timeline.filter((t) => t.productId === productId).sort((a, b) => at(b) - at(a));
   };
 
   const filterProducts = (filter: 'all' | 'available' | 'sold' | 'alert' | 'trash') => {
