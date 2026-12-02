@@ -423,6 +423,17 @@ export class SyncEngine {
     this.passes.delete(k);
     this.d.replica.mergeVec(pin.vec);
     this.d.changed?.();
+    // Ho preso un recupero: chi è più indietro di me (e lo so dal suo vettore) lo riceve subito da me, senza aspettare
+    // il giro di 30 s. Così dietro a un ponte l'ingresso non costa un giro per ogni tratto (mappa 6, L1).
+    // Solo verso chi non è raggiunto da chi me l'ha dato (lui ci pensa da sé): se no tutti mandano a tutti.
+    const from = k.slice(0, k.indexOf('|'));
+    const fromInfo = this.peers.get(from);
+    const fromReach = fromInfo && this.d.now() - fromInfo.reachAt <= REACH_MS ? new Set(fromInfo.reach.map((r) => r.p)) : null;
+    if (!fromReach) return;
+    for (const [peer, info] of this.peers) {
+      if (peer === from || fromReach.has(peer) || !info.vec || info.off || !this.d.route(peer)) continue;
+      if (this.d.replica.ahead(info.vec)) this.catchUp(peer, info.vec);
+    }
   }
 
   /** Faccio da ponte: un collega mi chiede di consegnare una busta della chat. */

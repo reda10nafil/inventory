@@ -59,20 +59,31 @@ interface Pending {
   track?: Tracking;
 }
 
+/** Indice dell'elenco (id → riga), fatto una volta per controllo: prima ogni modifica in attesa cercava la sua riga
+ *  scorrendo tutto l'elenco (mappa 6, sospetto 6: con 5.000 prodotti e un carico continuo era il costo maggiore). */
+type Index = Map<string, unknown>;
+function indexOf(spec: CollSpec, value: unknown): Index {
+  const m: Index = new Map();
+  if (spec.shape === 'set') { if (Array.isArray(value)) for (const x of value) if (typeof x === 'string') m.set(x, x); }
+  else if (spec.shape === 'list' && Array.isArray(value)) for (const r of value as Row[]) { const id = r ? rowId(r) : undefined; if (id && !m.has(id)) m.set(id, r); }
+  return m;
+}
+
 /** La riga (o il testo, o l'oggetto unico) `id` nell'elenco, lo stesso oggetto. */
-function rowIn(spec: CollSpec, value: unknown, id: string): unknown {
+function rowIn(spec: CollSpec, value: unknown, id: string, index?: Index): unknown {
   if (spec.shape === 'doc') return value;
+  if (index) return index.get(id);
   if (spec.shape === 'set') return Array.isArray(value) && value.includes(id) ? id : undefined;
   return Array.isArray(value) ? (value as Row[]).find((r) => r && rowId(r) === id) : undefined;
 }
 
 /** La modifica arrivata si vede già nell'elenco del contesto. */
-function landed(spec: CollSpec, value: unknown, p: Patch): boolean {
+function landed(spec: CollSpec, value: unknown, p: Patch, index?: Index): boolean {
   const same = (row: Row | undefined) => !!row
     && Object.keys(p.set).every((k) => k === 'id' || row[k] === p.set[k]) && p.unset.every((k) => !(k in row));
   if (spec.shape === 'doc') return p.del || same(value && typeof value === 'object' ? value as Row : undefined);
-  if (spec.shape === 'set') return Array.isArray(value) && value.includes(p.r) !== p.del;
-  const row = Array.isArray(value) ? (value as Row[]).find((r) => r && rowId(r) === p.r) : undefined;
+  if (spec.shape === 'set') return (index ? index.has(p.r) : Array.isArray(value) && value.includes(p.r)) !== p.del;
+  const row = rowIn(spec, value, p.r, index) as Row | undefined;
   return p.del ? !row : same(row);
 }
 
@@ -251,9 +262,11 @@ export class Hub {
   private watchPending(e: Entry, value: unknown): void {
     const now = Date.now();
     const heal: Patch[] = [];
+    let idx: Index | undefined;
+    const index = () => (idx ??= indexOf(e.spec, value));
     e.pending = e.pending.filter((b) => {
       if (now >= b.until) return false;
-      const all = b.patches.every((p) => landed(e.spec, value, p));
+      const all = b.patches.every((p) => landed(e.spec, value, p, index()));
       if (all) {
         if (!b.landed && b.track) this.measured(b.track);
         b.landed = true;
@@ -261,8 +274,8 @@ export class Hub {
       }
       if (!b.landed) return true;
       b.patches = b.patches.filter((p) => {
-        if (landed(e.spec, value, p)) return true;
-        const cur = rowIn(e.spec, value, p.r);
+        if (landed(e.spec, value, p, index())) return true;
+        const cur = rowIn(e.spec, value, p.r, index());
         const stale = p.del ? cur !== undefined && cur === b.before.get(p.r) : cur === undefined || cur === b.before.get(p.r);
         if (stale) heal.push(p);
         return stale;

@@ -96,6 +96,8 @@ export class Replica {
   private readonly clock: HlcClock;
   /** per raccolta: id → l'oggetto riga visto l'ultima volta uguale alla copia (si salta senza confrontare) */
   private readonly seen = new Map<string, Map<string, object>>();
+  /** per raccolta: quante righe non tolte (si conta la prima volta che serve, poi si tiene aggiornato in `write`) */
+  private readonly live = new Map<string, number>();
   /** raccolte cambiate da salvare; `meta`: vettore, numero, registro */
   readonly dirty = new Set<string>();
   dirtyMeta = false;
@@ -161,12 +163,28 @@ export class Replica {
       seen.set(id, row);
       if (Object.keys(f).length) ops.push(this.make(c, id, f, base));
     }
-    for (const [id, rec] of Object.entries(coll)) {
-      if (present.has(id) || rec.v[DEL] === true) continue;
-      seen.delete(id);
-      ops.push(this.make(c, id, { [DEL]: true }, base));
+    // righe tolte dall'elenco: si cercano solo se l'elenco ne ha meno della copia (mappa 6: con 5.000 prodotti
+    // scorrere tutta la copia a ogni modifica costava più di tutto il resto)
+    if (present.size !== this.liveCount(c)) {
+      for (const id in coll) {
+        const rec = coll[id];
+        if (present.has(id) || rec.v[DEL] === true) continue;
+        seen.delete(id);
+        ops.push(this.make(c, id, { [DEL]: true }, base));
+      }
     }
     return ops;
+  }
+
+  private liveCount(c: string): number {
+    let n = this.live.get(c);
+    if (n === undefined) {
+      n = 0;
+      const coll = this.state.colls[c] ?? {};
+      for (const id in coll) if (coll[id].v[DEL] !== true) n += 1;
+      this.live.set(c, n);
+    }
+    return n;
   }
 
   /** La modifica fatta qui: numero nuovo, ora nuova (o di base), scritta nella copia e nel registro. */
@@ -231,6 +249,8 @@ export class Replica {
     this.dirty.add(op.c);
     this.seen.get(op.c)?.delete(op.r);
     const isDel = rec.v[DEL] === true;
+    const n = this.live.get(op.c);
+    if (n !== undefined && wasDel !== isDel) this.live.set(op.c, n + (isDel ? -1 : 1));
     if (isDel && wasDel) return null;
     const set: Row = {};
     const unset: string[] = [];
@@ -330,6 +350,7 @@ export class Replica {
   clear(c: string): void {
     delete this.state.colls[c];
     this.seen.delete(c);
+    this.live.delete(c);
     this.dirty.add(c);
   }
 }
