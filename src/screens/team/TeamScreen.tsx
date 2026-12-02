@@ -215,6 +215,10 @@ export default function TeamScreen() {
     : !lan.ip ? 'Questo telefono non è su un Wi-Fi'
     : `Attivo · ${lan.ip} · ${lan.linked.length === 1 ? '1 collega collegato' : `${lan.linked.length} colleghi collegati`}`;
   const linkedNames = (lan?.linked ?? []).map((id) => team?.members[id]?.name || state?.contacts[id]?.name || 'Collega');
+  // 2/12: la ricerca sul Wi-Fi è automatica (ogni 2 minuti); il pulsante c'è solo se manca qualcuno, per riprovare subito
+  const missingOnWifi = lan?.ip ? members.filter((m) => m.id !== me && !lan.linked.includes(m.id)
+    // chi non ha mai dato un indirizzo Wi-Fi (l'app web sul computer) non si cerca sulla rete
+    && ((m.addrs?.length ?? 0) > 0 || (state?.contacts[m.id]?.addrs?.length ?? 0) > 0)) : [];
   const searchText = !searchAt ? ''
     : !lan ? 'La ricerca sul Wi-Fi c\'è solo nell\'app del telefono: qui i colleghi si raggiungono da remoto, via internet.'
     : lan.scanning || now - searchAt < 1_200 ? ''
@@ -439,11 +443,18 @@ export default function TeamScreen() {
               <Text style={styles.memberSub} testID="team-stato-wifi">{lanText}</Text>
             </View>
           </View>
-          <Pressable style={styles.secondaryBtn} onPress={search} accessibilityRole="button" testID="team-cerca-wifi">
-            <AppIcon name="search" size={18} color={t.colors.onButtonSecondary} />
-            <Text style={styles.secondaryBtnText}>{lan?.scanning ? 'Cerco sulla rete Wi-Fi…' : 'Cerca i colleghi sul Wi-Fi'}</Text>
-          </Pressable>
-          {!!searchText && <Text style={styles.note} testID="team-esito-ricerca">{searchText}</Text>}
+          {missingOnWifi.length > 0 && (
+            <>
+              <Text style={styles.note}>
+                Non {missingOnWifi.length === 1 ? 'è' : 'sono'} sulla stessa rete Wi-Fi: {missingOnWifi.map((m) => m.name || 'Collega').join(', ')}. La ricerca riparte da sola ogni 2 minuti.
+              </Text>
+              <Pressable style={styles.secondaryBtn} onPress={search} accessibilityRole="button" testID="team-cerca-wifi">
+                <AppIcon name="search" size={18} color={t.colors.onButtonSecondary} />
+                <Text style={styles.secondaryBtnText}>{lan?.scanning ? 'Cerco sulla rete Wi-Fi…' : 'Riprova adesso'}</Text>
+              </Pressable>
+            </>
+          )}
+          {!!searchText && !!lan && <Text style={styles.note} testID="team-esito-ricerca">{searchText}</Text>}
           <View style={styles.connRow}>
             <AppIcon name="public" size={22} color={t.colors.textPrimary} />
             <View style={styles.memberText}>

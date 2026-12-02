@@ -43,7 +43,7 @@ export default function ChatListScreen() {
       <Text style={styles.headerTitle} accessibilityRole="header">Chat</Text>
       {chat.status === 'ready' && !chat.needsName && (
         <Pressable onPress={() => router.push('/team')} hitSlop={8} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Team e collegamento">
-          <AppIcon name="groups" size={24} color={t.colors.accentInk} />
+          <AppIcon name="connect-without-contact" size={24} color={t.colors.accentInk} />
         </Pressable>
       )}
     </View>
