@@ -5,6 +5,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
+import { useShared } from '../src/services/sync/useShared';
 import { newShelfId, parseShelves, productShelf, shelfData, type Shelf, type ShelfInput } from '../utils/shelves';
 import type { Product } from '../types';
 
@@ -76,6 +77,9 @@ export function ShelvesProvider({ children }: { children: ReactNode }) {
   const deleteShelf = useCallback(async (id: string) => {
     await commit(listRef.current.filter((s) => s.id !== id));
   }, [commit]);
+
+  // Rete del team (NET1): elenco condiviso con i colleghi; quello arrivato si salva con `commit`
+  useShared('shelves', shelves, setShelves, !!organizationId && !loading, (v) => { void commit(v); });
 
   const shelfOf = useCallback((product: Pick<Product, 'location' | 'stock' | 'shelfId'>) => productShelf(product, shelves), [shelves]);
 

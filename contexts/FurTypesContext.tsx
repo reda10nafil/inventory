@@ -4,6 +4,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
+import { useShared } from '../src/services/sync/useShared';
 import { FurType, DEFAULT_FUR_TYPES, furTypeIdFor, furTypeLabel, parseFurTypes } from '../utils/furTypes';
 
 const STORAGE_KEY = 'furinventory_categories';
@@ -70,6 +71,9 @@ export function FurTypesProvider({ children }: { children: ReactNode }) {
   const deleteFurType = useCallback(async (id: string) => {
     await commit(listRef.current.filter((c) => c.id !== id));
   }, [commit]);
+
+  // Rete del team (NET1): elenco condiviso con i colleghi; quello arrivato si salva con `commit`
+  useShared('furtypes', furTypes, setFurTypes, !!organizationId && !loading, (v) => { void commit(v); });
 
   const labelOf = useCallback((id: string | undefined) => furTypeLabel(furTypes, id), [furTypes]);
 

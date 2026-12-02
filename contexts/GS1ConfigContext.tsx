@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
+import { useShared } from '../src/services/sync/useShared';
 import { GS1Config, DEFAULT_GS1_CONFIG } from '../utils/gs1';
 
 const STORAGE_KEY = 'furinventory_gs1_config';
@@ -49,6 +50,9 @@ export function GS1ConfigProvider({ children }: { children: ReactNode }) {
       console.error('Error saving GS1 config:', error);
     }
   };
+
+  // Rete del team (NET1): impostazioni GS1 condivise (un oggetto unico)
+  useShared('gs1', gs1Config, setGS1Config, !!organizationId && !loading, (v) => { void saveConfig(v); });
 
   const updateGS1Config = useCallback(async (updates: Partial<GS1Config>) => {
     const newConfig = { ...gs1Config, ...updates };

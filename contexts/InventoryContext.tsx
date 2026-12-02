@@ -19,6 +19,10 @@ import { countOf, editableUpdates, moveOf, movementOf, saleOf, withInitialStock,
 import { lowStockAlert, mergeAlerts } from '../utils/alerts';
 import { shelfPatch, shelvesOfCategory, withKeptShelf, withShelfRead } from '../utils/shelves';
 import type { Movement, MovementError } from '../utils/stock';
+import { useShared } from '../src/services/sync/useShared';
+import { SPECS, applyPatches } from '../utils/sync/collections';
+import { restock } from '../utils/sync/stockMerge';
+import type { Patch } from '../utils/sync/replica';
 
 /** Categoria dei prodotti (C1: la cartella di prima) - ID uses slug format for Google Sheets compatibility */
 export interface Library {
@@ -140,6 +144,11 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
   // cambia nello stato solo i campi del prodotto toccato (`patchProduct`), così non cancella le altre in coda.
   const productsRef = useRef<Product[]>(products);
   productsRef.current = products;
+  const timelineRef = useRef<TimelineEvent[]>(timeline);
+  timelineRef.current = timeline;
+  // Rete del team (NET1, mappa 5): l'inventario caricato per questo spazio (`loadedOrganization` è un ref e non fa
+  // ridisegnare). Prima di così niente va ai colleghi.
+  const [loadedSpace, setLoadedSpace] = useState<string | null>(null);
   // Scaffali (S1a): ogni scrittura tiene lo scaffale del prodotto dentro la sua posizione (`shelfPatch`)
   const { shelves } = useShelves();
   const shelvesRef = useRef(shelves);
@@ -167,13 +176,40 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     backedUpMedia.current.clear();
     if (!organizationId) {
       setProducts([]); setTimeline([]); setAlerts([]); setLibraries(DEFAULT_LIBRARIES); setDeletedProductIds([]);
+      setLoadedSpace(null);
       return;
     }
     void loadData(organizationId, cloudEnabled ? cloudOrganizationId : null).then(() => {
-      if (active) loadedOrganization.current = organizationId;
+      if (active) { loadedOrganization.current = organizationId; setLoadedSpace(organizationId); }
     });
     return () => { active = false; };
   }, [organizationId, cloudEnabled, cloudOrganizationId]);
+
+  // Rete del team (NET1, mappa 5): prodotti, Cronologia, categorie ed eliminati passano ai colleghi del team. Il
+  // salvataggio qui sotto (effetto su questi elenchi) salva anche quello che arriva. Dopo le modifiche arrivate la
+  // giacenza degli articoli a quantità si rifà dai movimenti (D4: due vendite insieme danno −2).
+  const sharedReady = !!organizationId && loadedSpace === organizationId;
+  const restockFrom = (ids: Set<string>, nextTimeline: TimelineEvent[]) => {
+    if (!ids.size) return;
+    setProducts((cur) => {
+      const changed = restock(cur, nextTimeline, ids);
+      if (!changed.size) return cur;
+      const next = cur.map((p) => changed.get(p.id) ?? p);
+      productsRef.current = next;
+      return next;
+    });
+  };
+  useShared('products', products, setProducts, sharedReady, undefined, (patches: Patch[]) => {
+    restockFrom(new Set(patches.filter((p) => 'stock' in p.set).map((p) => p.r)), timelineRef.current);
+  });
+  useShared('timeline', timeline, setTimeline, sharedReady, undefined, (patches: Patch[]) => {
+    const next = applyPatches(SPECS.timeline, timelineRef.current, patches) as TimelineEvent[];
+    timelineRef.current = next;
+    const ids = new Set(patches.map((p) => p.row as TimelineEvent | null).filter((e): e is TimelineEvent => !!e && e.type === 'stock').map((e) => e.productId));
+    restockFrom(ids, next);
+  });
+  useShared('libraries', libraries, setLibraries, sharedReady);
+  useShared('deleted', deletedProductIds, setDeletedProductIds, sharedReady);
 
   // Persist offline immediately and coalesce cloud writes while editing.
   useEffect(() => {

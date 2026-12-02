@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode, useMemo, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
+import { useShared } from '../src/services/sync/useShared';
 import { CustomField, FieldUIType } from '../types';
 import { withSystemFieldNames } from '../utils/furTypes';
 import { appendOption, fieldOptions, newOptionId, normalizeField, restoredField, type FieldOption } from '../utils/fieldValues';
@@ -63,6 +64,9 @@ export function CustomFieldsProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
     const fieldsRef = useRef(allFields);
     fieldsRef.current = allFields;
+
+    // Rete del team (NET1): i campi sono condivisi con i colleghi
+    useShared('fields', allFields, setAllFields, !!organizationId && !loading, (v) => { void saveFields(v); });
 
     // Active (non-deleted) fields
     const customFields = useMemo(() =>

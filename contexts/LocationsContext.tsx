@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
+import { useShared } from '../src/services/sync/useShared';
 
 const STORAGE_KEY = 'furinventory_locations';
 
@@ -78,6 +79,9 @@ export function LocationsProvider({ children }: { children: ReactNode }) {
             console.error('Error saving locations:', error);
         }
     };
+
+    // Rete del team (NET1): le posizioni sono condivise con i colleghi
+    useShared('locations', locations, setLocations, !!organizationId && !loading, (v) => { void saveLocations(v); });
 
     // Add a new location
     const addLocation = useCallback(async (location: Location) => {

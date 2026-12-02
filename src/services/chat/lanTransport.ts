@@ -12,6 +12,8 @@ import { Buffer } from 'buffer';
 import type { RandomBytes } from '../../../utils/chat/crypto';
 import { LineReader, checkProof, frameLine, isPrivateIp, makeHi, makeProof, parseFrame, splitAddr, subnetCandidates, type LanFrame } from '../../../utils/chat/lan';
 import type { Envelope, PeerId } from '../../../utils/chat/types';
+import { LaneQueue } from '../../../utils/sync/lanes';
+import type { Lane } from '../../../utils/sync/wire';
 
 export interface LanWanted { peer: PeerId; addrs: string[] }
 
@@ -30,8 +32,12 @@ export interface LanStatus {
 export interface LanTransport {
   start(): void;
   stop(): void;
-  /** true se la busta è partita su un collegamento diretto e verificato con quel telefono */
+  /** true se la busta è partita su un collegamento diretto e verificato con quel telefono (corsia 0, la chat) */
   send(peer: PeerId, envelope: Envelope): boolean;
+  /** rete del team: busta dei dati o del ponte nella sua corsia; true se messa in coda su un collegamento verificato */
+  sendSync(peer: PeerId, envelope: Envelope, lane: Lane): boolean;
+  /** cornici in coda verso quel collega (per la schermata e le prove) */
+  queued(peer: PeerId): number;
   isLinked(peer: PeerId): boolean;
   /** cerca subito i colleghi mancanti (anche sulla rete, se è passato abbastanza tempo) */
   poke(scan?: boolean): void;
@@ -50,6 +56,8 @@ export interface LanConfig {
   /** chi cercare: i colleghi del team (e il titolare, mentre uso il suo invito) */
   wanted: () => LanWanted[];
   onEnvelope: (env: Envelope, from: PeerId) => void;
+  /** rete del team: busta dei dati o del ponte */
+  onSync?: (env: Envelope, from: PeerId) => void;
   onLink: (peer: PeerId, up: boolean) => void;
   onStatus?: (s: LanStatus) => void;
   log?: (msg: string) => void;
@@ -66,6 +74,7 @@ const CONNECT_MS = 2_500;
 const SCAN_CONNECT_MS = 900;
 const SCAN_PARALLEL = 24;
 const MAX_CONNS = 60;
+const WRITE_STUCK_MS = 10_000;
 
 interface Conn {
   socket: any;
@@ -79,6 +88,10 @@ interface Conn {
   openedAt: number;
   lastSeen: number;
   closed: boolean;
+  /** coda a corsie (dopo la stretta di mano): una cornice per volta, prima la corsia più alta */
+  queue: LaneQueue<string>;
+  /** una cornice sta partendo (da quando) */
+  writing: number;
 }
 
 function loadTcp(): any | null {
@@ -108,6 +121,20 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
   let scanning = false;
   let lastScanAt = 0;
   let error = '';
+  // buste dei dati arrivate, aperte una alla volta lasciando respirare il resto dell'app
+  const syncIn: (() => void)[] = [];
+  let syncDraining = false;
+  function drainSync(): void {
+    if (syncDraining) return;
+    syncDraining = true;
+    const step = () => {
+      const job = syncIn.shift();
+      if (!job) { syncDraining = false; return; }
+      try { job(); } catch { /* un pacchetto rotto non ferma gli altri */ }
+      setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
+  }
 
   const status = (): LanStatus => ({ listening, ip, port: cfg.port, linked: [...links.keys()], scanning, lastScanAt, error });
   const report = () => { try { cfg.onStatus?.(status()); } catch { /* solo un avviso */ } };
@@ -117,9 +144,38 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     try { c.socket.write(frameLine(f)); } catch { close(c); }
   }
 
+  /** Mette in coda una cornice e scrive la prossima, se non ce n'è già una che parte. */
+  function enqueue(c: Conn, f: LanFrame, lane: Lane): boolean {
+    if (c.closed) return false;
+    c.queue.push(lane, frameLine(f));
+    pump(c);
+    return !c.closed;
+  }
+
+  function pump(c: Conn): void {
+    if (c.closed) return;
+    // una scrittura che non dice mai «partita» (timer fermi, presa strana) non blocca la coda per sempre
+    if (c.writing && Date.now() - c.writing < WRITE_STUCK_MS) return;
+    const next = c.queue.shift();
+    if (!next) { c.writing = 0; return; }
+    c.writing = Date.now();
+    let done = false;
+    const after = (err?: Error) => {
+      if (done) return;
+      done = true;
+      c.writing = 0;
+      if (err) { close(c); return; }
+      pump(c);
+    };
+    try {
+      c.socket.write(next.item, 'utf8', after);
+    } catch { close(c); }
+  }
+
   function close(c: Conn): void {
     if (c.closed) return;
     c.closed = true;
+    c.queue.clear();
     conns.delete(c);
     try { c.socket.destroy(); } catch { /* già chiusa */ }
     if (c.theirId && links.get(c.theirId) === c) {
@@ -161,6 +217,16 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       // la busta deve venire da chi ha fatto la stretta di mano
       if (f.e.f !== c.theirId) return;
       try { cfg.onEnvelope(f.e, c.theirId!); } catch { /* una busta rotta non ferma il collegamento */ }
+      return;
+    }
+    if (f.t === 'sync') {
+      if (f.e.f !== c.theirId) return;
+      const from = c.theirId!;
+      // corsia 0 (ponte della chat, vettori) subito; i dati si aprono dopo, uno per volta: un pacchetto grosso non
+      // ferma la lettura dei messaggi che seguono
+      if (f.l === 0) { try { cfg.onSync?.(f.e, from); } catch { /* niente */ } return; }
+      syncIn.push(() => cfg.onSync?.(f.e, from));
+      drainSync();
     }
   }
 
@@ -181,7 +247,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       return null;
     }
     const { nonce } = makeHi(cfg.myId, cfg.random);
-    const c: Conn = { socket, out, addr, reader: new LineReader(), myNonce: nonce, proven: false, openedAt: now, lastSeen: now, closed: false };
+    const c: Conn = { socket, out, addr, reader: new LineReader(), myNonce: nonce, proven: false, openedAt: now, lastSeen: now, closed: false, queue: new LaneQueue<string>(), writing: 0 };
     conns.add(c);
     socket.on('data', (data: Buffer | string) => {
       if (c.closed) return;
@@ -302,7 +368,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
 
   function housekeeping(): void {
     prune(Date.now());
-    for (const c of [...conns]) if (c.proven) write(c, { t: 'ping' });
+    for (const c of [...conns]) if (c.proven) { write(c, { t: 'ping' }); pump(c); }
   }
 
   async function round(scanNow: boolean): Promise<void> {
@@ -336,9 +402,14 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     send(peer, envelope) {
       const c = links.get(peer);
       if (!c || c.closed || !c.proven) return false;
-      write(c, { t: 'env', e: envelope });
-      return !c.closed;
+      return enqueue(c, { t: 'env', e: envelope }, 0);
     },
+    sendSync(peer, envelope, lane) {
+      const c = links.get(peer);
+      if (!c || c.closed || !c.proven) return false;
+      return enqueue(c, { t: 'sync', l: lane, e: envelope }, lane);
+    },
+    queued(peer) { return links.get(peer)?.queue.size() ?? 0; },
     isLinked: (peer) => links.has(peer),
     poke(scanNow = false) { void round(scanNow); },
     tick() {

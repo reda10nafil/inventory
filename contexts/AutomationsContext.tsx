@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
+import { useShared } from '../src/services/sync/useShared';
 
 // ── Types ──────────────────────────────────────────────────
 
@@ -108,6 +109,9 @@ export function AutomationsProvider({ children }: { children: ReactNode }) {
             }
         })();
     }, [organizationId]);
+
+    // Rete del team (NET1): automazioni condivise; quelle arrivate si salvano con l'effetto qui sotto
+    useShared('automations', automations, setAutomations, !!organizationId && loaded);
 
     // Persist whenever automations change
     useEffect(() => {

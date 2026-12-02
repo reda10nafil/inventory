@@ -6,6 +6,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
+import { useShared } from '../src/services/sync/useShared';
 import { appendLayoutFields } from '../utils/templateFields';
 import { readLayout, withRequiredVisible } from '../utils/layoutOrder';
 import { DEFAULT_LAYOUT, type FieldSize, type LayoutConfig, type LayoutField } from '../constants/layout';
@@ -47,6 +48,11 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
     const layoutRef = useRef(layout);
     layoutRef.current = layout;
+
+    // Rete del team (NET1): il layout della scheda prodotto è condiviso (un oggetto unico)
+    useShared('layout', layout, setLayout, !!organizationId && !loading, (v) => {
+        if (organizationId) AsyncStorage.setItem(`${STORAGE_KEY}:${organizationId}`, JSON.stringify(v)).catch(() => undefined);
+    });
 
     // Load saved layout on mount
     useEffect(() => {

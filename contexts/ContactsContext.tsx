@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
+import { useShared } from '../src/services/sync/useShared';
 import { Contact, ContactInput, contactData, contactLabel, contactName, newContactId, parseContacts } from '../utils/contacts';
 
 const STORAGE_KEY = 'furinventory_contacts';
@@ -72,6 +73,9 @@ export function ContactsProvider({ children }: { children: ReactNode }) {
   const deleteContact = useCallback(async (id: string) => {
     await commit(listRef.current.filter((c) => c.id !== id));
   }, [commit]);
+
+  // Rete del team (NET1): elenco condiviso con i colleghi; quello arrivato si salva con `commit`
+  useShared('contacts', contacts, setContacts, !!organizationId && !loading, (v) => { void commit(v); });
 
   const nameOf = useCallback((id: string | undefined) => contactName(contacts, id), [contacts]);
   const labelOf = useCallback((id: string | undefined) => contactLabel(contacts, id), [contacts]);

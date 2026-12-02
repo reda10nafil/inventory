@@ -10,6 +10,8 @@
 // 2. Poi passano le buste della chat già chiuse (`{t:'env', e: busta}`), e un `{t:'ping'}` ogni tanto. Chi riceve un
 //    ping risponde subito `{t:'ping', r:1}` (2/12): così un telefono con l'app in secondo piano, che non ha i suoi
 //    timer ma sente ancora la presa, resta collegato. Le versioni di prima leggono la risposta come un ping qualsiasi.
+// 3. Rete del team (2/12, mappa 5): `{t:'sync', l: corsia, e: busta}` porta i dati dell'app e il ponte della chat.
+//    Chi scrive tiene una coda a corsie per collegamento (`utils/sync/lanes.ts`): una cornice per volta.
 // Chi è dall'altra parte non è ancora detto che sia del team: lo decide il motore della chat aprendo le buste.
 import { open, randomId, seal, sharedKey, type RandomBytes } from './crypto';
 import { parseEnvelope } from './wire';
@@ -24,6 +26,8 @@ export type LanFrame =
   | { t: 'hi'; v: number; k: PeerId; n: string }
   | { t: 'proof'; n: string; c: string }
   | { t: 'env'; e: Envelope }
+  /** rete del team (mappa 5, 2/12): busta dei dati o del ponte, con la sua corsia; le versioni di prima la ignorano */
+  | { t: 'sync'; l: 0 | 1 | 2 | 3; e: Envelope }
   | { t: 'ping'; r?: 1 };
 
 const NONCE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -47,6 +51,11 @@ export function parseFrame(line: string): LanFrame | null {
   if (r.t === 'env') {
     const e = parseEnvelope(r.e);
     return e ? { t: 'env', e } : null;
+  }
+  if (r.t === 'sync') {
+    const e = parseEnvelope(r.e);
+    const l = r.l;
+    return e && (l === 0 || l === 1 || l === 2 || l === 3) ? { t: 'sync', l, e } : null;
   }
   if (r.t === 'ping') return r.r === 1 ? { t: 'ping', r: 1 } : { t: 'ping' };
   return null;
