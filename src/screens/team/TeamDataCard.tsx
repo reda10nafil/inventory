@@ -64,7 +64,7 @@ export function TeamDataCard({ ownerName }: { ownerName: string }) {
       setBusy(true);
       void syncHub.choose(choice).then((ok) => {
         setBusy(false);
-        if (!ok) tell('Non ancora', 'I dati dell'app si stanno ancora caricando, o la copia di riserva non si è salvata: riprova tra qualche secondo.');
+        if (!ok) tell('Non ancora', "I dati dell'app si stanno ancora caricando, o la copia di riserva non si è salvata: riprova tra qualche secondo.");
       });
     });
   };
