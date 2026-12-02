@@ -177,7 +177,7 @@ export const minimal: AppTheme = {
     area: 10,
     iconWrap: 8,
     button: 10,
-    bar: 0,
+    bar: 22,
     tabActive: 10,
   },
   shadows: {
@@ -240,14 +240,18 @@ export const minimal: AppTheme = {
     glows: [],
   },
   bar: {
-    floating: false,
-    marginHorizontal: 0,
-    marginBottom: 0,
-    paddingBottom: 20,
-    background: '#FFFFFF',
-    borderColor: 'transparent',
-    borderWidth: 0,
-    glass: null,
+    // 2/12: sospesa e semitrasparente come negli altri stili (l'elenco scorre sotto, nessuna fascia piena in fondo)
+    floating: true,
+    marginHorizontal: 12,
+    marginBottom: 10,
+    paddingBottom: 8,
+    background: 'rgba(255,255,255,0.74)',
+    borderColor: 'rgba(0,0,0,0.08)',
+    borderWidth: 1,
+    glass: {
+      blur: 20,
+      saturate: 150,
+    },
   },
   tab: {
     color: '#6F6F6B',

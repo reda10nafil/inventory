@@ -179,7 +179,7 @@ export const ardesia: AppTheme = {
     area: 10,
     iconWrap: 8,
     button: 10,
-    bar: 0,
+    bar: 22,
     tabActive: 10,
   },
   shadows: {
@@ -255,14 +255,18 @@ export const ardesia: AppTheme = {
     },
   },
   bar: {
-    floating: false,
-    marginHorizontal: 0,
-    marginBottom: 0,
-    paddingBottom: 20,
-    background: '#181D23',
-    borderColor: 'transparent',
-    borderWidth: 0,
-    glass: null,
+    // 2/12: sospesa e semitrasparente come negli altri stili (l'elenco scorre sotto, nessuna fascia piena in fondo)
+    floating: true,
+    marginHorizontal: 12,
+    marginBottom: 10,
+    paddingBottom: 8,
+    background: 'rgba(24,29,35,0.72)',
+    borderColor: 'rgba(255,255,255,0.10)',
+    borderWidth: 1,
+    glass: {
+      blur: 20,
+      saturate: 150,
+    },
   },
   tab: {
     color: '#8E98A3',

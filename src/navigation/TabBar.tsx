@@ -111,7 +111,8 @@ const useStyles = makeStyles((t) => ({
   },
   line: {
     position: 'absolute',
-    top: -8,
+    // dentro la barra sospesa (a -8 toccava il bordo e usciva sopra)
+    top: 0,
     left: '50%',
     width: 22,
     marginLeft: -11,

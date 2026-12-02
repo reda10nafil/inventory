@@ -129,7 +129,7 @@ export const oggi: AppTheme = {
     area: borderRadius.medium,
     iconWrap: borderRadius.medium,
     button: borderRadius.medium,
-    bar: 0,
+    bar: 22,
     tabActive: 0,
   },
   shadows: {
@@ -151,14 +151,18 @@ export const oggi: AppTheme = {
   gradients: {},
   backdrop: { glows: [] },
   bar: {
-    floating: false,
-    marginHorizontal: 0,
-    marginBottom: 0,
+    // 2/12: sospesa e semitrasparente come negli altri stili (l'elenco scorre sotto, nessuna fascia piena in fondo)
+    floating: true,
+    marginHorizontal: 12,
+    marginBottom: 10,
     paddingBottom: 8,
-    background: theme.background,
-    borderColor: theme.border,
+    background: 'rgba(26,26,26,0.74)',
+    borderColor: 'rgba(255,255,255,0.10)',
     borderWidth: 1,
-    glass: null,
+    glass: {
+      blur: 20,
+      saturate: 150,
+    },
   },
   tab: {
     color: theme.textSecondary,
