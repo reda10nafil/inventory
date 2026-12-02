@@ -230,6 +230,11 @@ Risultati:
   (Poco a schermo spento, scollegato, 8 minuti, letta sul computer) è stata interrotta: il Poco è stato riacceso
   dopo 4 min 45 s, senza una lettura del computer in quel tempo. **Da rifare** con il Poco fermo: schermo spento
   10 minuti, poi leggere la scheda Team sul computer (senza ricaricare la pagina) e sull'S25.
+- Presenza con la n/o/p (il battito parte dal servizio Android ogni 30 s): Poco con la p, scollegato dalla
+  corrente, batteria 30%, schermo spento alle 13:21:15 e mai riacceso (`dumpsys power`: `Asleep`, ultimo spegnimento
+  610 s prima della lettura). Il computer, senza ricaricare la pagina, vede Mario «Raggiungibile · da remoto, via
+  internet» a 3 min 31 s, 6 min 55 s e 10 min 10 s. Con la m dopo 2 minuti lo vedeva «Ultimo accesso». **OK**
+  (consumo di batteria non misurato; l'S25 non letto in questa prova).
 - Computer sul Wi-Fi: non si può dal browser (niente connessioni TCP sulla rete locale). Vedi
   `DECISIONI_DA_RIVEDERE.md`. **Limite**, non difetto.
 
