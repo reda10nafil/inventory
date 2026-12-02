@@ -28,6 +28,7 @@ import { loadIdentity, systemRandom } from '../src/services/chat/identity';
 import { createBroadcastTransport, type ChatTransport, type TransportStatus } from '../src/services/chat/broadcastTransport';
 import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '../src/services/chat/lanTransport';
 import { askNotificationPermission, onTeamLinkTick, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
+import { startTeamSync, type TeamSync } from '../src/services/sync/teamSync';
 
 export type Route = 'lan' | 'net' | null;
 const NET_KEY = 'device:v1:chat-internet';
@@ -132,6 +133,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [, setClock] = useState(0);
   const engineRef = useRef<ChatEngine | null>(null);
   const transportRef = useRef<ChatTransport | null>(null);
+  // rete del team per i dati (NET1): prodotti, Cronologia, impostazioni; fa anche da ponte per la chat
+  const syncRef = useRef<TeamSync | null>(null);
   const saverRef = useRef<Saver | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openRef = useRef<string | null>(null);
@@ -187,12 +190,16 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           // prima il Wi-Fi del negozio; internet solo se il motore lo permette e se non è spento qui
           post: async (peer, envelope, net) => {
             if (lan?.send(peer, envelope)) return true;
-            if (!net || !netEnabledRef.current) return false;
-            return transport.post(inboxTopic(peer), envelope);
+            const direct = net && netEnabledRef.current;
+            // internet diretto se l'altro si sente da lì; se no un collega che lo raggiunge fa da ponte (NET1)
+            if (direct && (syncRef.current?.netAlive(peer) ?? true)) return transport.post(inboxTopic(peer), envelope);
+            if (await syncRef.current?.relay(peer, envelope, net)) return true;
+            return direct ? transport.post(inboxTopic(peer), envelope) : false;
           },
           myAddrs: () => (ipRef.current && lanRef.current?.status().listening ? [`${ipRef.current}:${LAN_PORT}`] : []),
           changed: (what) => {
             saver?.mark(what);
+            syncRef.current?.refresh();
             if (active) { setVersion((v) => v + 1); schedule(); }
           },
         }, loaded.snapshot, nameRef.current);
@@ -217,7 +224,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             return out;
           },
           onEnvelope: (env) => { engine.receive(env, 'lan'); },
-          onLink: (peer, up) => { if (up) engine.linkUp(peer); if (active) { setVersion((v) => v + 1); schedule(); } },
+          onSync: (env) => { syncRef.current?.receiveLan(env); },
+          onLink: (peer, up) => { if (up) { engine.linkUp(peer); syncRef.current?.linkUp(peer); } if (active) { setVersion((v) => v + 1); schedule(); } },
           onStatus: (st) => { if (active) setLanStatus(st); },
           log: (m) => console.log(`[chat-lan] ${m}`),
         });
@@ -229,11 +237,22 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             if (!active) return;
             netOnlineRef.current = s === 'online';
             setLink(s);
-            if (s === 'online') { engine.online(); schedule(); }
-          });
+            if (s === 'online') { engine.online(); schedule(); syncRef.current?.refresh(); }
+          }, (raw) => { syncRef.current?.receiveNet(raw); });
         };
         if (netEnabledRef.current) startNet(); else setLink('offline');
         netStartRef.current = startNet;
+
+        // rete del team per i dati: parte quando gli elenchi dell'app sono caricati
+        void startTeamSync({
+          secretKey: identity.secretKey,
+          space,
+          chat: engine,
+          lan: () => lanRef.current,
+          transport,
+          netUsable: () => netEnabledRef.current && netOnlineRef.current,
+          log: (m) => console.log(`[rete] ${m}`),
+        }).then((sync) => { if (active) syncRef.current = sync; else sync?.stop(); }, (e) => console.log(`[rete] non partita: ${String(e)}`));
 
         const app = AppState.addEventListener('change', (next) => {
           if (next === 'active') {
@@ -249,6 +268,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             engine.setOpen(null);
             engine.beat(true); // «app in secondo piano»: per i colleghi resto raggiungibile finché mi sentono
             void saver?.flush();
+            void syncRef.current?.flush();
           }
         });
         let wasConnected: boolean | null = null;
@@ -272,6 +292,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           lastBeat = Date.now();
           const away = AppState.currentState !== 'active';
           engine.beat(away);
+          syncRef.current?.tick();
           if (!away) setClock((c) => c + 1);
         };
         const beat = setInterval(doBeat, BEAT_MS);
@@ -297,6 +318,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       subs.forEach((off) => { try { off(); } catch { /* già tolto */ } });
       if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
       void saverRef.current?.flush();
+      try { syncRef.current?.stop(); } catch { /* già fermo */ }
+      syncRef.current = null;
       try { transportRef.current?.stop(); } catch { /* già fermo */ }
       try { lanRef.current?.stop(); } catch { /* già fermo */ }
       lanRef.current = null;

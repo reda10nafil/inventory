@@ -102,6 +102,11 @@ export class Hub {
 
   private checkReady(): void {
     if (!this.allReady()) return;
+    // il motore c'era già e la scelta pure: parte adesso che gli elenchi sono pronti
+    if (this.engine && this.choice && !this.engine.enabled) {
+      this.engine.enable();
+      for (const name of Object.keys(SPECS)) this.diff(name);
+    }
     const w = this.readyWaiters;
     this.readyWaiters = [];
     w.forEach((f) => f());

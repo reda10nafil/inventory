@@ -14,10 +14,10 @@ import type { Envelope } from '../../../utils/chat/types';
 export type TransportStatus = 'connecting' | 'online' | 'offline';
 
 export interface ChatTransport {
-  /** Comincia ad ascoltare la mia casella. */
-  start(topic: string, onEnvelope: (raw: unknown) => void, onStatus: (status: TransportStatus) => void): void;
-  /** Consegna una busta alla casella di un altro telefono: true se il trasporto l'ha presa. */
-  post(topic: string, envelope: Envelope): Promise<boolean>;
+  /** Comincia ad ascoltare la mia casella. `onSync`: le buste della rete del team (dati, NET1) sulla stessa casella. */
+  start(topic: string, onEnvelope: (raw: unknown) => void, onStatus: (status: TransportStatus) => void, onSync?: (raw: unknown) => void): void;
+  /** Consegna una busta alla casella di un altro telefono: true se il trasporto l'ha presa. `kind` 'sync': dati del team. */
+  post(topic: string, envelope: Envelope, kind?: 'chat' | 'sync'): Promise<boolean>;
   /** L'app torna in primo piano o torna la rete: ricollega se serve. */
   wake(): void;
   stop(): void;
@@ -33,6 +33,8 @@ export interface BroadcastConfig {
 }
 
 const EVENT = 'env';
+/** buste della rete del team (dati): stessa casella, evento diverso, così la chat non le vede */
+const SYNC_EVENT = 'sync';
 
 export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
   const base = cfg.url.replace(/\/+$/, '');
@@ -45,7 +47,7 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
   let generation = 0;
 
   return {
-    start(topic, onEnvelope, onStatus) {
+    start(topic, onEnvelope, onStatus, onSync) {
       stopped = false;
       const gen = ++generation;
       const live = () => !stopped && gen === generation;
@@ -59,20 +61,26 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
         if (!live()) return;
         try { onEnvelope(message?.payload); } catch { /* una busta rotta non ferma l'ascolto */ }
       });
+      if (onSync) {
+        channel.on('broadcast', { event: SYNC_EVENT }, (message) => {
+          if (!live()) return;
+          try { onSync(message?.payload); } catch { /* una busta rotta non ferma l'ascolto */ }
+        });
+      }
       channel.subscribe((status) => {
         if (!live()) return;
         onStatus(status === 'SUBSCRIBED' ? 'online' : 'offline');
       });
     },
 
-    async post(topic, envelope) {
+    async post(topic, envelope, kind = 'chat') {
       const abort = typeof AbortController === 'function' ? new AbortController() : null;
       const timer = setTimeout(() => abort?.abort(), timeoutMs);
       try {
         const res = await doFetch(`${base}/realtime/v1/api/broadcast`, {
           method: 'POST',
           headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: [{ topic, event: EVENT, payload: envelope }] }),
+          body: JSON.stringify({ messages: [{ topic, event: kind === 'sync' ? SYNC_EVENT : EVENT, payload: envelope }] }),
           ...(abort && { signal: abort.signal }),
         });
         return res.status >= 200 && res.status < 300;
