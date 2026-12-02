@@ -64,7 +64,7 @@ permesso 187 ms, messaggio in attesa consegnato 358 ms; chi spia il canale vede 
 Messaggi di prova rimasti nella chat Sara-Mario: «Prova solo Wi-Fi dal Poco», «Risposta solo Wi-Fi da Sara», «Da
 internet con permesso», «Senza permesso».
 
-**Problemi visti nella prova, corretti in `a193042`** (da riprovare sui telefoni):
+**Problemi visti nella prova, corretti in `a193042`** (riprovati sui telefoni, tabella sotto):
 
 - la risposta del titolare ci ha messo **45 s** ad arrivare al Poco: passato da Wi-Fi a dati, il suo collegamento a
   internet era morto e nessuno lo rifaceva. Ora si rifà appena il telefono cambia rete;
@@ -75,15 +75,31 @@ internet con permesso», «Senza permesso».
   (`syncroflow://chat`). Ora riparte dalla Home. Non era un crash: il Poco non ne ha registrati (solo gli arresti delle
   installazioni).
 
+**Seconda prova sui telefoni** (versione `a193042`, 2/12 09:05-09:13):
+
+| Prova | Esito |
+| --- | --- |
+| «Cerca i colleghi sul Wi-Fi» | sotto il pulsante: «Collegati sul Wi-Fi: Mario.» |
+| Sara mette «No» dalla scheda di Mario | sul Poco in meno di 3 s: «Fuori dal negozio: no» e «Ultima risposta di Sara: no… (alle 09:05)» |
+| Mario chiede, Sara risponde «No» dalla richiesta | Poco: «Richiesta mandata: aspetto la risposta di Sara.»; S25: «Risposta mandata a Mario: no…»; Poco: «Ultima risposta…» e in chat «Sara ha risposto no: ti colleghi solo sul Wi-Fi del negozio» |
+| App chiusa dal sistema e riaperta dall'icona | si apre sulla Home (prima: nella chat) |
+| Poco esce dal Wi-Fi | l'S25 se ne accorge in 25 s (prima 65 s) |
+| Poco sui dati, Sara dà «Per oggi» | arriva al Poco in ~6 s (prima 45 s) |
+| Poco sui dati scrive a Sara | «Consegnato», sottotitolo «Da internet · cifrata» |
+| Sara toglie Mario | Poco subito: «Sei stato tolto dal team «team»» |
+| Mario rientra col link `syncroflow://team/join?code=…` | la schermata chiede «Entrare nel team «team» di Sara?»; dopo «Entra nel team» dentro in meno di 3 s. Il primo tocco non ha fatto niente (forse ha solo chiuso la tastiera): da verificare |
+
+Poi `ff22dab`: la **foto del profilo** (Accesso) va ai colleghi del team e compare al posto della lettera in Team e
+Chat; toccata si apre grande. Chi rientra dopo essere stato tolto riparte con «Fuori dal negozio: no» (nella prova
+sopra Mario aveva ritrovato «per oggi»).
+
 **Non provato:**
 
 - un modem **senza internet** vero: la prova «solo Wi-Fi» è stata fatta spegnendo l'interruttore Internet dell'app;
 - messaggi **con lo schermo spento** o l'app in secondo piano: da internet il messaggio è arrivato solo quando il Poco è
   stato riacceso (serve l'avviso ad app chiusa, vedi sotto);
-- **togliere** qualcuno dal team e **rientrare col link** sui telefoni (provati solo con Jest);
 - tre telefoni o più; un modem con l'isolamento dei dispositivi;
-- la versione `a193042` (APK `SyncroFlow-team-2dic-c.apk`, installata su tutti e due alle 09:00): installata e aperta
-  sulla Home, le correzioni sono provate con Jest ma non ancora rifatte sui telefoni.
+- la foto del profilo sui telefoni (versione `ff22dab`).
 
 **Limite noto, da correggere**: «Da internet» vuol dire «la strada è aperta», non «l'altro telefono c'è adesso». Alle
 09:00 l'S25 mostrava Mario «Da internet» mentre sul Poco l'app era chiusa. Per saperlo servirebbe un «ci sono» ogni tanto
@@ -110,10 +126,12 @@ anche da internet.
    serve il sì dell'utente. Oggi i due telefoni hanno inventari diversi (sull'S25 i 26 prodotti veri, sul Poco altri):
    **al primo collegamento non devono cancellarsi a vicenda**. Prima di provarlo si chiede all'utente quale tenere o se
    unirli.
+8. *Nel team si vede solo la lettera, non la foto del profilo, che dovrebbe aprirsi* → fatto in `ff22dab`.
+9. **Chi c'è adesso**: «Da internet» dice che la strada è aperta, non che l'altro ha l'app aperta (limite sopra).
 
 ## In che ordine arriva il resto (proposta)
 
-1. **Questo branch**: team, invito, Wi-Fi del negozio e internet col permesso (fatto; da riprovare la versione `a193042`).
+1. **Questo branch**: team, invito, Wi-Fi del negozio e internet col permesso, foto del profilo (fatto e provato sui telefoni, salvo la foto).
 2. **Inventario uguale su tutti i telefoni del team** (NET1): prima la mappa del lavoro, poi la prima unione (con la
    scelta dell'utente: tenere l'S25, tenere il Poco o unirli), poi i cambiamenti di tutti i giorni sulle stesse strade
    della chat (Wi-Fi prima, internet col permesso), senza doppioni. Poi automazioni e coordinamento del lavoro.
