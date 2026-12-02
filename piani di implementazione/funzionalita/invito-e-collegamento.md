@@ -23,6 +23,12 @@ progetto Supabase.
 - **Collegamento**: stato del Wi-Fi del negozio (indirizzo del telefono, quanti colleghi collegati), «Cerca i colleghi
   sul Wi-Fi» (dice sempre com'è andata), interruttore «Internet» per telefono.
 - In chat compaiono da soli i colleghi del team. Il vecchio QR della chat non c'è più.
+- **Foto del profilo**: quella messa in Accesso (320 px) compare ai colleghi del team (Team e Chat) al posto della
+  lettera; toccata si apre grande. Chi l'aveva scelta prima (160 px, sfocata) la deve scegliere di nuovo.
+- **In linea / ultimo accesso**: pallino verde o grigio sull'avatar (Team, elenco chat, intestazione della chat) e la
+  scritta «In linea» o «Ultimo accesso oggi alle 09:12».
+- **Riapertura**: dall'icona o dalle app recenti l'app riparte dalla Home; un invito toccato in un messaggio apre il Team
+  anche se il sistema aveva chiuso l'app.
 
 **Come funziona dentro.**
 
@@ -34,6 +40,7 @@ progetto Supabase.
 | Wi-Fi: regole | `utils/chat/lan.ts` | stretta di mano con la prova della chiave, righe JSON, indirizzi da provare |
 | Wi-Fi: prese | `src/services/chat/lanTransport.ts` | ascolto sulla porta 47821, collegamenti, ricerca sulla rete /24 |
 | Internet | `src/services/chat/broadcastTransport.ts` | Supabase Realtime broadcast, come la chat; si ricollega quando il telefono cambia rete |
+| Foto | `utils/chat/engine.ts` (`photo`), `components/ui/Avatar.tsx` | foto ai colleghi, foto toccabile |
 | Strade | `contexts/ChatContext.tsx` | prima il Wi-Fi, poi internet se il permesso c'è e l'interruttore è acceso |
 | Schermata | `src/screens/team/TeamScreen.tsx` | tutto quello sopra |
 
@@ -43,7 +50,7 @@ arrivate da internet che non dovevano passare.
 
 ## Provato
 
-**Con Jest** (60 file, 904 prove verdi al 2/12): codice d'invito, stretta di mano (impostore, prova riflessa, numeri
+**Con Jest** (60 file, 907 prove verdi al 2/12, tsc senza errori): codice d'invito, stretta di mano (impostore, prova riflessa, numeri
 vecchi), regole del team, ingresso, elenco, permessi, richiesta e risposta (anche il no), telefoni della prima versione.
 
 **Con Supabase vero** (`scripts/chat-prova-supabase.test.ts`, dal computer): ingresso 484 ms, richiesta 122 ms,
@@ -128,7 +135,7 @@ anche da internet.
    **al primo collegamento non devono cancellarsi a vicenda**. Prima di provarlo si chiede all'utente quale tenere o se
    unirli.
 8. *Nel team si vede solo la lettera, non la foto del profilo, che dovrebbe aprirsi* → fatto in `ff22dab`.
-9. **Chi c'è adesso**: «Da internet» dice che la strada è aperta, non che l'altro ha l'app aperta (limite sopra).
+9. **Chi c'è adesso**: fatto in `6972ba2` (in linea, ultimo accesso). Foto sfocata: corretta nello stesso commit (320 px).
 
 ## In che ordine arriva il resto (proposta)
 
