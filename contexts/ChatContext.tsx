@@ -235,7 +235,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         lan?.start();
 
         const startNet = () => {
-          transport.start(inboxTopic(engine.id), (raw) => { engine.receive(raw, 'net'); }, (s) => {
+          transport.start(inboxTopic(engine.id), (raw) => { syncRef.current?.heardNet(raw); engine.receive(raw, 'net'); }, (s) => {
             if (!active) return;
             netOnlineRef.current = s === 'online';
             setLink(s);

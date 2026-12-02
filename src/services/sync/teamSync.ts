@@ -35,6 +35,8 @@ export interface TeamSyncDeps {
 export interface TeamSync {
   /** una busta 'sync' arrivata da internet */
   receiveNet(raw: unknown): void;
+  /** una busta della chat arrivata da internet (conta per «si sente da internet») */
+  heardNet(raw: unknown): void;
   /** una cornice 'sync' arrivata dal Wi-Fi */
   receiveLan(env: Envelope): void;
   /** ogni 30 s (col battito) e quando cambia qualcosa nel team o nelle strade */
@@ -104,9 +106,16 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
   syncHub.log = (m) => d.log?.(m);
   let stopped = false;
 
+  // «si sente da internet» solo se una busta è arrivata da internet direttamente da lui: chi arriva tramite un ponte
+  // aggiorna «visto da poco» nella chat ma non è raggiungibile da internet (Poco con internet spento nell'app)
+  const netHeard = new Map<PeerId, number>();
+  const heardNet = (raw: unknown): void => {
+    const f = raw && typeof raw === 'object' ? (raw as { f?: unknown }).f : undefined;
+    if (typeof f === 'string' && f !== chat.id) netHeard.set(f, Date.now());
+  };
   const netAlive = (peer: PeerId): boolean => {
-    const seen = chat.state.contacts[peer]?.seenAt;
-    return !!seen && Date.now() - seen < ONLINE_MS;
+    const heard = netHeard.get(peer);
+    return !!heard && Date.now() - heard < ONLINE_MS;
   };
   const route = (peer: PeerId): Route => {
     if (d.lan()?.isLinked(peer)) return 'lan';
@@ -198,7 +207,8 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
   checkPhotos(photosOf(syncHub.valueOf('products')));
 
   return {
-    receiveNet: (raw) => { if (!stopped) engine.receive(raw, 'net'); },
+    receiveNet: (raw) => { if (stopped) return; heardNet(raw); engine.receive(raw, 'net'); },
+    heardNet,
     receiveLan: (env) => { if (!stopped) engine.receive(env, 'lan'); },
     tick: () => { if (stopped) return; void autoChoose(); refresh(true); engine.tick(); },
     refresh: () => refresh(false),
