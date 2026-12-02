@@ -14,6 +14,10 @@ decisioni: [`map-5-rete.md`](map-5-rete.md), righe del 2/12 in `../DECISIONI_DA_
 | `5774737` | scheda «Dati del team» (prima unione, stato, copie di riserva, Ripristina) e «tramite …» |
 | `0e91b24` | una riga del team non parte mai come cancellazione da un elenco vecchio; copia obbligatoria; Ripristina senza togliere |
 | `5381847` | foto sul Wi-Fi a pezzi nella corsia 3 |
+| `bdf9a55`, `3194592`, `92fbe6f` | resoconto e decisioni; conferme della scheda anche nel browser |
+| `13d8bc3` | Cronologia della scheda prodotto ordinata per data (la più recente in alto) |
+| `c51a391` | con la rete del team il vecchio cloud dell'inventario non riscrive più gli elenchi interi |
+| `6820439` | «si sente da internet» solo per chi arriva da internet direttamente (chat ferma verso chi passa da un ponte) |
 
 ## Come funziona, in breve
 
@@ -42,9 +46,35 @@ decisioni: [`map-5-rete.md`](map-5-rete.md), righe del 2/12 in `../DECISIONI_DA_
   foto). `npx tsc --noEmit` pulito.
 - Sui telefoni: vedi sotto.
 
-## Sui telefoni
+## Sui telefoni (2 dicembre, 15:15-15:40)
 
-(da completare)
+APK `SyncroFlow-2dic-s-rete.apk` (commit `92fbe6f`) installato con `install -r` su S25 (Sara, titolare) e Poco (Mario,
+responsabile); il computer è l'app web (operatore, «da remoto, sempre»). I tempi sono misurati leggendo lo schermo del
+telefono con `uiautomator`: ogni lettura costa circa 3 s, quindi «circa 3 s» vuol dire «alla prima lettura».
+
+| Prova | Risultato |
+| --- | --- |
+| Prima unione | S25 ha portato i suoi 26 prodotti da solo (copia delle 15:19); il computer ha scelto «Prendi» (i suoi 14 in copia); il Poco ha scelto «Prendi» (22 in copia delle 15:21). Dopo: tutti 26 prodotti, 54 movimenti. |
+| Internet (computer → S25) | nota cambiata dal computer: sull'S25 alla prima lettura (circa 3 s) |
+| Ponte (computer → S25 → Poco, Poco con internet spento nell'app) | stessa nota sul Poco alla prima lettura (circa 3 s); nella pagina Team del Poco «Computer · tramite Sara» |
+| Wi-Fi diretto (Poco → S25) | nota cambiata sul Poco: sull'S25 in circa 3 s; arrivata anche al computer (tramite l'S25) |
+| Chat tramite ponte (computer → Mario) | prima ferma (difetto, corretto in `6820439` e provato col computer aggiornato): poi circa 3 s |
+| Chat durante un invio grosso | **non provata sui telefoni**, solo nei test (corsie: la chat aspetta al massimo la cornice che sta partendo) |
+| Foto sul Wi-Fi | **non provata sui telefoni**: i prodotti avevano già le foto online |
+
+Difetti trovati sui telefoni e corretti nel codice (`13d8bc3`, `c51a391`, `6820439`): i primi due **non sono ancora
+sui telefoni** (serve un APK nuovo); il terzo è provato solo sul computer, che era chi mandava.
+- Sull'S25 le voci nuove della Cronologia finivano in fondo (sotto «Altro»): l'S25 ha anche «Accedi con Google» e il
+  vecchio cloud dell'inventario riscriveva l'elenco intero col suo ordine. Oltre all'ordine era un rischio: una sua
+  copia vecchia poteva partire verso il team come modifica nuova.
+- Le prove hanno lasciato nella Cronologia vera di LOG-2026-004 tre voci «Note aggiornate» (15:22, 15:29, 15:32); la
+  nota è tornata «C». Nella chat Computer-Mario ci sono due messaggi di prova. Internet nell'app del Poco è di nuovo
+  acceso.
+
+Ancora da fare (lavoro nuovo, chiesto dall'utente il 2/12): unione automatica senza scelte per chi non è tecnico,
+schermata della rete (latenza, coda per corsia, carico, grafico), alleggerimento automatico quando la rete è carica,
+prove di carico e un numero di capacità misurato (operatori e modifiche al secondo). Oggi nessuno di questi esiste e
+nessuna capacità è stata misurata.
 
 ## Aperto
 
@@ -53,4 +83,5 @@ decisioni: [`map-5-rete.md`](map-5-rete.md), righe del 2/12 in `../DECISIONI_DA_
 - SKU `LOG-<anno>-N` fatti offline su due telefoni possono coincidere; `usageCount` delle automazioni può perdere uno
   scatto (vince l'ultimo).
 - Una foto arrivata sul Wi-Fi si vede riaprendo la schermata del prodotto.
+- Nella chat l'intestazione di Mario dice «da remoto, via internet» anche quando passa da Sara (la pagina Team dice giusto «tramite Sara»).
 - Una riga cancellata entro 10 s da quando è arrivata dal team torna (protezione contro gli elenchi vecchi).
