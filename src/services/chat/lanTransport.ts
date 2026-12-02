@@ -35,6 +35,8 @@ export interface LanTransport {
   isLinked(peer: PeerId): boolean;
   /** cerca subito i colleghi mancanti (anche sulla rete, se è passato abbastanza tempo) */
   poke(scan?: boolean): void;
+  /** il giro di controllo (ping, pulizia, chiamate) dato da fuori: con lo schermo spento il setInterval non parte */
+  tick(): void;
   status(): LanStatus;
 }
 
@@ -59,6 +61,7 @@ const PING_MS = 10_000;
 const SILENCE_MS = 30_000;
 const LOOP_MS = 10_000;
 const SCAN_EVERY_MS = 120_000;
+const SCAN_STUCK_MS = 90_000;
 const CONNECT_MS = 2_500;
 const SCAN_CONNECT_MS = 900;
 const SCAN_PARALLEL = 24;
@@ -94,7 +97,9 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
   const log = cfg.log ?? (() => {});
   const conns = new Set<Conn>();
   const links = new Map<PeerId, Conn>();
-  const dialing = new Set<string>();
+  // indirizzo → quando è partita la chiamata. Con l'ora e non solo col «sì/no»: se i timer JS si fermano (schermo
+  // spento) una chiamata può non finire mai, e prima quell'indirizzo restava bloccato per sempre.
+  const dialing = new Map<string, number>();
   let server: any = null;
   let loop: ReturnType<typeof setInterval> | null = null;
   let running = false;
@@ -159,9 +164,22 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     }
   }
 
+  /** Chiude le prese a metà (stretta di mano mai finita) e quelle mute: senza timer non le chiude nessun altro. */
+  function prune(now: number): void {
+    for (const c of [...conns]) {
+      if (!c.proven && now - c.openedAt > HANDSHAKE_MS + CONNECT_MS) close(c);
+      else if (c.proven && now - c.lastSeen > SILENCE_MS) close(c);
+    }
+  }
+
   function attach(socket: any, out: boolean, addr: string): Conn | null {
-    if (conns.size >= MAX_CONNS) { try { socket.destroy(); } catch { /* niente */ } return null; }
     const now = Date.now();
+    if (conns.size >= MAX_CONNS) prune(now);
+    if (conns.size >= MAX_CONNS) {
+      log(`troppe prese aperte (${conns.size}): rifiuto ${addr}`);
+      try { socket.destroy(); } catch { /* niente */ }
+      return null;
+    }
     const { nonce } = makeHi(cfg.myId, cfg.random);
     const c: Conn = { socket, out, addr, reader: new LineReader(), myNonce: nonce, proven: false, openedAt: now, lastSeen: now, closed: false };
     conns.add(c);
@@ -202,9 +220,11 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
 
   function dial(addr: string, timeoutMs: number): Promise<boolean> {
     const target = splitAddr(addr);
-    if (!target || dialing.has(addr) || !running) return Promise.resolve(false);
+    if (!target || !running) return Promise.resolve(false);
+    const since = dialing.get(addr);
+    if (since !== undefined && Date.now() - since < timeoutMs + HANDSHAKE_MS + 1_000) return Promise.resolve(false);
     if (ip && target.host === ip) return Promise.resolve(false);
-    dialing.add(addr);
+    dialing.set(addr, Date.now());
     return new Promise((resolve) => {
       let done = false;
       let connected = false;
@@ -214,7 +234,13 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       // ogni indirizzo vuoto: una ricerca su tutta la rete durava più di un minuto e teneva fermo il pulsante «Cerca»).
       // La stretta di mano ha i suoi `HANDSHAKE_MS` solo se la presa si è aperta.
       let timer = setTimeout(() => {
-        if (connected) { timer = setTimeout(() => { if (c && !c.proven) close(c); finish(false); }, HANDSHAKE_MS); return; }
+        if (connected) {
+          timer = setTimeout(() => {
+            if (c && !c.proven) { log(`stretta di mano non finita con ${addr}`); close(c); }
+            finish(false);
+          }, HANDSHAKE_MS);
+          return;
+        }
         if (c) close(c);
         finish(false);
       }, timeoutMs);
@@ -253,7 +279,8 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
 
   /** Cerca sulla rete chi ascolta sulla nostra porta. */
   async function scan(): Promise<void> {
-    if (scanning || !ip || !running) return;
+    // una ricerca rimasta appesa (timer fermi a schermo spento) non blocca le prossime
+    if ((scanning && Date.now() - lastScanAt < SCAN_STUCK_MS) || !ip || !running) return;
     if (!cfg.wanted().some((w) => !links.has(w.peer))) return;
     scanning = true;
     lastScanAt = Date.now();
@@ -274,12 +301,8 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
   }
 
   function housekeeping(): void {
-    const now = Date.now();
-    for (const c of [...conns]) {
-      if (!c.proven && now - c.openedAt > HANDSHAKE_MS + CONNECT_MS) close(c);
-      else if (c.proven && now - c.lastSeen > SILENCE_MS) close(c);
-      else if (c.proven) write(c, { t: 'ping' });
-    }
+    prune(Date.now());
+    for (const c of [...conns]) if (c.proven) write(c, { t: 'ping' });
   }
 
   async function round(scanNow: boolean): Promise<void> {
@@ -318,6 +341,12 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     },
     isLinked: (peer) => links.has(peer),
     poke(scanNow = false) { void round(scanNow); },
+    tick() {
+      if (!running) return;
+      lastPing = Date.now();
+      housekeeping();
+      void round(false);
+    },
     status,
   };
 }

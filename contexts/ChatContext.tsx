@@ -273,6 +273,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         // non si ripete.
         const stopTick = onTeamLinkTick(() => {
           if (Date.now() - lastBeat >= BEAT_MS - 5000) doBeat();
+          lan?.tick();
           void engine.tick().then(schedule, schedule);
         });
         subs = [() => app.remove(), () => net(), () => clearInterval(beat), stopTick];
