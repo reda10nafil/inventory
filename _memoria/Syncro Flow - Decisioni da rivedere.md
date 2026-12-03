@@ -49,6 +49,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale al 3/12 sera** | **337** | |
 | Aggiunte il 3/12 sera (registro attività e tag NFC, `claude/registro-e-tag-nfc-c13a6e`): metodo di lavoro 3, codici NFC 3 | 6 | 3/12 |
 | **Totale con questo branch** | **343** | |
+| Aggiunte il 3/12 sera (rete misurata e corretta, `claude/amazing-wright-f46e22`): rete e telefoni 3 | 3 | 3/12 |
+| **Totale con questo branch** | **346** | |
 
 ## Le domande aperte per l'utente (36)
 

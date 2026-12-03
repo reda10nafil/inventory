@@ -33,6 +33,13 @@ Wi-Fi, da internet solo col permesso del titolare, o tramite un collega ponte. I
   dal Poco in 15 ms, viaggio 50 ms (anche CRONOLOGIA «3 dicembre 2026, mattina»). Limiti: sei modifiche, solo
   Poco → S25, solo Wi-Fi; «schermo» vuol dire elenco aggiornato, non pixel; due cifre coperte in parte da un'icona.
 
+- 3/12, 21:42-22:04 (`claude/amazing-wright-f46e22`, non su `main`): Poco, S25 e computer con il registro dei cambi
+  (`[team]`, `864cc88`). Wi-Fi tra telefoni 107-130 ms dal tocco (40 ms di viaggio); internet 210-290 ms. Prima della
+  correzione `da8730f`: Poco in secondo piano, cambio del computer dopo 20,5 s; strada verso il computer 25-30 s dopo
+  ogni riapertura. Dopo: 0,5 s tramite l'S25 sul Wi-Fi con internet del Poco caduto; strada alla riapertura 0,44 s.
+  Radio: Poco ↔ modem 2-40 ms (2,4 GHz), S25 4-13 ms (5 GHz), computer ↔ Supabase 40-50 ms. Fonte: `rete-resoconto.md`,
+  «Terza prova».
+
 **Solo test automatici** (jest sul computer, telefoni finti con motore e cifratura veri; 982 test il 3/12 mattina).
 Carico con 3, 10, 25, 50 e 100 telefoni: alla fine tutti uguali; ingresso di tutti in 1,0 s con 3 telefoni, 8,2 s
 con 25, 113 s con 100; con 5.000 prodotti 14,7 ms di calcolo per modifica (prima 42). Solo in jest anche: coda, buste
@@ -59,6 +66,11 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
   può superare i 100 messaggi al secondo); il vecchio codice di rete da togliere (sezione 28).
 
 ## Difetti noti
+
+- Sul telefono che salva passano 70-90 ms prima che il cambio parta (salvataggio della scheda); su internet ogni invio è
+  una richiesta HTTP a Supabase (100-200 ms). Da abbassare (3/12, non fatto).
+- MIUI chiude internet al Poco 40-50 s dopo l'uscita dall'app e ferma la parte JS fino a 65-75 s: con un collega sul
+  Wi-Fi i cambi arrivano lo stesso (ponte, `da8730f`); senza, al ritorno.
 
 - Una riga cancellata entro 10 secondi dall'arrivo dal team torna indietro (NET1): costo della protezione scelta.
 - Codici `LOG-anno-N` uguali se due telefoni scollegati creano un prodotto insieme (NET1); gli id restano diversi.
