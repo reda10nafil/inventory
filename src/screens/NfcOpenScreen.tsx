@@ -27,6 +27,7 @@ const SETTLE_MS = 1500;
  * Si apre la cosa letta solo con l'app attiva, e un attimo dopo.
  */
 const ACTIVE_DELAY_MS = 300;
+const ACTIVE_FALLBACK_MS = 1200;
 
 export default function NfcOpenScreen() {
   const t = useTheme();
@@ -41,7 +42,10 @@ export default function NfcOpenScreen() {
   const [active, setActive] = useState(AppState.currentState === 'active');
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => setActive(state === 'active'));
-    return () => sub.remove();
+    // Riaperta dopo la chiusura dalle recenti (processo vivo) JS non riceve «attiva» (Poco, 3/12): dopo un po' l'app è
+    // comunque davanti, si apre lo stesso
+    const fallback = setTimeout(() => setActive(true), ACTIVE_FALLBACK_MS);
+    return () => { sub.remove(); clearTimeout(fallback); };
   }, []);
 
   const step = useMemo(() => readStep(launchTag(params), sources), [params.uid, params.text, sources]);
