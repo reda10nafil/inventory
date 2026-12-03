@@ -602,6 +602,8 @@ export class SyncEngine {
     if (!b64) return null;
     const data = new Uint8Array(Buffer.from(b64, 'base64'));
     this.fileCache.set(uri, { data, at: this.d.now() });
+    // al massimo 8 foto in memoria: un collega nuovo con centinaia di foto da prendere non le carica tutte insieme
+    if (this.fileCache.size > 8) this.fileCache.delete([...this.fileCache.entries()].sort((x, y) => x[1].at - y[1].at)[0][0]);
     return data;
   }
 

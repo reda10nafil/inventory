@@ -45,7 +45,8 @@ Wi-Fi, da internet solo col permesso del titolare, o tramite un collega ponte. I
 
 **Solo test automatici, 3/12 notte**: foto in binario con passaggio di mano (galleria di 10 WebP a 14 colleghi:
 4,0 MB e 124 buste per collega invece di 5,4 e 180; dal telefono della foto 12,1 MB invece di 75,6); internet sul
-websocket in un canale per coppia (i canali si aprono sui telefoni, tempi non misurati).
+websocket in un canale per coppia (in jest solo il registro delle coppie; sui telefoni i canali si aprono, nessuna
+busta vera misurata).
 
 **Solo test automatici** (jest sul computer, telefoni finti con motore e cifratura veri; 982 test il 3/12 mattina).
 Carico con 3, 10, 25, 50 e 100 telefoni: alla fine tutti uguali; ingresso di tutti in 1,0 s con 3 telefoni, 8,2 s
@@ -78,8 +79,9 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 - Sul telefono che salva passano 70-90 ms prima che il cambio parta (salvataggio della scheda). Su internet si manda
   ora sul websocket della coppia (3/12 notte), ma i tempi non sono misurati.
 - Tra due telefoni l'app fa 22-35 ms andata e ritorno e circa 2,5 Mbit/s, contro 4 ms e centinaia di Mbit/s della
-  radio (3/12 notte): il tempo va in cifratura JS, base64 e JSON. Una galleria da 4 MB sul filo costa circa 13 s per
-  collega da un solo telefono. Da fare: cornici binarie sulla presa, cifratura nativa.
+  radio (3/12 notte). Dove va il tempo non è misurato: cifratura JS, base64 della busta, JSON e la libreria delle prese
+  TCP, che passa tutto in base64 tra JS e Android. Una galleria da 4 MB sul filo costa circa 13 s per collega da un
+  solo telefono.
 - Il blocco Wi-Fi senza risparmio (`4fa9ef1`, ping al Poco da 63-109 ms a 4-5 ms) sull'S25 vale solo con l'app davanti
   (Android 14+ ignora «alte prestazioni»); consumo di batteria non misurato.
 - MIUI chiude internet al Poco 40-50 s dopo l'uscita dall'app e ferma la parte JS fino a 65-75 s: con un collega sul

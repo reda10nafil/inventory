@@ -7,9 +7,9 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
 
 - **Foto** (`bf82d2f`): pezzi chiusi come byte (una base64 sola) da 45.000 byte; chi ha la foto la dà a due colleghi insieme, gli altri vanno da chi l'ha già (`fok`/`fgo`). Galleria di 10 WebP da 300 KB a 14 colleghi (jest): 5,4 → 4,0 MB e 180 → 124 buste per collega; dal telefono della foto 75,6 → 12,1 MB. Mai provato sui telefoni.
 - **Internet sul websocket** (`478f3f9`, `utils/sync/pairs.ts`): canale per coppia di telefoni, con conferma; HTTP alla casella finché l'altro non si sente sul canale. Canali aperti sui telefoni (registro), tempi su internet non misurati per scelta dell'utente («solo rete locale»).
-- **Prova di velocità** (`478beb0`, `3ccf8f2`, `68773fc`, `1b8fd19`): scheda in «Rete del team» (segmented-control, pressto, toast); modem con indirizzo e ping da Android (`TeamLinkModule.gateway`, `pingHost`), anche con la VPN. Sui telefoni (APK `1b8fd19`, solo Wi-Fi, 5 GHz): modem 3,5-4,8 ms; Poco ↔ S25 22-35 ms andata e ritorno e 2,0-2,6 Mbit/s. Il tempo va dentro l'app (cifratura JS, base64, JSON), non nella radio. Dettaglio in `funzionalita/rete-resoconto.md`, «Quinta prova».
+- **Prova di velocità** (`478beb0`, `3ccf8f2`, `68773fc`, `1b8fd19`): scheda in «Rete del team» (segmented-control, pressto, toast); modem con indirizzo e ping da Android (`TeamLinkModule.gateway`, `pingHost`), anche con la VPN. Sui telefoni (APK `1b8fd19`, solo Wi-Fi, 5 GHz): modem 3,5-4,8 ms; Poco ↔ S25 22-35 ms andata e ritorno e 2,0-2,6 Mbit/s. Il tempo va dentro l'app, non nella radio; dove, non è misurato (sospetti: cifratura JS, base64 anche nella libreria delle prese TCP, JSON). Dettaglio in `funzionalita/rete-resoconto.md`, «Quinta prova».
 - jest rete e chat 230 test (228 passati, 2 saltati), `tsc` pulito sui file toccati. 2 decisioni nuove (349).
-- **Aperto**: cornici binarie sulla presa e cifratura nativa (velocità tra telefoni); foto vere sui telefoni; tempi su internet col websocket.
+- **Aperto**: foto vere sui telefoni (l'APK installato usa già i pezzi in binario); misura del tempo per pacchetto; websocket mai provato con una busta vera, prima/dopo su internet non misurato.
 
 ## 3 dicembre 2026, notte — Wi-Fi senza risparmio e prove di carico con 15 telefoni (`claude/amazing-wright-f46e22`, `4fa9ef1`; non unito su `main`)
 
