@@ -119,13 +119,15 @@ export async function askPermission(key: PermKey, s: PermState): Promise<void> {
       try { mod?.openBatterySettings?.(); } catch { /* niente */ }
       return;
     case 'camera':
-    case 'microphone':
-    case 'localNetwork': {
-      const perm = key === 'camera' ? PermissionsAndroid.PERMISSIONS.CAMERA
-        : key === 'microphone' ? PermissionsAndroid.PERMISSIONS.RECORD_AUDIO : (LOCAL_NETWORK as never);
+    case 'microphone': {
+      const perm = key === 'camera' ? PermissionsAndroid.PERMISSIONS.CAMERA : PermissionsAndroid.PERMISSIONS.RECORD_AUDIO;
       if ((await requestRuntime(perm)) === 'blocked') openAppSettings();
       return;
     }
+    case 'localNetwork':
+      // non è dichiarata nel manifest (dichiararla la toglie con targetSdk 36): si riaccende dalla pagina dell'app
+      openAppSettings();
+      return;
     case 'nfc':
       try { mod?.openNfcSettings?.(); } catch { /* niente */ }
       return;

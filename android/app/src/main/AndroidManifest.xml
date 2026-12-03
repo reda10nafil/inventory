@@ -2,8 +2,8 @@
   <uses-permission android:name="android.permission.CAMERA" />
   <!-- 3/12: chiamate audio e video e messaggi vocali della chat (schermata Permessi e autorizzazioni) -->
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
-  <!-- 3/12: Android 17 chiede il permesso «Rete locale» per parlare con i telefoni del team sul Wi-Fi -->
-  <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+  <!-- 3/12: ACCESS_LOCAL_NETWORK («Rete locale», Android 17) NON va dichiarato: con targetSdk 36 Android la dà da sé
+       all'app che non la dichiara, e dichiararla la toglie (provato sull'S25: granted=false dopo l'aggiornamento) -->
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.NFC" />
   <uses-permission android:name="android.permission.VIBRATE" />
