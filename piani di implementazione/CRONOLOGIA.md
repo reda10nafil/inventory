@@ -11,6 +11,7 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
 - **Difetto trovato sul Poco e corretto**: la finestra dal basso con un testo restava chiusa in fondo (BottomSheetScrollView dentro BottomSheetView); ora ScrollView normale.
 - **Prove**: web (localhost:8093): errore in linea di Aggiungi, conferma «Eliminare «C»?» aperta e annullata, toast «Automazione salvata». Poco X3 Pro (APK `7385913`, 16:46): stessa conferma (aperta e annullata), conferma senza testo della Home (APK `3905130`), toast «Automazione salvata». tsc 0; jest 69 file, 1027 superati.
 - **Mai provato**: toast con «Annulla» sul telefono, scelte multiple (`choose`), toast dentro i Modal di Contatti, Categorie e Scanner, scanner con codice sconosciuto (non deve ripetere suono e toast).
+- **Tag NFC delle automazioni** (`7f53bba`, richiesta dell'utente): nella scheda dell'automazione «Scrivi su un tag NFC» accanto al QR; il tag porta lo stesso codice `AUTO:…`, letto dallo Scanner avvia l'automazione (niente «Collega» per UID). Sul Poco la finestra «Avvicina il tag al telefono» si apre; scrittura su un tag vero non provata.
 - **Resta**: le schermate (schede, campi, chip) hanno ancora lo stile di prima: cambiano solo avvisi, conferme e alcuni pulsanti. Decisioni nuove: 6 righe in `DECISIONI_DA_RIVEDERE.md` (3/12 sera, ticket 34).
 
 ## 3 dicembre 2026, sera — Backup completo, ripristino e intervalli, ticket 59 (`claude/wizardly-haibt-5febf6`, `c59abbe`, `de3ef88`, `c98a1c8`; unito su `main` e inviato a GitHub col sì dell'utente)
