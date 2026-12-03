@@ -86,6 +86,7 @@ class HeadChatActivity : BubbleActivity() {
   override fun onResume() {
     super.onResume()
     resumed = true
+    ChatHeads.expandedBack()
   }
 
   override fun onPause() {

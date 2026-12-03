@@ -59,6 +59,9 @@ object ChatHeads {
 
   private var stack: FrameLayout? = null
   private var stackParams: WindowManager.LayoutParams? = null
+  /** dove l'utente ha lasciato la pila: ci torna dopo ogni apertura */
+  private var stackX = -1
+  private var stackY = -1
   private var row: LinearLayout? = null
   private var trash: View? = null
 
@@ -143,6 +146,16 @@ object ChatHeads {
 
   /** Dove inizia la chat piccola: sotto la fila delle teste, che così non copre i tasti in alto. */
   fun expandedTop(): Int = openY() + box() + dp(8)
+
+  /** La chat piccola è tornata davanti (schermo riacceso, dalle app recenti): di nuovo la fila. */
+  fun expandedBack() {
+    main.post {
+      if (expanded || heads.isEmpty()) return@post
+      expanded = true
+      removeStack()
+      drawRow()
+    }
+  }
 
   /** La chat piccola non è più davanti (Indietro, Home, tocco fuori): la fila torna pila. */
   fun expandedGone() {
@@ -267,8 +280,8 @@ object ChatHeads {
       val dm = ctx.resources.displayMetrics
       val p = overlayParams(box(), box() + dp(12)).apply {
         gravity = Gravity.TOP or Gravity.START
-        x = dm.widthPixels - box() - dp(4)
-        y = dm.heightPixels / 4
+        x = if (stackX >= 0) stackX else dm.widthPixels - box() - dp(4)
+        y = if (stackY >= 0) stackY else dm.heightPixels / 4
       }
       try { w.addView(frame, p) } catch (e: Exception) { Log.w(TAG, "pila non mostrata", e); return }
       stack = frame
@@ -277,6 +290,7 @@ object ChatHeads {
   }
 
   private fun removeStack() {
+    stackParams?.let { stackX = it.x; stackY = it.y }
     try { stack?.let { wm?.removeView(it) } } catch (_: Exception) { }
     stack = null
     stackParams = null
@@ -306,7 +320,12 @@ object ChatHeads {
       background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF2B2B2E.toInt()) }
       elevation = dp(4).toFloat()
       contentDescription = "Altre chat"
-      setOnClickListener { HeadChatActivity.current?.showList() }
+      setOnClickListener {
+        // nessuna chat aperta: toccare poi una testa la riapre (non chiude)
+        current = null
+        drawRow()
+        HeadChatActivity.current?.showList()
+      }
     }
     val plusCell = FrameLayout(ctx).apply {
       setPadding(dp(4), dp(4), dp(4), dp(4))
@@ -436,8 +455,9 @@ object ChatHeads {
           if (dragging) {
             hideTrash()
             if (overTrash(p, v)) { dismissAll(); return true }
-            val w = v.context.resources.displayMetrics.widthPixels
-            slideTo(if (p.x + box() / 2 > w / 2) w - box() - dp(4) else dp(4))
+            val dm = v.context.resources.displayMetrics
+            p.y = p.y.coerceIn(openY(), dm.heightPixels - box() - dp(48))
+            slideTo(if (p.x + box() / 2 > dm.widthPixels / 2) dm.widthPixels - box() - dp(4) else dp(4))
           } else {
             heads.lastOrNull()?.let { expand(it.convId) }
           }
