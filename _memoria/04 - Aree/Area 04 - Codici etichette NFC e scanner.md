@@ -73,7 +73,8 @@ l'NFC o scritto a mano, e apre la cosa giusta. Gli stessi lettori servono dentro
   (prova del 22/11).
 - A fine lettura, col silenziatore spento, Android riapre il tag: sul Poco MIUI apre «Completa l'azione con» e
   l'app va in secondo piano (limite, ticket 17 e 18). Dal 3/12 (`19f3f90`) il silenziatore parte acceso; resta
-  solo per chi lo spegne apposta. APK con la correzione da provare sul Poco.
+  solo per chi lo spegne apposta. Provato sul Poco il 3/12: app di prima con lo spento salvato → finestra MIUI; app
+  corretta, senza toccare niente → silenziatore acceso da solo, nessuna finestra. Interruttore anche in Permessi (`89dbee4`).
 - «Importa da galleria» dello Scanner manda la foto a un servizio esterno (`api.qrserver.com`); lo Scanner web scarica
   un pezzo da internet (riservatezza, ticket 22).
 - Nelle automazioni l'avviso di un codice sconosciuto si ripete finché resta inquadrato: vedi [[Area 07 - Automazioni]].

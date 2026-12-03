@@ -3,7 +3,7 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
-## 3 dicembre 2026, sera — NFC: i tag fuori dallo Scanner andavano a MIUI (`claude/sleepy-mclaren-b01733`, `19f3f90`; non unito su `main`)
+## 3 dicembre 2026, sera — NFC: i tag fuori dallo Scanner andavano a MIUI (`claude/sleepy-mclaren-b01733`, `19f3f90`, `89dbee4`; non unito su `main`)
 
 - **Difetto** (utente, Poco X3 Pro): su quasi ogni pagina un tag apriva la finestra «Completa l'azione con», con il suono di sistema. Nello Scanner, dopo la lettura, l'app finiva in secondo piano. Sul Samsung no.
 - **Causa provata con logcat** (Poco, 17:23-17:44): fuori dallo Scanner l'app non aveva il reader mode (`mReaderModeParams is null`) e il tag `text/plain` andava a `MiuiResolverActivity`. Nello Scanner il tag veniva letto (`readerMode onTagDiscovered`), ma 17 ms dopo il reader mode era tolto (`disableReaderMode`), il tag ancora appoggiato era riletto dal sistema e MIUI apriva la sua finestra. Succede perché «Zittisci Android con l'app aperta» partiva spento (decisione del 24/11).
@@ -11,6 +11,8 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
 - **Prova sul Poco con l'interruttore acceso** (APK 17:25, l'utente avvicina il tag, io ascolto i log): Home, Aggiungi, Scanner NFC e Scanner Fotocamera tutti giusti. Ogni tag è andato al reader mode dell'app (271, senza suoni di sistema), MIUI mai. L'unica finestra MIUI (17:43:38) è comparsa con l'app in secondo piano, sulla schermata principale del telefono.
 - **Correzione** (`utils/nfcTag.ts`): silenziatore acceso di serie. `silenceVersion: 2` distingue uno spento scelto dall'interruttore da uno spento salvato prima del 3/12, quando ogni salvataggio scriveva il predefinito: lo spento vecchio non conta. Test in `__tests__/nfcTag.test.ts` (24 superati).
 - **Verifiche**: jest 891 superati. 7 file falliscono per `tweetnacl` assente nei `node_modules` di questa copia (chat e rete, non toccati). tsc: nessun errore nei file NFC, gli altri sono moduli mancanti.
+- **Prova che la correzione è nell'app** (Poco, 18:00-18:07). (1) Reinstallata l'app di prima (`7f53bba`) con l'interruttore spento, come sugli altri telefoni: tag sulla Home e finestra MIUI «Completa l'azione con» (18:06:08, screenshot). (2) Installata l'app corretta (`89dbee4`) senza toccare l'interruttore: all'avvio il reader mode 271 parte da solo (18:06:49); 7 tag presi dall'app, 0 finestre MIUI. Prima (APK `19f3f90`, 17:53) l'utente ha provato Home, Aggiungi, Scanner e scrittura: tutto giusto, 19 tag all'app, 0 a MIUI.
+- **Permessi e autorizzazioni** (`89dbee4`, richiesta dell'utente): sotto «NFC» c'è l'interruttore «NFC solo dentro l'app», lo stesso di Scanner e NFC › Avanzate (solo Android, solo con l'NFC presente). Visto sul telefono: non ancora.
 - **Limite noto**: con l'interruttore spento (scelto dall'utente) lo Scanner restituisce ancora il tag a MIUI dopo ogni lettura (ticket 17 e 18). Acceso, con l'app aperta il telefono non paga con Wallet.
 
 ## 3 dicembre 2026, sera — Avvisi moderni al posto degli Alert nativi, ticket 34 (`claude/adoring-dijkstra-345d95`, `7f4e71a`, `d2a8542`, `3905130`, `7385913`; non unito su `main`)
