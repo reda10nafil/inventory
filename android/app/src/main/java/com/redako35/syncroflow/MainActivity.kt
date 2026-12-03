@@ -62,6 +62,8 @@ class MainActivity : ReactActivity() {
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     SyncroLog.log("attivita", "MainActivity fuoco=${hasFocus}")
     super.onWindowFocusChanged(hasFocus)
+    // 3/12: se Android non manda i frame (MIUI, riaperta dopo le recenti) l'app si sblocca da sola (FrameKick.kt)
+    if (hasFocus) FrameKick.check(this) else FrameKick.cancel()
   }
 
   // Un link nuovo (un invito toccato in un messaggio, un tag passato da NfcTagActivity) mentre l'attività esiste già.

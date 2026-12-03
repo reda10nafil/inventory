@@ -65,6 +65,8 @@
     <!-- 3/12: la chat piccola della bolla tonda dell'app (HeadChatActivity.kt): un'unica finestra, in un compito suo,
          così aprirla non porta davanti l'app -->
     <activity android:name=".HeadChatActivity" android:exported="false" android:launchMode="singleInstance" android:taskAffinity="com.redako35.syncroflow.heads" android:excludeFromRecents="true" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize" android:theme="@style/HeadChatTheme" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|locale|layoutDirection" />
+    <!-- 3/12: attività trasparente che si apre e si chiude da sola per sbloccare i frame (FrameKick.kt) -->
+    <activity android:name=".FrameKickActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" />
     <service android:name=".teamlink.TeamLinkService" android:exported="false" android:foregroundServiceType="specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Collegamento diretto tra i telefoni di un team sulla stessa rete Wi-Fi o via internet, per ricevere i messaggi con l'app in secondo piano" />
     </service>
