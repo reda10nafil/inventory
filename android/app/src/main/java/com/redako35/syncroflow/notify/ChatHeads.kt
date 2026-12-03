@@ -18,6 +18,7 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.TextView
 import com.redako35.syncroflow.HeadChatActivity
 
 /**
@@ -39,6 +40,8 @@ object ChatHeads {
   private var head: FrameLayout? = null
   private var face: ImageView? = null
   private var params: WindowManager.LayoutParams? = null
+  private var badge: TextView? = null
+  private var trash: View? = null
 
   /** La conversazione della testa (null: nessuna testa). */
   @Volatile var convId: String? = null
@@ -56,8 +59,9 @@ object ChatHeads {
 
   private fun size(): Int = dp(56)
 
-  /** Mostra (o aggiorna) la testa della conversazione; `expand`: apre subito la chat piccola. */
-  fun show(ctx: Context, convId: String, photo: Bitmap?, name: String, expand: Boolean) {
+  /** Mostra (o aggiorna) la testa della conversazione; `expand`: apre subito la chat piccola; `unread`: i messaggi
+   *  nuovi, nel tondino rosso (l'anteprima è la notifica, come oggi). */
+  fun show(ctx: Context, convId: String, photo: Bitmap?, name: String, expand: Boolean, unread: Int = 0) {
     main.post {
       try {
         attach(ctx.applicationContext)
@@ -65,6 +69,7 @@ object ChatHeads {
         if (photo != null) f.setImageBitmap(photo) else f.setImageDrawable(ctx.packageManager.getApplicationIcon(ctx.packageName))
         f.contentDescription = "Chat con $name"
         ChatHeads.convId = convId
+        setUnread(if (expand) 0 else unread)
         if (expand) expand()
       } catch (e: Exception) {
         Log.w(TAG, "testa non mostrata", e)
@@ -78,6 +83,17 @@ object ChatHeads {
       if (convId != null && convId != ChatHeads.convId) return@post
       dismiss()
     }
+  }
+
+  /** La conversazione è stata letta (aperta nella chat piccola): via il numero. */
+  fun read(convId: String) {
+    main.post { if (convId == ChatHeads.convId) setUnread(0) }
+  }
+
+  private fun setUnread(n: Int) {
+    val b = badge ?: return
+    b.text = if (n > 9) "9+" else n.toString()
+    b.visibility = if (n > 0) View.VISIBLE else View.GONE
   }
 
   private fun attach(ctx: Context) {
@@ -100,6 +116,16 @@ object ChatHeads {
       clipToPadding = false
       addView(img, FrameLayout.LayoutParams(s, s))
     }
+    val dot = TextView(ctx).apply {
+      setTextColor(0xFFFFFFFF.toInt())
+      textSize = 11f
+      gravity = Gravity.CENTER
+      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0xFFE53935.toInt()) }
+      elevation = dp(6).toFloat()
+      visibility = View.GONE
+    }
+    box.addView(dot, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP or Gravity.END))
     val dm = ctx.resources.displayMetrics
     val p = WindowManager.LayoutParams(
       WindowManager.LayoutParams.WRAP_CONTENT,
@@ -116,14 +142,51 @@ object ChatHeads {
     w.addView(box, p)
     head = box
     face = img
+    badge = dot
     params = p
+  }
+
+  /** La «X» in basso durante il trascinamento: la testa lasciata lì si chiude (come le bolle di Android). */
+  private fun showTrash(ctx: Context) {
+    if (trash != null) return
+    val w = wm ?: return
+    val t = TextView(ctx).apply {
+      text = "✕"
+      textSize = 22f
+      gravity = Gravity.CENTER
+      setTextColor(0xFFFFFFFF.toInt())
+      background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x99000000.toInt()) }
+    }
+    val p = WindowManager.LayoutParams(dp(64), dp(64), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT).apply {
+      gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+      y = dp(48)
+    }
+    try { w.addView(t, p); trash = t } catch (_: Exception) { }
+  }
+
+  private fun hideTrash() {
+    try { trash?.let { wm?.removeView(it) } } catch (_: Exception) { }
+    trash = null
+  }
+
+  /** La testa è sopra la «X»? */
+  private fun overTrash(p: WindowManager.LayoutParams, v: View): Boolean {
+    val dm = v.context.resources.displayMetrics
+    val cx = p.x + v.width / 2f
+    val cy = p.y + v.height / 2f
+    val tx = dm.widthPixels / 2f
+    val ty = dm.heightPixels - dp(48) - dp(32).toFloat()
+    return Math.hypot((cx - tx).toDouble(), (cy - ty).toDouble()) < dp(80)
   }
 
   private fun dismiss() {
     collapse(finish = true)
+    hideTrash()
     try { head?.let { wm?.removeView(it) } } catch (_: Exception) { }
     head = null
     face = null
+    badge = null
     params = null
     convId = null
     expanded = false
@@ -202,6 +265,7 @@ object ChatHeads {
           if (!dragging && Math.hypot(dx.toDouble(), dy.toDouble()) > ViewConfiguration.get(v.context).scaledTouchSlop) {
             dragging = true
             if (expanded) collapse()
+            showTrash(v.context)
           }
           if (dragging) {
             p.x = (startX + dx).toInt()
@@ -211,6 +275,8 @@ object ChatHeads {
         }
         MotionEvent.ACTION_UP -> {
           if (dragging) {
+            hideTrash()
+            if (overTrash(p, v)) { dismiss(); return true }
             val w = v.context.resources.displayMetrics.widthPixels
             val toRight = p.x + v.width / 2 > w / 2
             moveTo(if (toRight) w - v.width - dp(4) else dp(4), p.y)

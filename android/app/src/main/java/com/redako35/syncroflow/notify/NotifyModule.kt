@@ -202,7 +202,11 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
         .setVibrate(null)
         .setWhen(at)
         .setNumber(list.size)
-      if (BUBBLES_WORK) {
+      // dove la bolla del telefono è quadrata e l'app può comparire sopra le altre (Poco), la bolla è la testa tonda
+      // dell'app: la notifica resta l'anteprima, senza bolla di sistema (se no se ne vedrebbero due)
+      val heads = !bubbleNow && ChatHeads.wanted(ctx)
+      if (heads) ChatHeads.show(ctx, convId, headPhoto(photo), group.ifEmpty { senderName }, expand = false, unread = list.size)
+      if (BUBBLES_WORK && !heads) {
         val meta = NotificationCompat.BubbleMetadata.Builder(bubbleIntent(ctx, convId), face)
           .setDesiredHeight(BUBBLE_HEIGHT_DP)
           .setAutoExpandBubble(bubbleNow)
@@ -282,13 +286,15 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
   }
 
   /** La conversazione è stata aperta: il pop-up e i suoi messaggi si tolgono. Se è aperta nell'app (non nella bolla)
-   *  si toglie anche la sua bolla, come WhatsApp: se no la stessa chat compare due volte, una sopra l'altra (S25, 3/12). */
+   *  si toglie anche la sua bolla (di sistema o la testa tonda dell'app), come WhatsApp: se no la stessa chat compare due volte, una sopra l'altra (S25, 3/12). */
   @ReactMethod
   fun clear(convId: String) {
     synchronized(history) { history.remove(convId) }
     try {
       // aperta nella bolla: la notifica resta, toglierla chiuderebbe la bolla che si sta usando
       val inApp = com.redako35.syncroflow.frontReactActivity() is com.redako35.syncroflow.MainActivity
+      // la bolla tonda dell'app (Poco): aperta nell'app si toglie, aperta nella chat piccola perde il numero
+      if (inApp) ChatHeads.hide(convId) else ChatHeads.read(convId)
       if (!inApp && Build.VERSION.SDK_INT >= 30) {
         val active = ctx.getSystemService(NotificationManager::class.java)?.activeNotifications.orEmpty()
         if (active.any { it.tag == convId && it.id == NOTIFICATION_ID && (it.notification.flags and android.app.Notification.FLAG_BUBBLE) != 0 }) return
