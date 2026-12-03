@@ -7,7 +7,6 @@ import androidx.core.view.WindowInsetsCompat
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
-import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 /**
  * La chat a bolla (3 dicembre 2026, richiesta dell'utente, come WhatsApp): la finestrella rotonda che resta sopra le
@@ -37,7 +36,7 @@ class BubbleActivity : ReactActivity() {
   override fun getMainComponentName(): String = "chatBubble"
 
   override fun createReactActivityDelegate(): ReactActivityDelegate =
-    object : DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled) {
+    object : SharedHostDelegate(this, mainComponentName, fabricEnabled) {
       override fun getLaunchOptions(): Bundle =
         Bundle().apply { putString("convId", intent?.data?.getQueryParameter("id") ?: "") }
     }

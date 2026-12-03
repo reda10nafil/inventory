@@ -1,0 +1,64 @@
+package com.redako35.syncroflow
+
+import android.os.Bundle
+import com.facebook.react.ReactActivity
+import com.facebook.react.defaults.DefaultReactActivityDelegate
+
+/**
+ * L'app e la chat a bolla sono due attività React che usano lo stesso motore (ReactHost). Android può tenerle aperte
+ * insieme: la bolla resta accesa mentre l'app torna davanti. Il motore però conosce una sola attività «corrente» e se
+ * a mettersi in pausa è l'altra si ferma con un errore (`Pausing an activity that is not the current activity`):
+ * l'app si chiudeva toccando «Apri nell'app» nella bolla (S25, 3/12).
+ *
+ * Qui le due attività si passano il motore: chi va in pausa lo mette in pausa solo se è sua; se l'altra è ancora
+ * aperta, il motore passa a lei invece di fermarsi.
+ */
+private object HostShare {
+  val alive = LinkedHashSet<ReactActivity>()
+  val resumed = LinkedHashSet<ReactActivity>()
+  var current: ReactActivity? = null
+}
+
+open class SharedHostDelegate(activity: ReactActivity, mainComponentName: String, fabricEnabled: Boolean) :
+    DefaultReactActivityDelegate(activity, mainComponentName, fabricEnabled) {
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    HostShare.alive.add(reactActivity)
+    super.onCreate(savedInstanceState)
+  }
+
+  override fun onResume() {
+    val me = reactActivity
+    HostShare.resumed.remove(me)
+    HostShare.resumed.add(me)
+    HostShare.current = me
+    super.onResume()
+  }
+
+  override fun onPause() {
+    val me = reactActivity
+    HostShare.resumed.remove(me)
+    // il motore è già passato all'altra attività: non tocca a questa fermarlo
+    if (HostShare.current !== me) return
+    val other = HostShare.resumed.lastOrNull()
+    if (other != null) {
+      HostShare.current = other
+      reactHost?.onHostResume(other, other)
+      return
+    }
+    super.onPause()
+  }
+
+  override fun onDestroy() {
+    val me = reactActivity
+    HostShare.alive.remove(me)
+    HostShare.resumed.remove(me)
+    if (HostShare.current === me && HostShare.alive.isNotEmpty()) {
+      // l'altra attività è ancora viva: si chiude solo questa finestra, il motore resta
+      reactDelegate?.unloadApp()
+      return
+    }
+    if (HostShare.current === me) HostShare.current = null
+    super.onDestroy()
+  }
+}

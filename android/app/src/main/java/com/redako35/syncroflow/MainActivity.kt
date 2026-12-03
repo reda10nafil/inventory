@@ -6,7 +6,6 @@ import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
-import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 class MainActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,11 +28,8 @@ class MainActivity : ReactActivity() {
   override fun getMainComponentName(): String = "main"
 
   override fun createReactActivityDelegate(): ReactActivityDelegate {
-    return DefaultReactActivityDelegate(
-        this,
-        mainComponentName,
-        fabricEnabled
-    )
+    // SharedHostDelegate: l'app e la chat a bolla si passano il motore React senza chiudersi (3/12)
+    return SharedHostDelegate(this, mainComponentName, fabricEnabled)
   }
 
   override fun invokeDefaultOnBackPressed() {
