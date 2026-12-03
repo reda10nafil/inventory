@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/CRONOLOGIA.md": {
-    "mtime": 1796299547.1519196,
-    "seen": 1796299669.935756,
-    "ast_hash": "b5c405a5794cbac46c20c373681deac8",
+    "mtime": 1796300961.9002905,
+    "seen": 1796301003.478775,
+    "ast_hash": "32e6171d8f2f14c81b77796d75480d35",
     "semantic_hash": ""
   },
   "piani di implementazione/PIANO_IMPLEMENTAZIONE.md": {
@@ -4014,9 +4014,9 @@
     "semantic_hash": ""
   },
   "contexts/ChatContext.tsx": {
-    "mtime": 1796298735.8611398,
-    "seen": 1796299669.935756,
-    "ast_hash": "12ac6a9808d9922f8c5c7431531f2a3b",
+    "mtime": 1796300198.6564226,
+    "seen": 1796301003.4059398,
+    "ast_hash": "7300a9fdf6af35b304b80e8b2ae5378d",
     "semantic_hash": ""
   },
   "contexts/StoreNetworkContext.tsx": {
@@ -4692,9 +4692,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796296409.4033566,
-    "seen": 1796299669.935756,
-    "ast_hash": "230763c2850d3269b672eb43c654e56e",
+    "mtime": 1796300346.3358004,
+    "seen": 1796301003.4662254,
+    "ast_hash": "3e85ed58fa7e1c0bdd797e8326d8d14d",
     "semantic_hash": ""
   },
   "PROJECT.md": {
@@ -4764,9 +4764,9 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Prossimi passi.md": {
-    "mtime": 1796296409.4552364,
-    "seen": 1796299669.935756,
-    "ast_hash": "0d8ee1362aff3b5f6f19877f92b3235b",
+    "mtime": 1796300247.4536023,
+    "seen": 1796301003.4732473,
+    "ast_hash": "868be104ed443f9b560002fbf986f634",
     "semantic_hash": ""
   },
   "_memoria/VAULT-INDEX.md": {
@@ -4830,9 +4830,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 04 - Codici etichette NFC e scanner.md": {
-    "mtime": 1796296409.4462097,
-    "seen": 1796299669.935756,
-    "ast_hash": "e4b7548a1a17f2926db01de1514a527f",
+    "mtime": 1796300346.3293931,
+    "seen": 1796301003.4697375,
+    "ast_hash": "3b0319badd46c1422bfd76b41f10350e",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 05 - Foto.md": {
@@ -4962,9 +4962,9 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Panoramica.md": {
-    "mtime": 1796296409.4552364,
-    "seen": 1796299669.935756,
-    "ast_hash": "cb25a7d69afe03d3654a5f79681b1a14",
+    "mtime": 1796300247.4546123,
+    "seen": 1796301003.4732473,
+    "ast_hash": "cffc9ce1fbd5d72f382e6ef60925e525",
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/issues/54-backup-automatico-e-programmato.md": {
@@ -4986,9 +4986,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/map-7-urgenti.md": {
-    "mtime": 1796299602.801515,
-    "seen": 1796299669.935756,
-    "ast_hash": "2fc924cc6e131c9ce248e6307efcf631",
+    "mtime": 1796300961.9012902,
+    "seen": 1796301003.4913933,
+    "ast_hash": "b7c85418d6a6151b18531710024697f0",
     "semantic_hash": ""
   }
 }
