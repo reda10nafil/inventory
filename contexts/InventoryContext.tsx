@@ -212,6 +212,9 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
   useShared('libraries', libraries, setLibraries, sharedReady);
   useShared('deleted', deletedProductIds, setDeletedProductIds, sharedReady);
 
+  // Mappa 6 (V2): le modifiche fatte qui (sotto) partono subito con `syncHub.now`, dalla copia aggiornata nei ref,
+  // senza aspettare il ridisegno; l'effetto di `useShared` poi porta lo stesso elenco e non riparte niente.
+
   // Persist offline immediately and coalesce cloud writes while editing.
   // Mappa 6 (sospetto 3): si riscrive solo l'elenco cambiato. Prima ogni cambio (anche una sola voce di Cronologia
   // arrivata dal team) riscriveva tutti e cinque gli elenchi: con migliaia di prodotti, megabyte a ogni modifica.
@@ -538,6 +541,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     const apply = (list: Product[]) => list.map((p) => (p.id === id ? { ...p, ...checked } : p));
     productsRef.current = apply(productsRef.current);
     setProducts(apply);
+    syncHub.now('products', productsRef.current);
   };
 
   const addProduct = (productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>, options?: { qty?: number; stock?: Record<string, number> }): boolean => {
@@ -569,6 +573,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
 
     productsRef.current = [newProduct, ...productsRef.current];
     setProducts((prev) => [newProduct, ...prev]);
+    syncHub.now('products', productsRef.current);
 
     addTimelineEvent({
       productId: newProduct.id,
@@ -645,6 +650,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
   const permanentlyDeleteProduct = (id: string) => {
     productsRef.current = productsRef.current.filter((p) => p.id !== id);
     setProducts((prev) => prev.filter((p) => p.id !== id));
+    syncHub.now('products', productsRef.current);
     setDeletedProductIds((prev) => prev.includes(id) ? prev : [...prev, id]);
   };
 
@@ -691,6 +697,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
       const apply = (list: Product[]) => list.map((p) => (byId.has(p.id) ? { ...p, ...byId.get(p.id) } : p));
       productsRef.current = apply(productsRef.current);
       setProducts(apply);
+      syncHub.now('products', productsRef.current);
       events.forEach(addTimelineEvent);
     }
     return { adjusted, unchanged, refused };
@@ -715,7 +722,10 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
       ...(author && { author }),
       id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
     };
+    // Mappa 6 (V2): la voce parte subito ai colleghi, insieme alla scheda cambiata nello stesso tocco (una busta)
+    timelineRef.current = [newEvent, ...timelineRef.current];
     setTimeline((prev) => [newEvent, ...prev]);
+    syncHub.now('timeline', timelineRef.current);
   };
 
   const dismissAlert = (alertId: string) => {
@@ -814,6 +824,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     const clear = (list: Product[]) => list.map((p) => (p.libraryId === id ? { ...p, libraryId: undefined } : p));
     productsRef.current = clear(productsRef.current);
     setProducts(clear);
+    syncHub.now('products', productsRef.current);
     setLibraries((prev) => prev.filter((l) => l.id !== id));
     return true;
   };

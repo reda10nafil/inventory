@@ -194,6 +194,15 @@ export class Hub {
     if (ready) this.diff(name);
   }
 
+  /**
+   * Una modifica appena fatta qui (salva, vendi, sposta...) parte subito, senza aspettare che React ridisegni e che
+   * l'effetto di `useShared` porti l'elenco nuovo (mappa 6, V2: sul Poco erano 139 ms su 228). Quando poi l'effetto
+   * arriva con lo stesso elenco, la copia ha già tutto e non riparte niente. Solo se l'elenco è già pronto.
+   */
+  now(name: string, value: unknown): void {
+    if (this.entries.get(name)?.ready) this.update(name, value, true);
+  }
+
   private allReady(): boolean {
     return Object.keys(SPECS).every((n) => this.entries.get(n)?.ready);
   }

@@ -183,6 +183,25 @@ describe('punto d\'incontro', () => {
     expect(hub.status().backups[0].why).toBe('Prima del ripristino');
   });
 
+  it('una modifica fatta qui parte subito (prima del ridisegno) e il render dopo non la rimanda', async () => {
+    const hub = new Hub();
+    await hub.load(new MemStore(), 'local', 'nodoPoco001', () => 1_764_662_400_000);
+    // prima che l'elenco sia pronto non parte niente
+    hub.now('products', [{ id: 'x', name: 'X' }]);
+    const ctx = contexts(hub, { products: [{ id: 'a', name: 'A' }] });
+    const { engine, sent } = fakeEngine();
+    hub.attach(engine);
+    await hub.choose('porta');
+    const before = sent.length;
+    hub.now('products', [{ id: 'a', name: 'A cambiato' }]);
+    expect(sent.slice(before)).toHaveLength(1);
+    expect(sent[sent.length - 1]).toMatchObject({ r: 'a', f: { name: 'A cambiato' } });
+    // il render dopo porta lo stesso elenco (oggetti nuovi): niente riparte
+    ctx.edit('products', [{ id: 'a', name: 'A cambiato' }]);
+    expect(sent.slice(before)).toHaveLength(1);
+    expect(sent.some((o) => o.r === 'x')).toBe(false);
+  });
+
   it('un elenco vecchio arrivato dopo una modifica del team non la cancella', async () => {
     const hub = new Hub();
     await hub.load(new MemStore(), 'local', 'nodoPoco001', () => 1_764_662_400_000);
