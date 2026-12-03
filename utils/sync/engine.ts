@@ -198,6 +198,20 @@ export class SyncEngine {
     }
   }
 
+  /**
+   * «Ci sono»: il mio vettore a tutti i colleghi, anche a chi non ha ancora una strada (3/12). Da chiamare quando
+   * internet si (ri)collega e quando l'app torna davanti: chi lo riceve da internet mi sente subito e risponde col suo,
+   * così la strada c'è in meno di un secondo invece di aspettare il giro di 30 s (misurato sul Poco: 25-30 s senza
+   * strada verso il computer dopo ogni riapertura). Al massimo uno ogni 2 s.
+   */
+  hello(): void {
+    const now = this.d.now();
+    if (now - this.helloAt < 2_000) return;
+    this.helloAt = now;
+    for (const peer of this.d.members()) this.sendHave(peer, false);
+  }
+  private helloAt = -Infinity;
+
   /** Un collega è appena raggiungibile (Wi-Fi collegato, o sentito da internet dopo un po'): ci si scambia il vettore. */
   linkUp(peer: PeerId): void {
     if (!this.d.members().includes(peer)) return;
@@ -417,10 +431,15 @@ export class SyncEngine {
     if (fresh.length) {
       const now = this.d.now();
       const fromInfo = this.peers.get(from);
-      const fromReach = fromInfo && now - fromInfo.reachAt <= REACH_MS ? new Set(fromInfo.reach.map((r) => r.p)) : null;
+      const fromReach = fromInfo && now - fromInfo.reachAt <= REACH_MS ? new Map(fromInfo.reach.map((r) => [r.p, r.n === 1 ? 'net' : 'lan'] as const)) : null;
       for (const peer of this.d.members()) {
-        if (peer === from || !this.d.route(peer) || this.peers.get(peer)?.off) continue;
-        if (fromReach?.has(peer)) continue;
+        const mine = this.d.route(peer);
+        if (peer === from || !mine || this.peers.get(peer)?.off) continue;
+        // 3/12: se chi me le ha date arriva a lui solo da internet e io sul Wi-Fi, le giro lo stesso. Il suo «raggiungo»
+        // può essere vecchio di un minuto (telefono in secondo piano col collegamento a internet caduto, Poco 3/12): sul
+        // Wi-Fi il doppione non costa niente e chi le ha già le scarta. Sul Wi-Fi tutti con tutti resta una busta sola.
+        const theirs = fromReach?.get(peer);
+        if (theirs === 'lan' || (theirs === 'net' && mine === 'net')) continue;
         const ops = fresh.filter((op) => nodeOfHlc(op.h) !== nodeOf(peer));
         if (ops.length) this.sendOps(peer, ops, { whole: true });
       }

@@ -149,4 +149,49 @@ describe('registro dei cambi del team', () => {
     net.edit(A, 'products', [{ id: 'p1', note: 'x' }]);
     expect(A.lines[0]).toMatch(/^non parte: .*prima unione/);
   });
+
+  test('«ci sono» (hello): il vettore va anche a chi non ha ancora una strada', async () => {
+    const net = makeNet();
+    const A = net.add('A');
+    const B = net.add('B');
+    A.engine.enable(); B.engine.enable();
+    // B ha un cambio che A non ha; A non ha strada verso B ma la busta passa (internet col permesso, appena collegato)
+    net.edit(B, 'products', [{ id: 'p1', note: 'x' }]);
+    net.link('A', 'B', 'net');
+    await net.flush();
+    A.lines.length = 0; B.lines.length = 0;
+    A.engine.hello();
+    A.engine.hello();
+    await net.flush();
+    expect(B.lines.filter((l) => l.startsWith('confronto con')).length).toBeGreaterThan(0);
+    expect(A.lines.some((l) => l.startsWith('arrivo:') && l.includes('recupero'))).toBe(true);
+  });
 });
+
+describe('ponte sul Wi-Fi quando chi manda arriva solo da internet (3/12)', () => {
+  test("il computer raggiunge il Poco da internet, l'S25 sul Wi-Fi: l'S25 gira lo stesso", async () => {
+    const net = makeNet();
+    const C = net.add('C');
+    const S = net.add('S');
+    const P = net.add('P');
+    net.link('C', 'S', 'net');
+    net.link('C', 'P', 'net');
+    net.link('S', 'P', 'lan');
+    for (const p of [C, S, P]) p.engine.enable();
+    await net.flush();
+    // il «raggiungo» di C (con P via internet) arriva a S
+    C.engine.tick(); S.engine.tick(); P.engine.tick();
+    await net.flush();
+    for (const p of [C, S, P]) p.lines.length = 0;
+
+    net.edit(C, 'products', [{ id: 'p1', note: 'x' }]);
+    await net.flush();
+    expect(S.lines.some((l) => l.startsWith('girati (ponte):') && l.includes(`→ ${shortId(P.id)} via Wi-Fi`))).toBe(true);
+    // a P arriva una volta sola come nuovo (il doppione si scarta)
+    const fresh = P.lines.filter((l) => l.startsWith('arrivo:') && l.includes('nuovi 1'));
+    expect(fresh.length).toBe(1);
+    // verso chi C raggiunge da internet e S pure da internet, S non gira (niente doppioni su internet)
+    expect(S.lines.some((l) => l.startsWith('girati (ponte):') && l.includes(`→ ${shortId(C.id)}`))).toBe(false);
+  });
+});
+

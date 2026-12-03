@@ -47,6 +47,8 @@ export interface TeamSync {
   /** ogni 30 s (col battito) e quando cambia qualcosa nel team o nelle strade */
   tick(): void;
   refresh(): void;
+  /** internet si è (ri)collegato o l'app è tornata davanti: «ci sono» a tutto il team, subito */
+  hello(): void;
   /** il Wi-Fi verso un collega si è appena aperto */
   linkUp(peer: PeerId): void;
   /** salva subito la copia (app in secondo piano) */
@@ -259,6 +261,8 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
   if (!ready) d.log?.('elenchi non pronti: la rete dei dati parte appena lo sono');
   syncHub.attach(engine);
   await autoChoose();
+  // «ci sono» a tutti subito: chi mi sente da internet risponde, e la strada c'è senza aspettare il giro di 30 s
+  engine.hello();
   refresh(true);
   checkPhotos(photosOf(syncHub.valueOf('products')));
 
@@ -268,6 +272,7 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     receiveLan: (env, arrived) => { if (!stopped) engine.receive(env, 'lan', arrived); },
     tick: () => { if (stopped) return; void autoChoose(); refresh(true); engine.tick(); },
     refresh: () => refresh(false),
+    hello: () => { if (stopped) return; logEvent('team', 'ci sono: vettore a tutto il team'); engine.hello(); refresh(true); },
     linkUp: (peer) => { if (stopped) return; const r = route(peer); noteRoute(peer, r); routes.set(peer, r); engine.linkUp(peer); },
     flush: () => syncHub.flush(),
     relay: (peer, env, chatNet) => (stopped ? Promise.resolve(false) : engine.relay(peer, env, chatNet)),

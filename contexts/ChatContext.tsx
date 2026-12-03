@@ -280,7 +280,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             netOnlineRef.current = s === 'online';
             logEvent('team', `internet: ${s === 'online' ? 'in ascolto' : s === 'connecting' ? 'mi collego' : 'non collegato'}`);
             setLink(s);
-            if (s === 'online') { engine.online(); schedule(); syncRef.current?.refresh(); }
+            if (s === 'online') { engine.online(); schedule(); syncRef.current?.hello(); }
           }, (raw) => { syncRef.current?.receiveNet(raw); });
         };
         if (netEnabledRef.current) startNet(); else setLink('offline');
@@ -311,6 +311,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             if (stayWantedRef.current) void startTeamLink(stayTitleRef.current, stayTextRef.current);
             if (netEnabledRef.current) transport.wake();
             lan?.poke();
+            // 3/12: il vettore a tutti subito (prima la strada verso il computer tornava solo col giro di 30 s)
+            syncRef.current?.hello();
             // chi è tornato davanti, l'app o la bolla? La sua conversazione è quella a video; se è l'app, la bolla
             // della stessa chat si chiude (niente doppia chat)
             void chatFront().then(frontIs);
