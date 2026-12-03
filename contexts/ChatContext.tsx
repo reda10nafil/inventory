@@ -205,6 +205,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           // freno sotto il limite del piano Supabase, diviso tra i telefoni che usano internet (mappa 6)
           rate: () => syncRef.current?.netRate() ?? DEFAULT_NET_RATE,
           onPosted: (_n, ms, waited, lanes) => { for (const l of lanes) syncHub.metrics.addWrite(l, waited, ms, 'net'); },
+          log: (m) => logEvent('team', m),
         });
         let lan: LanTransport | null = null;
         let saver: Saver | null = null;

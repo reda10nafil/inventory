@@ -3,6 +3,8 @@
 // sul progetto remoto.
 // - Ogni telefono ASCOLTA la sua casella (un canale col nome ricavato dalla sua chiave pubblica) su un websocket.
 // - Per MANDARE si fa una richiesta HTTP alla casella dell'altro: risposta 202 = «presa dal trasporto».
+// - 3/12: tra due telefoni che si sono già sentiti si manda sul websocket aperto, nel canale della coppia
+//   (`utils/sync/pairs.ts`): niente richiesta HTTP per ogni invio. «Presa» = il servizio ha risposto sul websocket.
 // - Il trasporto NON conserva niente: se l'altro telefono non è in ascolto la busta si perde. Per questo il motore
 //   (`utils/chat/engine.ts`) tiene la fila e riprova finché non arriva la conferma dell'altro telefono.
 // - Passano solo buste chiuse (`Envelope`): chi trasporta non può leggerle.
@@ -12,6 +14,7 @@ import { RealtimeClient, type RealtimeChannel } from '@supabase/supabase-js';
 import type { Envelope } from '../../../utils/chat/types';
 import { LANE, type Lane } from '../../../utils/sync/lanes';
 import { NetQueue, type NetMessage } from '../../../utils/sync/netQueue';
+import { PairBook, pairTopic } from '../../../utils/sync/pairs';
 
 export type TransportStatus = 'connecting' | 'online' | 'offline';
 
@@ -39,6 +42,8 @@ export interface BroadcastConfig {
   rate?: () => number;
   /** una richiesta è finita (per le misure) */
   onPosted?: (n: number, ms: number, waited: number, lanes: Lane[]) => void;
+  /** registro: canali di coppia aperti, chiusi, sentiti */
+  log?: (msg: string) => void;
 }
 
 /** Buste al secondo di un telefono se non si sa altro: metà dei 100 del piano Free (mappa 6). */
@@ -47,6 +52,8 @@ export const DEFAULT_NET_RATE = 50;
 const EVENT = 'env';
 /** buste della rete del team (dati): stessa casella, evento diverso, così la chat non le vede */
 const SYNC_EVENT = 'sync';
+/** «ci sono» sul canale di una coppia */
+const PAIR_HELLO = 'hi';
 
 export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
   const base = cfg.url.replace(/\/+$/, '');
@@ -57,8 +64,43 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
   let stopped = false;
   // ogni avvio ha il suo numero: le risposte tardive di un collegamento già chiuso non contano più
   let generation = 0;
+  let myTopic = '';
+  let handlers: { env: (raw: unknown) => void; sync?: (raw: unknown) => void } | null = null;
+  const book = new PairBook();
+  /** canali di coppia: casella dell'altro → canale */
+  const pairChannels = new Map<string, RealtimeChannel>();
+  const log = cfg.log ?? (() => {});
 
-  const postMany = async (messages: NetMessage[]): Promise<boolean> => {
+  /** Entra nel canale della coppia con questa casella (una volta; poi Supabase lo riapre da solo se cade). */
+  const joinPair = (inbox: string): void => {
+    if (!client || !myTopic || !handlers || inbox === myTopic || !book.shouldJoin(inbox)) return;
+    book.joining(inbox);
+    const gen = generation;
+    const live = () => !stopped && gen === generation;
+    const ch = client.channel(pairTopic(myTopic, inbox), { config: { broadcast: { self: false, ack: true } } });
+    const h = handlers;
+    const sayHello = () => { if (book.hello(inbox)) void ch.send({ type: 'broadcast', event: PAIR_HELLO, payload: {} }).catch(() => undefined); };
+    ch.on('broadcast', { event: PAIR_HELLO }, () => { if (!live()) return; book.heard(inbox); sayHello(); });
+    ch.on('broadcast', { event: EVENT }, (m) => { if (!live()) return; book.heard(inbox); try { h.env(m?.payload); } catch { /* niente */ } });
+    ch.on('broadcast', { event: SYNC_EVENT }, (m) => { if (!live()) return; book.heard(inbox); try { h.sync?.(m?.payload); } catch { /* niente */ } });
+    ch.subscribe((status) => {
+      if (!live()) return;
+      const up = status === 'SUBSCRIBED';
+      book.setJoined(inbox, up);
+      log(`internet: canale della coppia con ${inbox.slice(5, 11)} ${up ? 'aperto' : `chiuso (${status})`}`);
+      if (up) sayHello();
+    });
+    pairChannels.set(inbox, ch);
+  };
+
+  /** Sul websocket, nel canale della coppia: true se il servizio l'ha presa. */
+  const pushWs = async (m: NetMessage): Promise<boolean> => {
+    const ch = pairChannels.get(m.topic);
+    if (!ch) return false;
+    try { return (await ch.send({ type: 'broadcast', event: m.event, payload: m.payload }, { timeout: timeoutMs })) === 'ok'; } catch { return false; }
+  };
+
+  const postHttp = async (messages: NetMessage[]): Promise<boolean> => {
     const abort = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = setTimeout(() => abort?.abort(), timeoutMs);
     try {
@@ -75,6 +117,16 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
       clearTimeout(timer);
     }
   };
+  const postMany = async (messages: NetMessage[]): Promise<boolean> => {
+    const ws: NetMessage[] = [];
+    const http: NetMessage[] = [];
+    for (const m of messages) {
+      joinPair(m.topic);
+      (book.live(m.topic) ? ws : http).push(m);
+    }
+    const all = await Promise.all([...ws.map(pushWs), ...(http.length ? [postHttp(http)] : [])]);
+    return all.every(Boolean);
+  };
   const queue = new NetQueue({ postMany, rate: cfg.rate ?? (() => DEFAULT_NET_RATE), onPosted: cfg.onPosted });
 
   return {
@@ -83,6 +135,10 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
       stopped = false;
       const gen = ++generation;
       const live = () => !stopped && gen === generation;
+      myTopic = topic;
+      handlers = { env: onEnvelope, sync: onSync };
+      book.clear();
+      pairChannels.clear();
       onStatus('connecting');
       client = new RealtimeClient(`${base.replace(/^http/, 'ws')}/realtime/v1`, {
         params: { apikey: cfg.key },
@@ -120,6 +176,8 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
       const c = client;
       client = null;
       channel = null;
+      book.clear();
+      pairChannels.clear();
       if (c) {
         try { void c.removeAllChannels().catch(() => {}); } catch { /* già chiuso */ }
         try { void c.disconnect().catch(() => {}); } catch { /* già chiuso */ }
