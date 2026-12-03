@@ -4,6 +4,27 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-03 — Bolla tonda dell'app e Permessi e autorizzazioni
+
+- Su `main` e GitHub (`9fed2e6`, dal branch `claude/upbeat-fermi-0b7836`): la bolla della chat la disegna l'app su tutti
+  i telefoni (più chat, «+», X per chiuderle), con il permesso «Mostra sopra le altre app».
+- Nuova schermata «Permessi e autorizzazioni» per ogni telefono Android: si apre alla prima apertura dopo
+  installazione o aggiornamento e resta in Impostazioni. Per ogni voce mostra lo stato e ha un tasto verso la pagina
+  giusta. Voci: notifiche, bolla, microfono, rete locale (Android 17), batteria, avvio automatico (dove il telefono lo
+  ha), fotocamera, foto della galleria (non serve permesso), NFC.
+- Provata sul Poco (`8babffb`) e sull'S25 (`06f41ac`); jest 988, tsc 0. «Rete locale» non va dichiarata: con
+  targetSdk 36 Android 17 la dà da sé e dichiararla la toglie.
+
+## 2026-12-02 — Rete del team (inventario su tutti i telefoni)
+
+- Branch `claude/mesh-offline` (non su `main`): copia con versione per campo, corsie con priorità (chat prima, foto
+  ultime), strade Wi-Fi / internet col permesso / ponte, prima unione con copia di riserva e Ripristina, scheda «Dati
+  del team», foto sul Wi-Fi a pezzi.
+- Provato su S25, Poco e computer: modifiche e chat arrivano in circa 3 s su Wi-Fi, internet e ponte. Corretti sui
+  telefoni l'ordine della Cronologia, il vecchio cloud che riscriveva gli elenchi e la chat ferma verso chi passa da
+  un ponte (ancora da mettere in un APK). jest 965/965, tsc 0. Non provati sui telefoni: chat durante un invio grosso,
+  foto sul Wi-Fi.
+
 ## 2026-12-02 — Memoria del progetto
 
 - Creati `PROJECT.md`, `CHANGELOG.md` e il vault `_memoria/` (VAULT-INDEX, Mappa, Continuità, Prossimi passi,

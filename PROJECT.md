@@ -31,6 +31,11 @@ prodotto SaaS separato e non si tocca da qui.
   permesso «fuori dal negozio», foto del profilo ai colleghi, stati in linea / raggiungibile / ultimo accesso, servizio
   Android che tiene raggiungibile il telefono a schermo spento.
 
+- **Bolla della chat e permessi** (3/12, su `main` e GitHub a `9fed2e6`): bolla tonda disegnata
+  dall'app con più chat; schermata «Permessi e autorizzazioni» per tutti i telefoni Android, con stato e tasto per
+  ogni voce (notifiche, bolla, microfono, rete locale, batteria, avvio automatico, fotocamera, foto, NFC). Provata
+  su Poco e S25 (dettagli in `CRONOLOGIA.md`, 3 dicembre mattina 4 e 5).
+
 ## Verificato
 
 - Test automatici al 2/12: `npx tsc --noEmit` 0 errori, jest 916/916 (60 suite)
@@ -48,9 +53,15 @@ prodotto SaaS separato e non si tocca da qui.
 
 ## Blocchi e rischi aperti
 
-- **L'inventario non passa tra i telefoni del team** (NET1): oggi S25 e Poco hanno inventari diversi. Al primo
-  collegamento non devono cancellarsi a vicenda: va chiesto all'utente se tenere l'S25, il Poco o unirli.
-- Avvisi e suoni della chat assenti, anche ad app chiusa (ticket 44, CHAT5).
+- **Rete del team (NET1), 2/12 pomeriggio**: fatta sul branch `claude/mesh-offline` (ultimo `908f80b`, non su `main`,
+  non su GitHub). Su S25, Poco e computer passano prodotti, Cronologia, impostazioni e chat: Wi-Fi diretto, internet e
+  ponte arrivano in circa 3 s (misurato leggendo lo schermo). Resoconto:
+  `piani di implementazione/funzionalita/rete-resoconto.md` (nel branch). Tre correzioni trovate sui telefoni
+  (`13d8bc3`, `c51a391`, `6820439`) non sono ancora in un APK.
+- **Chiesto dall'utente il 2/12 e non fatto**: unione automatica senza scelte, schermata della rete (latenza, coda,
+  carico, grafico), alleggerimento quando la rete è carica, prove di carico e capacità misurata. Nessun numero di
+  capacità esiste oggi.
+- Avvisi e suoni della chat: pop-up, suoni, bolla e permessi fatti il 3/12, su `main` e GitHub (`9fed2e6`).
 - Primo avvio di un telefono nuovo senza la scelta Google / invito (ACC3).
 - Il computer non può usare la strada Wi-Fi dal browser (limite, non difetto).
 - Molte scelte prese senza l'utente sono in `DECISIONI_DA_RIVEDERE.md`, da rivedere con lui.
@@ -59,8 +70,9 @@ prodotto SaaS separato e non si tocca da qui.
 
 ## Prossimo passo
 
-1. **NET1 — inventario uguale su tutti i telefoni del team**: prima la mappa del lavoro, poi la prima unione con la
-   scelta dell'utente, poi i cambiamenti quotidiani sulle strade della chat (Wi-Fi prima, internet col permesso).
+1. **Rete del team, seconda parte**: mappa (Wayfinder), poi unione automatica, schermata della rete con latenza e
+   carico, alleggerimento automatico, prove di carico con un numero di capacità. Decisione aperta: chi entra con dati
+   suoi prende quelli del team o si uniscono? Poi APK nuovo con le correzioni del 2/12 e merge del branch col sì.
 2. Poi avvisi e suoni della chat (CHAT5), poi il primo avvio (Google o invito). Ordine completo in `map-4.md`.
 
 ## Regole che valgono sempre
