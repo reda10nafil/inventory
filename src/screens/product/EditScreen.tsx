@@ -177,7 +177,8 @@ function EditProductForm({ product }: { product: Product }) {
       Alert.alert('Numero non valido', `Scrivi un numero in: ${wrong.map((f) => f.name).join(', ')} (per esempio 12,5).`);
       return;
     }
-    setFlagged(NO_FLAGS);
+    // solo se serve: un setState qui metterebbe il ridisegno in coda prima della busta per i colleghi (mappa 6, V2)
+    if (flagged !== NO_FLAGS) setFlagged(NO_FLAGS);
 
     // S3: con il blocco non si salva nulla; il tocco sulla proposta salva nel posto proposto
     if (!place && editLoad?.level === 'blocco') {

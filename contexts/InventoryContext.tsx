@@ -214,6 +214,9 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
 
   // Mappa 6 (V2): le modifiche fatte qui (sotto) partono subito con `syncHub.now`, dalla copia aggiornata nei ref,
   // senza aspettare il ridisegno; l'effetto di `useShared` poi porta lo stesso elenco e non riparte niente.
+  // `syncHub.now` va PRIMA del setState: React ridisegna in un microtask messo in coda al primo setState, e la busta
+  // parte nel microtask del motore (`defer`): passa prima chi è in coda prima. Misurato sul Poco: con il setState
+  // prima, la busta aspettava il ridisegno (130-150 ms).
 
   // Persist offline immediately and coalesce cloud writes while editing.
   // Mappa 6 (sospetto 3): si riscrive solo l'elenco cambiato. Prima ogni cambio (anche una sola voce di Cronologia
@@ -540,8 +543,8 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     const checked = shelfPatch(productsRef.current.find((p) => p.id === id), patch, shelvesRef.current);
     const apply = (list: Product[]) => list.map((p) => (p.id === id ? { ...p, ...checked } : p));
     productsRef.current = apply(productsRef.current);
-    setProducts(apply);
     syncHub.now('products', productsRef.current);
+    setProducts(apply);
   };
 
   const addProduct = (productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>, options?: { qty?: number; stock?: Record<string, number> }): boolean => {
@@ -572,8 +575,8 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     newProduct = withKeptShelf(newProduct, shelvesRef.current);
 
     productsRef.current = [newProduct, ...productsRef.current];
-    setProducts((prev) => [newProduct, ...prev]);
     syncHub.now('products', productsRef.current);
+    setProducts((prev) => [newProduct, ...prev]);
 
     addTimelineEvent({
       productId: newProduct.id,
@@ -649,8 +652,8 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
 
   const permanentlyDeleteProduct = (id: string) => {
     productsRef.current = productsRef.current.filter((p) => p.id !== id);
-    setProducts((prev) => prev.filter((p) => p.id !== id));
     syncHub.now('products', productsRef.current);
+    setProducts((prev) => prev.filter((p) => p.id !== id));
     setDeletedProductIds((prev) => prev.includes(id) ? prev : [...prev, id]);
   };
 
@@ -696,8 +699,8 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
       const byId = new Map(patches.map((x) => [x.id, x.patch]));
       const apply = (list: Product[]) => list.map((p) => (byId.has(p.id) ? { ...p, ...byId.get(p.id) } : p));
       productsRef.current = apply(productsRef.current);
-      setProducts(apply);
       syncHub.now('products', productsRef.current);
+      setProducts(apply);
       events.forEach(addTimelineEvent);
     }
     return { adjusted, unchanged, refused };
@@ -724,8 +727,8 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     };
     // Mappa 6 (V2): la voce parte subito ai colleghi, insieme alla scheda cambiata nello stesso tocco (una busta)
     timelineRef.current = [newEvent, ...timelineRef.current];
-    setTimeline((prev) => [newEvent, ...prev]);
     syncHub.now('timeline', timelineRef.current);
+    setTimeline((prev) => [newEvent, ...prev]);
   };
 
   const dismissAlert = (alertId: string) => {
@@ -823,8 +826,8 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     // I prodotti nel cestino perdono la cartella: ripristinati, non puntano a una cartella che non c'è più (P09)
     const clear = (list: Product[]) => list.map((p) => (p.libraryId === id ? { ...p, libraryId: undefined } : p));
     productsRef.current = clear(productsRef.current);
-    setProducts(clear);
     syncHub.now('products', productsRef.current);
+    setProducts(clear);
     setLibraries((prev) => prev.filter((l) => l.id !== id));
     return true;
   };
