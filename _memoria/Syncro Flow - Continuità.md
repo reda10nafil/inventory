@@ -21,7 +21,7 @@ decisioni di ogni argomento sono nella sezione «Decisioni prese» della sua not
 - **Telefoni**: S25 Ultra e Poco X3 Pro via ADB su Tailscale; non toccarli mentre l'utente li usa, nessun dato vero salvato nelle prove.
 - **Tutti i telefoni Android** (3/12): l'app non è pensata per una marca. Permessi, testi e prove valgono per ogni Android; niente scritte «Xiaomi»; si prova su S25 e Poco, non su uno solo.
 - **Supabase**: nessuna modifica (tabelle, regole, piani) senza il sì dell'utente.
-- **Scelte prese senza l'utente**: sempre in `piani di implementazione/DECISIONI_DA_RIVEDERE.md`, con il modo per tornare indietro. Al 3/12 sono 322 e l'utente non ne ha rivista nessuna: [[Syncro Flow - Decisioni da rivedere]].
+- **Scelte prese senza l'utente**: sempre in `piani di implementazione/DECISIONI_DA_RIVEDERE.md`, con il modo per tornare indietro. Al 3/12 sera sono 337 e l'utente non ne ha rivista nessuna: [[Syncro Flow - Decisioni da rivedere]].
 
 ## Decisioni dell'utente sul prodotto
 
@@ -33,7 +33,7 @@ decisioni di ogni argomento sono nella sezione «Decisioni prese» della sua not
 - **Un account = un'azienda** (2/12): chi entra nel team prende i dati del team senza scelte; chi esce o viene tolto li perde. Prima di ogni unione una copia di riserva.
 - **Chat cifrata** (1 e 2/12): tra chi manda e chi riceve; prima il Wi-Fi del negozio, poi internet solo se tutti e due i telefoni hanno il permesso (il titolare sempre).
 - **Cloud vecchio e rete del team** (2/12): quando la rete del team è attiva il vecchio cloud dell'inventario riceve la copia ma non riscrive gli elenchi.
-- **Backup automatico a programma** (2/12): non deve dipendere dal titolare né da un pulsante; si fa dopo la chat (ticket 54). Non ancora fatto.
+- **Backup automatico a programma** (2/12): non deve dipendere dal titolare né da un pulsante; si fa dopo la chat (ticket 54). Fatto col ticket 59 (3/12 sera): ogni telefono fa il suo backup completo all'apertura e al ritorno in primo piano, secondo l'intervallo scelto; mai da chiuso.
 - **Dati**: per spazio, campi nuovi facoltativi, nessuna perdita.
 
 Fonti: [PROJECT.md](../PROJECT.md), [CLAUDE.md](../CLAUDE.md), [AGENTS.md](../AGENTS.md),

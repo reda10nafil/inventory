@@ -13,8 +13,8 @@ Ordine al 3 dicembre 2026.
 
 1. **Difetti urgenti, mappa 7** (`piani di implementazione/funzionalita/map-7-urgenti.md`): unito su `main` il 3/12 sera (`756c277`), provato sul web e sul Poco: editor dei campi, campo Foto, autore nella Scheda, avatar, due «Altezza», conferma della chat dopo il salvataggio (ticket 55); Tipo di pelle già a posto (56). Backup completo con ripristino e intervalli (59) unito su `main` il 3/12 sera (`c98a1c8`): ripristino provato sul web, backup sul Poco, Drive mai provato. **Prossimo: codici WMS standard (57), poi import rifatto (mappa 8).** Da chiedere: titolo della scheda (SKU?). Import ed export: piano nella mappa 8 (`piani di implementazione/funzionalita/map-8-import-export.md`, ticket 60-68, al posto del 58), senza CSV dell'utente: i file di prova li facciamo noi.
 2. **Rete del team, resto**: quattro difetti noti, prove con tre telefoni, strada internet col nuovo APK ([[Area 15 - Rete e telefoni]]).
-3. **Primo avvio** di un telefono nuovo (ACC3). Il backup automatico (ticket 54) è dentro il ticket 59 della mappa 7.
+3. **Primo avvio** di un telefono nuovo (ACC3). Il backup automatico (ticket 54) è fatto col ticket 59 (all'apertura e al ritorno in primo piano).
 4. Poi l'ordine di `piani di implementazione/funzionalita/map-4.md`.
-5. Rivedere con l'utente [[Syncro Flow - Decisioni da rivedere]] (329 scelte, mai riviste) e le 36 domande aperte.
+5. Rivedere con l'utente [[Syncro Flow - Decisioni da rivedere]] (337 scelte, mai riviste) e le 36 domande aperte.
 
 Fonti: [PROJECT.md](../PROJECT.md), [CHANGELOG.md](../CHANGELOG.md).
