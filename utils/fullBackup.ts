@@ -51,6 +51,17 @@ export function isBackupKey(key: string, space: string): boolean {
 export const toPortable = (key: string, space: string) => key.split(':').map((s) => (s === space ? SPACE_TOKEN : s)).join(':');
 export const fromPortable = (key: string, space: string) => key.split(':').map((s) => (s === SPACE_TOKEN ? space : s)).join(':');
 
+/** Segreti dentro i valori: i codici d'invito al team (con quelli si entra nel team) non vanno nel file. */
+const CHAT_META = /^chat:v2:.+:meta$/;
+function withoutSecrets(key: string, value: string): string {
+  if (!CHAT_META.test(key)) return value;
+  try {
+    const meta = JSON.parse(value);
+    if (meta && typeof meta === 'object' && Array.isArray(meta.invites) && meta.invites.length) return JSON.stringify({ ...meta, invites: [] });
+  } catch { /* lasciato com'è */ }
+  return value;
+}
+
 export function buildBackup(
   entries: readonly (readonly [string, string | null])[], space: string,
   meta: { reason: string; platform: string; now?: Date },
@@ -58,7 +69,7 @@ export function buildBackup(
   const keys: Record<string, string> = {};
   for (const [key, value] of entries) {
     if (value == null || !isBackupKey(key, space)) continue;
-    keys[toPortable(key, space)] = value;
+    keys[toPortable(key, space)] = withoutSecrets(key, value);
   }
   return {
     format: BACKUP_FORMAT, version: BACKUP_VERSION, createdAt: (meta.now ?? new Date()).toISOString(),

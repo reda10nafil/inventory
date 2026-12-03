@@ -8,7 +8,8 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 
 - Impostazioni › Dati e backup › «Backup e ripristino»: un file JSON con tutto il setup (prodotti, Cronologia, chat, campi, modelli, impostazioni, anche le funzioni future), senza segreti; copie sul telefono, su Google Drive con l'accesso Google, file da scaricare; intervallo giorno, settimana, mese o solo a mano.
 - Ripristino da una copia o da un file: copia di sicurezza prima, app che riparte, dati come nel backup; nel team i prodotti ripristinati non vengono cancellati dalla rete.
-- tsc 0, jest 1005 superati; ripristino provato sul web (anche su un «telefono nuovo»), backup e file sul Poco; Drive mai provato.
+- Dal file restano fuori password, chiave della chat e codici d'invito al team.
+- tsc 0, jest 1006 superati; ripristino provato sul web (anche su un «telefono nuovo»), backup e file sul Poco; Drive mai provato.
 
 ## 2026-12-03 (pomeriggio) — Difetti urgenti, mappa 7 (ramo `claude/admiring-murdock-622b10`, unito su `main` col sì dell'utente)
 

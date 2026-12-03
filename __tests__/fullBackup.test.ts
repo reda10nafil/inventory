@@ -45,6 +45,12 @@ describe('buildBackup e parseBackup', () => {
     expect(summarize(file)).toMatchObject({ products: 2, timeline: 1, chatMessages: 2 });
     expect(parseBackup(JSON.stringify(file)).keys).toEqual(file.keys);
   });
+  it("toglie i codici d'invito al team dalla chat", () => {
+    const meta = JSON.stringify({ v: 1, me: { id: 'ID1' }, invites: [{ token: 'INVITO-SEGRETO', exp: 9 }], team: { id: 't' } });
+    const file = buildBackup([['chat:v2:local:ID1:meta', meta]], 'local', { reason: 'A mano', platform: 'web' });
+    expect(JSON.stringify(file)).not.toContain('INVITO-SEGRETO');
+    expect(JSON.parse(file.keys['chat:v2:{spazio}:ID1:meta'])).toMatchObject({ invites: [], team: { id: 't' } });
+  });
   it('rifiuta file non nostri, rovinati o di una versione più nuova', () => {
     expect(() => parseBackup('ciao')).toThrow(BackupError);
     expect(() => parseBackup('{"format":"altro"}')).toThrow(BackupError);

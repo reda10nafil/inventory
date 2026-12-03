@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/CRONOLOGIA.md": {
-    "mtime": 1796306666.4977856,
-    "seen": 1796306698.5205061,
-    "ast_hash": "1558c04826af2e2b70a8b27d9486ab82",
+    "mtime": 1796307012.0999181,
+    "seen": 1796307055.9439206,
+    "ast_hash": "dcaa67aba16dabb5244800fef9996edc",
     "semantic_hash": ""
   },
   "piani di implementazione/PIANO_IMPLEMENTAZIONE.md": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/DECISIONI_DA_RIVEDERE.md": {
-    "mtime": 1796306364.2422452,
-    "seen": 1796306698.5205061,
-    "ast_hash": "a673529aec1cfd75080220c4ce513190",
+    "mtime": 1796307012.0721207,
+    "seen": 1796307055.9439206,
+    "ast_hash": "dabefec7077e52c4ea4d0ccf086b9619",
     "semantic_hash": ""
   },
   "piani di implementazione/NOTTE_22_23.md": {
@@ -4692,15 +4692,15 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796306666.4992948,
-    "seen": 1796306698.5199664,
-    "ast_hash": "f4245aca4b76f74064d9270e8f46afa1",
+    "mtime": 1796307012.1312444,
+    "seen": 1796307055.9358976,
+    "ast_hash": "20eb2e339393c66c59a0a19dd5a175ea",
     "semantic_hash": ""
   },
   "PROJECT.md": {
-    "mtime": 1796306666.4977856,
-    "seen": 1796306698.5199664,
-    "ast_hash": "b54465bf495a73d4b7d58c94808a9811",
+    "mtime": 1796307012.1312444,
+    "seen": 1796307055.9358976,
+    "ast_hash": "541e77ce8d348fa1dfe03dd7202617d8",
     "semantic_hash": ""
   },
   "_memoria/00 - Inbox/00 - Inbox.md": {
@@ -4842,9 +4842,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 06 - Import export e backup.md": {
-    "mtime": 1796306666.4947665,
-    "seen": 1796306698.5199664,
-    "ast_hash": "993c685dbcf8c3d42fed5fbe28fd7f9e",
+    "mtime": 1796307012.1302247,
+    "seen": 1796307055.937899,
+    "ast_hash": "3c19282beeb698d3532798bce7635873",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 07 - Automazioni.md": {
@@ -4992,9 +4992,9 @@
     "semantic_hash": ""
   },
   "__tests__/fullBackup.test.ts": {
-    "mtime": 1796302131.7819567,
-    "seen": 1796306698.5199664,
-    "ast_hash": "c091f95289118fccb1ab173bd6efc7b7",
+    "mtime": 1796306918.7021658,
+    "seen": 1796307055.8725324,
+    "ast_hash": "78ba01565ab8434f5d5285c941a7a9c8",
     "semantic_hash": ""
   },
   "src/screens/settings/BackupScreen.tsx": {
@@ -5034,9 +5034,9 @@
     "semantic_hash": ""
   },
   "utils/fullBackup.ts": {
-    "mtime": 1796301885.891122,
-    "seen": 1796306698.5199664,
-    "ast_hash": "d7adfd1eec207882a7f4237f9b4869a7",
+    "mtime": 1796306833.751648,
+    "seen": 1796307055.9303749,
+    "ast_hash": "79d920b15b9523457675d947df408aed",
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/map-8-import-export.md": {
