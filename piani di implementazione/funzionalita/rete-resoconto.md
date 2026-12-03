@@ -244,6 +244,55 @@ Non provati sui telefoni:
 Il freno a 40 ÷ telefoni (ogni busta conta 2) è in `6d7b1e5`, dopo l'APK: sui telefoni c'è ancora il freno a 80 ÷ telefoni,
 che col team intero su internet può superare i 100 messaggi al secondo.
 
+### Terza prova: registro dei cambi e tre dispositivi (3 dicembre, 21:42-22:04)
+
+Commit `864cc88` (righe `[team]` nel registro attività) e `da8730f` (correzione). APK su Poco (`192.168.8.115`) e S25
+(`100.115.151.30`), computer con l'app web (porta 8093). Ogni dispositivo scrive nel registro, per ogni cambio, «partiti»
+e «arrivo» con lo stesso nome (`telefono:numero`), la strada e il ritardo rispetto all'ora del cambio. Orologi misurati
+contro il PC (andata e ritorno più corta di 8): Poco +25 ms, S25 −69 ms, incertezza circa ±70 ms; i numeri qui sotto
+sono già corretti. Il cambio è il peso di un prodotto di prova (PROVA-RETE-1 dal computer, PROVA-RETE-2 dai telefoni).
+Registri grezzi in `registro-prove/` (fuori da git) e nella cartella delle note condivise.
+
+Dispositivi: computer `qPu5Z3`, Poco `FUHjux`, S25 `P7aovO`. Il computer non sta sul Wi-Fi del team (il browser non
+può aprire la porta 47821): con i telefoni parla solo da internet.
+
+| Prova (prima della correzione) | Risultato |
+| --- | --- |
+| Computer → Poco e S25, Poco davanti | internet, dal vivo: Poco circa 240 ms, S25 circa 210 ms dall'ora del cambio |
+| Poco → S25, Wi-Fi | circa 130 ms dal tocco «Salva» (40 ms di viaggio, il resto è il Poco che salva) |
+| Poco → computer, internet | circa 290 ms dal tocco |
+| S25 → Poco, Wi-Fi | circa 107 ms dal tocco (40 ms di viaggio) |
+| S25 → computer, internet | circa 216 ms |
+| Poco in secondo piano da 40 s, cambio dal computer | **20,5 s**: al Poco era caduto internet 40 s dopo l'uscita, MIUI ha fermato la parte JS per 65 s; arrivato col recupero tramite l'S25 sul Wi-Fi, prima della riapertura |
+| Poco riaperto, cambio dal Poco | arriva al computer, ma la strada verso il computer è tornata solo 25 s dopo la riapertura |
+| Schermo del Poco bloccato da 33 s, cambio dal computer | dal vivo, circa 340 ms (internet ancora su) |
+| Schermo bloccato 75 s (internet caduto a 49 s), sbloccato, cambio dal computer dopo 7 s | dal vivo, circa 190 ms (internet ricollegato in 1 s) |
+| Poco sbloccato, cambio dal Poco dopo 26 s | al computer in 271 ms tramite l'S25 (ponte), la strada diretta è arrivata 3 s dopo |
+
+Cause trovate e corrette (`da8730f`):
+1. **Strada verso chi sta su internet solo dopo 30 s.** All'avvio, a ogni riapertura e a ogni ricollegamento a internet
+   nessuno mandava il proprio vettore finché non scattava il giro di 30 s; senza «l'ho sentito da poco» il motore non
+   manda dal vivo. Ora «ci sono» (`SyncEngine.hello`) a tutto il team all'avvio, quando internet si ricollega e quando
+   l'app torna davanti.
+2. **Il ponte non girava.** L'S25 non girava al Poco i cambi del computer perché il computer diceva di arrivare al Poco
+   da internet, ma il Poco in secondo piano aveva perso internet. Ora chi sta sul Wi-Fi gira lo stesso quando chi manda
+   arriva a quel collega solo da internet (sul Wi-Fi il doppione costa niente e si scarta); tra telefoni tutti sul Wi-Fi
+   resta una busta sola.
+
+| Prova (dopo la correzione) | Risultato |
+| --- | --- |
+| Computer ricaricato | strada verso i due telefoni 0,26 s dopo «in ascolto» (prima 30 s) |
+| Poco in secondo piano da 19 s, cambio dal computer | dal vivo, circa 550 ms; l'S25 lo gira anche sul Wi-Fi |
+| Poco in secondo piano da 87 s, internet caduto da 37 s | **dal vivo tramite l'S25 sul Wi-Fi, circa 0,5 s** (prima 20,5 s) |
+| Poco riaperto | strada verso il computer 0,44 s dopo la riapertura (prima 25 s) |
+
+La radio, misurata a parte (ping): Poco ↔ modem 2-40 ms, media 5-8 ms (Poco sul 2,4 GHz, 192 Mbit/s); S25 ↔ modem
+4-13 ms (5 GHz); computer ↔ S25 5-58 ms; computer ↔ Supabase circa 40-50 ms di andata e ritorno. Sotto il millisecondo
+tra due dispositivi via radio non si va: il pavimento è di qualche millisecondo sul Wi-Fi e di 60-80 ms su internet.
+Dove va il tempo oggi: sul Wi-Fi circa 40 ms di viaggio (due tratti radio attraverso il modem, con il risparmio
+energetico dei telefoni) più 70-90 ms del telefono che salva la scheda prima di mandare; su internet 100-200 ms li prende
+la richiesta HTTP a Supabase per ogni invio.
+
 ## Aperto
 
 - Il backup su Google Drive è un CSV: per recuperarlo serve Impostazioni › Importa (non c'è ancora un «Ripristina dal
