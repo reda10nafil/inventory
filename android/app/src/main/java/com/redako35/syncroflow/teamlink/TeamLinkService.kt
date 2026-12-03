@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -45,6 +46,8 @@ class TeamLinkService : Service() {
   private var taskId: Int? = null
   private var taskContext: ReactContext? = null
   private var wakeLock: PowerManager.WakeLock? = null
+  /** Wi-Fi senza risparmio energetico: la radio non si addormenta tra un pacchetto e l'altro (3/12, misura sul Poco: ping 2-40 ms). */
+  private val wifiLocks = mutableListOf<WifiManager.WifiLock>()
   private val ticker = Handler(Looper.getMainLooper())
   private val tick = object : Runnable {
     override fun run() {
@@ -87,6 +90,35 @@ class TeamLinkService : Service() {
     } catch (e: Exception) {
       Log.w(TAG, "wake lock non preso", e)
     }
+    holdWifi()
+  }
+
+  /**
+   * Toglie il risparmio energetico del Wi-Fi finché il servizio è acceso. Con il risparmio la radio si sveglia solo al
+   * beacon del modem (circa ogni 100 ms) e i pacchetti in arrivo aspettano: un cambio di pochi byte prende 2-40 ms in
+   * più per salto, e di più col ponte. Due blocchi, perché Android li tratta in modo diverso:
+   * - LOW_LATENCY (Android 10+): il più forte, ma vale solo con l'app davanti e lo schermo acceso;
+   * - HIGH_PERF: vale anche dietro e a schermo spento, ma da Android 14 il sistema lo ignora.
+   */
+  @Suppress("DEPRECATION")
+  private fun holdWifi() {
+    if (wifiLocks.isNotEmpty()) return
+    val wm = try { applicationContext.getSystemService(WifiManager::class.java) } catch (_: Exception) { null } ?: return
+    val modes = mutableListOf<Pair<Int, String>>()
+    if (Build.VERSION.SDK_INT >= 29) modes += WifiManager.WIFI_MODE_FULL_LOW_LATENCY to "bassa latenza"
+    if (Build.VERSION.SDK_INT < 34) modes += WifiManager.WIFI_MODE_FULL_HIGH_PERF to "alte prestazioni"
+    for ((mode, label) in modes) {
+      try {
+        val lock = wm.createWifiLock(mode, "SyncroFlow:TeamLink:$mode").apply {
+          setReferenceCounted(false)
+          acquire()
+        }
+        wifiLocks += lock
+        Log.i(TAG, "Wi-Fi senza risparmio ($label)")
+      } catch (e: Exception) {
+        Log.w(TAG, "blocco Wi-Fi $label non preso", e)
+      }
+    }
   }
 
   /** Avvisa il JS che è ora del «ci sono» (ChatContext lo ascolta con `onTeamLinkTick`). */
@@ -120,6 +152,8 @@ class TeamLinkService : Service() {
     ticker.removeCallbacks(tick)
     try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) { }
     wakeLock = null
+    for (lock in wifiLocks) try { if (lock.isHeld) lock.release() } catch (_: Exception) { }
+    wifiLocks.clear()
     val id = taskId
     val context = taskContext
     taskId = null
