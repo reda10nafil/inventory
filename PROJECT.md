@@ -53,8 +53,8 @@ prodotto SaaS separato e non si tocca da qui.
 
 ## Blocchi e rischi aperti
 
-- **Rete del team (NET1), 2/12 pomeriggio**: fatta sul branch `claude/mesh-offline` (ultimo `908f80b`, non su `main`,
-  non su GitHub). Su S25, Poco e computer passano prodotti, Cronologia, impostazioni e chat: Wi-Fi diretto, internet e
+- **Rete del team (NET1), 2/12 pomeriggio**: fatta sul branch `claude/mesh-offline`, ora tutta su `main` e GitHub (verificato il 3/12).
+  Su S25, Poco e computer passano prodotti, Cronologia, impostazioni e chat: Wi-Fi diretto, internet e
   ponte arrivano in circa 3 s (misurato leggendo lo schermo). Resoconto:
   `piani di implementazione/funzionalita/rete-resoconto.md` (nel branch). Tre correzioni trovate sui telefoni
   (`13d8bc3`, `c51a391`, `6820439`) non sono ancora in un APK.
@@ -72,8 +72,9 @@ prodotto SaaS separato e non si tocca da qui.
 
 1. **Rete del team, seconda parte**: mappa (Wayfinder), poi unione automatica, schermata della rete con latenza e
    carico, alleggerimento automatico, prove di carico con un numero di capacità. Decisione aperta: chi entra con dati
-   suoi prende quelli del team o si uniscono? Poi APK nuovo con le correzioni del 2/12 e merge del branch col sì.
+   suoi prende quelli del team o si uniscono? Poi APK nuovo con le correzioni del 2/12.
 2. Poi avvisi e suoni della chat (CHAT5), poi il primo avvio (Google o invito). Ordine completo in `map-4.md`.
+3. Elenco completo di tutto ciò che resta (29 aree, 36 domande aperte), dal 3/12: `piani di implementazione/funzionalita/da-fare-3-dicembre.md`. La prossima sessione parte da lì, con la scelta dell'utente.
 
 ## Regole che valgono sempre
 

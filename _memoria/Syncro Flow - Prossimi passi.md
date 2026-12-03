@@ -11,7 +11,7 @@ sources: {"AGENTS.md": "f4c19deb549eae82b6a05357eb5f87d189f4ad85b219ba04fedde5da
 
 Ordine al 2 dicembre 2026. L'ordine completo dei lavori è in `piani di implementazione/funzionalita/map-4.md` (ticket 35-53).
 
-1. **Rete del team, seconda parte** (la prima è sul branch `claude/mesh-offline`, provata su tre dispositivi il 2/12): unione automatica senza scelte, schermata della rete con latenza e carico, alleggerimento automatico, prove di carico e capacità misurata. Prima la mappa; decisione aperta su cosa succede ai dati di chi entra. Poi APK nuovo con le correzioni del 2/12 e merge col sì dell'utente. Se tocca Supabase serve il sì dell'utente.
+1. **Rete del team, seconda parte** (la prima è su `main`, provata su tre dispositivi il 2/12): unione automatica senza scelte, schermata della rete con latenza e carico, alleggerimento automatico, prove di carico e capacità misurata. Prima la mappa; decisione aperta su cosa succede ai dati di chi entra. Poi APK nuovo con le correzioni del 2/12. Se tocca Supabase serve il sì dell'utente.
 2. **Chat**: pop-up, suoni, bolla e permessi fatti il 3/12, su `main` e GitHub (`9fed2e6`). Prossimo: chiamate audio e video e messaggi vocali (microfono e fotocamera già nella schermata dei permessi).
 3. **Primo avvio**: Accedi con Google, Registrati con Google, Entra con l'invito (ACC3).
 4. Prove ancora da fare sui telefoni: «Togli dal team», cambio di ruolo da un delegato, consumo di batteria del servizio «Raggiungibile».

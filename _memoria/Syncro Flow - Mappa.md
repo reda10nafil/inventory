@@ -17,7 +17,7 @@ Gestionale di magazzino in React Native 0.81 + React 19 (versione web con Expo),
 - Campi e moduli con Layout Builder; Suoni e notifiche con modulo nativo.
 - Accesso facoltativo: «Accedi con Google» accende il cloud dello spazio, mai provato su due telefoni.
 - Chat cifrata prima versione e Team (invito, ruoli e permessi del titolare, in linea / ultimo accesso), provati su S25 Ultra, Poco X3 Pro e computer. jest 916/916, tsc 0.
-- **Rete del team** (2/12 pomeriggio, branch `claude/mesh-offline`, non su `main`): inventario, impostazioni e chat passano tra S25, Poco e computer in circa 3 s (Wi-Fi, internet, ponte). Codice in `src/services/sync/` e `utils/sync/`, resoconto in `funzionalita/rete-resoconto.md` del branch.
+- **Rete del team** (2/12 pomeriggio, ora su `main`): inventario, impostazioni e chat passano tra S25, Poco e computer in circa 3 s (Wi-Fi, internet, ponte). Codice in `src/services/sync/` e `utils/sync/`, resoconto in `funzionalita/rete-resoconto.md`.
 - **Bolla della chat e permessi** (3/12, su `main` e GitHub a `9fed2e6`): bolla tonda disegnata dall'app con più chat e «+»; schermata «Permessi e autorizzazioni» per tutti i telefoni Android (stato e tasto per ogni voce, compresi microfono, rete locale di Android 17, avvio automatico delle varie marche). Provata su Poco e S25.
 - **Manca**: unione automatica, schermata della rete (latenza, carico), alleggerimento automatico, prove di carico e capacità misurata.
 
