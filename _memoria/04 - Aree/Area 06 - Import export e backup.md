@@ -37,6 +37,7 @@ colonne ai campi. Le voci stanno in Impostazioni › «Dati e backup».
   «telefono nuovo» (origine 127.0.0.1, memoria vuota) con «Ripristina da un file»: 28 prodotti e stile, chiavi uguali
   al file. Intervallo: backup al ritorno in primo piano con «Ogni giorno» (ultimo ieri) e «Ogni settimana» (8 giorni),
   niente con «Solo a mano» e a 3 giorni. Unica differenza dopo il ripristino: gli avvisi, che l'app ricalcola.
+- **Provato sul Poco** (3/12, 15:02-15:04, APK `de3ef88`, `adb push` + `pm install -r`): «Backup e ripristino» si apre; backup automatico 15 s dopo l'apertura (log «Backup automatico fatto», 15:02:41); «Fai un backup adesso»: 28 prodotti, 88 eventi, 53 messaggi, 48 campi, 1 automazione, copia di 251 KB nell'elenco «Sul telefono» con la copia automatica; «Scarica» apre la condivisione di Android col file `.json`. Ripristino non provato sul telefono (scelta dell'utente). Visto: se la schermata è già aperta quando parte il backup automatico, l'elenco resta «Nessuna copia» finché non si riapre; all'apertura dopo l'aggiornamento è ricomparsa la schermata «Prima di iniziare» (3 di 6 attive).
 - **Solo test automatici**: `fullBackup` (11), `syncCollections` (2 nuovi: prodotti ripristinati nel team).
 - **Mai provato**: Google Drive (sul web non c'è l'accesso Google, sul Poco non è fatto); ripristino sul telefono
   (scelta dell'utente: solo web); file grandi su Android.
