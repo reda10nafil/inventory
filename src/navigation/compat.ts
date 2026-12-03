@@ -56,6 +56,7 @@ function parseHref(href: Href): { name: string; params?: any } {
         '/settings/team': 'SettingsTeam',
         '/settings/access': 'SettingsAccess', // ACC1
         '/settings/import': 'SettingsImport', // IMP (DATI)
+        '/settings/backup': 'SettingsBackup', // ticket 59
         '/settings/appearance': 'SettingsAppearance',
         '/settings/permissions': 'SettingsPermissions',
         '/settings/automation-builder': 'SettingsAutomationBuilder',

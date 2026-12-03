@@ -51,6 +51,24 @@ export async function uploadLocalUriToDrive(token: string, folderId: string, uri
   return uploadDriveFile(token, folderId, fileName, blob, blob.type);
 }
 
+export interface DriveFileInfo { id: string; name: string; createdTime?: string; size?: string; webViewLink?: string }
+
+/** Ticket 59: i file della cartella il cui nome contiene `nameContains`, i più nuovi prima (con `drive.file`: solo quelli dell'app). */
+export async function listDriveFiles(token: string, folderId: string, nameContains: string, pageSize = 50): Promise<DriveFileInfo[]> {
+  const q = encodeURIComponent(`'${folderId}' in parents and name contains '${nameContains.replace(/'/g, "\\'")}' and trashed = false`);
+  const found = await driveRequest<{ files?: DriveFileInfo[] }>(
+    `${DRIVE_API}/files?q=${q}&orderBy=createdTime desc&pageSize=${pageSize}&fields=files(id,name,createdTime,size,webViewLink)`, token,
+  );
+  return found.files ?? [];
+}
+
+/** Ticket 59: il contenuto di un file di testo (il backup JSON). */
+export async function downloadDriveText(token: string, fileId: string): Promise<string> {
+  const response = await fetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw new Error(`Google Drive (${response.status}): ${(await response.text()).slice(0, 300)}`);
+  return response.text();
+}
+
 /** Sposta un file (per esempio il foglio Google appena creato) nella cartella. */
 export async function moveDriveFileToFolder(token: string, fileId: string, folderId: string) {
   return driveRequest<{ id: string }>(

@@ -33,6 +33,7 @@ export const PARENT_TAB: Record<string, 'index' | 'automations' | 'settings'> = 
   SettingsTeam: 'settings', // indirizzo vecchio della Rete del negozio (RETE0: stessa schermata)
   SettingsAccess: 'settings', // Impostazioni › Persone e telefoni › Accesso (ACC1)
   SettingsImport: 'settings', // Impostazioni › Dati e backup › Importa prodotti (IMP)
+  SettingsBackup: 'settings', // ticket 59
   Chat: 'index', // CHAT2: Home › Chat
   ChatThread: 'index',
   ChatPair: 'index', // indirizzo vecchio (prima versione della chat): apre il Team
@@ -85,6 +86,7 @@ const config = {
     SettingsTeam: 'settings/team',
     SettingsAccess: 'settings/access',
     SettingsImport: 'settings/import',
+    SettingsBackup: 'settings/backup',
     Chat: 'chat',
     ChatThread: 'chat/thread',
     ChatPair: 'chat/pair',

@@ -29,6 +29,9 @@ import AuthScreen from './src/screens/AuthScreen';
 import { markTouch } from './src/services/sync/hub';
 import { showInfoNotice } from './src/services/chat/notify';
 import { PermissionsPrompt } from './src/screens/settings/PermissionsScreen';
+import { AutoBackup } from './src/services/autoBackup';
+import { applyPendingRestore } from './utils/backupService';
+import { setRestartHandler } from './utils/appRestart';
 
 // BatteryMonitor — Fase 4: expo-battery -> react-native-device-info
 import * as Battery from './src/lib/battery';
@@ -137,6 +140,8 @@ function SignedInApp() {
                 <ProfileProvider>
                 <InventoryProvider>
                   <BatteryMonitor />
+                  {/* ticket 59: backup completo da solo all'apertura e al ritorno in primo piano, se è il momento */}
+                  <AutoBackup space={organizationId} />
                   {/* RETE0: la connessione della Rete del negozio vive sopra la navigazione (nome del telefono dal profilo) */}
                   <StoreNetworkProvider>
                   {/* CHAT2 (ticket 37): la chat cifrata vive sopra la navigazione (messaggi anche a Chat chiusa, non letti in Home) */}
@@ -162,9 +167,29 @@ function SignedInApp() {
   );
 }
 
+// Ticket 59: un ripristino in attesa si applica qui, prima che stile, account e dati vengano caricati. Sul telefono
+// `restartApp()` smonta tutto, aspetta che le ultime scritture finiscano, applica e rimonta (sul web ricarica la pagina).
+function RestoreGate({ children }: { children: React.ReactNode }) {
+  const [generation, setGeneration] = useState(0);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setRestartHandler(() => { setReady(false); setGeneration((g) => g + 1); }), []);
+  useEffect(() => {
+    if (ready) return;
+    let alive = true;
+    void (async () => {
+      if (generation > 0) await new Promise((r) => setTimeout(r, 800));
+      try { await applyPendingRestore(); } catch { /* resta l'app com'era */ }
+      if (alive) setReady(true);
+    })();
+    return () => { alive = false; };
+  }, [ready, generation]);
+  if (!ready) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator /></View>;
+  return <React.Fragment key={generation}>{children}</React.Fragment>;
+}
+
 export default function App() {
   // l'ultimo tocco sullo schermo: da lì parte la misura «dal tocco allo schermo» della rete del team (mappa 6)
-  return <View style={{ flex: 1 }} onTouchEndCapture={markTouch}><SafeAreaProvider><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider></ThemeProvider></SafeAreaProvider></View>;
+  return <View style={{ flex: 1 }} onTouchEndCapture={markTouch}><SafeAreaProvider><RestoreGate><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider></ThemeProvider></RestoreGate></SafeAreaProvider></View>;
 }
 
 const useStyles = makeStyles((t) => ({

@@ -9,7 +9,9 @@ import * as Sharing from '../../lib/sharing';
 import { useInventory } from '../../../contexts/InventoryContext';
 import { photoCounts } from '../../../utils/photoCloud';
 import { googleAccountAvailable } from '../../../utils/googleAccount';
-import { backupWhen, lastDriveBackup, runDriveBackup, type DriveBackupInfo } from '../../../utils/driveBackup';
+import { backupWhen } from '../../../utils/driveBackup';
+import { getLastBackup, type LastBackup } from '../../../utils/backupService';
+import { useFocusEffect } from '@react-navigation/native';
 import { stringifyCsv } from '../../../utils/csv';
 import { movementCsvRows, productCsvRows, stockCsvRows } from '../../../utils/productCsv';
 // EXP (DATI, ticket 26): colonne dei campi, avviso delle foto ed «Esporta con le foto»
@@ -178,30 +180,12 @@ export default function SettingsScreen() {
   const exportStockCsv = () => exportCsv('giacenze', stockCsvRows(products, reportLabels));
   const exportMovementsCsv = () => exportCsv('movimenti', movementCsvRows(timeline, products, reportLabels));
 
-  // 26/11: backup su Drive con l'account Google del telefono (prima cercava il permesso del vecchio accesso dal
-  // browser, che non c'è più: per questo il pulsante restava spento anche con l'accesso fatto)
-  const [lastBackup, setLastBackup] = useState<DriveBackupInfo | null>(null);
-  useEffect(() => {
-    if (!cloudOrganizationId) { setLastBackup(null); return; }
-    void lastDriveBackup(cloudOrganizationId).then(setLastBackup);
-  }, [cloudOrganizationId]);
-  const backupNow = async () => {
-    if (!session || !cloudOrganizationId) {
-      Alert.alert('Prima accedi con Google', 'Tocca «Accedi con Google» qui sopra: il backup va nel Drive del tuo account.');
-      return;
-    }
-    setCloudBackupBusy(true);
-    try {
-      const info = await runDriveBackup(cloudOrganizationId, inventoryRows());
-      setLastBackup(info);
-      Alert.alert('Backup fatto', 'CSV dell\'inventario e foglio Google nella cartella «Syncro Flow» del tuo Google Drive.',
-        info.sheetUrl ? [{ text: 'Apri foglio', onPress: () => void Linking.openURL(info.sheetUrl!) }, { text: 'Chiudi' }] : undefined);
-    } catch (error) {
-      Alert.alert('Backup non riuscito', error instanceof Error ? error.message : 'Google Drive non ha completato il caricamento.');
-    } finally {
-      setCloudBackupBusy(false);
-    }
-  };
+  // Ticket 59 (3/12): la voce apre «Backup e ripristino» (backup completo, intervallo, elenco, ripristino). Qui solo
+  // l'ultimo backup di questo telefono, riletto ogni volta che si torna in Impostazioni.
+  const [lastBackup, setLastBackup] = useState<LastBackup | null>(null);
+  useFocusEffect(React.useCallback(() => {
+    void getLastBackup(organizationId ?? 'local').then(setLastBackup);
+  }, [organizationId]));
 
   const backupToDrive = async () => {
     const accessToken = (session as any)?.provider_token as string | undefined;
@@ -690,11 +674,11 @@ export default function SettingsScreen() {
 
         {/* ACC1 (AR12): col login spento la voce resta, attenuata e senza effetto, con il motivo */}
         <Pressable
-          style={[styles.settingRow, !LOGIN_ENABLED && !session && styles.settingRowOff]}
+          style={styles.settingRow}
           onPress={() => {
             if (cloudBackupBusy) return;
             if (LOGIN_ENABLED) void backupToDrive();
-            else void backupNow();
+            else router.push('/settings/backup');
           }}
         >
           <View style={styles.settingLeft}>
@@ -702,12 +686,11 @@ export default function SettingsScreen() {
               <AppIcon name="cloud-upload" size={24} color={t.colors.onData} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={styles.settingTitle}>{cloudBackupBusy ? 'Backup in corso…' : 'Backup Google Drive'}</Text>
+              <Text style={styles.settingTitle}>{cloudBackupBusy ? 'Backup in corso…' : LOGIN_ENABLED ? 'Backup Google Drive' : 'Backup e ripristino'}</Text>
               <Text style={styles.settingDescription}>
                 {LOGIN_ENABLED ? 'Copia privata di CSV, fogli, foto e allegati'
-                  : !session ? 'Prima accedi con Google qui sopra'
-                    : lastBackup ? `Ultimo backup: ${backupWhen(lastBackup.at)} · da solo una volta al giorno. Tocca per rifarlo ora`
-                      : 'Ancora nessun backup: tocca per salvare CSV e foglio nel tuo Drive (poi da solo ogni giorno)'}
+                  : lastBackup ? `Ultimo backup: ${backupWhen(lastBackup.at)} · tutto il setup, sul telefono${session ? ' e su Drive' : ''}`
+                    : 'Tutto il setup in un file: sul telefono, su Drive e da scaricare; ripristino'}
               </Text>
             </View>
           </View>

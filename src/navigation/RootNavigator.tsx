@@ -28,6 +28,7 @@ import AccessScreen from '../screens/settings/AccessScreen';
 import AppearanceScreen from '../screens/settings/AppearanceScreen';
 import PermissionsScreen from '../screens/settings/PermissionsScreen';
 import ImportScreen from '../screens/settings/ImportScreen'; // IMP (DATI)
+import BackupScreen from '../screens/settings/BackupScreen'; // ticket 59
 // CHAT2 (ticket 37): la chat vera, al posto della demo di prima (ChatScreen)
 import ChatListScreen from '../screens/chat/ChatListScreen';
 import ChatThreadScreen from '../screens/chat/ChatThreadScreen';
@@ -69,6 +70,7 @@ export type RootStackParamList = {
   SettingsAppearance: undefined;
   SettingsPermissions: undefined;
   SettingsImport: undefined; // IMP (DATI)
+  SettingsBackup: undefined; // ticket 59
   Chat: undefined;
   ChatThread: { id: string };
   ChatPair: { code?: string } | undefined;
@@ -142,6 +144,7 @@ export default function RootNavigator() {
       {/* ACC1 (ticket 32): profilo dell'operatore, account onesto, ruoli e permessi di questo telefono */}
       <Stack.Screen name="SettingsAccess" component={AccessScreen} options={{ headerShown: true, headerTitle: 'Accesso' }} />
       {/* IMP (DATI, ticket 26): Impostazioni › Dati e backup › Importa prodotti */}
+      <Stack.Screen name="SettingsBackup" component={BackupScreen} options={{ headerShown: true, headerTitle: 'Backup e ripristino', title: 'Backup e ripristino' }} />
       <Stack.Screen name="SettingsImport" component={ImportScreen} options={{ headerShown: true, headerTitle: 'Importa prodotti', title: 'Importa prodotti' }} />
       <Stack.Screen name="Chat" component={ChatListScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ChatThread" component={ChatThreadScreen} options={{ headerShown: false }} />
