@@ -25,11 +25,21 @@ export interface HardwareConfig {
   scanMode: ScanMode;
   /** «Proponi di scrivere il tag» dopo un prodotto nuovo (nome salvato di prima). */
   autoWriteNfcOnSave: boolean;
-  /** «Zittisci Android con l'app aperta» (N0, decisione 1): reader mode fisso, solo Android. Facoltativo, nuovo. */
+  /**
+   * «Zittisci Android con l'app aperta» (N0, decisione 1): reader mode fisso, solo Android. Dal 3/12 acceso di serie
+   * (utente: con l'app aperta l'NFC si legge solo nello Scanner e si scrive solo dal campo che lo chiede). Spento, MIUI
+   * prende ogni tag fuori dallo Scanner («Completa l'azione con») e anche subito dopo una lettura dello Scanner.
+   */
   silenceAndroid?: boolean;
+  /** 2 = `silenceAndroid` salvato dopo il 3/12, quindi scelto dall'interruttore; senza, uno spento era il predefinito. */
+  silenceVersion?: number;
 }
 
-export const DEFAULT_HARDWARE_CONFIG: HardwareConfig = { scanMode: 'both', autoWriteNfcOnSave: false, silenceAndroid: false };
+const SILENCE_VERSION = 2;
+
+export const DEFAULT_HARDWARE_CONFIG: HardwareConfig = {
+  scanMode: 'both', autoWriteNfcOnSave: false, silenceAndroid: true, silenceVersion: SILENCE_VERSION,
+};
 
 /** Configurazione salvata (testo o oggetto): i valori validi restano, il resto vale il predefinito. Non lancia mai. */
 export function parseHardwareConfig(raw: unknown): HardwareConfig {
@@ -41,7 +51,9 @@ export function parseHardwareConfig(raw: unknown): HardwareConfig {
   return {
     scanMode: SCAN_MODES.some((m) => m.id === v.scanMode) ? (v.scanMode as ScanMode) : DEFAULT_HARDWARE_CONFIG.scanMode,
     autoWriteNfcOnSave: typeof v.autoWriteNfcOnSave === 'boolean' ? v.autoWriteNfcOnSave : DEFAULT_HARDWARE_CONFIG.autoWriteNfcOnSave,
-    silenceAndroid: typeof v.silenceAndroid === 'boolean' ? v.silenceAndroid : false,
+    // Prima del 3/12 ogni salvataggio scriveva lo spento di serie: vale solo se salvato con la versione nuova
+    silenceAndroid: v.silenceVersion === SILENCE_VERSION && typeof v.silenceAndroid === 'boolean' ? v.silenceAndroid : true,
+    silenceVersion: SILENCE_VERSION,
   };
 }
 

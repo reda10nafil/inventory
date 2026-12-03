@@ -66,10 +66,21 @@ describe('Scanner e NFC: le preferenze si rispettano (NG11 = D19)', () => {
     expect(parseHardwareConfig(null)).toEqual(DEFAULT_HARDWARE_CONFIG);
     expect(parseHardwareConfig('non json')).toEqual(DEFAULT_HARDWARE_CONFIG);
     expect(parseHardwareConfig(JSON.stringify({ scanMode: 'nfc_only', autoWriteNfcOnSave: true })))
-      .toEqual({ scanMode: 'nfc_only', autoWriteNfcOnSave: true, silenceAndroid: false });
+      .toEqual({ scanMode: 'nfc_only', autoWriteNfcOnSave: true, silenceAndroid: true, silenceVersion: 2 });
     expect(parseHardwareConfig({ scanMode: 'boh', autoWriteNfcOnSave: 'sì' })).toEqual(DEFAULT_HARDWARE_CONFIG);
     expect(parseHardwareConfig({ scanMode: 'qr_only', silenceAndroid: true }).silenceAndroid).toBe(true);
-    expect(DEFAULT_HARDWARE_CONFIG).toEqual({ scanMode: 'both', autoWriteNfcOnSave: false, silenceAndroid: false });
+    expect(DEFAULT_HARDWARE_CONFIG).toEqual({ scanMode: 'both', autoWriteNfcOnSave: false, silenceAndroid: true, silenceVersion: 2 });
+  });
+
+  it('parseHardwareConfig, 3/12: il silenziatore parte acceso, anche sui telefoni che lo avevano salvato spento di serie', () => {
+    // Prima del 3/12 ogni salvataggio scriveva `silenceAndroid: false` (il predefinito): sul Poco MIUI prendeva i tag
+    // fuori dallo Scanner e apriva «Completa l'azione con». Senza `silenceVersion` lo spento non è una scelta.
+    expect(parseHardwareConfig({ scanMode: 'both', autoWriteNfcOnSave: false, silenceAndroid: false }).silenceAndroid).toBe(true);
+    // Spento dopo il 3/12 dall'interruttore (salvato con la versione): resta spento
+    expect(parseHardwareConfig({ scanMode: 'both', silenceAndroid: false, silenceVersion: 2 }).silenceAndroid).toBe(false);
+    expect(parseHardwareConfig({ scanMode: 'both', silenceAndroid: true, silenceVersion: 2 }).silenceAndroid).toBe(true);
+    // Il risultato porta la versione: salvato di nuovo, lo spento scelto dall'utente resta tale
+    expect(parseHardwareConfig({ silenceAndroid: false }).silenceVersion).toBe(2);
   });
 
   it('offerTagWrite: «Proponi di scrivere il tag» solo se acceso, con l\'NFC e non in «Fotocamera»', () => {
