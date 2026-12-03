@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
 import android.util.Log
 import com.facebook.react.bridge.Arguments
 import java.net.Inet4Address
@@ -54,7 +55,11 @@ class TeamLinkModule(private val ctx: ReactApplicationContext) : ReactContextBas
       val wifi = nets.firstOrNull { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
       val gw = wifi?.let { cm.getLinkProperties(it) }?.routes
         ?.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
-      promise.resolve(gw)
+      // con la VPN Android può non mostrare la rete Wi-Fi all'app: il modem detto dal DHCP del Wi-Fi
+      @Suppress("DEPRECATION")
+      val dhcp = (ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.dhcpInfo?.gateway ?: 0
+      val fromDhcp = if (dhcp != 0) "${dhcp and 255}.${(dhcp shr 8) and 255}.${(dhcp shr 16) and 255}.${(dhcp shr 24) and 255}" else null
+      promise.resolve(gw ?: fromDhcp)
     } catch (e: Exception) {
       promise.resolve(null)
     }
