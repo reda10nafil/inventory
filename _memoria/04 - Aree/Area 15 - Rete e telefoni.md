@@ -39,6 +39,13 @@ Wi-Fi, da internet solo col permesso del titolare, o tramite un collega ponte. I
   ogni riapertura. Dopo: 0,5 s tramite l'S25 sul Wi-Fi con internet del Poco caduto; strada alla riapertura 0,44 s.
   Radio: Poco ↔ modem 2-40 ms (2,4 GHz), S25 4-13 ms (5 GHz), computer ↔ Supabase 40-50 ms. Fonte: `rete-resoconto.md`,
   «Terza prova».
+- 3/12 notte (`claude/priceless-hertz-f98a58`, APK `1b8fd19`, non su `main`), **solo Wi-Fi** per scelta dell'utente:
+  prova di velocità nella schermata «Rete del team». Modem 3,5-4,8 ms (Poco e S25 sul 5 GHz, 780-866 Mbit/s);
+  Poco ↔ S25 22-35 ms andata e ritorno e 2,0-2,6 Mbit/s dentro l'app. Fonte: `rete-resoconto.md`, «Quinta prova».
+
+**Solo test automatici, 3/12 notte**: foto in binario con passaggio di mano (galleria di 10 WebP a 14 colleghi:
+4,0 MB e 124 buste per collega invece di 5,4 e 180; dal telefono della foto 12,1 MB invece di 75,6); internet sul
+websocket in un canale per coppia (i canali si aprono sui telefoni, tempi non misurati).
 
 **Solo test automatici** (jest sul computer, telefoni finti con motore e cifratura veri; 982 test il 3/12 mattina).
 Carico con 3, 10, 25, 50 e 100 telefoni: alla fine tutti uguali; ingresso di tutti in 1,0 s con 3 telefoni, 8,2 s
@@ -52,7 +59,8 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 
 ## Che cosa manca
 
-- ***Fatto ma mai provato sui telefoni***: foto sul Wi-Fi a pezzi (mappa 5); strada internet con l'APK nuovo,
+- ***Fatto ma mai provato sui telefoni***: foto sul Wi-Fi a pezzi (mappa 5), in binario e con passaggio di mano
+  (3/12 notte); tempi di internet sul websocket della coppia (3/12 notte); strada internet con l'APK nuovo,
   raffica di modifiche dal computer, tempi da S25 a Poco (mappa 6, L2); più di 60 telefoni con i telefoni ponte.
 - ***Fatto in parte***: sotto i 100 ms anche nel caso peggiore (V2); invio veloce anche per posizioni, campi e
   modelli (oggi solo prodotti e Cronologia); prova con 3 o più telefoni veri e risposta a «quanti operatori» (L2);
@@ -67,10 +75,11 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 
 ## Difetti noti
 
-- Sul telefono che salva passano 70-90 ms prima che il cambio parta (salvataggio della scheda); su internet ogni invio è
-  una richiesta HTTP a Supabase (100-200 ms). Da abbassare (3/12, non fatto).
-- Le foto viaggiano in doppio base64 (1,8 volte il peso): galleria di 10 WebP da 300 KB = 5,4 MB per collega (prova
-  di carico del 3/12 notte). Da fare: pezzi in binario sul Wi-Fi.
+- Sul telefono che salva passano 70-90 ms prima che il cambio parta (salvataggio della scheda). Su internet si manda
+  ora sul websocket della coppia (3/12 notte), ma i tempi non sono misurati.
+- Tra due telefoni l'app fa 22-35 ms andata e ritorno e circa 2,5 Mbit/s, contro 4 ms e centinaia di Mbit/s della
+  radio (3/12 notte): il tempo va in cifratura JS, base64 e JSON. Una galleria da 4 MB sul filo costa circa 13 s per
+  collega da un solo telefono. Da fare: cornici binarie sulla presa, cifratura nativa.
 - Il blocco Wi-Fi senza risparmio (`4fa9ef1`, ping al Poco da 63-109 ms a 4-5 ms) sull'S25 vale solo con l'app davanti
   (Android 14+ ignora «alte prestazioni»); consumo di batteria non misurato.
 - MIUI chiude internet al Poco 40-50 s dopo l'uscita dall'app e ferma la parte JS fino a 65-75 s: con un collega sul
@@ -110,6 +119,8 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 - **Rete nuova, tutta su `main`**: `utils/sync/*.ts` (replica, hlc, engine, lanes, netQueue, metrics, stockMerge,
   collections, wire) e `src/services/sync/` (`hub.ts`, `teamSync.ts`, `useShared.ts`: una riga in ogni contesto
   condiviso). Strade: `src/services/chat/lanTransport.ts` (porta 47821), `broadcastTransport.ts`.
+  Internet sul websocket: `utils/sync/pairs.ts`. Prova di velocità: `src/screens/team/SpeedTestCard.tsx`,
+  `TeamLinkModule.kt` (`gateway`, `pingHost`).
   Schermate: `src/screens/team/TeamNetworkScreen.tsx` (coi grafici del 3/12, `e76fbc3`: una loro prova sui telefoni
   non è scritta) e `TeamDataCard.tsx`.
 - **Vecchio centro, non riusato** (mappa 5, decisione D1): `src/services/meshServer.ts`, `meshSync.ts`,

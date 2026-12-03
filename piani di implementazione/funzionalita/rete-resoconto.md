@@ -350,3 +350,61 @@ tutta da un telefono. Rimedio: pezzi di foto in binario sul Wi-Fi (da fare), e c
 Conclusione: la lentezza misurata non veniva dal protocollo (il Wi-Fi diretto tra telefoni fa 4 ms), ma dal risparmio
 energetico e dalla strada che tornava tardi. Una libreria non toglie i limiti di MIUI. Conviene tenere il motore e, se
 serve, provare Ditto a parte.
+
+## Quinta prova (3/12 notte): foto in binario, internet sul websocket, prova di velocità (`claude/priceless-hertz-f98a58`, da `df345c7`)
+
+Commit: `bf82d2f` (foto), `478f3f9` (internet sul websocket), `478beb0` e `3ccf8f2` (prova di velocità), `68773fc` e
+`1b8fd19` (modem anche con la VPN). APK `1b8fd19` (`D:/tmp/SyncroFlow-3dic-u-rete5.apk`, compilato in `D:/tmp/sf-apk`
+dallo stesso commit) su Poco e S25. Per scelta dell'utente (3/12 notte) le prove sui telefoni sono **solo sul Wi-Fi**:
+internet non è stato misurato.
+
+**Foto (jest, `__tests__/syncLoad.test.ts`, galleria di 10 WebP da 300 KB a 14 colleghi).**
+
+| | Prima (`df345c7`) | Dopo (`bf82d2f`) |
+|---|---|---|
+| Buste per collega | 180 | 124 (70 di foto, il resto richieste e conferme) |
+| MB sulla rete per collega | 5,4 | 4,0 |
+| MB sulla rete in tutto | 75,6 | 56,7 |
+| MB mandati dal telefono che ha la foto | 75,6 (tutto lui) | 12,1 |
+| Il telefono più carico | 75,6 | 12-18 (varia da un giro all'altro) |
+
+- Il pezzo di foto si chiude come byte (`sealBytes`) e la busta passa una base64 sola: pezzi da 45.000 byte invece di
+  24.000 caratteri base64. La riga di testo del Wi-Fi (64.000 caratteri) non cambia: 4,0 MB è il minimo senza cornici
+  binarie sulla presa (con quelle si scende a circa 3 MB: non fatto, serve cambiare `LineReader` e la scrittura).
+- Si chiede la foto prima a chi ha mandato il prodotto, poi a un collega a caso. Chi la dà la manda al massimo a due
+  colleghi insieme, finché non dicono «presa» (`fok`); chi aspetta va da un collega che l'ha già (`fgo`), fino a 3
+  passaggi. Un telefono con l'app di prima riceve i pezzi in base64 come allora.
+- Sullo stesso modem il totale in aria non cambia (ogni byte passa due volte dal modem chiunque lo mandi): il passaggio
+  di mano toglie il carico al telefono che ha fatto la foto (cifratura, batteria) e lascia andare avanti la galleria se
+  lui esce dal Wi-Fi.
+- Mai provato sui telefoni: serve un prodotto con foto nuove fatto su un telefono e aperto sull'altro.
+
+**Internet sul websocket (`478f3f9`).** Supabase manda sul websocket solo in un canale in cui si è entrati, e tutti
+quelli del canale ricevono tutto: entrare nella casella di un collega avrebbe moltiplicato le consegne per il numero di
+telefoni (e il conto del piano). Si usa un canale per ogni **coppia** di telefoni (`utils/sync/pairs.ts`), con conferma
+del servizio (`ack`); si manda lì solo se l'altro è stato sentito sul canale della coppia negli ultimi 90 s, se no
+richiesta HTTP alla sua casella come prima. Sui telefoni il registro dice che i canali di coppia si aprono (S25 e Poco,
+23:21-23:30); tempi su internet **non misurati** (scelta dell'utente). Da misurare: «presi dal trasporto in …» prima
+100-200 ms (HTTP), atteso circa un'andata e ritorno verso Supabase (40-50 ms dal computer).
+
+**Prova di velocità** (Rete del team › Prova di velocità; scelta Wi-Fi / Internet / Tutte e due con
+`@react-native-segmented-control`, pulsante `pressto`, esito in un toast). Misure sui telefoni, solo Wi-Fi, Poco e S25
+tutti e due sul 5 GHz, app davanti con «Rete del team» aperta:
+
+| Da | Verso | Andata e ritorno (mediana, peggiore) | Velocità | Prove |
+|---|---|---|---|---|
+| Poco | modem 192.168.8.1 | 3,5-4,4 ms (4,5-11 ms) | collegamento Wi-Fi 866 Mbit/s, segnale 99% | 3 |
+| Poco | S25 | 22-31 ms (34-50 ms) | 2,4-2,6 Mbit/s | 3 |
+| S25 | modem | 4,5-4,8 ms (5,9-7,8 ms) | collegamento 780 Mbit/s in partenza, 866 in arrivo | 2 |
+| S25 | Poco | 29-35 ms (40-98 ms) | 2,0-2,5 Mbit/s | 4 |
+
+Prima misura del modem sull'S25: «non disponibile», perché con Tailscale acceso la rete attiva è la VPN e Android
+non mostra la rete Wi-Fi all'app; ora il modem si prende dal DHCP del Wi-Fi (`1b8fd19`).
+
+**Cosa dicono i numeri.** La radio è veloce (4 ms e centinaia di Mbit/s verso il modem); tra due telefoni dentro l'app
+un pacchetto minuscolo fa 22-35 ms andata e ritorno e i pacchetti grossi passano a circa 2,5 Mbit/s. Il tempo va
+dentro l'app, non nell'aria: cifratura `tweetnacl` in JavaScript, base64, testo JSON e lettura delle righe sul thread
+JS (Hermes non compila al volo). Con questa velocità una galleria da 3 MB (4 MB sul filo) costa circa 13 s per
+collega se parte tutta da un telefono; con il passaggio di mano più colleghi la danno insieme. Da fare dopo, nell'ordine:
+cornici binarie sulla presa (niente base64 né JSON per le foto), cifratura nativa (libsodium), misura di dove va il
+tempo per pacchetto sul telefono.
