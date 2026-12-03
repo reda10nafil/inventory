@@ -18,7 +18,7 @@ type Native = {
 
 const mod: Native | undefined = Platform.OS === 'android' ? NativeModules.SyncroNotify : undefined;
 
-export type PermKey = 'notifications' | 'overlay' | 'battery' | 'camera' | 'microphone' | 'nfc';
+export type PermKey = 'notifications' | 'overlay' | 'battery' | 'camera' | 'microphone' | 'localNetwork' | 'nfc';
 export type NfcState = 'on' | 'off' | 'none';
 
 export type PermState = {
@@ -31,6 +31,9 @@ export type PermState = {
   camera: boolean;
   /** chiamate audio e video e messaggi vocali della chat */
   microphone: boolean;
+  /** Rete locale (Android 17 e oltre): parlare con i telefoni del team sullo stesso Wi-Fi. `null` dove Android non la
+   *  chiede (è sempre permessa) */
+  localNetwork: boolean | null;
   /** NFC per le etichette: acceso, spento o assente sul telefono */
   nfc: NfcState;
   /** il telefono ha una sua pagina «Avvio automatico» (non si può leggere se è accesa) */
@@ -44,6 +47,10 @@ export const IMPORTANT: PermKey[] = ['notifications', 'overlay', 'battery'];
 
 const SEEN_KEY = '@syncro/permessi-visti';
 
+/** Il permesso «Rete locale» (gruppo «Dispositivi nelle vicinanze») arriva con Android 17 (API 37). */
+const LOCAL_NETWORK = 'android.permission.ACCESS_LOCAL_NETWORK';
+const LOCAL_NETWORK_SDK = 37;
+
 export const permissionsAvailable = !!mod?.permissions;
 
 export async function readPermissions(): Promise<PermState | null> {
@@ -52,16 +59,20 @@ export async function readPermissions(): Promise<PermState | null> {
     const n = await mod.permissions();
     const camera = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA).catch(() => false);
     const microphone = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO).catch(() => false);
+    const localNetwork = (Platform.Version as number) >= LOCAL_NETWORK_SDK
+      ? await PermissionsAndroid.check(LOCAL_NETWORK as never).catch(() => true)
+      : null;
     const notifications = n.notifApp && (await popupsAllowed());
-    return { notifications, overlay: n.overlay, battery: n.battery, camera, microphone, nfc: n.nfc ?? 'none', autostart: !!n.autostart, updated: n.updated };
+    return { notifications, overlay: n.overlay, battery: n.battery, camera, microphone, localNetwork, nfc: n.nfc ?? 'none', autostart: !!n.autostart, updated: n.updated };
   } catch {
     return null;
   }
 }
 
-/** Acceso? `null` se il telefono non ce l'ha (NFC). */
+/** Acceso? `null` se il telefono non ce l'ha (NFC) o Android non lo chiede (rete locale). */
 export function isOn(s: PermState, k: PermKey): boolean | null {
   if (k === 'nfc') return s.nfc === 'none' ? null : s.nfc === 'on';
+  if (k === 'localNetwork') return s.localNetwork;
   return s[k];
 }
 
@@ -90,8 +101,7 @@ export async function askPermission(key: PermKey, s: PermState): Promise<void> {
       if (!(await notificationsGranted())) {
         const r = await requestRuntime(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
         if (r === 'granted') { if (!(await popupsAllowed())) openPopupSettings(); return; }
-        if (r === 'denied') return; // il riquadro c'è stato: si può riprovare
-        try { mod?.openAppNotificationSettings?.(); } catch { /* niente */ }
+        if (r === 'blocked') { try { mod?.openAppNotificationSettings?.(); } catch { /* niente */ } }
         return;
       }
       // permesso dato ma notifiche o canale della chat spenti a mano
@@ -109,9 +119,11 @@ export async function askPermission(key: PermKey, s: PermState): Promise<void> {
       try { mod?.openBatterySettings?.(); } catch { /* niente */ }
       return;
     case 'camera':
-    case 'microphone': {
-      const r = await requestRuntime(key === 'camera' ? PermissionsAndroid.PERMISSIONS.CAMERA : PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
-      if (r === 'never_ask_again') openAppSettings();
+    case 'microphone':
+    case 'localNetwork': {
+      const perm = key === 'camera' ? PermissionsAndroid.PERMISSIONS.CAMERA
+        : key === 'microphone' ? PermissionsAndroid.PERMISSIONS.RECORD_AUDIO : (LOCAL_NETWORK as never);
+      if ((await requestRuntime(perm)) === 'blocked') openAppSettings();
       return;
     }
     case 'nfc':
@@ -128,7 +140,8 @@ export function changePermission(key: PermKey): void {
     case 'battery': try { mod?.openBatterySettings?.(); } catch { /* niente */ } return;
     case 'nfc': try { mod?.openNfcSettings?.(); } catch { /* niente */ } return;
     case 'camera':
-    case 'microphone': openAppSettings(); return;
+    case 'microphone':
+    case 'localNetwork': openAppSettings(); return;
   }
 }
 
@@ -149,7 +162,18 @@ async function notificationsGranted(): Promise<boolean> {
   return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS).catch(() => true);
 }
 
+/** Il riquadro di Android. `blocked`: il telefono non l'ha nemmeno mostrato (rifiutato due volte, o «Non chiedere
+ *  più»), quindi serve la pagina dell'app. Se invece il riquadro c'è stato e l'utente l'ha chiuso o ha detto no,
+ *  Android risponde lo stesso «never_ask_again»: si distingue dal tempo, perché senza riquadro la risposta è immediata
+ *  (sull'S25 il 3/12 chiudere il riquadro con Indietro portava alla pagina dell'app). */
 async function requestRuntime(perm: (typeof PermissionsAndroid.PERMISSIONS)[keyof typeof PermissionsAndroid.PERMISSIONS] | undefined) {
-  if (!perm) return 'never_ask_again' as const;
-  try { return await PermissionsAndroid.request(perm); } catch { return 'never_ask_again' as const; }
+  if (!perm) return 'blocked' as const;
+  const t0 = Date.now();
+  try {
+    const r = await PermissionsAndroid.request(perm);
+    if (r === 'never_ask_again') return Date.now() - t0 < 500 ? ('blocked' as const) : ('denied' as const);
+    return r;
+  } catch {
+    return 'blocked' as const;
+  }
 }

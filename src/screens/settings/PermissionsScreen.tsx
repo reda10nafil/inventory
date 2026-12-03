@@ -30,6 +30,7 @@ const CHAT: Row[] = [
   { key: 'notifications', icon: 'notifications', color: '#EC4899', title: 'Notifiche', why: 'I messaggi dei colleghi e gli avvisi arrivano anche con l’app chiusa.' },
   { key: 'overlay', icon: 'chat-bubble', color: '#3B82F6', title: 'Chat a bolla', why: 'La bolla tonda della chat sopra le altre app («Mostra sopra le altre app»).' },
   { key: 'microphone', icon: 'mic', color: '#EF4444', title: 'Microfono', why: 'Per le chiamate audio e video e i messaggi vocali in chat.' },
+  { key: 'localNetwork', icon: 'wifi', color: '#6366F1', title: 'Rete locale', why: 'Per parlare con i telefoni del team sullo stesso Wi-Fi del negozio, anche senza internet.' },
   { key: 'battery', icon: 'battery-charging-full', color: '#10B981', title: 'Batteria senza limiti', why: 'Il telefono non ferma Syncro Flow: messaggi e rete del team restano attivi.' },
   { key: 'autostart', icon: 'restart-alt', color: '#F97316', title: 'Avvio automatico', why: 'Su questo telefono va accesa anche qui, se no i messaggi si fermano dopo aver chiuso l’app dalle recenti.' },
 ];
@@ -41,13 +42,14 @@ const STOCK: Row[] = [
 ];
 
 /** Le voci che si possono accendere e leggere: contano nel riepilogo «x di y attive». */
-const COUNTED: PermKey[] = ['notifications', 'overlay', 'microphone', 'battery', 'camera', 'nfc'];
+const COUNTED: PermKey[] = ['notifications', 'overlay', 'microphone', 'localNetwork', 'battery', 'camera', 'nfc'];
 
 type Status = 'on' | 'off' | 'none' | 'check' | 'free';
 
 function statusOf(s: PermState, key: Row['key']): Status {
   if (key === 'photos') return 'free';
   if (key === 'autostart') return 'check';
+  if (key === 'localNetwork' && s.localNetwork === null) return 'free'; // prima di Android 17 non si chiede
   const on = isOn(s, key);
   return on === null ? 'none' : on ? 'on' : 'off';
 }
