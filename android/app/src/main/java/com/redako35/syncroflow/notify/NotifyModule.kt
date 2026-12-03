@@ -298,8 +298,9 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     }
   }
 
-  /** La foto per la bolla: icona adattiva di 108 parti, con la foto rotonda nelle 72 centrali (la zona che Android
-   *  mostra sempre) e il resto trasparente: tonda su ogni telefono, senza riquadro intorno. */
+  /** La foto per la bolla: icona adattiva di 108 parti, piena (niente trasparenze: MIUI le dipinge di nero). La foto
+   *  quadrata sta nelle 84 centrali, il bordo esterno, che Android non mostra, prende il colore medio della foto.
+   *  Ogni telefono la ritaglia con la sua forma: cerchio sul Samsung, quadrato su MIUI. */
   private fun bubbleFace(dataUri: String): IconCompat? {
     if (!dataUri.startsWith("data:image")) return null
     return try {
@@ -308,9 +309,15 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
       val bytes = Base64.decode(dataUri.substring(comma + 1), Base64.DEFAULT)
       val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
       val full = AVATAR_PX * 108 / 72
+      val photoPx = full * 84 / 108
+      val side = minOf(raw.width, raw.height)
+      val square = Bitmap.createBitmap(raw, (raw.width - side) / 2, (raw.height - side) / 2, side, side)
+      val photo = Bitmap.createScaledBitmap(square, photoPx, photoPx, true)
       val out = Bitmap.createBitmap(full, full, Bitmap.Config.ARGB_8888)
-      val inset = (full - AVATAR_PX) / 2f
-      Canvas(out).drawBitmap(round(raw, AVATAR_PX), inset, inset, null)
+      val canvas = Canvas(out)
+      canvas.drawColor(Bitmap.createScaledBitmap(photo, 1, 1, true).getPixel(0, 0) or 0xFF000000.toInt())
+      val inset = (full - photoPx) / 2f
+      canvas.drawBitmap(photo, inset, inset, null)
       IconCompat.createWithAdaptiveBitmap(out)
     } catch (e: Exception) {
       Log.w(TAG, "foto della bolla non letta", e)
