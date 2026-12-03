@@ -56,6 +56,17 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
    */
   @ReactMethod
   fun bubble(m: ReadableMap, promise: Promise) {
+    // dove la bolla del telefono è quadrata (Poco, MIUI) la bolla tonda la disegna l'app (ChatHeads), se può comparire
+    // sopra le altre app; senza permesso risponde `overlay` e la chat lo chiede. `square`: l'utente ha scelto la quadrata.
+    val square = m.hasKey("square") && m.getBoolean("square")
+    if (BUBBLES_WORK && !ROUND_SHAPE && !square) {
+      if (!ChatHeads.canDraw(ctx)) return promise.resolve("overlay")
+      val convId = m.getString("convId") ?: return promise.resolve("error")
+      val name = m.getString("group")?.ifEmpty { null } ?: m.getString("senderName") ?: "Collega"
+      ChatHeads.show(ctx, convId, headPhoto(m.getString("senderPhoto") ?: ""), name, expand = true)
+      ctx.currentActivity?.let { a -> a.runOnUiThread { a.moveTaskToBack(true) } }
+      return promise.resolve("ok")
+    }
     val state = bubbleState(m.getString("convId") ?: "")
     if (state != "ok") {
       if (state == "off") openBubbleSettings()
@@ -65,6 +76,21 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     // l'app va dietro: resta la bolla aperta sopra quello che c'è sotto, come il tasto bolla di WhatsApp
     ctx.currentActivity?.let { a -> a.runOnUiThread { a.moveTaskToBack(true) } }
     promise.resolve("ok")
+  }
+
+  /** La pagina «Mostra sopra le altre app» di Syncro Flow: serve alla bolla tonda dell'app (ChatHeads). */
+  @ReactMethod
+  fun openOverlaySettings() {
+    try {
+      val i = Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))
+      ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+      Log.w(TAG, "impostazione «sopra le altre app» non aperta", e)
+      try {
+        ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      } catch (_: Exception) { }
+    }
   }
 
   @ReactMethod
@@ -346,6 +372,21 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     }
   }
 
+  /** La foto della bolla tonda dell'app (ChatHeads): rotonda, abbastanza grande per 56 dp. */
+  private fun headPhoto(dataUri: String): Bitmap? {
+    if (!dataUri.startsWith("data:image")) return null
+    return try {
+      val comma = dataUri.indexOf(',')
+      if (comma < 0) return null
+      val bytes = Base64.decode(dataUri.substring(comma + 1), Base64.DEFAULT)
+      val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+      round(raw, HEAD_PX)
+    } catch (e: Exception) {
+      Log.w(TAG, "foto della testa non letta", e)
+      null
+    }
+  }
+
   private fun round(src: Bitmap, size: Int): Bitmap {
     val side = minOf(src.width, src.height)
     val square = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
@@ -365,6 +406,7 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     const val NOTIFICATION_ID = 4790
     const val KEEP = 6
     const val AVATAR_PX = 128
+    const val HEAD_PX = 192
     const val BUBBLE_HEIGHT_DP = 560
     private val history = HashMap<String, MutableList<Line>>()
 

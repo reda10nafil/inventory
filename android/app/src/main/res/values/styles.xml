@@ -5,4 +5,10 @@
     <item name="colorPrimary">@color/colorPrimary</item>
     <item name="android:statusBarColor">#ffffff</item>
   </style>
+  <!-- 3/12: la chat piccola della bolla tonda dell'app (HeadChatActivity.kt): finestra trasparente sopra le altre app -->
+  <style name="HeadChatTheme" parent="AppTheme">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+  </style>
 </resources>

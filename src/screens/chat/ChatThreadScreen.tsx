@@ -21,7 +21,7 @@ import { clock, contactName, presenceLabel, statusLabel, threadItems, threadSubt
 import { LIMITS } from '../../../utils/chat/wire';
 import type { Message } from '../../../utils/chat/types';
 import { StatusTicks } from './StatusTicks';
-import { bubblesAvailable, openChatBubble } from '../../services/chat/notify';
+import { bubblesAvailable, openChatBubble, openOverlaySettings, type BubbleResult } from '../../services/chat/notify';
 import { popupOf } from '../../../utils/chat/notify';
 import { useInBubble } from './bubbleMode';
 
@@ -139,9 +139,23 @@ export default function ChatThreadScreen() {
     const last = [...(list ?? [])].reverse().find((m) => m.kind === 'text' && m.from !== st.me.id);
     const from = conv.kind === 'direct' ? conv.id : last?.from ?? '';
     const base = popupOf(st, conv, { id: '', conv: conv.id, from, kind: 'text', text: '', at: Date.now(), arrivedAt: Date.now() });
-    const r = await openChatBubble(base);
+    bubbleDone(await openChatBubble(base), base);
+  };
+
+  const bubbleDone = (r: BubbleResult, base: Parameters<typeof openChatBubble>[0]) => {
     // la chat passa nella bolla: nell'app si torna indietro, se no riaprendo l'app la stessa chat chiuderebbe la bolla
     if (r === 'ok') router.back();
+    // 3/12: dove la bolla del telefono è quadrata (Poco, MIUI) quella tonda la disegna l'app: serve il permesso
+    if (r === 'overlay') {
+      Alert.alert(
+        'Bolla tonda',
+        'Su questo telefono la bolla del sistema è quadrata. Per averla tonda, con la foto, Syncro Flow deve poter comparire sopra le altre app.\n\nTocca «Consenti», accendi «Mostra sopra le altre app» per Syncro Flow, torna qui e tocca di nuovo il tasto bolla.',
+        [
+          { text: 'Usa la bolla quadrata', onPress: () => { void openChatBubble(base, true).then((r2) => bubbleDone(r2, base)); } },
+          { text: 'Consenti', onPress: openOverlaySettings },
+        ],
+      );
+    }
     if (r === 'off') Alert.alert('Chat a bolla', 'Accendi le bolle per Syncro Flow: scegli «Tutte», torna qui e tocca di nuovo il tasto.');
     else if (r === 'unsupported') Alert.alert('Chat a bolla', 'Questo telefono non ha le bolle (servono Android 11 o più recente).');
     else if (r === 'error') Alert.alert('Chat a bolla', 'La bolla non si è aperta. Controlla che le notifiche di Syncro Flow siano accese.');

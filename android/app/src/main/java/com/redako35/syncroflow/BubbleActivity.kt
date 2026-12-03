@@ -17,7 +17,7 @@ import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnable
  * dell'app, che vive nello stesso processo (`ChatBridgeProvider` in `contexts/ChatContext.tsx`). Se l'app non è aperta
  * la bolla lo dice e offre di aprirla.
  */
-class BubbleActivity : ReactActivity() {
+open class BubbleActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     // come MainActivity: react-native-screens non sa ripristinare lo stato salvato
     super.onCreate(null)

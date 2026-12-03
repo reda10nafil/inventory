@@ -9,7 +9,8 @@ const mod: {
   status(): Promise<boolean>;
   openSettings(): void;
   showInfo(tag: string, title: string, text: string): Promise<boolean>;
-  bubble(p: ChatPopup): Promise<BubbleResult>;
+  bubble(p: ChatPopup & { square?: boolean }): Promise<BubbleResult>;
+  openOverlaySettings?(): void;
   bubbleStatus(convId: string): Promise<BubbleResult>;
   front?(): Promise<'app' | 'bubble' | 'none'>;
   /** false sotto Android 11 (niente bolle) */
@@ -19,15 +20,21 @@ const mod: {
 export const popupsAvailable = !!mod;
 
 /** `ok`: la bolla si è aperta; `off`: le bolle sono spente per l'app (si aprono le impostazioni); `unsupported`:
- *  Android troppo vecchio o APK senza bolle. */
-export type BubbleResult = 'ok' | 'off' | 'unsupported' | 'error';
+ *  Android troppo vecchio o APK senza bolle; `overlay`: su questo telefono la bolla tonda la disegna l'app e manca il
+ *  permesso «Mostra sopra le altre app» (la chat lo chiede, o si usa la bolla quadrata del telefono). */
+export type BubbleResult = 'ok' | 'off' | 'unsupported' | 'error' | 'overlay';
 
 export const bubblesAvailable = !!mod && Platform.OS === 'android' && (Platform.Version as number) >= 30 && mod.bubbles !== false;
 
 /** Il tasto bolla dentro una conversazione: la chat diventa la finestrella rotonda sopra le altre app. */
-export async function openChatBubble(p: ChatPopup): Promise<BubbleResult> {
+export async function openChatBubble(p: ChatPopup, square = false): Promise<BubbleResult> {
   if (!mod?.bubble || !bubblesAvailable) return 'unsupported';
-  try { return await mod.bubble(p); } catch { return 'error'; }
+  try { return await mod.bubble(square ? { ...p, square } : p); } catch { return 'error'; }
+}
+
+/** La pagina del telefono dove si permette a Syncro Flow di comparire sopra le altre app (bolla tonda). */
+export function openOverlaySettings(): void {
+  try { mod?.openOverlaySettings?.(); } catch { /* niente */ }
 }
 
 export async function showMessagePopup(p: ChatPopup): Promise<boolean> {
