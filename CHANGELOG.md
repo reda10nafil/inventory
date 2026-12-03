@@ -4,6 +4,13 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-03 (sera) — Avvisi moderni, ticket 34 (ramo `claude/adoring-dijkstra-345d95`, non unito su `main`)
+
+- Gli avvisi di sistema di Android sono sostituiti da toast in alto (con «Annulla» dove si può), conferme in una finestra dal basso (rossa per eliminare) ed errori scritti sopra il pulsante che salva; librerie sonner-native, @gorhom/bottom-sheet 5, pressto.
+- Home: «Elimina» sui prodotti scelti li sposta subito nel cestino, il toast offre «Annulla».
+- Corretto sul Poco: la finestra con un testo restava chiusa in fondo.
+- tsc 0, jest 1027 superati; provati sul web e sul Poco (conferma e toast). Restano 20 avvisi nei campi personalizzati (altra sessione).
+
 ## 2026-12-03 (sera) — Backup completo, ticket 59 (ramo `claude/wizardly-haibt-5febf6`, unito su `main` col sì dell'utente, `c98a1c8`)
 
 - Impostazioni › Dati e backup › «Backup e ripristino»: un file JSON con tutto il setup (prodotti, Cronologia, chat, campi, modelli, impostazioni, anche le funzioni future), senza segreti; copie sul telefono, su Google Drive con l'accesso Google, file da scaricare; intervallo giorno, settimana, mese o solo a mano.
