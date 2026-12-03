@@ -4,11 +4,11 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
-## 2026-12-03 (pomeriggio) — Difetti urgenti, mappa 7 (ramo `claude/admiring-murdock-622b10`, non su `main`)
+## 2026-12-03 (pomeriggio) — Difetti urgenti, mappa 7 (ramo `claude/admiring-murdock-622b10`, unito su `main` col sì dell'utente)
 
 - Editor del campo in ordine fisso; campo Foto con Galleria e Fotocamera; chi ha fatto la cosa nella Scheda e nel PDF; avatar con la foto in Home e Cronologia; un solo campo «Altezza» per chi aveva Arredamento; la chat conferma un messaggio solo dopo averlo salvato.
 - Tipo di pelle: già a posto nel codice dal 23/11. Mappa 7 con le decisioni dell'utente su backup, import e codici; da fare: backup completo, codici WMS, import.
-- tsc 0, jest 992 superati; provato sul web; prova sul Poco in CRONOLOGIA.
+- tsc 0, jest 992 superati; provato sul web e sul Poco (APK `23a34e1`, chat nei due sensi); dettagli in CRONOLOGIA.
 
 ## 2026-12-03 — Vault per area e grafo del codice
 
