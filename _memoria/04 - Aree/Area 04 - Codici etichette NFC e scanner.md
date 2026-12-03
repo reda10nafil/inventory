@@ -22,6 +22,12 @@ l'NFC o scritto a mano, e apre la cosa giusta. Gli stessi lettori servono dentro
 
 **Provato sui telefoni**
 
+- Tag ad app chiusa, 3/12 sera, Poco X3 Pro, tag vero (APK `92ac82f`, branch `claude/registro-e-tag-nfc-c13a6e`):
+  app chiusa, chiusa dalle recenti, in secondo piano → si apre la cosa del tag; app davanti → ignorato. Il tag passa
+  da `NfcTagActivity` (ponte invisibile). Contro la schermata bianca dopo la chiusura dalle recenti c'è `FrameKick`,
+  non ancora visto in azione su un blocco vero. Il registro attività (`SyncroLog`) scrive ogni passo. Fonte:
+  `CRONOLOGIA.md`, 3/12 sera (2).
+
 - NFC, 26/11, telefono Samsung: scrivere e sostituire un tag funzionava; la lettura dallo Scanner no, ed è stata
   corretta lo stesso giorno. Con la fotocamera accesa il Samsung spegne l'NFC: per questo lo Scanner ha due modi
   separati, Fotocamera e NFC. Fonte: solo i messaggi dei commit `03a8f35`, `e87a5a6`, `8dddc34` (in `CRONOLOGIA.md`
@@ -68,6 +74,11 @@ l'NFC o scritto a mano, e apre la cosa giusta. Gli stessi lettori servono dentro
 - **Fotocamera che può restare accesa** sotto un'automazione aperta dal QR — *Stato da verificare*.
 
 ## Difetti noti
+
+- Tag ad app chiusa dopo la chiusura dalle recenti (Poco, MIUI): a volte Android non manda frame e la schermata resta
+  bianca finché l'app non va in pausa. `FrameKick` (3/12) dovrebbe sbloccarla da solo: non ancora provato su un blocco vero.
+- Un tag riscritto su un altro telefono può aprire la cosa di prima se il cambio del team non è ancora arrivato
+  (il collegamento per UID vince sul testo). Visto sul Poco il 3/12 alle 21:05.
 
 - Il seriale GS1 può ripetersi dopo un'eliminazione definitiva; l'anteprima GS1 mostra un lotto che il link non avrà
   (prova del 22/11).

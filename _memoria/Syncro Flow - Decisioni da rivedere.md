@@ -47,6 +47,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale al 3/12 pomeriggio** | **329** | |
 | Aggiunte il 3/12 sera (backup completo, ticket 59): import, export e backup 8 | 8 | 3/12 |
 | **Totale al 3/12 sera** | **337** | |
+| Aggiunte il 3/12 sera (registro attività e tag NFC, `claude/registro-e-tag-nfc-c13a6e`): metodo di lavoro 3, codici NFC 3 | 6 | 3/12 |
+| **Totale con questo branch** | **343** | |
 
 ## Le domande aperte per l'utente (36)
 
