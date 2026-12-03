@@ -45,8 +45,9 @@ al secondo».
 
 Ordine: V1 → V2 → (C1 risposta) C2 → (A1 risposta) A2 → S1 → L1 → APK unico → L2 → resoconto.
 
-**Stato al 2/12 sera** (branch `claude/rete-fase2b`): V1, C1, C2, A1, A2, S1 e L1 sono fatti. V2 è in parte: lato
-ricevente e rete sotto i 100 ms; il mittente aspetta il ridisegno di React, per cui il totale Poco → S25 è 228 ms.
+**Stato al 3/12 mattina** (branch `claude/rete-fase2b`): V1, C1, C2, A1, A2, S1 e L1 sono fatti. V2: il mittente
+non aspetta più il ridisegno di React (139 → 15 ms); Poco → S25 dal tocco allo schermo p50 92 ms, p95 114 ms (il
+2/12 erano 228 e 257).
 L2 è in parte: Wi-Fi Poco → S25 misurato; internet con il nuovo APK, raffica dal computer e S25 → Poco non provati.
 L'anteprima delle foto non è fatta. Numeri in `rete-resoconto.md`.
 

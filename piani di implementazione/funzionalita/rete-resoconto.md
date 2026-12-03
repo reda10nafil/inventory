@@ -196,8 +196,42 @@ lento). La causa probabile è letta nel codice, non misurata a parte: il punto d
 `useEffect` di `useShared`, quindi solo dopo che React ha ridisegnato le schermate che usano l'inventario. La rete
 (26 ms) e il telefono che riceve (circa 60 ms) sono già sotto i 100.
 
-Prossimo passo: far partire la modifica dal cambio di stato del contesto, prima del ridisegno. Quanto si guadagna è
-da misurare.
+Prossimo passo: far partire la modifica dal cambio di stato del contesto, prima del ridisegno. Fatto il 3 dicembre,
+qui sotto.
+
+### Seconda prova (3 dicembre, 05:10-05:12, APK `SyncroFlow-3dic-u-rete3.apk`, commit `1a3f710`)
+
+Stessa prova: sei modifiche della nota di PROVA-RETE-1 sul Poco, lette sull'S25 nella schermata «Rete del team».
+
+| Tappa | Metà delle volte entro | 95 su 100 entro |
+| --- | --- | --- |
+| Dal tocco di «Salva» alla partenza (Poco) | 15 ms | 26 ms |
+| Viaggio (metà andata e ritorno) | 50 ms | 51 ms |
+| Attesa in coda sull'S25 | 0,0 ms | 0,1 ms |
+| Apertura della busta | 4,8 ms | 7 ms circa |
+| Scrittura nei dati | 3,1 ms | 4,8 ms circa |
+| Fino allo schermo (S25) | 26 ms | 36 ms |
+| **Totale, dal tocco allo schermo** | **92 ms** | **114 ms** |
+
+Le due cifre «circa» erano coperte in parte da un'icona sullo schermo dell'S25.
+
+Il mittente è sceso da 139 a 15 ms. Con questi numeri l'obiettivo dei 100 ms è raggiunto a metà delle volte, ma non
+nel caso peggiore (114 ms). Il Wi-Fi in quel momento era più lento di ieri (50 ms invece di 26 per il viaggio): con il
+viaggio di ieri il totale sarebbe intorno ai 70 ms, ma questa è una stima, non una misura.
+
+Come si è trovato il ritardo (registri dell'app sul Poco, versione provvisoria con i tempi nel log):
+- il gestore di «Salva» e le modifiche al contesto durano 2-4 ms;
+- React ridisegna in un microtask messo in coda al **primo** setState; il motore manda la busta in un microtask suo
+  (`defer`, per mettere scheda e Cronologia in una busta sola). Con il setState prima, la busta aspettava il
+  ridisegno: 130-150 ms sul Poco;
+- correzione: `syncHub.now` porta la modifica al motore **prima** del setState (`contexts/InventoryContext.tsx`),
+  e la Modifica non fa un setState inutile prima di salvare (`src/screens/product/EditScreen.tsx`);
+- tentativo scartato: far partire la busta dal tocco (`onTouchEndCapture`). Con la nuova architettura il gestore del
+  pulsante arriva prima del tocco, quindi non serviva (commit `f1ed239`, annullato con `f2b9a1b`).
+
+Limite: la correzione vale per le modifiche dell'inventario (prodotti e Cronologia). Le altre schermate che fanno un
+setState prima di chiamare il contesto aspettano ancora il ridisegno; le impostazioni condivise (posizioni, campi,
+modelli) passano ancora dall'effetto di `useShared`.
 
 Non provati sui telefoni:
 - **la strada internet con questo APK**: la coda nuova, le buste raggruppate in una richiesta e il freno sono provati

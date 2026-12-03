@@ -3,6 +3,17 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 3 dicembre 2026, mattina — Rete del team: la modifica parte prima del ridisegno (`claude/rete-fase2b`)
+
+- **Codice** (`b2097a0`, `1a3f710`): `syncHub.now` porta prodotti e Cronologia al motore subito, prima del setState;
+  la Modifica non fa un setState inutile prima di salvare. Un tentativo dal tocco (`f1ed239`) è stato annullato
+  (`f2b9a1b`): con la nuova architettura il gestore del pulsante arriva prima del tocco.
+- **Prove**: jest 982 superati, tsc 0. APK `SyncroFlow-3dic-u-rete3.apk` su S25 e Poco con `install -r`.
+  Sei modifiche Poco → S25 sul Wi-Fi: dal tocco allo schermo p50 92 ms, p95 114 ms (mittente 15 ms invece di 139).
+- **Trovato**: il doppio beep a 3000 Hz che suonava sull'S25 era l'avviso «Batteria bassa» (sotto il 15%, ogni
+  minuto, `App.tsx`), che non compare tra le notifiche.
+- **Aperto**: internet con il nuovo APK, raffica dal computer, S25 → Poco, anteprima delle foto.
+
 ## 2 dicembre 2026, sera — Rete del team, seconda parte (`claude/rete-fase2b`)
 
 - **Mappa 6** (`funzionalita/map-6-rete-veloce.md`). Decisioni dell'utente:
