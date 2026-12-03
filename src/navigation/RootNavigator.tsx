@@ -132,7 +132,7 @@ export default function RootNavigator() {
       <Stack.Screen name="SettingsHardware" component={HardwareScreen} options={{ headerShown: true, headerTitle: 'Scanner e NFC' }} />
       <Stack.Screen name="SettingsSounds" component={SoundsScreen} options={{ headerShown: true, headerTitle: 'Suoni e notifiche' }} />
       <Stack.Screen name="SettingsAppearance" component={AppearanceScreen} options={{ headerShown: true, headerTitle: 'Aspetto' }} />
-      <Stack.Screen name="SettingsPermissions" component={PermissionsScreen} options={{ headerShown: true, headerTitle: 'Permessi del telefono' }} />
+      <Stack.Screen name="SettingsPermissions" component={PermissionsScreen} options={{ headerShown: true, headerTitle: 'Permessi e autorizzazioni' }} />
       <Stack.Screen name="SettingsTrash" component={TrashScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsShare" component={ShareScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsSector" component={SectorTemplatesScreen} options={{ headerShown: false }} />

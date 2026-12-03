@@ -113,10 +113,12 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
   }
 
   /**
-   * La schermata Permessi (3/12): cosa è acceso adesso. `notifApp`: notifiche dell'app; `overlay`: sopra le altre app
-   * (bolla tonda); `battery`: fuori dal risparmio batteria; `miui`: telefono Xiaomi (c'è anche l'avvio automatico);
-   * `updated`: quando l'app è stata installata o aggiornata (MIUI spegne il permesso della bolla a ogni aggiornamento,
-   * così la schermata si ripropone).
+   * La schermata Permessi e autorizzazioni (3/12), per ogni telefono Android: cosa è acceso adesso. `notifApp`: notifiche
+   * dell'app; `overlay`: sopra le altre app (bolla tonda); `battery`: fuori dal risparmio batteria e senza il limite
+   * «Limitata» sull'attività in background; `nfc`: on / off / none (il telefono non ce l'ha); `autostart`: il telefono
+   * ha una sua pagina «Avvio automatico» (Xiaomi, Huawei, Honor, Oppo, Realme, OnePlus, Vivo, Asus...), che però non si
+   * può leggere; `updated`: quando l'app è stata installata o aggiornata (alcuni telefoni spengono il permesso della
+   * bolla a ogni aggiornamento, così la schermata si ripropone).
    */
   @ReactMethod
   fun permissions(promise: Promise) {
@@ -125,9 +127,12 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
       m.putBoolean("notifApp", NotificationManagerCompat.from(ctx).areNotificationsEnabled())
       m.putBoolean("overlay", ChatHeads.canDraw(ctx))
       val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-      m.putBoolean("battery", Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(ctx.packageName))
-      m.putBoolean("miui", Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true) ||
-        Build.BRAND.lowercase().let { it == "xiaomi" || it == "redmi" || it == "poco" })
+      val unrestricted = Build.VERSION.SDK_INT < 28 ||
+        !(ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isBackgroundRestricted
+      m.putBoolean("battery", unrestricted && (Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(ctx.packageName)))
+      val nfc = android.nfc.NfcAdapter.getDefaultAdapter(ctx)
+      m.putString("nfc", if (nfc == null) "none" else if (nfc.isEnabled) "on" else "off")
+      m.putBoolean("autostart", autostartIntent() != null)
       @Suppress("DEPRECATION")
       m.putDouble("updated", ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime.toDouble())
       promise.resolve(m)
@@ -154,10 +159,35 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     openFirst(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
   }
 
-  /** Xiaomi: la lista «Avvio automatico» della Sicurezza; se manca, le informazioni dell'app. */
+  /** La pagina «Avvio automatico» del telefono, se la marca ne ha una; altrimenti le informazioni dell'app. */
   @ReactMethod
   fun openAutostartSettings() {
-    openFirst(Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))
+    openFirst(autostartIntent() ?: appDetails())
+  }
+
+  /** Le impostazioni NFC del telefono (l'app non può accenderlo da sola). */
+  @ReactMethod
+  fun openNfcSettings() {
+    openFirst(Intent(android.provider.Settings.ACTION_NFC_SETTINGS))
+  }
+
+  /** Le informazioni dell'app, con la voce Autorizzazioni: da qui si toglie anche un permesso già dato. */
+  @ReactMethod
+  fun openAppSettings() {
+    openFirst(appDetails())
+  }
+
+  private fun appDetails() = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+
+  /** Le pagine «Avvio automatico» note delle varie marche: la prima che il telefono ha e che si può aprire.
+   *  I pacchetti sono dichiarati in <queries> del manifest, se no da Android 11 non si vedono. */
+  private fun autostartIntent(): Intent? {
+    for ((pkg, cls) in AUTOSTART) {
+      val i = Intent().setClassName(pkg, cls)
+      val info = try { ctx.packageManager.resolveActivity(i, 0) } catch (_: Exception) { null } ?: continue
+      if (info.activityInfo?.exported == true) return i
+    }
+    return null
   }
 
   private fun openFirst(i: Intent) {
@@ -518,6 +548,21 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
   private data class Line(val senderId: String, val name: String, val photo: String, val text: String, val at: Long)
 
   companion object {
+    private val AUTOSTART = listOf(
+      "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+      "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+      "com.huawei.systemmanager" to "com.huawei.systemmanager.optimize.process.ProtectActivity",
+      "com.hihonor.systemmanager" to "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+      "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+      "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
+      "com.oplus.safecenter" to "com.oplus.safecenter.startupapp.StartupAppListActivity",
+      "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+      "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+      "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager",
+      "com.asus.mobilemanager" to "com.asus.mobilemanager.autostart.AutoStartActivity",
+      "com.letv.android.letvsafe" to "com.letv.android.letvsafe.AutobootManageActivity",
+    )
+
     const val TAG = "SyncroNotify"
     const val CHANNEL_ID = "chat-messages"
     const val INFO_CHANNEL_ID = "app-alerts"

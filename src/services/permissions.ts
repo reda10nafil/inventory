@@ -1,20 +1,24 @@
-// Permessi del telefono (3/12, richiesta dell'utente): all'installazione l'app mostra in una schermata tutto quello che
-// le serve per funzionare al meglio, e ogni «Consenti» porta dritto alla pagina giusta del telefono. Stato e pagine
-// vengono dal modulo Android `SyncroNotify` (`android/.../notify/NotifyModule.kt`); fuori da Android non c'è niente.
+// Permessi e autorizzazioni (3/12, richiesta dell'utente): per ogni telefono Android l'app mostra tutto quello che le
+// serve per funzionare al meglio, cosa è acceso e cosa no, e ogni tasto porta dritto alla pagina giusta del telefono.
+// Stato e pagine vengono dal modulo Android `SyncroNotify` (`android/.../notify/NotifyModule.kt`); fuori da Android non
+// c'è niente. Solo quello che l'app usa davvero: posizione, microfono e contatti non servono e non si chiedono.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import { openOverlaySettings, openPopupSettings, popupsAllowed } from './chat/notify';
 
 type Native = {
-  permissions?(): Promise<{ notifApp: boolean; overlay: boolean; battery: boolean; miui: boolean; updated: number }>;
+  permissions?(): Promise<{ notifApp: boolean; overlay: boolean; battery: boolean; nfc: NfcState; autostart: boolean; updated: number }>;
   openBatterySettings?(): void;
   openAppNotificationSettings?(): void;
   openAutostartSettings?(): void;
+  openNfcSettings?(): void;
+  openAppSettings?(): void;
 };
 
 const mod: Native | undefined = Platform.OS === 'android' ? NativeModules.SyncroNotify : undefined;
 
-export type PermKey = 'notifications' | 'overlay' | 'battery' | 'camera';
+export type PermKey = 'notifications' | 'overlay' | 'battery' | 'camera' | 'nfc';
+export type NfcState = 'on' | 'off' | 'none';
 
 export type PermState = {
   /** notifiche dell'app e pop-up della chat */
@@ -24,8 +28,10 @@ export type PermState = {
   /** fuori dal risparmio batteria: messaggi e rete del team con l'app chiusa */
   battery: boolean;
   camera: boolean;
-  /** telefono Xiaomi: c'è anche l'avvio automatico, che non si può leggere */
-  miui: boolean;
+  /** NFC per le etichette: acceso, spento o assente sul telefono */
+  nfc: NfcState;
+  /** il telefono ha una sua pagina «Avvio automatico» (non si può leggere se è accesa) */
+  autostart: boolean;
   /** installazione o ultimo aggiornamento dell'app (ms) */
   updated: number;
 };
@@ -43,14 +49,20 @@ export async function readPermissions(): Promise<PermState | null> {
     const n = await mod.permissions();
     const camera = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA).catch(() => false);
     const notifications = n.notifApp && (await popupsAllowed());
-    return { notifications, overlay: n.overlay, battery: n.battery, camera, miui: n.miui, updated: n.updated };
+    return { notifications, overlay: n.overlay, battery: n.battery, camera, nfc: n.nfc ?? 'none', autostart: !!n.autostart, updated: n.updated };
   } catch {
     return null;
   }
 }
 
+/** Acceso? `null` se il telefono non ce l'ha (NFC). */
+export function isOn(s: PermState, k: PermKey): boolean | null {
+  if (k === 'nfc') return s.nfc === 'none' ? null : s.nfc === 'on';
+  return s[k];
+}
+
 export function missing(s: PermState, keys: PermKey[] = IMPORTANT): PermKey[] {
-  return keys.filter((k) => !s[k]);
+  return keys.filter((k) => isOn(s, k) === false);
 }
 
 /** All'avvio: la schermata si mostra se manca qualcosa di importante e non è già stata vista per questa installazione
@@ -94,10 +106,32 @@ export async function askPermission(key: PermKey, s: PermState): Promise<void> {
       return;
     case 'camera': {
       const r = await requestRuntime(PermissionsAndroid.PERMISSIONS.CAMERA);
-      if (r === 'never_ask_again') void Linking.openSettings().catch(() => {});
+      if (r === 'never_ask_again') openAppSettings();
       return;
     }
+    case 'nfc':
+      try { mod?.openNfcSettings?.(); } catch { /* niente */ }
+      return;
   }
+}
+
+/** Una riga già accesa: la pagina dove spegnerla o cambiarla (un permesso dato si toglie solo dal telefono). */
+export function changePermission(key: PermKey): void {
+  switch (key) {
+    case 'notifications': try { mod?.openAppNotificationSettings?.(); } catch { /* niente */ } return;
+    case 'overlay': openOverlaySettings(); return;
+    case 'battery': try { mod?.openBatterySettings?.(); } catch { /* niente */ } return;
+    case 'nfc': try { mod?.openNfcSettings?.(); } catch { /* niente */ } return;
+    case 'camera': openAppSettings(); return;
+  }
+}
+
+/** Le informazioni dell'app sul telefono (voce Autorizzazioni). */
+export function openAppSettings(): void {
+  try {
+    if (mod?.openAppSettings) mod.openAppSettings();
+    else void Linking.openSettings().catch(() => {});
+  } catch { /* niente */ }
 }
 
 export function openAutostartSettings(): void {

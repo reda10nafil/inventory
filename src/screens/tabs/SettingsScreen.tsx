@@ -283,9 +283,9 @@ export default function SettingsScreen() {
               <AppIcon name="verified-user" size={24} color={t.colors.onData} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={styles.settingTitle}>Permessi del telefono</Text>
+              <Text style={styles.settingTitle}>Permessi e autorizzazioni</Text>
               <Text style={styles.settingDescription}>
-                Notifiche, chat a bolla, batteria, fotocamera
+                Notifiche, bolla, batteria, fotocamera, NFC: cosa è attivo
               </Text>
             </View>
           </View>
