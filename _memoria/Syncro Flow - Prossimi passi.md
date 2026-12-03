@@ -9,12 +9,12 @@ sources: {"AGENTS.md": "f4c19deb549eae82b6a05357eb5f87d189f4ad85b219ba04fedde5da
 ---
 # Syncro Flow - Prossimi passi
 
-Ordine al 2 dicembre 2026. L'ordine completo dei lavori è in `piani di implementazione/funzionalita/map-4.md` (ticket 35-53).
+Ordine al 3 dicembre 2026.
 
-1. **Rete del team, seconda parte** (la prima è su `main`, provata su tre dispositivi il 2/12): unione automatica senza scelte, schermata della rete con latenza e carico, alleggerimento automatico, prove di carico e capacità misurata. Prima la mappa; decisione aperta su cosa succede ai dati di chi entra. Poi APK nuovo con le correzioni del 2/12. Se tocca Supabase serve il sì dell'utente.
-2. **Chat**: pop-up, suoni, bolla e permessi fatti il 3/12, su `main` e GitHub (`9fed2e6`). Prossimo: chiamate audio e video e messaggi vocali (microfono e fotocamera già nella schermata dei permessi).
-3. **Primo avvio**: Accedi con Google, Registrati con Google, Entra con l'invito (ACC3).
-4. Prove ancora da fare sui telefoni: «Togli dal team», cambio di ruolo da un delegato, consumo di batteria del servizio «Raggiungibile».
-5. Rivedere con l'utente `DECISIONI_DA_RIVEDERE.md`; aggiungere in `CRONOLOGIA.md` la voce del 2/12 (chat e team).
+1. **Difetti urgenti scelti dall'utente** (uno alla volta, col suo sì sull'ordine): import dei prodotti che non funziona ([[Area 06 - Import export e backup]]); editor dei campi con i pezzi che si scambiano e anteprima del campo Foto ([[Area 01 - Campi e moduli]]); codici sbagliati ed EAN, da chiarire con l'utente ([[Area 04 - Codici etichette NFC e scanner]]); operatore assente nella Cronologia ([[Area 17 - Cronologia]]); foto del profilo ([[Area 13 - Team operatori e profilo]]); messaggio perso sul Poco ([[Area 11 - Chat]]).
+2. **Rete del team, resto**: quattro difetti noti, prove con tre telefoni, strada internet col nuovo APK ([[Area 15 - Rete e telefoni]]).
+3. **Backup automatico a programma** (ticket 54, scelto dall'utente il 2/12 per dopo la chat) e **primo avvio** di un telefono nuovo (ACC3).
+4. Poi l'ordine di `piani di implementazione/funzionalita/map-4.md`.
+5. Rivedere con l'utente [[Syncro Flow - Decisioni da rivedere]] (322 scelte, mai riviste) e le 36 domande aperte.
 
 Fonti: [PROJECT.md](../PROJECT.md), [CHANGELOG.md](../CHANGELOG.md).

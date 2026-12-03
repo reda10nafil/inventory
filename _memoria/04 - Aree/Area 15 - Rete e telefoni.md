@@ -1,0 +1,120 @@
+---
+status: "active"
+project: "syncro-flow"
+type: "reference"
+kind: "area"
+title: "Area 15 - Rete e telefoni"
+stato: "In uso su due telefoni e un computer, con difetti noti; molte prove ancora da fare"
+fonti_lette: "2026-12-03"
+---
+# Area 15 - Rete e telefoni
+
+Sintesi al 3 dicembre 2026 (`main` a `bbbd0e9`). Sezione 15 dell'[elenco del 3/12](../../piani%20di%20implementazione/funzionalita/da-fare-3-dicembre.md).
+Se questa nota e una fonte dicono cose diverse, vale la fonte. Panoramica: [[Syncro Flow - Panoramica]].
+
+## Che cosa fa
+
+Tiene uguali su tutti i telefoni del team prodotti, Cronologia e impostazioni (posizioni, scaffali, campi, layout,
+automazioni, contatti, categorie, GS1). Ogni telefono lavora anche senza rete. Le modifiche passano da sole: prima sul
+Wi-Fi, da internet solo col permesso del titolare, o tramite un collega ponte. Il titolare vede «Rete del team».
+
+## Fatto e verificato
+
+**Provato sui telefoni** (S25 Ultra del titolare; Poco X3 Pro del responsabile; computer con l'app web, operatore
+«da remoto»). Fonte: `rete-resoconto.md`, dove non è scritto altro.
+- 2/12, 15:15-15:40: prima unione (dopo, tutti con 26 prodotti e 54 movimenti); internet computer → S25; ponte
+  computer → S25 → Poco; Wi-Fi diretto Poco → S25; chat tramite ponte (prima ferma, corretta in `6820439`).
+- 2/12, 15:45-16:00, tempi precisi: chat S25 → computer via internet 0,08-0,25 s; chat Poco → S25 sul Wi-Fi
+  0,1-0,3 s; prodotto nuovo con 4 foto dal computer: scheda in circa 0,2 s sull'S25 e 0,35 s sul Poco, foto in
+  circa 1,6 s e 1,8 s. Poi Cronologia uguale sui tre (58 eventi, 28 prodotti).
+- 2/12, 16:52-16:55: sei modifiche Poco → S25 sul Wi-Fi, dal tocco allo schermo **228 ms** la metà delle volte e
+  **257 ms** nel caso peggiore (95 su 100). Il Poco ci metteva 139 ms a far partire la modifica.
+- 3/12, 05:10-05:12 (`1a3f710`): stessa prova, **92 ms** la metà delle volte e **114 ms** nel caso peggiore; partenza
+  dal Poco in 15 ms, viaggio 50 ms (anche CRONOLOGIA «3 dicembre 2026, mattina»). Limiti: sei modifiche, solo
+  Poco → S25, solo Wi-Fi; «schermo» vuol dire elenco aggiornato, non pixel; due cifre coperte in parte da un'icona.
+
+**Solo test automatici** (jest sul computer, telefoni finti con motore e cifratura veri; 982 test il 3/12 mattina).
+Carico con 3, 10, 25, 50 e 100 telefoni: alla fine tutti uguali; ingresso di tutti in 1,0 s con 3 telefoni, 8,2 s
+con 25, 113 s con 100; con 5.000 prodotti 14,7 ms di calcolo per modifica (prima 42). Solo in jest anche: coda, buste
+raggruppate e freno su internet; ponti oltre i 60 collegamenti per telefono; chat durante un invio grosso.
+
+**Limiti di Supabase Realtime** (documentazione letta il 2/12; `rete-resoconto.md`, mappa 6). Piano gratuito, quello
+del progetto: 200 collegamenti insieme, 100 messaggi al secondo, busta fino a 256 KB, 2 milioni di messaggi al mese
+(Pro: 500, 500, 3.000 KB, 5 milioni). Ogni busta conta 2. Stima: via internet 10 operatori reggono circa 4,4
+modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa 110.000 modifiche al mese.
+
+## Che cosa manca
+
+- ***Fatto ma mai provato sui telefoni***: foto sul Wi-Fi a pezzi (mappa 5); strada internet con l'APK nuovo,
+  raffica di modifiche dal computer, tempi da S25 a Poco (mappa 6, L2); più di 60 telefoni con i telefoni ponte.
+- ***Fatto in parte***: sotto i 100 ms anche nel caso peggiore (V2); invio veloce anche per posizioni, campi e
+  modelli (oggi solo prodotti e Cronologia); prova con 3 o più telefoni veri e risposta a «quanti operatori» (L2);
+  schermata «Persone e telefoni» rifatta, con l'interruttore Automatico / Solo rete locale / Solo questo telefono (NET4).
+- ***Non iniziato***: anteprima delle foto arrivate (C2); modem con più nodi Wi-Fi, modem senza internet, rete
+  ospiti che isola i telefoni (NET0, NET3); prova sul campo con uno lontano e uno in magazzino (CF-T6); canali
+  privati per ogni spazio su internet (NET2); scelta del piano Supabase; pulizia quando un telefono esce per sempre
+  dal team; computer nel Wi-Fi del team (limite del browser); permesso «Rete locale» da dichiarare con targetSdk 37.
+- ***Stato da verificare***: consumo di batteria del servizio «Raggiungibile» (mai misurato); se l'ultimo freno
+  (40 ÷ telefoni, `6d7b1e5`) è nell'app installata (per il resoconto sui telefoni c'era ancora quello a 80, che
+  può superare i 100 messaggi al secondo); il vecchio codice di rete da togliere (sezione 28).
+
+## Difetti noti
+
+- Una riga cancellata entro 10 secondi dall'arrivo dal team torna indietro (NET1): costo della protezione scelta.
+- Codici `LOG-anno-N` uguali se due telefoni scollegati creano un prodotto insieme (NET1); gli id restano diversi.
+- Il contatore d'uso delle automazioni perde scatti tra telefoni: vince l'ultimo (NET1).
+- Il 2/12 S25 e Poco non si sono ritrovati per 8 minuti dopo un distacco dal Wi-Fi: causa non trovata (`1b0c933`
+  corregge solo i punti che dipendevano dai timer fermi).
+
+## Decisioni prese
+
+**Dell'utente.**
+- 23/11: rete locale come canale principale anche senza internet, internet quando c'è, con un interruttore.
+- 1/12: tutta l'app offline first; lavorare anche da un'altra città mentre in magazzino lavorano; provare il Wi-Fi
+  del magazzino coi suoi nodi; interfaccia da rifare. Per ora c'è un solo modem, i nodi forse più avanti.
+- 2/12: «una rete mesh che gestisca carichi e corsie per tutta l'app», «tutto istantaneo, automatico e visibile in
+  un grafico». **Un account è un'azienda**: chi entra prende i dati del team, chi esce o viene tolto li perde se non
+  ha un backup. Ordine delle corsie lasciato all'agente (CRONOLOGIA «2 dicembre 2026, sera»; `account-una-azienda.md`).
+
+**Scelte dell'agente, mai riviste dall'utente** (tutte in [[Syncro Flow - Decisioni da rivedere]]).
+- Non si riusano il vecchio centro né WatermelonDB. Vince il cambio più recente, campo per campo.
+- Giacenze ricalcolate dai movimenti (due vendite insieme = −2). Scrive solo chi è attivo e non «Solo lettura».
+- Sei corsie: controllo, tempo reale (chiamate), schede, chat, recupero, foto; la chat passa davanti dopo 300 ms.
+- Freno su internet a max(5, 40 ÷ telefoni su internet) buste al secondo, per restare nel piano gratuito. Servizio
+  Android «Raggiungibile» acceso in partenza: tiene sveglio il processore e consuma di più.
+
+## Domande aperte per l'utente
+
+- D20 — Supabase: resta il piano gratuito o si passa a quello a pagamento? Il progetto di oggi è quello definitivo?
+- D22 — Il servizio «Raggiungibile» deve partire acceso? Senza numero (ticket 36): il magazzino ha internet sempre?
+  Che modem c'è? Quanti telefoni, e chi lavora da lontano?
+
+## Codice e grafo
+
+- **Rete nuova, tutta su `main`**: `utils/sync/*.ts` (replica, hlc, engine, lanes, netQueue, metrics, stockMerge,
+  collections, wire) e `src/services/sync/` (`hub.ts`, `teamSync.ts`, `useShared.ts`: una riga in ogni contesto
+  condiviso). Strade: `src/services/chat/lanTransport.ts` (porta 47821), `broadcastTransport.ts`.
+  Schermate: `src/screens/team/TeamNetworkScreen.tsx` (coi grafici del 3/12, `e76fbc3`: una loro prova sui telefoni
+  non è scritta) e `TeamDataCard.tsx`.
+- **Vecchio centro, non riusato** (mappa 5, decisione D1): `src/services/meshServer.ts`, `meshSync.ts`,
+  `src/db/sync.ts`. La vecchia «Rete del negozio» (RETE0, 24/11) è `src/screens/settings/StoreNetworkScreen.tsx`,
+  `contexts/StoreNetworkContext.tsx`, `utils/storeNetwork.ts`: tolta dalle Impostazioni il 2/12, si apre ancora da
+  un indirizzo. Per l'elenco (sezione 28) è codice vecchio da togliere, *Stato da verificare*. `meshAuth.ts` lo
+  usa solo `meshServer.ts`; le fonti non dicono se si toglie: da verificare.
+- Grafo: `graphify explain "useShared.ts"` (contesti condivisi) e `graphify path "teamSync.ts" "lanTransport.ts"`.
+
+## Ticket e fonti
+
+- [Ticket 10](../../piani%20di%20implementazione/funzionalita/issues/10-sincronizzazione.md),
+  [Ticket 36](../../piani%20di%20implementazione/funzionalita/issues/36-telefoni-collegati.md) (NET0-NET4)
+- [rete-resoconto](../../piani%20di%20implementazione/funzionalita/rete-resoconto.md) (prove e numeri),
+  [map-5](../../piani%20di%20implementazione/funzionalita/map-5-rete.md),
+  [map-6](../../piani%20di%20implementazione/funzionalita/map-6-rete-veloce.md)
+- [CRONOLOGIA](../../piani%20di%20implementazione/CRONOLOGIA.md), voci «2 dicembre 2026, sera», «3 dicembre 2026,
+  mattina» e «mattina (2)»; [PIANO_IMPLEMENTAZIONE](../../piani%20di%20implementazione/PIANO_IMPLEMENTAZIONE.md),
+  fase 3 (del 20/10, scritta sul vecchio centro); [PROJECT](../../PROJECT.md), «Blocchi e rischi aperti»
+- [DECISIONI_DA_RIVEDERE](../../piani%20di%20implementazione/DECISIONI_DA_RIVEDERE.md), righe del 2/12 di
+  `claude/mesh-offline` e `claude/rete-fase2b`
+
+Aree collegate: [[Area 11 - Chat]], [[Area 12 - Chiamate]], [[Area 13 - Team operatori e profilo]],
+[[Area 16 - Accesso cloud e primo avvio]], [[Area 27 - Prove collaudo e pulizia]]

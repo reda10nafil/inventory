@@ -3,6 +3,14 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 3 dicembre 2026, mattina (6) — Vault per area e grafo del codice (`claude/keen-tesla-1d0958`, solo documenti)
+
+- **Vault** `_memoria/`: `Syncro Flow - Panoramica.md` (che cos'è l'app, com'è fatta, stato di ogni area, i sei difetti urgenti scelti dall'utente); 23 note in `04 - Aree/`, una per sezione dell'elenco `funzionalita/da-fare-3-dicembre.md` (21-25 e 29 insieme, 27 e 28 insieme), scritte leggendo ticket, mappe, resoconti e questa cronologia; `Ticket e mappe.md` (54 ticket con la loro area); `Syncro Flow - Decisioni da rivedere.md` (le 322 righe di `DECISIONI_DA_RIVEDERE.md` raggruppate per area, contate con uno script; nessuna mai rivista dall'utente; mancano le scelte del 26/11-1/12 e del 3/12); `03 - Resources/Grafo del codice.md`.
+- **Grafo**: `.graphifyignore` esclude `syncro_flow_flutter/`; `graphify update .`: 6878 nodi, 18579 archi. Controllato che tutti i file di codice di `contexts/`, `src/screens`, `src/services`, `utils/`, `components/` e `android/.../java` abbiano nodi. Limiti: `ChatHeads.kt` letto in parte (errore alla riga 47), file `.sql` assenti, le domande a frasi libere pescano i titoli dei piani.
+- **Dal ramo `claude/suoni-notifiche`** (11 commit di soli piani mai uniti): portati `funzionalita/richieste-utente-2-dicembre.md` e `issues/54-backup-automatico-e-programmato.md`. Restano su quel ramo la sua voce del 2/12 in questa cronologia e gli aggiornamenti di `map-4.md` e dei ticket 35-36 (il merge va in conflitto qui).
+- **Incongruenze trovate tra le fonti** (scritte nelle note delle aree 11 e 18): `suoni-e-notifiche.md` dice ancora «non su main»; i ticket 37, 38 e 44 descrivono la chat del 1/12; per «SecondaProvaPoco» non si sa da quale APK né per quale strada.
+- `CLAUDE.md` e `AGENTS.md`: ogni sessione parte da Panoramica, nota dell'area e grafo.
+
 ## 3 dicembre 2026, mattina (5) — Permessi e autorizzazioni per tutti i telefoni Android (`claude/upbeat-fermi-0b7836`)
 
 - `a4a82ec`, `427b42a`, `3a1d68f`, `9b42ba6`, `8babffb`: schermata «Permessi e autorizzazioni» (`src/screens/settings/PermissionsScreen.tsx`, `src/services/permissions.ts`, `notify/NotifyModule.kt`). Si apre da sola alla prima apertura dopo installazione o aggiornamento se manca notifiche, bolla o batteria; poi resta in Impostazioni. Per ogni voce: stato chiaro (Attivo, Non attivo, Non presente su questo telefono, Da controllare, Sempre disponibile) e un tasto che porta alla pagina giusta («Consenti», «Attiva», «Apri», «Modifica» per cambiarla quando si vuole). Riepilogo «x di y attive».

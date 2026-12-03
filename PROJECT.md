@@ -5,9 +5,9 @@ Sintesi per riprendere il lavoro. **Non sostituisce** le fonti in `piani di impl
 [CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md), ordine dei lavori in
 [map-4.md](piani%20di%20implementazione/funzionalita/map-4.md), scelte prese senza l'utente in
 [DECISIONI_DA_RIVEDERE.md](piani%20di%20implementazione/DECISIONI_DA_RIVEDERE.md). Cronologia breve in
-[CHANGELOG.md](CHANGELOG.md), vault in [`_memoria/`](_memoria/VAULT-INDEX.md).
+[CHANGELOG.md](CHANGELOG.md), vault in [`_memoria/`](_memoria/VAULT-INDEX.md). **Quadro dell'app, area per area: [Panoramica](_memoria/Syncro%20Flow%20-%20Panoramica.md)** e le note in `_memoria/04 - Aree/`.
 
-**Aggiornato:** 2 dicembre 2026, su `main` a `97d5260` (GitHub `reda10nafil/inventory`).
+**Aggiornato:** 3 dicembre 2026, su `main` (GitHub `reda10nafil/inventory`): vault per area e grafo rifatto. Le sezioni sotto sullo stato delle funzioni sono del 2-3/12.
 
 ## Che cos'è
 
@@ -43,8 +43,7 @@ prodotto SaaS separato e non si tocca da qui.
 - Prove su due telefoni veri (S25 Ultra titolare, Poco X3 Pro responsabile) e sul computer (app web): chat nei due
   versi con nomi e spunte; invito e ingresso nel team; permessi delegati dal titolare; Poco raggiungibile a schermo
   spento per 10 minuti; ultimo accesso corretto (versione r).
-- Grafo del codice aggiornato a `97d5260` il 2/12 (7322 nodi): `graphify query` risponde su `utils/chat/engine.ts` e
-  `src/services/chat/lanTransport.ts`.
+- Grafo del codice aggiornato il 3/12 senza `syncro_flow_flutter/` (6878 nodi, 18579 archi, 359 comunità, solo AST): copre `contexts/`, `src/screens`, `src/services` (sync, chat), `utils/`, la parte Android (`notify/`, `sound/`, `teamlink/`). Comandi provati e limiti in `_memoria/03 - Resources/Grafo del codice.md`.
 
 **Non verificato o non provato**: «Togli dal team» e cambio di ruolo da un delegato; consumo di batteria del servizio
 «Raggiungibile»; accesso Google e cloud su due telefoni (ticket 36); NFC e mesh dell'inventario su dispositivo reale.
@@ -70,11 +69,9 @@ prodotto SaaS separato e non si tocca da qui.
 
 ## Prossimo passo
 
-1. **Rete del team, seconda parte**: mappa (Wayfinder), poi unione automatica, schermata della rete con latenza e
-   carico, alleggerimento automatico, prove di carico con un numero di capacità. Decisione aperta: chi entra con dati
-   suoi prende quelli del team o si uniscono? Poi APK nuovo con le correzioni del 2/12.
-2. Poi avvisi e suoni della chat (CHAT5), poi il primo avvio (Google o invito). Ordine completo in `map-4.md`.
-3. Elenco completo di tutto ciò che resta (29 aree, 36 domande aperte), dal 3/12: `piani di implementazione/funzionalita/da-fare-3-dicembre.md`. La prossima sessione parte da lì, con la scelta dell'utente.
+1. **Difetti urgenti scelti dall'utente il 3/12**: import rotto; editor dei campi (pezzi che si scambiano, anteprima del campo Foto); codici sbagliati ed EAN; operatore assente nella Cronologia; foto del profilo; messaggio perso sul Poco. Ognuno è descritto nella nota della sua area (tabella nella Panoramica).
+2. Poi: resto della rete del team, backup automatico a programma (ticket 54, portato su `main` il 3/12), primo avvio (ACC3), e l'ordine di `map-4.md`.
+3. Tutto il lavoro aperto, riga per riga: `piani di implementazione/funzionalita/da-fare-3-dicembre.md`. Le 322 scelte da rivedere con l'utente, per area: `_memoria/Syncro Flow - Decisioni da rivedere.md`.
 
 ## Regole che valgono sempre
 

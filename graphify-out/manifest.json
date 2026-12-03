@@ -516,9 +516,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1796291965.8156404,
-    "seen": 1796292060.0479915,
-    "ast_hash": "e30c827d1b4eba60628ac2c938c6f21a",
+    "mtime": 1796292856.3635576,
+    "seen": 1796295521.3477092,
+    "ast_hash": "93fcf0f4e275fb83a229b758320f530d",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1440,9 +1440,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796291965.496041,
-    "seen": 1796292060.0479915,
-    "ast_hash": "ae07eaa36be6989f8d694b50fa144ce4",
+    "mtime": 1796292848.4615002,
+    "seen": 1796295521.3477092,
+    "ast_hash": "0740446666669015c31095615cba9519",
     "semantic_hash": ""
   },
   "piani di implementazione/CRONOLOGIA.md": {
@@ -4746,33 +4746,33 @@
     "semantic_hash": ""
   },
   "_memoria/03 - Resources/03 - Resources.md": {
-    "mtime": 1796291965.8392372,
-    "seen": 1796292060.0479915,
-    "ast_hash": "fd7330d81c42ed3d182e94c35d150b84",
+    "mtime": 1796295500.3697045,
+    "seen": 1796295521.3487093,
+    "ast_hash": "12e3d3b4d4c2b04312ee4b59be3e8300",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Continuit\u00e0.md": {
-    "mtime": 1796291965.8392372,
-    "seen": 1796292060.0479915,
-    "ast_hash": "94811728aaa36ca4135153aac2d868a7",
+    "mtime": 1796292962.1344366,
+    "seen": 1796295521.3487093,
+    "ast_hash": "9b650102566852acb6a347fc6692e651",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Mappa.md": {
-    "mtime": 1796291965.8402376,
-    "seen": 1796292060.0479915,
-    "ast_hash": "1f50c01cd76e0632214a2cda8d5a3ce7",
+    "mtime": 1796295500.3697045,
+    "seen": 1796295521.3487093,
+    "ast_hash": "81c8095b50a6be1d19eb78a9ff173e24",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Prossimi passi.md": {
-    "mtime": 1796291965.8402376,
-    "seen": 1796292060.0479915,
-    "ast_hash": "a24d5d408a620092eda01c247a7a622a",
+    "mtime": 1796295500.3697045,
+    "seen": 1796295521.3487093,
+    "ast_hash": "4ff5a6c9b77ee9e456797c3f6a91f381",
     "semantic_hash": ""
   },
   "_memoria/VAULT-INDEX.md": {
-    "mtime": 1796291965.8402376,
-    "seen": 1796292060.0479915,
-    "ast_hash": "35fb898a63d9533fcda058af4051d692",
+    "mtime": 1796295500.3697045,
+    "seen": 1796295521.3487093,
+    "ast_hash": "b9ca0e8f6a0c3c5629fd2980ba0aa0d4",
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/da-fare-3-dicembre.md": {
@@ -4797,6 +4797,186 @@
     "mtime": 1796291965.8296733,
     "seen": 1796292060.0479915,
     "ast_hash": "7e509e412e778bcfa23df10008f5de8d",
+    "semantic_hash": ""
+  },
+  "_memoria/03 - Resources/Grafo del codice.md": {
+    "mtime": 1796292682.3978324,
+    "seen": 1796295521.3487093,
+    "ast_hash": "e1b86151edb1e889ffb53397eb7e1944",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/04 - Aree.md": {
+    "mtime": 1796295463.9911795,
+    "seen": 1796295521.3487093,
+    "ast_hash": "bc1539c496b4a264f7bcb0ab53332a3a",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 01 - Campi e moduli.md": {
+    "mtime": 1796293427.886289,
+    "seen": 1796295521.3487093,
+    "ast_hash": "2a7b47125718d7075db23f6a598102e4",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 02 - Inventario e magazzino.md": {
+    "mtime": 1796293470.027858,
+    "seen": 1796295521.3487093,
+    "ast_hash": "fd3df6a9e48f4740127edb9433e304f8",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 03 - Scaffali.md": {
+    "mtime": 1796293504.589783,
+    "seen": 1796295521.3487093,
+    "ast_hash": "faa6dea940641c9bd02ec954b0748bdd",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 04 - Codici etichette NFC e scanner.md": {
+    "mtime": 1796293025.5657067,
+    "seen": 1796295521.3487093,
+    "ast_hash": "407c262626522b1509c7f86b96deb4af",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 05 - Foto.md": {
+    "mtime": 1796293087.3840406,
+    "seen": 1796295521.3487093,
+    "ast_hash": "9d76da53faaedf7fb56679c2d588d278",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 06 - Import export e backup.md": {
+    "mtime": 1796295479.6126614,
+    "seen": 1796295521.3487093,
+    "ast_hash": "5274cd5c885ac0e2ee48d09035fba548",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 07 - Automazioni.md": {
+    "mtime": 1796293403.178341,
+    "seen": 1796295521.3487093,
+    "ast_hash": "9bb6436b5353b6f954d70cd34f2e1690",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 08 - Ordini e documenti.md": {
+    "mtime": 1796293138.358647,
+    "seen": 1796295521.3487093,
+    "ast_hash": "2318c91c236a19a3464d95536ad46df2",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 09 - Navigatore del magazzino.md": {
+    "mtime": 1796293549.8108306,
+    "seen": 1796295521.3487093,
+    "ast_hash": "53cf771292f3710fa433874c7f7b8169",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 10 - Arrivo merce e sistemazione.md": {
+    "mtime": 1796293193.015745,
+    "seen": 1796295521.3487093,
+    "ast_hash": "6cea41350383918b1754f2b292ad64a2",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 11 - Chat.md": {
+    "mtime": 1796293401.7042835,
+    "seen": 1796295521.3487093,
+    "ast_hash": "3583a49aa08c982bcb307e5d86cfe398",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 12 - Chiamate.md": {
+    "mtime": 1796293359.2611878,
+    "seen": 1796295521.3487093,
+    "ast_hash": "73efe33a9a9d45d2701261619debd3ad",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 13 - Team operatori e profilo.md": {
+    "mtime": 1796293296.716699,
+    "seen": 1796295521.3487093,
+    "ast_hash": "f61d1fec428988b46230639896202642",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 14 - Compiti.md": {
+    "mtime": 1796293072.5160966,
+    "seen": 1796295521.3487093,
+    "ast_hash": "2887fb841425f0852501f46d2e34b073",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 15 - Rete e telefoni.md": {
+    "mtime": 1796293519.2771075,
+    "seen": 1796295521.3487093,
+    "ast_hash": "f4f5874ee75dbef956bd3eae7df5af2d",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 16 - Accesso cloud e primo avvio.md": {
+    "mtime": 1796293545.9674768,
+    "seen": 1796295521.3487093,
+    "ast_hash": "20222af88389762c753b0990ee5dd4a5",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 17 - Cronologia.md": {
+    "mtime": 1796293549.8098245,
+    "seen": 1796295521.3487093,
+    "ast_hash": "342d45bb96e2b152c0ca3320cfa342fd",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 18 - Notifiche suoni e permessi.md": {
+    "mtime": 1796293359.2622106,
+    "seen": 1796295521.3487093,
+    "ast_hash": "12eab1d157cbf1ab106e298540fd83ab",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 19 - Clienti e vendita.md": {
+    "mtime": 1796293549.8088214,
+    "seen": 1796295521.3487093,
+    "ast_hash": "f4495c20f1b86547dc2a941b2673810f",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 20 - Cruscotto e registro uso.md": {
+    "mtime": 1796293258.4810803,
+    "seen": 1796295521.3487093,
+    "ast_hash": "35324f107b2ecb359bf9353150e1aa73",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 21 - Blocchi futuri.md": {
+    "mtime": 1796293394.461959,
+    "seen": 1796295521.3487093,
+    "ast_hash": "056155eb5f426e1395b627d3f0bf4a28",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 26 - Interfaccia.md": {
+    "mtime": 1796293405.5133722,
+    "seen": 1796295521.3487093,
+    "ast_hash": "a1ea7ec69ca5c57ec1c95884584624cc",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Area 27 - Prove collaudo e pulizia.md": {
+    "mtime": 1796295479.4218662,
+    "seen": 1796295521.3487093,
+    "ast_hash": "f2422a1a0e6dc64cbf17e56c97ce6d83",
+    "semantic_hash": ""
+  },
+  "_memoria/04 - Aree/Ticket e mappe.md": {
+    "mtime": 1796295479.6116583,
+    "seen": 1796295521.3487093,
+    "ast_hash": "1c3b4e1335951d4ea25671e6c2efb6d5",
+    "semantic_hash": ""
+  },
+  "_memoria/Syncro Flow - Decisioni da rivedere.md": {
+    "mtime": 1796293291.207859,
+    "seen": 1796295521.3487093,
+    "ast_hash": "cdaa036e1fa1d4b833d75202c2673c48",
+    "semantic_hash": ""
+  },
+  "_memoria/Syncro Flow - Panoramica.md": {
+    "mtime": 1796292813.2648103,
+    "seen": 1796295521.3487093,
+    "ast_hash": "a93595f09da5e8b05ad16c79b2835087",
+    "semantic_hash": ""
+  },
+  "piani di implementazione/funzionalita/issues/54-backup-automatico-e-programmato.md": {
+    "mtime": 1796295479.5335045,
+    "seen": 1796295521.357654,
+    "ast_hash": "c0b982fcd02f28e0959194e0b260432d",
+    "semantic_hash": ""
+  },
+  "piani di implementazione/funzionalita/richieste-utente-2-dicembre.md": {
+    "mtime": 1796295479.5335045,
+    "seen": 1796295521.3586528,
+    "ast_hash": "e56dd4dd706891d6320d671279f350e2",
     "semantic_hash": ""
   }
 }

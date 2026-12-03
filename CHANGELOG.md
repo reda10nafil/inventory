@@ -4,6 +4,13 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-03 — Vault per area e grafo del codice
+
+- Vault: [Panoramica](_memoria/Syncro%20Flow%20-%20Panoramica.md) dell'app, 23 note in `_memoria/04 - Aree/` (cosa fa, fatto e provato con il telefono, manca, difetti, decisioni, domande, codice, fonti), indice dei 54 ticket, le 322 decisioni da rivedere raggruppate per area (mai riviste dall'utente), nota su come interrogare il grafo.
+- Grafo rifatto senza `syncro_flow_flutter/` (`.graphifyignore`): 6878 nodi. `CLAUDE.md` e `AGENTS.md` dicono di partire da vault e grafo.
+- Portati su `main` dal ramo `claude/suoni-notifiche` il ticket 54 (backup automatico) e `richieste-utente-2-dicembre.md`; il resto di quel ramo (aggiornamenti di map-4 e ticket 35-36, voce di CRONOLOGIA del 2/12) resta lì.
+- Solo documenti: nessun codice cambiato.
+
 ## 2026-12-03 — Bolla tonda dell'app e Permessi e autorizzazioni
 
 - Su `main` e GitHub (`9fed2e6`, dal branch `claude/upbeat-fermi-0b7836`): la bolla della chat la disegna l'app su tutti

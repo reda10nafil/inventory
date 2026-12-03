@@ -14,4 +14,5 @@ Rules:
 ## Memoria del progetto
 
 - Stato attuale: `PROJECT.md`. Cronologia breve: `CHANGELOG.md`. Registro dettagliato e piani: `piani di implementazione/` (non spostarli).
-- Vault Obsidian: `_memoria/` (leggere `VAULT-INDEX.md` e la Mappa a inizio sessione). A fine lavoro: skill `checkpoint-sessione` con `--cwd "D:/FurInventory Pro/inventory"`.
+- Vault Obsidian: `_memoria/`. A inizio sessione leggere `Syncro Flow - Panoramica.md` (quadro dell'app e stato di ogni area), poi la nota dell'area su cui si lavora in `_memoria/04 - Aree/`; `VAULT-INDEX.md` elenca tutte le note. Come interrogare il grafo, con i comandi provati: `_memoria/03 - Resources/Grafo del codice.md`. A fine lavoro: skill `checkpoint-sessione` con `--cwd "D:/FurInventory Pro/inventory"`.
+- `syncro_flow_flutter/` è fuori dal grafo (`.graphifyignore`): è un altro prodotto.
