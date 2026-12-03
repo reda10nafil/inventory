@@ -66,7 +66,7 @@ object ChatHeads {
       try {
         attach(ctx.applicationContext)
         val f = face ?: return@post
-        if (photo != null) f.setImageBitmap(photo) else f.setImageDrawable(ctx.packageManager.getApplicationIcon(ctx.packageName))
+        f.setImageBitmap(photo ?: appFace(ctx))
         f.contentDescription = "Chat con $name"
         ChatHeads.convId = convId
         setUnread(if (expand) 0 else unread)
@@ -83,6 +83,22 @@ object ChatHeads {
       if (convId != null && convId != ChatHeads.convId) return@post
       dismiss()
     }
+  }
+
+  /** Senza foto (gruppo, collega senza foto): l'icona dell'app in un cerchio, come la bolla di sistema. */
+  private fun appFace(ctx: Context): Bitmap {
+    val px = NotifyModule.HEAD_PX
+    val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(out)
+    val path = android.graphics.Path().apply { addCircle(px / 2f, px / 2f, px / 2f, android.graphics.Path.Direction.CW) }
+    c.clipPath(path)
+    c.drawColor(0xFFFFFFFF.toInt())
+    val icon = ctx.packageManager.getApplicationIcon(ctx.packageName)
+    // un'icona adattiva va allargata: il suo disegno utile sta nelle 72 parti centrali di 108
+    val extra = if (icon is android.graphics.drawable.AdaptiveIconDrawable) px * 18 / 72 else 0
+    icon.setBounds(-extra, -extra, px + extra, px + extra)
+    icon.draw(c)
+    return out
   }
 
   /** La conversazione è stata letta (aperta nella chat piccola): via il numero. */
@@ -131,7 +147,9 @@ object ChatHeads {
       WindowManager.LayoutParams.WRAP_CONTENT,
       WindowManager.LayoutParams.WRAP_CONTENT,
       WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+      // coordinate dall'angolo dello schermo (non da sotto la barra di stato), come la finestra della chat piccola
+      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
       PixelFormat.TRANSLUCENT,
     ).apply {
       gravity = Gravity.TOP or Gravity.START
@@ -199,7 +217,7 @@ object ChatHeads {
     val p = params ?: return
     if (!expanded) { restX = p.x; restY = p.y }
     expanded = true
-    moveTo(ctx.resources.displayMetrics.widthPixels - size() - dp(8), dp(32))
+    moveTo(ctx.resources.displayMetrics.widthPixels - box() - dp(4), openY())
     try {
       val i = Intent(Intent.ACTION_VIEW, NotifyModule.threadUri(id), ctx, HeadChatActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -217,8 +235,18 @@ object ChatHeads {
     }
   }
 
-  /** Dove inizia la chat piccola: sotto la testa aperta. */
-  fun expandedTop(): Int = dp(32) + size() + dp(16)
+  /** La testa con il suo margine (il tondino rosso sporge nel margine). */
+  private fun box(): Int = size() + 2 * dp(4)
+
+  /** Altezza della testa aperta: subito sotto la barra di stato. */
+  private fun openY(): Int {
+    val r = app?.resources ?: return dp(32)
+    val id = r.getIdentifier("status_bar_height", "dimen", "android")
+    return (if (id > 0) r.getDimensionPixelSize(id) else dp(24)) + dp(4)
+  }
+
+  /** Dove inizia la chat piccola: sotto la testa aperta, che così non copre i tasti in alto. */
+  fun expandedTop(): Int = openY() + box() + dp(4)
 
   /** La chat piccola non è più davanti: la testa torna dov'era. */
   fun expandedGone() {
