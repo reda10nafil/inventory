@@ -91,6 +91,15 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
   /** La pagina «Mostra sopra le altre app» di Syncro Flow: serve alla bolla tonda dell'app (ChatHeads). */
   @ReactMethod
   fun openOverlaySettings() {
+    // da Android 11 la pagina standard apre la lista di tutte le app; quella della sola app, con l'interruttore, ha
+    // un'azione nascosta che alcuni telefoni lasciano aprire (MIUI 13 sì, provato da adb): si prova prima quella
+    try {
+      ctx.startActivity(Intent("android.settings.MANAGE_APP_OVERLAY_PERMISSION", Uri.parse("package:${ctx.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      return
+    } catch (e: Exception) {
+      Log.i(TAG, "pagina diretta «sopra le altre app» non disponibile: ${e.javaClass.simpleName}")
+    }
     try {
       val i = Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))
       ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
