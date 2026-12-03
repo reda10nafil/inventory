@@ -149,7 +149,7 @@ export default function ChatThreadScreen() {
     if (r === 'overlay') {
       Alert.alert(
         'Bolla tonda',
-        'Su questo telefono la bolla del sistema è quadrata. Per averla tonda, con la foto, Syncro Flow deve poter comparire sopra le altre app.\n\nTocca «Consenti», accendi «Mostra sopra le altre app» per Syncro Flow, torna qui e tocca di nuovo il tasto bolla.',
+        'Su questo telefono la bolla del sistema è quadrata. Per averla tonda, con la foto, Syncro Flow deve poter comparire sopra le altre app.\n\nTocca «Consenti», scegli Syncro Flow nell'elenco (se compare), accendi «Mostra sopra le altre app», torna qui e tocca di nuovo il tasto bolla.',
         [
           { text: 'Usa la bolla quadrata', onPress: () => { void openChatBubble(base, true).then((r2) => bubbleDone(r2, base)); } },
           { text: 'Consenti', onPress: openOverlaySettings },
