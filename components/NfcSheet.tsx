@@ -53,7 +53,8 @@ export function NfcSheet({ visible, mode, onClose, code = '', self, onRead, onDo
   const [phase, setPhase] = useState<Phase>({ kind: 'attesa' });
   const alive = useRef(false);
   const run = useRef(0); // ogni avvio ha il suo numero: un esito di una lettura annullata non tocca quella dopo
-  const canLink = !!self && self.kind !== 'product';
+  // Prodotti e automazioni non si collegano per UID: il loro tag porta il codice scritto
+  const canLink = !!self && self.kind !== 'product' && self.kind !== 'automation';
 
   const current = (id: number) => alive.current && run.current === id; // finestra ancora aperta, sullo stesso avvio
   const show = (id: number, next: Phase) => { if (current(id)) setPhase(next); };

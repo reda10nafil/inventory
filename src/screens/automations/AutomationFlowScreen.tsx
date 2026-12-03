@@ -1,12 +1,15 @@
 // FurInventory Pro - Automation Flow View (Mappa Concettuale)
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Pressable,
   ScrollView,
   Share,
 } from 'react-native';
-import { confirm } from '../../../utils/feedback';
+import { confirm, toast } from '../../../utils/feedback';
+import { Button } from '../../../components/ui/Button';
+import { NfcSheet } from '../../../components/NfcSheet';
+import { nfcService } from '../../../utils/nfcService';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from '../../navigation/compat';
 import { useAutomations, stepMeta } from '../../../contexts/AutomationsContext';
@@ -27,6 +30,8 @@ export default function AutomationFlowScreen() {
     const router = useRouter();
     const { id } = useLocalSearchParams();
     const { getAutomationById, deleteAutomation } = useAutomations();
+    // Il tag NFC porta lo stesso codice del QR (`AUTO:…`): avvicinato allo Scanner avvia l'automazione
+    const [nfcOpen, setNfcOpen] = useState(false);
 
     const automation = getAutomationById(id as string);
 
@@ -163,11 +168,13 @@ export default function AutomationFlowScreen() {
                         <QRCode value={automation.qrValue} size={180} backgroundColor={t.colors.qrPaper} color={t.colors.qrInk} />
                     </View>
                     <Text style={styles.qrValue}>{automation.qrValue}</Text>
-                    <Text style={styles.qrHint}>Stampa o salva questo QR. Scansionalo per avviare l'automazione.</Text>
-                    <Pressable onPress={handleShare} style={styles.shareButton}>
-                        <AppIcon name="share" size={20} color={t.colors.onButtonSecondary} />
-                        <Text style={styles.shareButtonText}>Condividi</Text>
-                    </Pressable>
+                    <Text style={styles.qrHint}>Stampa il QR o scrivilo su un tag NFC: letto dallo Scanner avvia l'automazione.</Text>
+                    <View style={styles.qrActions}>
+                        {nfcService.available ? (
+                            <Button label="Scrivi su un tag NFC" icon="nfc" onPress={() => setNfcOpen(true)} style={{ flex: 1 }} />
+                        ) : null}
+                        <Button label="Condividi" icon="share" variant="secondary" onPress={handleShare} style={{ flex: nfcService.available ? 0.8 : 1 }} />
+                    </View>
                 </View>
             </ScrollView>
 
@@ -180,6 +187,16 @@ export default function AutomationFlowScreen() {
                     <Text style={styles.runButtonText}>Avvia Automazione</Text>
                 </Pressable>
             </View>
+            {nfcOpen ? (
+                <NfcSheet
+                    visible
+                    mode="scrivi"
+                    code={automation.qrValue}
+                    self={{ kind: 'automation', id: automation.id }}
+                    onClose={() => setNfcOpen(false)}
+                    onDone={(text) => { setNfcOpen(false); toast.success('Tag scritto', text); }}
+                />
+            ) : null}
         </SafeAreaView>
     );
 }
@@ -229,6 +246,7 @@ const useStyles = makeStyles((t) => ({
     qrWrapper: { backgroundColor: t.colors.qrPaper, padding: 16, borderRadius: t.radius.tile, marginBottom: 16 },
     qrValue: { fontSize: 13, color: t.colors.textSecondary, fontFamily: 'monospace', marginBottom: 8 },
     qrHint: { fontSize: 13, color: t.colors.textSecondary, textAlign: 'center', marginBottom: 16 },
+    qrActions: { flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 4 },
     shareButton: {
         flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.colors.buttonSecondary,
         borderWidth: 1, borderColor: t.colors.buttonSecondaryBorder,
