@@ -4,7 +4,7 @@ project: "syncro-flow"
 type: "reference"
 kind: "area"
 title: "Area 06 - Import export e backup"
-stato: "Fatto in parte, con un difetto urgente: per l'utente l'import dei prodotti non funziona"
+stato: "Fatto in parte: backup completo e ripristino fatti (3/12 sera, provati sul web); import ancora da rifare (difetto urgente)"
 fonti_lette: "2026-12-03"
 ---
 # Area 06 - Import export e backup
@@ -17,6 +17,32 @@ Se questa nota e una fonte dicono cose diverse, vale la fonte. Panoramica: [[Syn
 Porta i dati fuori e dentro l'app. Fuori: CSV dei prodotti (anche in uno ZIP con le foto), report di giacenze e di
 movimenti, backup su Google Drive. Dentro: import dei prodotti da un CSV, anche di un altro gestionale, abbinando le
 colonne ai campi. Le voci stanno in Impostazioni › «Dati e backup».
+
+## Aggiornamento del 3 dicembre, sera — backup completo (ticket 59, `claude/wizardly-haibt-5febf6`, non su `main`)
+
+- **Fatto**: Impostazioni › Dati e backup › **Backup e ripristino** (`src/screens/settings/BackupScreen.tsx`). Un file
+  JSON con versione (`syncro-flow-backup`, versione 1) con **tutte** le chiavi della memoria dell'app tranne segreti,
+  rete del team, conti dei backup e altri spazi (`utils/fullBackup.ts`): prodotti, Cronologia, avvisi, chat, campi,
+  modelli, layout, posizioni, scaffali, categorie, contatti, automazioni, GS1, hardware, suoni, stile, profilo.
+- Copie **sul telefono** (ultime 5 file; sul web 3) e su **Google Drive** se il telefono ha fatto «Accedi con Google»
+  (cartella «Syncro Flow»); «Scarica un backup in un file»; elenco con «Scarica» e «Ripristina»; «Ripristina da un
+  file». Intervallo **Ogni giorno / settimana / mese / Solo a mano**, controllato all'apertura e al ritorno in primo
+  piano (`src/services/autoBackup.tsx`). Sostituisce il CSV su Drive una volta al giorno del 26/11.
+- Ripristino: copia «Prima del ripristino», file messo da parte, applicato alla ripartenza prima di caricare i dati
+  (`applyPendingRestore` in `utils/backupService.ts`, `RestoreGate` in `App.tsx`). Nel team è un'unione e i prodotti
+  ripristinati escono dagli «eliminati per sempre» (`Hub`, segno `sync:v1:{spazio}:restored`).
+- **Provato sul web** (3/12, 13:49-13:57): backup automatico all'apertura (21 chiavi, 28 prodotti, 88 eventi, 22
+  messaggi, 48 campi, nessun segreto); ripristino di una copia dopo aver cambiato stile, tolto una conversazione e
+  aggiunto una chiave nuova: tutto come nel backup, chiave nuova tolta, rete del team e chiave segreta intatte;
+  «telefono nuovo» (origine 127.0.0.1, memoria vuota) con «Ripristina da un file»: 28 prodotti e stile, chiavi uguali
+  al file. Intervallo: backup al ritorno in primo piano con «Ogni giorno» (ultimo ieri) e «Ogni settimana» (8 giorni),
+  niente con «Solo a mano» e a 3 giorni. Unica differenza dopo il ripristino: gli avvisi, che l'app ricalcola.
+- **Solo test automatici**: `fullBackup` (11), `syncCollections` (2 nuovi: prodotti ripristinati nel team).
+- **Mai provato**: Google Drive (sul web non c'è l'accesso Google, sul Poco non è fatto); ripristino sul telefono
+  (scelta dell'utente: solo web); file grandi su Android.
+- **Limiti**: la chat torna solo sullo stesso telefono (la chiave segreta non viaggia); le foto rimaste solo sul
+  telefono (non online) non tornano su un altro; il file non è cifrato; il suono personalizzato scelto da un file
+  del telefono resta un percorso locale.
 
 ## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
 
@@ -94,6 +120,8 @@ giorno (commit `82fa17f`, `60be6b2`, `62a8ec7` del 26/11). `CRONOLOGIA.md` non h
 
 - D2 — Import: i prodotti già presenti si aggiornano o si saltano? Le immagini dei link si scaricano? Puoi mandare un
   tuo CSV vero per le prove? (ticket 26, 52)
+- Backup (3/12 sera): il file va cifrato con una parola scelta da te? La chat deve tornare anche su un telefono
+  nuovo (servirebbe portare la sua chiave segreta, cifrata)? Su Drive i backup vecchi si cancellano dopo un po'?
 - D23 — Backup: su Supabase, su Drive o tutti e due? La cartella sul telefono è una copia o il posto principale? Solo
   col Wi-Fi o anche con i dati mobili? Per quanto tempo si tengono? (piano, domande 2-3)
 

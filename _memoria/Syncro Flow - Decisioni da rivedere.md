@@ -45,6 +45,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale** | **322** | 22/11 - 2/12 |
 | Aggiunte il 3/12 (difetti urgenti, mappa 7): campi e moduli 3, Cronologia e team 2, chat 1, interfaccia 1 | 7 | 3/12 |
 | **Totale al 3/12 pomeriggio** | **329** | |
+| Aggiunte il 3/12 sera (backup completo, ticket 59): import, export e backup 8 | 8 | 3/12 |
+| **Totale al 3/12 sera** | **337** | |
 
 ## Le domande aperte per l'utente (36)
 
