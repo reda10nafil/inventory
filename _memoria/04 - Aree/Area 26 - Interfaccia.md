@@ -21,6 +21,8 @@ delle schermate e delle parole (piano UX1).
 
 ## Fatto e verificato
 
+- **Avvisi moderni (ticket 34, 3/12 sera, ramo `claude/adoring-dijkstra-345d95`, non su `main`)**: Alert nativi sostituiti da toast (sonner-native), finestre dal basso (@gorhom/bottom-sheet 5) e pulsanti a molla (pressto), con `utils/feedback.ts`; errori dei moduli in linea (`InlineNotice`). Provati sul web e sul Poco (conferma e toast); non provati sul telefono: «Annulla» nei toast, scelte multiple, scanner con codice sconosciuto. Dettaglio in CRONOLOGIA (3/12 sera).
+
 **Provato sui telefoni** (2/12, `invito-e-collegamento.md`, «Correzioni del 2 dicembre»)
 
 - S25 Ultra e Poco X3 Pro: Home con l'intestazione su una riga, filtri in cima, barra in basso sospesa e

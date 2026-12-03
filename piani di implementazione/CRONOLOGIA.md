@@ -3,6 +3,16 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 3 dicembre 2026, sera — Avvisi moderni al posto degli Alert nativi, ticket 34 (`claude/adoring-dijkstra-345d95`, `7f4e71a`, `d2a8542`, `3905130`, `7385913`; non unito su `main`)
+
+- **Sistema comune** (`utils/feedback.ts`, 21 test): `confirm`, `choose`, `inform`, `toast.success/error/warning/info` (con «Annulla» o un'altra azione, chiave per non ripetere lo stesso avviso dello scanner), errori mostrati dentro la finestra se l'azione fallisce.
+- **Librerie** (tutte JS, nessun codice nativo nuovo): sonner-native 0.24.0 (toast), @gorhom/bottom-sheet 5.2.14 (finestra dal basso, da 4.4.6), pressto 0.8.2 (pulsanti a molla). Componenti: `components/ui/Feedback.tsx`, `Button.tsx`, `InlineNotice.tsx`, `haptics.ts`. `GestureHandlerRootView` alla radice di `App.tsx`, in `Sheet`, nel prezzo di Vendita flash e in `MovementSheet`.
+- **Migrazione**: tutti gli `Alert.alert` di `src/`, `components/`, `hooks/` (circa 170) tranne `FieldInput`, `OptionsEditor`, `FieldsScreen` (20, alla sessione dei campi personalizzati) e `Alert.prompt` dei modelli (solo iOS). `app/` e `template/` non sono importati e non sono stati toccati. Errori dei moduli in linea: Aggiungi, Modifica, costruttore delle automazioni, Conteggio, Tag rapido, Movimento, Codice ed etichetta.
+- **Difetto trovato sul Poco e corretto**: la finestra dal basso con un testo restava chiusa in fondo (BottomSheetScrollView dentro BottomSheetView); ora ScrollView normale.
+- **Prove**: web (localhost:8093): errore in linea di Aggiungi, conferma «Eliminare «C»?» aperta e annullata, toast «Automazione salvata». Poco X3 Pro (APK `7385913`, 16:46): stessa conferma (aperta e annullata), conferma senza testo della Home (APK `3905130`), toast «Automazione salvata». tsc 0; jest 69 file, 1027 superati.
+- **Mai provato**: toast con «Annulla» sul telefono, scelte multiple (`choose`), toast dentro i Modal di Contatti, Categorie e Scanner, scanner con codice sconosciuto (non deve ripetere suono e toast).
+- **Resta**: le schermate (schede, campi, chip) hanno ancora lo stile di prima: cambiano solo avvisi, conferme e alcuni pulsanti. Decisioni nuove: 6 righe in `DECISIONI_DA_RIVEDERE.md` (3/12 sera, ticket 34).
+
 ## 3 dicembre 2026, sera — Backup completo, ripristino e intervalli, ticket 59 (`claude/wizardly-haibt-5febf6`, `c59abbe`, `de3ef88`, `c98a1c8`; unito su `main` e inviato a GitHub col sì dell'utente)
 
 - **Backup completo** (`utils/fullBackup.ts`, `utils/backupService.ts`, `utils/backupCopies.ts` e `.web.ts`, `src/services/autoBackup.tsx`, `src/screens/settings/BackupScreen.tsx`): file JSON `syncro-flow-backup` versione 1 con tutte le chiavi della memoria dell'app, lo spazio scritto come `{spazio}`; fuori segreti (parole `token`, `secret`, `password`, chiave della chat), rete del team (`sync:`), conti dei backup, accesso, altri spazi. Le funzioni future entrano da sole (chiavi nuove comprese).
