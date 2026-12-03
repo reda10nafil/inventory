@@ -11,6 +11,8 @@ const mod: {
   showInfo(tag: string, title: string, text: string): Promise<boolean>;
   bubble(p: ChatPopup): Promise<BubbleResult>;
   bubbleStatus(convId: string): Promise<BubbleResult>;
+  /** false dove le bolle non funzionano davvero (MIUI: il Poco le accetta ma non le mostra) */
+  bubbles?: boolean;
 } | undefined = Platform.OS === 'android' ? NativeModules.SyncroNotify : undefined;
 
 export const popupsAvailable = !!mod;
@@ -19,7 +21,7 @@ export const popupsAvailable = !!mod;
  *  Android troppo vecchio o APK senza bolle. */
 export type BubbleResult = 'ok' | 'off' | 'unsupported' | 'error';
 
-export const bubblesAvailable = !!mod && Platform.OS === 'android' && (Platform.Version as number) >= 30;
+export const bubblesAvailable = !!mod && Platform.OS === 'android' && (Platform.Version as number) >= 30 && mod.bubbles !== false;
 
 /** Il tasto bolla dentro una conversazione: la chat diventa la finestrella rotonda sopra le altre app. */
 export async function openChatBubble(p: ChatPopup): Promise<BubbleResult> {

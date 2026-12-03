@@ -42,6 +42,9 @@ import com.redako35.syncroflow.MainActivity
 class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx) {
   override fun getName() = "SyncroNotify"
 
+  // JS legge `SyncroNotify.bubbles` per mostrare o no il tasto bolla
+  override fun getConstants(): MutableMap<String, Any> = hashMapOf("bubbles" to BUBBLES_WORK)
+
   @ReactMethod
   fun showMessage(m: ReadableMap, promise: Promise) {
     promise.resolve(post(m, bubbleNow = false))
@@ -70,7 +73,7 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
   }
 
   private fun bubbleState(convId: String): String {
-    if (Build.VERSION.SDK_INT < 30) return "unsupported"
+    if (!BUBBLES_WORK) return "unsupported"
     return try {
       val nm = ctx.getSystemService(NotificationManager::class.java) ?: return "unsupported"
       if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return "off"
@@ -165,10 +168,13 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setContentIntent(openIntent(ctx, convId))
         .setAutoCancel(true)
-        .setSilent(true)
+        // niente setSilent: su Android 12 (Poco, MIUI 13) la notifica «silenziosa» non fa né pop-up né bolla
+        // («suppressed due to group alert behavior»). Il suono lo fa l'app; il canale è già senza suono e vibrazione.
+        .setSound(null)
+        .setVibrate(null)
         .setWhen(at)
         .setNumber(list.size)
-      if (Build.VERSION.SDK_INT >= 30) {
+      if (BUBBLES_WORK) {
         val meta = NotificationCompat.BubbleMetadata.Builder(bubbleIntent(ctx, convId), face)
           .setDesiredHeight(BUBBLE_HEIGHT_DP)
           .setAutoExpandBubble(bubbleNow)
@@ -212,7 +218,10 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
         .setStyle(NotificationCompat.BigTextStyle().bigText(text))
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setCategory(NotificationCompat.CATEGORY_STATUS)
-        .setSilent(true)
+        // niente setSilent: su Android 12 (Poco, MIUI 13) la notifica «silenziosa» non fa né pop-up né bolla
+        // («suppressed due to group alert behavior»). Il suono lo fa l'app; il canale è già senza suono e vibrazione.
+        .setSound(null)
+        .setVibrate(null)
         .setAutoCancel(true)
         .setContentIntent(open)
         .build()
@@ -308,6 +317,9 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     const val AVATAR_PX = 128
     const val BUBBLE_HEIGHT_DP = 560
     private val history = HashMap<String, MutableList<Line>>()
+
+    /** Bolle da Android 11. Su MIUI 13 (Poco X3 Pro, 3/12) funzionano anche loro: il problema era setSilent. */
+    val BUBBLES_WORK: Boolean = Build.VERSION.SDK_INT >= 30
 
     fun threadUri(convId: String): Uri = Uri.parse("syncroflow://chat/thread?id=${Uri.encode(convId)}")
 
