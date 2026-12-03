@@ -170,6 +170,16 @@ export function readStep(tag: TagData, sources: CodeSources): ReadStep {
   };
 }
 
+/**
+ * Il tag che ha aperto l'app da chiusa (3/12). Android passa all'app il link `syncroflow://nfc?uid=…&text=…`
+ * (MainActivity), con l'UID e il testo del tag: qui torna un tag come quello dello Scanner, così `readStep` sceglie
+ * nello stesso ordine (prima l'UID collegato, poi il testo).
+ */
+export function launchTag(params: { uid?: string | null; text?: string | null } | null | undefined): TagData {
+  const text = (params?.text ?? '').trim();
+  return { id: params?.uid ?? null, ndefMessage: text ? [Ndef.textRecord(text) as TagRecord] : [] };
+}
+
 const KIND_WORD: Record<CodeRef['kind'], string> = { product: 'prodotto', location: 'posizione', shelf: 'scaffale', category: 'categoria', automation: 'automazione' };
 
 /** «Prova un tag»: che cosa è il tag, in parole. */

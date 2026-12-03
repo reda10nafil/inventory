@@ -8,9 +8,8 @@ import * as ImagePicker from '../lib/imagePicker';
 import * as ImageManipulator from '../lib/imageManipulator';
 import * as FileSystem from '../lib/fileSystem';
 import { decodeBarcodeImage } from '../../utils/barcodeDecoder';
-import { useInventory } from '../../contexts/InventoryContext';
 import { useCodeReader } from '../../hooks/useCodeReader';
-import type { CodeRef, CodeResult } from '../../utils/codes';
+import { useCodeOpener } from '../../hooks/useCodeOpener';
 import { soundService } from '../../services/SoundService';
 import { AppIcon } from '../../components/ui/AppIcon';
 import { Text, TextInput } from '../../components/ui/Text';
@@ -35,16 +34,12 @@ import { ToastOutlet } from '../../components/ui/Feedback';
 // scelto qui resta finché l'app è aperta.
 let lastTab: ScanTab | null = null;
 
-/** Da dove arriva un codice letto: fotocamera, tag NFC, o a mano (`null`, senza suono). */
-type ReadVia = 'camera' | 'nfc' | null;
-const readEvent = (via: 'camera' | 'nfc') => (via === 'nfc' ? 'scanner.nfc' : 'scanner.camera');
 
 export default function ScannerScreen() {
   const t = useTheme();
   const styles = useStyles();
   const router = useRouter();
-  const { products, scanProduct } = useInventory();
-  const { read, choose, name, sources } = useCodeReader();
+  const { read, sources } = useCodeReader();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [flashOn, setFlashOn] = useState(false);
@@ -67,35 +62,8 @@ export default function ScannerScreen() {
   // scaffali e categorie, `AUTO:`. Le tre strade aprono le stesse cose; i suoni restano della fotocamera e della foto.
   // Suoni e notifiche (30/11): `via` dice da dove arriva il codice (fotocamera o tag NFC), ognuno col suo suono;
   // scaffali e posizioni hanno il loro, il prodotto fragile il suo. A mano nessun suono, come prima.
-  const openRef = (ref: CodeRef, via: ReadVia) => {
-    if (ref.kind === 'product') {
-      const product = products.find((p) => p.id === ref.id);
-      if (via) void soundService.play(product?.isFragile ? 'scanner.fragile' : readEvent(via));
-      // «scansionato» in cronologia anche dalla fotocamera, come a mano (P26)
-      scanProduct(ref.id);
-      router.push({ pathname: '/scanner-action', params: { type: 'product', id: ref.id } });
-      return;
-    }
-    if (via) void soundService.play(ref.kind === 'location' || ref.kind === 'shelf' ? 'place.read' : readEvent(via));
-    if (ref.kind === 'automation') {
-      router.push({ pathname: '/automations/custom-runner', params: { id: ref.id } } as any);
-      return;
-    }
-    router.push({ pathname: '/scanner-action', params: { type: ref.kind === 'category' ? 'library' : ref.kind, id: ref.id } });
-  };
-
-  // Un risultato del lettore che non è «sconosciuto»: apre, rifiuta il cestino o chiede quale (mai il primo a caso)
-  const answer = (result: CodeResult, via: ReadVia) => {
-    if (result.status === 'trashed') {
-      // Un prodotto nel cestino non si apre per spostarlo o venderlo (P06)
-      if (via) void soundService.play('scanner.unknown');
-      toast.warning('Nel cestino', `${name(result)} è nel cestino: ripristinalo da Impostazioni › Cestino.`);
-    } else if (result.status === 'ambiguous') {
-      choose(result.candidates, (ref) => openRef(ref, via));
-    } else if (result.status === 'found') {
-      openRef(result, via);
-    }
-  };
+  // 3/12: apertura e risposta stanno in `useCodeOpener`, le usa anche la pagina del tag letto ad app chiusa
+  const { answer } = useCodeOpener();
 
   const NOT_FOUND = 'Nessun prodotto, posizione, categoria o scaffale corrisponde a questo codice.';
 

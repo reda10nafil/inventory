@@ -49,6 +49,7 @@ export const PARENT_TAB: Record<string, 'index' | 'automations' | 'settings'> = 
   Count: 'automations',
   AutomationFlow: 'automations',
   CustomRunner: 'automations',
+  NfcOpen: 'index', // 3/12: tag avvicinato ad app chiusa; sotto la Home, Indietro dalla cosa aperta torna lì
 };
 
 const config = {
@@ -93,6 +94,7 @@ const config = {
     Team: 'team',
     TeamJoin: 'team/join',
     TeamNetwork: 'team/rete',
+    NfcOpen: 'nfc',
     ChatGroup: 'chat/group',
     SettingsAutomationBuilder: 'settings/automation-builder',
     Audit: 'automations/audit',

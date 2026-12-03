@@ -81,6 +81,8 @@ function inferMediaType(uri: string, detectedType?: string) {
 
 interface InventoryContextType {
   products: Product[];
+  /** L'inventario di questo spazio è caricato (3/12: la pagina del tag letto ad app chiusa aspetta questo). */
+  ready: boolean;
   timeline: TimelineEvent[];
   alerts: Alert[];
   libraries: Library[];
@@ -818,6 +820,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     <InventoryContext.Provider
       value={{
         products,
+        ready: sharedReady,
         timeline,
         alerts,
         libraries,

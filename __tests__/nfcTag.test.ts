@@ -3,7 +3,7 @@
 import Ndef from 'react-native-nfc-manager/ndef-lib';
 import {
   DEFAULT_HARDWARE_CONFIG, formatUid, linkStep, nfcStateText, nfcUsable, offerTagWrite, outcomeText, parseHardwareConfig,
-  readStep, readerSources, scannerTabs, CAMERA_BARCODE_TYPES, tagCode, tagContent, testText, textMessage, writeStep, type TagData,
+  launchTag, readStep, readerSources, scannerTabs, CAMERA_BARCODE_TYPES, tagCode, tagContent, testText, textMessage, writeStep, type TagData,
 } from '../utils/nfcTag';
 import { resolveCode, tagOwners, type CodeSources } from '../utils/codes';
 
@@ -153,6 +153,18 @@ describe('lettura (NG16): UID collegato, poi il testo dal lettore unico', () => 
     // vuoto ma collegato (tag bloccato collegato con «Collega un tag»): apre la sua cosa
     expect(tagCode(emptyTag('04112233'), sources)).toBe('04:11:22:33');
     expect(resolveCode('04:11:22:33', sources)).toEqual({ status: 'found', kind: 'location', id: 'vetrina' });
+  });
+
+  it('launchTag (tag che apre l\'app da chiusa): stesso ordine dello Scanner, UID collegato poi testo', () => {
+    // MainActivity passa l'UID in esadecimale senza separatori e il testo del primo record
+    expect(readStep(launchTag({ uid: '04A23B1C', text: 'VIS-0098' }), sources)).toEqual({ kind: 'code', code: '04:A2:3B:1C', via: 'uid' });
+    expect(readStep(launchTag({ uid: '04B0C0D0E0F001', text: ' VIS-0142 ' }), sources)).toEqual({ kind: 'code', code: 'VIS-0142', via: 'testo' });
+    expect(resolveCode('VIS-0142', sources)).toEqual({ status: 'found', ...VIS });
+    // senza testo e senza collegamento: niente da aprire, una frase
+    expect(readStep(launchTag({ uid: '04B0C0D0E0F003' }), sources).kind).toBe('nothing');
+    expect(readStep(launchTag(null), sources).kind).toBe('nothing');
+    // un testo che non è dell'app passa al lettore, che lo dice sconosciuto
+    expect(resolveCode('ciao', sources).status).toBe('unknown');
   });
 
   it('testText («Prova un tag»): che cosa è, in parole', () => {

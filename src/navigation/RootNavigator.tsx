@@ -9,6 +9,7 @@ import ScannerActionScreen from '../screens/ScannerActionScreen';
 import ProductDetailScreen from '../screens/product/DetailScreen';
 import ProductEditScreen from '../screens/product/EditScreen';
 import NotFoundScreen from '../screens/NotFoundScreen';
+import NfcOpenScreen from '../screens/NfcOpenScreen';
 
 import LocationsScreen from '../screens/settings/LocationsScreen';
 import ContactsScreen from '../screens/settings/ContactsScreen';
@@ -86,6 +87,8 @@ export type RootStackParamList = {
   ScanSell: undefined;
   QuickTag: undefined;
   Count: undefined;
+  /** 3/12: tag avvicinato ad app chiusa (`syncroflow://nfc?uid=…&text=…`, da MainActivity) */
+  NfcOpen: { uid?: string; text?: string } | undefined;
   NotFound: undefined;
 };
 
@@ -161,6 +164,7 @@ export default function RootNavigator() {
       <Stack.Screen name="ScanSell" component={ScanSellScreen} options={{ headerShown: false }} />
       <Stack.Screen name="QuickTag" component={QuickTagScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Count" component={CountScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="NfcOpen" component={NfcOpenScreen} options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="NotFound" component={NotFoundScreen} options={{ headerShown: false }} />
     </Stack.Navigator>
   );

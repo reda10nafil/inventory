@@ -49,6 +49,13 @@
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="syncroflow" />
       </intent-filter>
+      <!-- 3/12: un tag con un testo (come li scrive l'app) avvicinato ad app chiusa la apre sulla sua cosa (MainActivity
+           lo passa come syncroflow://nfc). Con l'app davanti MainActivity lo scarta: si legge solo dallo Scanner -->
+      <intent-filter>
+        <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+      </intent-filter>
     </activity>
     <!-- 3/12: la chat a bolla (BubbleActivity.kt). Android la apre dentro la bolla: ridimensionabile e incorporabile -->
     <activity android:name=".BubbleActivity" android:exported="false" android:allowEmbedded="true" android:resizeableActivity="true" android:documentLaunchMode="always" android:windowSoftInputMode="adjustResize" android:theme="@style/AppTheme" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|locale|layoutDirection" />
