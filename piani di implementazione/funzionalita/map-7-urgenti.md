@@ -31,7 +31,7 @@ Scanner), e i difetti urgenti dell'elenco. Documenti aggiornati; merge su `main`
 
 - **55 fatto** (`8f13cc1`, `23a34e1`): provato sul web e sul Poco (APK `23a34e1`, chat nei due sensi compresa; vedi CRONOLOGIA). Foto e messaggio perso: non riprodotti, cause possibili chiuse.
 - **56 chiuso senza codice**: i campi collegati salvano già l'id (VAL, 23/11). Simile aperto: Posizioni e Categorie collegate salvano il nome.
-- **59 fatto** (`c59abbe`, `de3ef88`, ramo `claude/wizardly-haibt-5febf6`): provato sul web (ripristino compreso) e sul Poco (backup e file, senza ripristino); Drive mai provato. Poi **57**; il 58 è passato nella mappa 8.
+- **59 fatto** (`c59abbe`, `de3ef88`, ramo `claude/wizardly-haibt-5febf6`, unito su `main` col sì dell'utente, `c98a1c8`): provato sul web (ripristino compreso) e sul Poco (backup e file, senza ripristino); Drive mai provato. Poi **57**; il 58 è passato nella mappa 8.
 
 ## Ticket
 

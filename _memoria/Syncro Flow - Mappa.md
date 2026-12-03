@@ -17,7 +17,7 @@ Il quadro completo, area per area, è in [[Syncro Flow - Panoramica]]. Questa no
 
 - In uso: inventario e magazzino, campi e moduli, scaffali, codici e NFC, foto, export, automazioni, Cronologia, interfaccia in 5 stili.
 - Fatte il 2-3/12 e provate su S25 Ultra, Poco X3 Pro e computer: team e invito, chat cifrata, rete del team (inventario, Cronologia e impostazioni tra i telefoni), bolla della chat, schermata dei permessi.
-- Difetti urgenti scelti dall'utente: import rotto, editor dei campi, codici ed EAN, operatore assente in Cronologia, foto del profilo, messaggio perso sul Poco. Editor, Foto, Cronologia, avatar e chat corretti e uniti su `main` il 3/12 (ticket 55); import, backup e codici ancora da fare (mappa 7).
+- Difetti urgenti scelti dall'utente: import rotto, editor dei campi, codici ed EAN, operatore assente in Cronologia, foto del profilo, messaggio perso sul Poco. Editor, Foto, Cronologia, avatar e chat corretti e uniti su `main` il 3/12 (ticket 55); backup completo unito su `main` il 3/12 sera (ticket 59); codici e import ancora da fare (mappa 7 e mappa 8).
 - Non iniziate: chiamate, compiti, ordini e documenti, arrivo merce, navigatore, clienti, cruscotto, blocchi futuri.
 
 ## Dove stanno le cose

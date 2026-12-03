@@ -18,7 +18,7 @@ Porta i dati fuori e dentro l'app. Fuori: CSV dei prodotti (anche in uno ZIP con
 movimenti, backup su Google Drive. Dentro: import dei prodotti da un CSV, anche di un altro gestionale, abbinando le
 colonne ai campi. Le voci stanno in Impostazioni › «Dati e backup».
 
-## Aggiornamento del 3 dicembre, sera — backup completo (ticket 59, `claude/wizardly-haibt-5febf6`, non su `main`)
+## Aggiornamento del 3 dicembre, sera — backup completo (ticket 59, `claude/wizardly-haibt-5febf6`, unito su `main` il 3/12 sera, `c98a1c8`)
 
 - **Fatto**: Impostazioni › Dati e backup › **Backup e ripristino** (`src/screens/settings/BackupScreen.tsx`). Un file
   JSON con versione (`syncro-flow-backup`, versione 1) con **tutte** le chiavi della memoria dell'app tranne segreti,

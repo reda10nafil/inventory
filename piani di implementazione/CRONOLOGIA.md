@@ -3,7 +3,7 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
-## 3 dicembre 2026, sera — Backup completo, ripristino e intervalli, ticket 59 (`claude/wizardly-haibt-5febf6`, `c59abbe`, `de3ef88`)
+## 3 dicembre 2026, sera — Backup completo, ripristino e intervalli, ticket 59 (`claude/wizardly-haibt-5febf6`, `c59abbe`, `de3ef88`, `c98a1c8`; unito su `main` e inviato a GitHub col sì dell'utente)
 
 - **Backup completo** (`utils/fullBackup.ts`, `utils/backupService.ts`, `utils/backupCopies.ts` e `.web.ts`, `src/services/autoBackup.tsx`, `src/screens/settings/BackupScreen.tsx`): file JSON `syncro-flow-backup` versione 1 con tutte le chiavi della memoria dell'app, lo spazio scritto come `{spazio}`; fuori segreti (parole `token`, `secret`, `password`, chiave della chat), rete del team (`sync:`), conti dei backup, accesso, altri spazi. Le funzioni future entrano da sole (chiavi nuove comprese).
 - **Dove va**: copia sul telefono (5 file in `documentDirectory/backup/`; sul web 3 chiavi `backup:v1:copy:*`); su Google Drive (cartella «Syncro Flow», `drive.file`) se il telefono ha fatto «Accedi con Google»; «Scarica un backup in un file». Elenco «Sul telefono» e «Su Google Drive» con «Scarica» e «Ripristina»; «Ripristina da un file».

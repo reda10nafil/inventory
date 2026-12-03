@@ -4,7 +4,7 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
-## 2026-12-03 (sera) — Backup completo, ticket 59 (ramo `claude/wizardly-haibt-5febf6`, non su `main`)
+## 2026-12-03 (sera) — Backup completo, ticket 59 (ramo `claude/wizardly-haibt-5febf6`, unito su `main` col sì dell'utente, `c98a1c8`)
 
 - Impostazioni › Dati e backup › «Backup e ripristino»: un file JSON con tutto il setup (prodotti, Cronologia, chat, campi, modelli, impostazioni, anche le funzioni future), senza segreti; copie sul telefono, su Google Drive con l'accesso Google, file da scaricare; intervallo giorno, settimana, mese o solo a mano.
 - Ripristino da una copia o da un file: copia di sicurezza prima, app che riparte, dati come nel backup; nel team i prodotti ripristinati non vengono cancellati dalla rete.
