@@ -3,6 +3,25 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 3 dicembre 2026, mattina (2) — Grafici della rete, suoni, pop-up e chat a bolla (`claude/rete-fase2b`)
+
+- **Rete del team** (`e76fbc3`): grafico per tipo di traffico (prodotti, Cronologia, impostazioni, chat, foto,
+  controllo), ultimo minuto e ultima ora, tabella con mandate e arrivate. Su `main` e GitHub.
+- **Suoni** (`fe17d0f`): gruppo «Chat» (messaggio, gruppo, chiamata) con due suoni nuovi morbidi, «Messaggio» e
+  «Chiamata»; «Avvisi del telefono» con «Batteria bassa»; i gruppi chiusi dicono cosa c'è dentro. La batteria bassa
+  ora suona una volta sotto il 15%, poi al 10% e al 5% (prima ogni minuto) e compare anche tra le notifiche.
+  Le chiamate non esistono ancora: il loro suono si sceglie ma non suona.
+- **Pop-up dei messaggi** (`fe17d0f`): modulo Android `SyncroNotify`, notifica a conversazione con la foto rotonda di
+  chi scrive; toccandola si apre la chat. Canale muto: il suono è quello scelto in Suoni e notifiche › Chat.
+- **Chat a bolla** (`8ba2f26`, `bba7b31`): tasto nella conversazione; `BubbleActivity` con la radice React
+  `chatBubble`, che legge la chat dell'app (`ChatBridgeProvider`) invece di farne partire una seconda. Con le bolle
+  accese per l'app anche i messaggi in arrivo diventano bolle con la faccia di chi scrive.
+- **Prove**: jest 988 superati, tsc 0. APK `SyncroFlow-3dic-bolla.apk` (`bba7b31`) su S25 e Poco. Sull'S25:
+  pop-up con foto da Poco, tocco che apre la chat, bolla aperta dal tasto, messaggio mandato dalla bolla e risposta
+  del Poco arrivata sulla bolla chiusa. Sull'S25 le bolle di Syncro Flow sono state messe su «Tutte» per la prova.
+- **Non provato**: suono dei messaggi a orecchio, bolla sul Poco (MIUI 13), pop-up con l'app tolta dalle recenti
+  (la chat vive nell'app: senza app aperta o «Raggiungibile con l'app chiusa» non arriva niente).
+
 ## 3 dicembre 2026, mattina — Rete del team: la modifica parte prima del ridisegno (`claude/rete-fase2b`)
 
 - **Codice** (`b2097a0`, `1a3f710`): `syncHub.now` porta prodotti e Cronologia al motore subito, prima del setState;
