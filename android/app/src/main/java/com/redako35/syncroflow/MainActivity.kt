@@ -31,16 +31,17 @@ class MainActivity : ReactActivity() {
 
   // 3/12 (richiesta dell'utente): un tag apre l'app solo da chiusa o in secondo piano. Con l'app davanti, anche quando
   // il silenziatore è spento o tra una lettura e l'altra, il tag non deve aprire niente: si legge solo dallo Scanner.
-  // `visible` va da onStart a onStop; Android mette in pausa l'attività davanti prima di onNewIntent, ma non la ferma.
-  private var visible = false
+  // Prova sul Poco (3/12): con l'app in secondo piano Android la riavvia (onStart) prima di onNewIntent, con l'app
+  // davanti la mette solo in pausa. Quindi conta se è stata ferma (onStop) da quando era davanti (onResume).
+  private var stoppedSinceFront = false
 
-  override fun onStart() {
-    super.onStart()
-    visible = true
+  override fun onResume() {
+    stoppedSinceFront = false
+    super.onResume()
   }
 
   override fun onStop() {
-    visible = false
+    stoppedSinceFront = true
     super.onStop()
   }
 
@@ -49,7 +50,7 @@ class MainActivity : ReactActivity() {
   // `Linking.getInitialURL()` legge questo link e non quello vecchio (tolto in onCreate).
   override fun onNewIntent(intent: Intent) {
     if (isTagIntent(intent)) {
-      if (visible) {
+      if (!stoppedSinceFront) {
         Log.i(TAG, "tag con l'app davanti: ignorato")
         return
       }
