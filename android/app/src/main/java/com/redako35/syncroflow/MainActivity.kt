@@ -26,7 +26,13 @@ class MainActivity : ReactActivity() {
     } else {
       intent?.let { if (isTagIntent(it)) { Log.i(TAG, "tag ad app chiusa: si apre la sua cosa"); setIntent(tagLink(it)) } }
     }
+    Log.i(TAG, "onCreate: motore già acceso=${(application as? com.facebook.react.ReactApplication)?.reactHost?.currentReactContext != null} link=${intent?.data}")
     super.onCreate(null)
+  }
+
+  override fun onDestroy() {
+    Log.i(TAG, "onDestroy")
+    super.onDestroy()
   }
 
   // 3/12 (richiesta dell'utente): un tag apre l'app solo da chiusa o in secondo piano. Con l'app davanti, anche quando

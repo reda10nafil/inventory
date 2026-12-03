@@ -26,7 +26,7 @@ export default function NfcOpenScreen() {
   const t = useTheme();
   const styles = useStyles();
   const router = useRouter();
-  const params = (useRoute().params ?? {}) as { uid?: string; text?: string };
+  const params = (useRoute().params ?? {}) as { uid?: string; text?: string; t?: string };
   const { ready } = useInventory();
   const { read, name, sources } = useCodeReader();
   const { answer } = useCodeOpener('replace');
@@ -36,12 +36,17 @@ export default function NfcOpenScreen() {
   const step = useMemo(() => readStep(launchTag(params), sources), [params.uid, params.text, sources]);
   const goHome = () => router.push('/');
 
+  // Log nel logcat (ReactNativeJS): per le prove sul telefono di che cosa arriva e che cosa si apre
+  useEffect(() => { console.log(`[nfc-apri] pagina aperta: uid=${params.uid ?? '-'} testo=${params.text ?? '-'} t=${params.t ?? '-'}`); }, []);
+
   useEffect(() => {
     if (done.current) return;
     const result = step.kind === 'code' ? read(step.code) : null;
+    console.log(`[nfc-apri] lettura: ${step.kind === 'code' ? step.code : 'niente'} -> ${result?.status ?? '-'} (inventario ${ready ? 'pronto' : 'in caricamento'})`);
     // trovato o di più cose: si apre subito, come nello Scanner (chi annulla la scelta torna alla Home)
     if (result && (result.status === 'found' || result.status === 'ambiguous')) {
       done.current = true;
+      console.log(`[nfc-apri] apro ${result.status === 'found' ? `${result.kind} ${result.id}` : 'la scelta tra più cose'}`);
       answer(result, 'nfc', goHome);
       return;
     }
