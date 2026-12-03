@@ -4,6 +4,12 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-03 (notte) — Wi-Fi senza risparmio e prove di carico (ramo `claude/amazing-wright-f46e22`, non unito su `main`)
+
+- Il servizio «Raggiungibile» toglie il risparmio energetico del Wi-Fi: ping al Poco da 63-109 ms a 4-5 ms di mediana.
+- Prove di carico con 15 telefoni (modifiche insieme, 3.000 prodotti importati, galleria di 10 foto): tutti uguali alla fine. Le foto pesano 1,8 volte sulla rete (doppio base64), da correggere.
+- Librerie mesh valutate (Ditto, Bridgefy, Wi-Fi Direct, Nearby): si tiene il motore attuale.
+
 ## 2026-12-03 (sera, tardi) — Rete del team misurata su tre dispositivi (ramo `claude/amazing-wright-f46e22`, non unito su `main`)
 
 - Il registro attività scrive ogni cambio del team in partenza e in arrivo: dispositivo, strada, ritardo.

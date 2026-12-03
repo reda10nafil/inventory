@@ -29,6 +29,10 @@ class Shop {
   byId = new Map<string, Phone>();
   queue: (() => void)[] = [];
   sent = 0;
+  /** caratteri delle buste chiuse che passano sulla rete (circa i byte sul filo) */
+  bytes = 0;
+  /** foto per telefono (uri → base64), per la prova dei MB */
+  files: Map<string, string>[] = [];
   byLane: Record<number, number> = {};
   /** chi raggiunge chi: null = tutti sullo stesso Wi-Fi */
   reach: ((a: number, b: number) => boolean) | null = null;
@@ -37,6 +41,8 @@ class Shop {
     for (let i = 0; i < n; i += 1) {
       const kp = newKeyPair(random);
       const hub = new Hub();
+      const files = new Map<string, string>();
+      this.files.push(files);
       const phone = { i, id: kp.publicKey, hub, lists: {}, dirty: new Set<string>() } as unknown as Phone;
       for (const name of Object.keys(SPECS)) {
         phone.lists[name] = name === 'products' && i === 0 ? products : emptyOf(SPECS[name].shape);
@@ -56,11 +62,16 @@ class Shop {
           const to = this.byId.get(peer)!;
           if (!this.ok(phone, to)) return false;
           this.sent += 1;
+          this.bytes += JSON.stringify(env).length;
           this.byLane[lane] = (this.byLane[lane] ?? 0) + 1;
           this.queue.push(() => to.engine.receive(env, 'lan'));
           return true;
         },
         chatNetOk: () => true,
+        files: {
+          read: async (uri) => files.get(uri) ?? null,
+          write: async (uri, b64) => { files.set(uri, b64); return true; },
+        },
         metrics: hub.metrics,
         onPatches: (p, info) => hub.patches(p, info),
       });
@@ -102,6 +113,15 @@ class Shop {
     return n;
   }
 
+  /** Come `flush`, ma lascia girare anche i lavori che aspettano (l'invio di una foto si ferma ogni 8 pezzi). */
+  async settle(): Promise<void> {
+    for (let i = 0; i < 10_000; i += 1) {
+      await new Promise((r) => setTimeout(r, 0));
+      if (!this.queue.length) { await new Promise((r) => setTimeout(r, 0)); if (!this.queue.length) return; }
+      this.flush();
+    }
+  }
+
   /** Un giro di controllo per tutti (si dicono chi raggiungono). */
   tick(): void { for (const p of this.phones) p.engine.tick(); this.flush(); }
 
@@ -122,6 +142,7 @@ const catalog = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}
 
 interface Row { phones: number; products: number; joinMs: number; joinMsgs: number; edits: number; msgsPerEdit: number; msPerEdit: number; msPerArrival: number; arrivalP95: number; renderPerArrival: number; same: boolean }
 const rows: Row[] = [];
+const loadNotes: string[] = [];
 const hubs: Hub[] = [];
 
 async function scenario(phones: number, products: number, editsPerPhone: number): Promise<Row> {
@@ -170,7 +191,7 @@ describe('prove di carico della rete del team (telefoni finti, mappa 6 L1)', () 
   afterAll(async () => {
     // tabella per il resoconto
     console.log(['telefoni | prodotti | ingresso ms | buste ingresso | modifiche | buste/modifica | ms calcolo/modifica (tutta la rete) | ms apertura+copia per busta p50/p95 | ms elenco+differenza per busta | uguali',
-      ...rows.map((r) => `${r.phones} | ${r.products} | ${r.joinMs} | ${r.joinMsgs} | ${r.edits} | ${r.msgsPerEdit} | ${r.msPerEdit} | ${r.msPerArrival}/${r.arrivalP95} | ${r.renderPerArrival} | ${r.same}`)].join('\n'));
+      ...rows.map((r) => `${r.phones} | ${r.products} | ${r.joinMs} | ${r.joinMsgs} | ${r.edits} | ${r.msgsPerEdit} | ${r.msPerEdit} | ${r.msPerArrival}/${r.arrivalP95} | ${r.renderPerArrival} | ${r.same}`), ...loadNotes].join('\n'));
     await Promise.all(hubs.map((h) => h.flush()));
     hubs.length = 0;
   });
@@ -201,6 +222,54 @@ describe('prove di carico della rete del team (telefoni finti, mappa 6 L1)', () 
   (big ? it : it.skip)('100 telefoni, 50 prodotti, 500 modifiche', async () => {
     const r = await scenario(100, 50, 5);
     expect(r.same).toBe(true);
+  });
+
+  it('15 telefoni in magazzino: tutti modificano insieme, 1.500 modifiche', async () => {
+    const r = await scenario(15, 500, 100);
+    expect(r.same).toBe(true);
+    expect(r.msgsPerEdit).toBeLessThanOrEqual(2 * 14 + 1);
+  });
+
+  it('15 telefoni, un collega importa 3.000 prodotti (qualche MB): arrivano a tutti', async () => {
+    const shop = new Shop();
+    await shop.add(15, catalog(20));
+    shop.tick();
+    shop.tick();
+    shop.sent = 0;
+    shop.bytes = 0;
+    const big = Array.from({ length: 3000 }, (_, i) => ({
+      id: `imp${i}`, name: `Pelliccia importata ${i}`, sku: `IMP-2026-${i}`, stock: 1, images: [] as string[],
+      description: `Visone lavorato a mano, taglia ${i % 6}, colore ${i % 9}. `.repeat(12),
+    }));
+    const raw = JSON.stringify(big).length;
+    const t = performance.now();
+    const p0 = shop.phones[0];
+    p0.lists.products = [...(p0.lists.products as unknown[]), ...big];
+    p0.hub.update('products', p0.lists.products, true);
+    shop.flush();
+    const ms = performance.now() - t;
+    for (const p of shop.phones) expect((p.lists.products as unknown[]).length).toBe(3020);
+    loadNotes.push(`importazione: ${(raw / 1e6).toFixed(2)} MB di prodotti, ${shop.sent} buste, ${(shop.bytes / 1e6).toFixed(1)} MB sulla rete (14 colleghi), ${Math.round(ms)} ms di calcolo in tutto (cifratura, copia, elenchi di 15 telefoni)`);
+  });
+
+  it('10 foto WebP da 300 KB (una galleria) passano dal telefono 0 agli altri 14 sul Wi-Fi', async () => {
+    // in app le foto diventano WebP al massimo 1920×1080, qualità 0,75 (`src/services/mediaCompressor.ts`): 150-400 KB
+    const shop = new Shop();
+    await shop.add(15, catalog(5));
+    shop.tick();
+    shop.tick();
+    const uris = Array.from({ length: 10 }, (_, i) => `file:///data/user/0/app/files/foto/pelliccia-${i}.webp`);
+    const photos = uris.map(() => Buffer.from(randomBytes(300_000)).toString('base64'));
+    uris.forEach((u, i) => shop.files[0].set(u, photos[i]));
+    shop.sent = 0;
+    shop.bytes = 0;
+    const t = performance.now();
+    for (const p of shop.phones.slice(1)) for (const u of uris) p.engine.wantFile(u);
+    await shop.settle();
+    const ms = performance.now() - t;
+    for (const f of shop.files.slice(1)) uris.forEach((u, i) => expect(f.get(u)).toBe(photos[i]));
+    const mb = (3_000_000 / 1e6).toFixed(1);
+    loadNotes.push(`foto: 10 WebP da 300 KB (${mb} MB) a 14 colleghi, ${shop.sent} buste, ${(shop.bytes / 1e6).toFixed(1)} MB sulla rete, ${Math.round(ms)} ms di calcolo in tutto (${Math.round(ms / 14)} ms per collega)`);
   });
 
   it('un negozio con due Wi-Fi e un ponte: chi è dall\'altra parte riceve tutto', async () => {

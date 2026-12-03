@@ -302,3 +302,51 @@ la richiesta HTTP a Supabase per ogni invio.
 - Una foto arrivata sul Wi-Fi si vede riaprendo la schermata del prodotto.
 - Nella chat l'intestazione di Mario dice «da remoto, via internet» anche quando passa da Sara (la pagina Team dice giusto «tramite Sara»).
 - Una riga cancellata entro 10 s da quando è arrivata dal team torna (protezione contro gli elenchi vecchi).
+
+## Quarta prova (3/12 notte): Wi-Fi senza risparmio e carico con 15 telefoni (`claude/amazing-wright-f46e22`, `4fa9ef1`)
+
+**Wi-Fi senza risparmio energetico.** Il servizio «Raggiungibile» teneva sveglio il processore ma non la radio Wi-Fi:
+con il risparmio la radio si sveglia solo al segnale del modem e i pacchetti in arrivo aspettano. Ora il servizio
+prende due blocchi Wi-Fi: «bassa latenza» (Android 10+, vale con l'app davanti e lo schermo acceso) e «alte
+prestazioni» (vale anche dietro e a schermo spento, ignorato da Android 14 in su). Verificato con `dumpsys wifi`: il
+Poco li tiene tutti e due, l'S25 (Android 17) solo «bassa latenza».
+
+Ping dal computer al Poco (40 pacchetti per stato, stesso Wi-Fi 2,4 GHz):
+
+| Stato del Poco | Mediana | 90% sotto | Massimo |
+|---|---|---|---|
+| schermo acceso, senza blocco | 63 ms | 116 ms | 158 ms |
+| schermo acceso, con blocco | 5 ms | 23 ms | 72 ms |
+| schermo spento, senza blocco | 109 ms | 329 ms | 660 ms |
+| schermo spento, con blocco | 4 ms | 11 ms | 32 ms |
+
+Ogni salto sul Wi-Fi verso il Poco costa ora pochi millesimi invece di un decimo di secondo; il ponte (due salti) ne
+guadagna il doppio. Limite: sull'S25 dietro o a schermo spento il blocco non vale (Android 14+); consumo di batteria
+non misurato.
+
+**Carico con 15 telefoni** (`__tests__/syncLoad.test.ts`, motore, copia e cifratura veri, rete in memoria; tempi di
+calcolo su questo computer):
+
+- 15 telefoni, 500 prodotti, 1.500 modifiche fatte insieme: tutti uguali alla fine, 28 buste per modifica (una per
+  collega, scheda e Cronologia), 8 ms di calcolo per modifica su tutta la rete.
+- Un collega importa 3.000 prodotti (1,9 MB): 784 buste, 40 MB sulla rete in tutto (2,9 MB per collega), 2,5 s di
+  calcolo per tutti e 15. Arrivano a tutti.
+- Una galleria di 10 foto WebP da 300 KB (3 MB; in app le foto sono WebP al massimo 1920×1080): 180 buste e 5,4 MB per
+  collega, 153 ms di calcolo per collega.
+
+**Difetto trovato:** le foto viaggiano codificate due volte in base64 (la foto, poi la busta cifrata): 1,8 volte il
+peso. Sul Wi-Fi a 2,4 GHz (20-50 Mbit/s veri, condivisi) la galleria per 14 colleghi è circa 75 MB: 12-30 s se parte
+tutta da un telefono. Rimedio: pezzi di foto in binario sul Wi-Fi (da fare), e chi ha già la foto la passa agli altri.
+
+**Librerie mesh già fatte** (ricerca del 3/12, da verificare sui siti prima di scegliere):
+
+- Ditto: SDK commerciale per sincronizzare dati senza internet (Bluetooth, Wi-Fi diretto, rete locale, cloud), con
+  React Native; non va con Expo Go (l'app usa già il build nativo). Sostituirebbe il motore e la copia: lavoro grande,
+  licenza a pagamento.
+- Bridgefy: mesh Bluetooth per messaggi brevi, non per dati e foto.
+- Pacchetti Wi-Fi Direct o BLE per React Native: piccoli, solo Android, poco mantenuti.
+- Nearby Connections di Google: solo Android, nessun wrapper React Native affidabile trovato.
+
+Conclusione: la lentezza misurata non veniva dal protocollo (il Wi-Fi diretto tra telefoni fa 4 ms), ma dal risparmio
+energetico e dalla strada che tornava tardi. Una libreria non toglie i limiti di MIUI. Conviene tenere il motore e, se
+serve, provare Ditto a parte.

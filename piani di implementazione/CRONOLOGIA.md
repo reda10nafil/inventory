@@ -3,6 +3,13 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 3 dicembre 2026, notte — Wi-Fi senza risparmio e prove di carico con 15 telefoni (`claude/amazing-wright-f46e22`, `4fa9ef1`; non unito su `main`)
+
+- **Wi-Fi senza risparmio** (`TeamLinkService.kt`): blocchi «bassa latenza» e «alte prestazioni» finché il servizio è acceso. Ping al Poco: mediana da 63 a 5 ms a schermo acceso, da 109 a 4 ms a schermo spento (dettaglio in `funzionalita/rete-resoconto.md`, «Quarta prova»). Sull'S25 (Android 17) vale solo davanti.
+- **Prove di carico** (`__tests__/syncLoad.test.ts`): 15 telefoni che modificano insieme, importazione di 3.000 prodotti (1,9 MB), galleria di 10 foto WebP da 300 KB. Tutti uguali alla fine. Trovato: le foto pesano 1,8 volte sulla rete (doppio base64).
+- **Librerie mesh**: Ditto, Bridgefy, Wi-Fi Direct/BLE, Nearby; nessuna toglie i limiti di MIUI, consigliato tenere il motore.
+- Test: syncLoad, syncTrace, syncEngine verdi (33 passati, 2 saltati). 1 decisione nuova (347).
+
 ## 3 dicembre 2026, sera (3) — Rete del team misurata su tre dispositivi e corretta (`claude/amazing-wright-f46e22`, `864cc88`, `da8730f`, `3db9308`; base `35c5054`, non unito su `main`)
 
 - **Registro dei cambi del team** (`864cc88`): categoria `team` del registro attività. Per ogni cambio «partiti» e «arrivo» con lo stesso nome (`telefono:numero`), dispositivo, strada (Wi-Fi, internet, ponte), dal vivo o recupero, ritardo dall'ora del cambio; in più strada che cambia, internet collegato o no, Wi-Fi collegato o perso. Niente dati dell'inventario. Codice `utils/sync/trace.ts`, test `__tests__/syncTrace.test.ts`.

@@ -69,6 +69,10 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 
 - Sul telefono che salva passano 70-90 ms prima che il cambio parta (salvataggio della scheda); su internet ogni invio è
   una richiesta HTTP a Supabase (100-200 ms). Da abbassare (3/12, non fatto).
+- Le foto viaggiano in doppio base64 (1,8 volte il peso): galleria di 10 WebP da 300 KB = 5,4 MB per collega (prova
+  di carico del 3/12 notte). Da fare: pezzi in binario sul Wi-Fi.
+- Il blocco Wi-Fi senza risparmio (`4fa9ef1`, ping al Poco da 63-109 ms a 4-5 ms) sull'S25 vale solo con l'app davanti
+  (Android 14+ ignora «alte prestazioni»); consumo di batteria non misurato.
 - MIUI chiude internet al Poco 40-50 s dopo l'uscita dall'app e ferma la parte JS fino a 65-75 s: con un collega sul
   Wi-Fi i cambi arrivano lo stesso (ponte, `da8730f`); senza, al ritorno.
 

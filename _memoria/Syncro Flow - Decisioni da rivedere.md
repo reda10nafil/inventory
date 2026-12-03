@@ -51,6 +51,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **343** | |
 | Aggiunte il 3/12 sera (rete misurata e corretta, `claude/amazing-wright-f46e22`): rete e telefoni 3 | 3 | 3/12 |
 | **Totale con questo branch** | **346** | |
+| Aggiunta il 3/12 notte (Wi-Fi senza risparmio, `claude/amazing-wright-f46e22`): rete e telefoni 1 | 1 | 3/12 |
+| **Totale con questo branch** | **347** | |
 
 ## Le domande aperte per l'utente (36)
 
