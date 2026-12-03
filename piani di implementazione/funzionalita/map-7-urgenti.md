@@ -31,7 +31,7 @@ Scanner), e i difetti urgenti dell'elenco. Documenti aggiornati; merge su `main`
 
 - **55 fatto** (`8f13cc1`, `23a34e1`): provato sul web e sul Poco (APK `23a34e1`, chat nei due sensi compresa; vedi CRONOLOGIA). Foto e messaggio perso: non riprodotti, cause possibili chiuse.
 - **56 chiuso senza codice**: i campi collegati salvano già l'id (VAL, 23/11). Simile aperto: Posizioni e Categorie collegate salvano il nome.
-- **59, 57, 58 da fare** in questo ordine, in una sessione nuova.
+- **59 in corso** (sessione a parte), poi **57**; il 58 è passato nella mappa 8.
 
 ## Ticket
 
@@ -54,6 +54,7 @@ scaffale, posizione, categoria o prodotto, oppure collegalo a uno che c'è). I c
 Un solo generatore dello SKU (oggi è doppio, in `InventoryContext` e `AddScreen`).
 
 ### 58 — Import rifatto (task, AFK)
+**Superato il 3/12 sera** dalla [mappa 8](map-8-import-export.md) (ticket 60-68), che copre anche l'export, gli arrivi e le automazioni; nessun CSV chiesto all'utente.
 Prima si riproduce sul Poco il difetto (file vero, log). Poi: abbinamento colonne → campi (anche personalizzati, «Crea
 campo», «Non importare») che si ricorda; filtro delle righe; categoria e posizione di arrivo; per i prodotti già
 presenti la scelta «aggiorna o salta»; riepilogo e «Annulla questa importazione».

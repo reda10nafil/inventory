@@ -1,5 +1,7 @@
 # Import ed export dei prodotti: farli funzionare e renderli chiari
 
+> **Superato il 3/12 sera** dalla [mappa 8](../map-8-import-export.md) (ticket 60-68). L'utente non manda un CSV: i file di prova li costruiamo noi (ticket 60).
+
 Tipo: task (riprodurre sul telefono) + prototipo. Stato: **aperto** (1° dicembre 2026, sera). Mappa:
 [`../map-4.md`](../map-4.md). Richieste: [`../richieste-utente-1-dicembre.md`](../richieste-utente-1-dicembre.md), quinto
 messaggio. Viene da [`26-csv-import-export.md`](26-csv-import-export.md): le fette EXP e IMP sono state fatte il 25/11 e
