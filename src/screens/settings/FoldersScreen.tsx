@@ -24,6 +24,7 @@ import { codeCheck, codeTaken, suggestCode } from '../../../utils/codes';
 import { CodeSheet } from '../../../components/CodeSheet';
 
 import { confirm, toast } from '../../../utils/feedback';
+import { ToastOutlet } from '../../../components/ui/Feedback';
 // Icone della categoria, con il nome che legge chi non vede l'icona
 const ICON_OPTIONS: { name: string; label: string }[] = [
   { name: 'folder', label: 'Cartella' },
@@ -545,6 +546,7 @@ export default function ManageFoldersScreen() {
           {/* Sopra la finestra della categoria, dentro il suo albero (così si apre anche su iOS) */}
           {editingId !== null ? codeSheetView : null}
         </KeyboardAvoidingView>
+        <ToastOutlet ownRoot />
       </Modal>
 
       {/* ETI: «Codice ed etichetta» aperta dalla riga o dopo la creazione */}

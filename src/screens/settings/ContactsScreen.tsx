@@ -21,6 +21,7 @@ import { Text, TextInput } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 
 import { confirm, toast } from '../../../utils/feedback';
+import { ToastOutlet } from '../../../components/ui/Feedback';
 const FILTERS: { id: ContactFilter; label: string }[] = [
   { id: 'tutti', label: 'Tutti' },
   { id: 'fornitore', label: 'Fornitori' },
@@ -272,6 +273,7 @@ export default function ContactsScreen() {
             </View>
           )}
         </View>
+        <ToastOutlet ownRoot />
       </Modal>
     </SafeAreaView>
   );

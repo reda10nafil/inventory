@@ -27,6 +27,7 @@ import type { NfcTagEvent } from '../../utils/nfcCore';
 import { CAMERA_BARCODE_TYPES, readStep, scannerTabs, type ScanTab } from '../../utils/nfcTag';
 
 import { choose as chooseAction, toast } from '../../utils/feedback';
+import { ToastOutlet } from '../../components/ui/Feedback';
 // 26/11: sul telefono di prova (Samsung) con la fotocamera accesa il sistema spegne la lettura NFC («active polling is
 // forced to disable now» nel log): lo Scanner ha due modi, Fotocamera e NFC; in NFC la fotocamera si spegne e il tag si
 // legge da solo. 30/11 (richiesta dell'utente): i due pulsanti ci sono sempre se il telefono ha l'NFC (prima con «NFC»
@@ -411,6 +412,7 @@ export default function ScannerScreen() {
             </Text>
           </View>
         </View>
+        <ToastOutlet ownRoot />
       </Modal>
 
       {/* Manual Input Modal */}
@@ -464,6 +466,7 @@ export default function ScannerScreen() {
             </View>
           </View>
         </View>
+        <ToastOutlet ownRoot />
       </Modal>
     </SafeAreaView>
   );

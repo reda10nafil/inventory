@@ -8,10 +8,10 @@
 // (`useSonnerBridge`); il `Toaster` è uno solo alla volta: quello dell'ultimo `ToastOutlet` montato (la radice, oppure
 // dentro la finestra aperta), perché un toast della radice resterebbe sotto un `Modal` di Android.
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Modal, Platform, StyleSheet, View } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import BottomSheet, { BottomSheetBackdrop, BottomSheetScrollView, BottomSheetView } from '@gorhom/bottom-sheet';
+import BottomSheet, { BottomSheetBackdrop, BottomSheetView } from '@gorhom/bottom-sheet';
 import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
 import { Toaster, toast as sonner } from 'sonner-native';
 import { PressableScale } from 'pressto';
@@ -109,7 +109,9 @@ function AppToaster() {
 }
 
 /** Punto che disegna i toast: la radice e ogni finestra a schermo intero ne montano uno; disegna l'ultimo montato. */
-export function ToastOutlet() {
+/** `ownRoot`: dentro un `Modal` senza `GestureHandlerRootView` (Android) il toast ha la sua radice, a tutto schermo
+ *  ma senza prendere i tocchi. */
+export function ToastOutlet({ ownRoot = false }: { ownRoot?: boolean }) {
   const [id, setId] = useState<number | null>(null);
   useEffect(() => {
     const mine = feedback.registerOutlet();
@@ -118,7 +120,12 @@ export function ToastOutlet() {
   }, []);
   const { outlet } = useFeedback();
   if (id == null || outlet !== id) return null;
-  return <AppToaster />;
+  if (!ownRoot) return <AppToaster />;
+  return (
+    <GestureHandlerRootView style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <AppToaster />
+    </GestureHandlerRootView>
+  );
 }
 
 // ---------------------------------------------------------------- Finestra (bottom sheet)
@@ -192,9 +199,11 @@ function DialogModal() {
               <Text style={styles.title} accessibilityRole="header">{d.title}</Text>
             </View>
             {d.message ? (
-              <BottomSheetScrollView style={styles.messageBox} showsVerticalScrollIndicator={false}>
+              // ScrollView normale: un BottomSheetScrollView dentro BottomSheetView misura l'altezza al posto del
+              // pannello e su Android la finestra resta chiusa in fondo (provato sul Poco, 3/12)
+              <ScrollView style={styles.messageBox} showsVerticalScrollIndicator={false}>
                 <Text style={styles.message}>{d.message}</Text>
-              </BottomSheetScrollView>
+              </ScrollView>
             ) : null}
             {d.error ? (
               <View style={styles.error} accessibilityRole="alert">

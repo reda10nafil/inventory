@@ -31,7 +31,9 @@ import { Text, TextInput } from './ui/Text';
 import { PermissionNote } from './PermissionNote';
 import { usePermission } from '../contexts/ProfileContext';
 
-import { toast } from '../utils/feedback';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Button } from './ui/Button';
+import { InlineNotice } from './ui/InlineNotice';
 const KINDS: MovementKind[] = ['carico', 'scarico', 'trasferimento', 'rettifica'];
 /** Contatti proposti subito (poche pillole: la finestra resta corta); gli altri con «Altri N». */
 const FIRST_CONTACTS = 6;
@@ -78,6 +80,8 @@ export function MovementSheet({ product: saved, visible, onClose, initialKind = 
   const [contactId, setContactId] = useState<string | undefined>();
   const [priceText, setPriceText] = useState('');
   const [allContacts, setAllContacts] = useState(false);
+  // Perché non si registra: sopra i pulsanti, dentro la finestra (ticket 34; un toast resterebbe dietro il Modal)
+  const [moveError, setMoveError] = useState<string | null>(null);
 
   /** Scaffale proposto in una posizione: nessuno se lì c'è giacenza senza scaffale (o niente), altrimenti quello con
    *  più giacenza (un pezzo unico sul suo scaffale: quello). */
@@ -90,7 +94,7 @@ export function MovementSheet({ product: saved, visible, onClose, initialKind = 
   // Ogni apertura riparte pulita dal tipo chiesto e dalla posizione principale del prodotto
   useEffect(() => {
     if (!visible) return;
-    setKind(initialKind); setQtyText(''); setPlace(product.location); setPlaceShelf(defaultShelf(product.location)); setTo(''); setToShelf('');
+    setKind(initialKind); setMoveError(null); setQtyText(''); setPlace(product.location); setPlaceShelf(defaultShelf(product.location)); setTo(''); setToShelf('');
     setReason(undefined); setNote(''); setContactId(undefined); setPriceText(''); setAllContacts(false);
   }, [visible, product.location, initialKind]);
 
@@ -175,15 +179,15 @@ export function MovementSheet({ product: saved, visible, onClose, initialKind = 
     };
     let movement: Movement;
     if (kind === 'rettifica') {
-      if (qty == null) { toast.error('Movimento non registrato', 'Scrivi la quantità contata (anche 0).'); return; }
+      if (qty == null) { setMoveError('Scrivi la quantità contata (anche 0).'); return; }
       movement = { kind, at: fromKey, counted: qty, ...common };
     } else {
-      if (qty == null) { toast.error('Movimento non registrato', movementErrorText({ error: 'bad_qty' })); return; }
+      if (qty == null) { setMoveError(movementErrorText({ error: 'bad_qty' })); return; }
       // Vendita: prezzo per unità scritto, altrimenti il listino (stesso evento della Vendita flash)
       let price: number | undefined;
       if (withPrice) {
         const written = parseSalePrice(priceText);
-        if (written === null) { toast.error('Movimento non registrato', 'Scrivi un prezzo valido (es. 120 o 12,50) oppure lascia il campo vuoto.'); return; }
+        if (written === null) { setMoveError('Scrivi un prezzo valido (es. 120 o 12,50) oppure lascia il campo vuoto.'); return; }
         price = salePrice(product, written);
       }
       // S3: col blocco nulla è registrato; la finestra propone un altro posto e il tocco registra lì
@@ -197,7 +201,7 @@ export function MovementSheet({ product: saved, visible, onClose, initialKind = 
     }
     const result = moveStock(product.id, movement);
     if (!result.ok) {
-      toast.error('Movimento non registrato', movementErrorText(result, unit));
+      setMoveError(movementErrorText(result, unit));
       return;
     }
     onClose();
@@ -262,7 +266,7 @@ export function MovementSheet({ product: saved, visible, onClose, initialKind = 
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <GestureHandlerRootView style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.headerRow}>
             <Text style={styles.title}>Movimenta {product.sku}</Text>
@@ -388,18 +392,14 @@ export function MovementSheet({ product: saved, visible, onClose, initialKind = 
             </View>
           </ScrollView>
 
+          <InlineNotice message={moveError ? { title: 'Movimento non registrato', message: moveError } : null} onClose={() => setMoveError(null)} style={{ marginTop: 12 }} />
           <View style={styles.actions}>
-            <Pressable style={styles.secondary} onPress={onClose}>
-              <Text style={styles.secondaryText}>Annulla</Text>
-            </Pressable>
-            <Pressable style={styles.primary} onPress={() => submit()} accessibilityLabel="Registra movimento">
-              <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} />
-              <Text style={styles.primaryText}>Registra</Text>
-            </Pressable>
+            <Button label="Annulla" variant="secondary" onPress={onClose} haptic={false} style={{ flex: 1 }} />
+            <Button label="Registra" icon="check" onPress={() => submit()} accessibilityLabel="Registra movimento" style={{ flex: 1.4 }} />
           </View>
         </View>
         {load.sheet}
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

@@ -169,7 +169,8 @@ export default function ManageLocationsScreen() {
     // senza automazioni il testo è quello di prima
     const inUse = locationInUseText(automationsUsing(automations, id).map((a) => a.name));
     void confirm({
-      title: inUse ? ['Eliminare questa posizione?', inUse].join(' ') : 'Eliminare questa posizione?',
+      title: 'Eliminare questa posizione?',
+      message: inUse || undefined,
       confirmLabel: 'Elimina',
       destructive: true,
       onConfirm: async () => await deleteLocation(id),

@@ -40,7 +40,7 @@ import { OptionMark, hasMark } from '../../../components/OptionMark';
 import { Avatar } from '../../../components/ui/Avatar';
 import { useProfile } from '../../../contexts/ProfileContext';
 
-import { confirm, toast } from '../../../utils/feedback';
+import { toast } from '../../../utils/feedback';
 type FilterType = 'all' | 'available' | 'sold' | 'alert' | 'trash';
 
 
@@ -64,7 +64,7 @@ export default function HomeScreen() {
   const tabBarSpace = useTabBarSpace(); // la barra in basso sta sopra la schermata
   const router = useRouter();
   const params = useLocalSearchParams(); // Read params
-  const { products, alerts, filterProducts, deleteProduct, updateProduct, libraries } = useInventory();
+  const { products, alerts, filterProducts, deleteProduct, restoreProduct, updateProduct, libraries } = useInventory();
   // 3/12 (OP1): la propria foto in Home; un tocco apre il profilo (Impostazioni › Accesso)
   const { profile } = useProfile();
   // ACC1 (ticket 32): Elimina della selezione spento col motivo per un ruolo che non elimina
@@ -209,14 +209,12 @@ export default function HomeScreen() {
   const CONFIRM_DELETE_PRODUCT = () => {
     if (selectedIds.length === 0 || !deletePerm.allowed) return;
 
-    void confirm({
-      title: `Vuoi spostare ${selectedIds.length} prodotti nel cestino?`,
-      confirmLabel: 'Elimina',
-      destructive: true,
-      onConfirm: () => {
-        selectedIds.forEach(id => deleteProduct(id));
-        exitSelectionMode();
-      },
+    // Ticket 34: il cestino si può svuotare solo a mano, quindi si sposta subito e il toast offre «Annulla»
+    const ids = [...selectedIds];
+    ids.forEach((id) => deleteProduct(id));
+    exitSelectionMode();
+    toast.success(ids.length === 1 ? 'Prodotto nel cestino' : `${ids.length} prodotti nel cestino`, undefined, {
+      action: { label: 'Annulla', onPress: () => ids.forEach((id) => restoreProduct(id)) },
     });
   };
 
