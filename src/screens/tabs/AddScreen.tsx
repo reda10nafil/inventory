@@ -3,7 +3,11 @@ import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFormModels } from '../../../hooks/useFormModels';
 import { ModelPickerSheet } from '../../../components/ModelPickerSheet';
-import { View, Pressable, ScrollView, KeyboardAvoidingView, Platform, Alert, useWindowDimensions } from 'react-native';
+import { View, Pressable, ScrollView, KeyboardAvoidingView, Platform, useWindowDimensions } from 'react-native';
+import { Button } from '../../../components/ui/Button';
+import { InlineNotice } from '../../../components/ui/InlineNotice';
+import type { Notice } from '../../../components/ui/InlineNotice';
+import { confirm, errorText, toast } from '../../../utils/feedback';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '../../navigation/useTabBarSpace';
 import { useRouter } from '../../navigation/compat';
@@ -64,6 +68,8 @@ export default function AddProductScreen() {
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, any>>({});
   // Campi segnati dall'ultimo salvataggio rifiutato (riga rossa sotto il campo)
   const [flagged, setFlagged] = useState<FlaggedFields>(NO_FLAGS);
+  // Perché non si aggiunge: sopra il pulsante «Aggiungi all'inventario», non in una finestra (ticket 34)
+  const [saveError, setSaveError] = useState<Notice | null>(null);
   const optionsOf = useFieldOptions();
 
   const [formData, setFormData] = useState({
@@ -160,17 +166,17 @@ export default function AddProductScreen() {
     // D23: lo SKU vuoto si genera da solo al salvataggio (come dicono il suggerimento e la nota)
     // C1: il tipo di pelle è facoltativo (un prodotto che non è una pelliccia non ne ha uno)
     if (!formData.location) {
-      Alert.alert('Campi obbligatori', 'Compila almeno la Posizione');
+      setSaveError({ title: 'Manca la posizione', message: 'Scegli dove sta il prodotto.' });
       return;
     }
 
     // Quantità scritta ma non valida: si dice, non si crea un pezzo unico al suo posto (M03)
     if (qtyText.trim() && parseQty(qtyText) === undefined) {
-      Alert.alert('Quantità non valida', 'Scrivi un numero maggiore o uguale a zero, per esempio 12 o 2,5. Vuota = pezzo unico.');
+      setSaveError({ title: 'Quantità non valida', message: 'Scrivi un numero maggiore o uguale a zero, per esempio 12 o 2,5. Vuota = pezzo unico.' });
       return;
     }
     if (qtyText.trim() && parseMinStock(minText) === null) {
-      Alert.alert('Scorta minima non valida', 'Scrivi un numero maggiore o uguale a zero, per esempio 5 o 2,5. Vuota = nessun avviso.');
+      setSaveError({ title: 'Scorta minima non valida', message: 'Scrivi un numero maggiore o uguale a zero, per esempio 5 o 2,5. Vuota = nessun avviso.' });
       return;
     }
 
@@ -185,17 +191,18 @@ export default function AddProductScreen() {
     const missing = missingRequiredFields(getVisibleFields(), customFields, values, baseValues);
     if (missing.length > 0) {
       setFlagged({ missing: missing.map((f) => f.id), wrong: [] });
-      Alert.alert('Campi obbligatori', `Compila anche: ${missing.map((f) => f.name).join(', ')}`);
+      setSaveError({ title: 'Campi obbligatori', message: `Compila anche: ${missing.map((f) => f.name).join(', ')}.` });
       return;
     }
     // VAL (CAM-F2): i numeri si salvano come numero; un testo che non è un numero si dice
     const wrong = invalidNumberFields(customFields, values);
     if (wrong.length > 0) {
       setFlagged({ missing: [], wrong: wrong.map((f) => f.id) });
-      Alert.alert('Numero non valido', `Scrivi un numero in: ${wrong.map((f) => f.name).join(', ')} (per esempio 12,5).`);
+      setSaveError({ title: 'Numero non valido', message: `Scrivi un numero in: ${wrong.map((f) => f.name).join(', ')} (per esempio 12,5).` });
       return;
     }
     setFlagged(NO_FLAGS);
+    setSaveError(null);
 
     // S3: con il blocco non si salva nulla; il tocco sulla proposta salva nel posto proposto
     if (loadCheck?.level === 'blocco') {
@@ -208,10 +215,12 @@ export default function AddProductScreen() {
   /** `place`: il posto proposto dalla finestra del blocco (S3); senza, quelli scelti nel modulo. */
   const confirmPhotos = (place?: { location: string; shelfId: string }) => {
     if (images.length === 0) {
-      Alert.alert('Attenzione', 'Aggiungi almeno una foto del prodotto', [
-        { text: 'Continua Senza Foto', onPress: () => submitProduct(place) },
-        { text: 'Aggiungi Foto', style: 'cancel' },
-      ]);
+      void confirm({
+        title: 'Nessuna foto',
+        message: 'Puoi aggiungere il prodotto lo stesso e mettere le foto più tardi.',
+        confirmLabel: 'Continua senza foto',
+        cancelLabel: 'Aggiungi una foto',
+      }).then((ok) => { if (ok) void submitProduct(place); });
       return;
     }
 
@@ -277,51 +286,42 @@ export default function AddProductScreen() {
       }, qty != null ? { qty } : undefined);
       if (!added) {
         setIsSubmitting(false);
-        Alert.alert('Quantità non valida', 'Il prodotto non è stato aggiunto: controlla la quantità.');
+        setSaveError({ title: 'Quantità non valida', message: 'Il prodotto non è stato aggiunto: controlla la quantità.' });
         return;
       }
 
       // Small delay to prevent double tapping and allow UI update
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      Alert.alert(
-        'Prodotto Aggiunto',
-        `${formData.sku || finalSKU} è stato aggiunto all'inventario`,
-        tagOffer.withTagOffer(finalSKU, [
-          {
-            text: 'OK',
-            onPress: () => {
-              // Reset form
-              setFormData({
-                sku: '',
-                furType: '',
-                location: '',
-                purchasePrice: '',
-                sellPrice: '',
-                length: '',
-                width: '',
-                weight: '',
-                height: '', // S2
-                technicalNotes: '',
-                libraryId: '',
-              });
-              setImages([]);
-              setCurrentImageIndex(0);
-              setQtyText('');
-              setUnit(DEFAULT_UNIT);
-              setMinText('');
-              setShelfId('');
-              // D22: si svuotano anche i campi personalizzati, così il prodotto successivo non eredita i valori
-              setCustomFieldValues({});
-              setIsSubmitting(false);
-              router.push('/(tabs)');
-            },
-          },
-        ])
-      );
+      // «Fatto» in un toast, con «Scrivi il tag» quando c'è l'NFC (N1); il modulo si svuota e si torna all'inventario
+      toast.success('Prodotto aggiunto', `${formData.sku || finalSKU} è nell'inventario.`, { action: tagOffer.actionFor(finalSKU) });
+      // Modulo vuoto per il prossimo prodotto
+      setFormData({
+        sku: '',
+        furType: '',
+        location: '',
+        purchasePrice: '',
+        sellPrice: '',
+        length: '',
+        width: '',
+        weight: '',
+        height: '', // S2
+        technicalNotes: '',
+        libraryId: '',
+      });
+      setImages([]);
+      setCurrentImageIndex(0);
+      setQtyText('');
+      setUnit(DEFAULT_UNIT);
+      setMinText('');
+      setShelfId('');
+      // D22: si svuotano anche i campi personalizzati, così il prodotto successivo non eredita i valori
+      setCustomFieldValues({});
+      setIsSubmitting(false);
+      router.push('/(tabs)');
     } catch (error) {
       setIsSubmitting(false);
-      Alert.alert('Errore', 'Si è verificato un errore durante il salvataggio');
+      toast.error('Prodotto non aggiunto', errorText(error, 'Il salvataggio non è riuscito. Riprova.'));
     }
   };
 
@@ -501,17 +501,14 @@ export default function AddProductScreen() {
           {/* Submit Button */}
           <PermissionNote text={addPerm.reason} style={{ marginTop: 16, marginBottom: 0 }} />
           <Dimmed off={!addPerm.allowed}>
-          <Pressable
-            style={[styles.primaryButton, styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
+          <InlineNotice message={saveError} onClose={() => setSaveError(null)} style={{ marginTop: 16 }} />
+          <Button
+            label={isSubmitting ? 'Salvataggio…' : "Aggiungi all'inventario"}
+            icon="check-circle"
             onPress={handleSubmit}
-            disabled={isSubmitting}
-          >
-            {!isSubmitting && <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} />}
-            <AppIcon name="check-circle" size={20} color={isSubmitting ? t.colors.textSecondary : t.colors.onButton} />
-            <Text style={styles.primaryButtonText}>
-              {isSubmitting ? 'Salvataggio...' : "Aggiungi all'Inventario"}
-            </Text>
-          </Pressable>
+            loading={isSubmitting}
+            style={{ marginTop: 16 }}
+          />
           </Dimmed>
 
           <Text style={styles.footNote}>

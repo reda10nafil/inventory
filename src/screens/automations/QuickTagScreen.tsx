@@ -1,6 +1,7 @@
 // FurInventory Pro - Quick Tag Automation
 import React, { useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, Vibration, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, Vibration, ScrollView } from 'react-native';
+import { InlineNotice } from '../../../components/ui/InlineNotice';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from '../../navigation/compat';
 import { useInventory } from '../../../contexts/InventoryContext';
@@ -40,11 +41,13 @@ export default function QuickTagScreen() {
     const [customTag, setCustomTag] = useState('');
     const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
+    const [tagError, setTagError] = useState<string | null>(null);
     const handleStartTagging = (tag: string) => {
         if (!tag.trim()) {
-            Alert.alert('Errore', 'Inserisci un tag valido.');
+            setTagError('Scrivi il tag: solo spazi non valgono.');
             return;
         }
+        setTagError(null);
         setActiveTag(tag);
         setStep('scan_loop');
     };
@@ -168,7 +171,7 @@ export default function QuickTagScreen() {
                             placeholder="Es. Collezione 2024"
                             placeholderTextColor={t.colors.placeholder}
                             value={customTag}
-                            onChangeText={setCustomTag}
+                            onChangeText={(v) => { setCustomTag(v); setTagError(null); }}
                         />
                         <Pressable
                             style={[styles.goButton, !customTag && { opacity: 0.5 }]}
@@ -179,6 +182,7 @@ export default function QuickTagScreen() {
                             <AppIcon name="arrow-forward" size={24} color={t.colors.onButton} />
                         </Pressable>
                     </View>
+                    <InlineNotice message={tagError} onClose={() => setTagError(null)} style={{ marginTop: 10 }} />
                 </ScrollView>
             ) : (
                 <View style={styles.content}>

@@ -36,6 +36,7 @@ import { setRestartHandler } from './utils/appRestart';
 // BatteryMonitor — Fase 4: expo-battery -> react-native-device-info
 import * as Battery from './src/lib/battery';
 import { Text, fontStyle } from './components/ui/Text';
+import { FeedbackHost } from './components/ui/Feedback';
 import { makeStyles, useTheme } from './contexts/ThemeContext';
 import type { AppTheme } from './constants/themes';
 
@@ -189,7 +190,7 @@ function RestoreGate({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   // l'ultimo tocco sullo schermo: da lì parte la misura «dal tocco allo schermo» della rete del team (mappa 6)
-  return <View style={{ flex: 1 }} onTouchEndCapture={markTouch}><SafeAreaProvider><RestoreGate><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider></ThemeProvider></RestoreGate></SafeAreaProvider></View>;
+  return <View style={{ flex: 1 }} onTouchEndCapture={markTouch}><SafeAreaProvider><RestoreGate><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider><FeedbackHost /></ThemeProvider></RestoreGate></SafeAreaProvider></View>;
 }
 
 const useStyles = makeStyles((t) => ({

@@ -1,6 +1,7 @@
 // FurInventory Pro - Automations Settings Hub (with Custom Automations)
 import React from 'react';
-import { View, Pressable, ScrollView, Alert } from 'react-native';
+import { View, Pressable, ScrollView } from 'react-native';
+import { confirm, toast } from '../../../utils/feedback';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '../../navigation/useTabBarSpace';
 import { useRouter } from '../../navigation/compat';
@@ -68,7 +69,7 @@ export default function AutomationsScreen() {
         if (automation.route) {
             router.push(automation.route as any);
         } else {
-            Alert.alert('In Arrivo', 'Questa automazione sarà disponibile presto!');
+            toast.info('In arrivo', 'Questa automazione sarà disponibile presto.');
         }
     };
 
@@ -77,10 +78,13 @@ export default function AutomationsScreen() {
     };
 
     const handleDeleteCustom = (id: string, name: string) => {
-        Alert.alert('Elimina', `Eliminare "${name}"?`, [
-            { text: 'Annulla', style: 'cancel' },
-            { text: 'Elimina', style: 'destructive', onPress: () => deleteAutomation(id) },
-        ]);
+        void confirm({
+            title: `Eliminare «${name}»?`,
+            message: 'L\'automazione e il suo codice QR non funzioneranno più.',
+            confirmLabel: 'Elimina',
+            destructive: true,
+            onConfirm: () => deleteAutomation(id),
+        }).then((ok) => { if (ok) toast.success('Automazione eliminata', name); });
     };
 
     return (

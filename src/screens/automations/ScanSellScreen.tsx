@@ -1,6 +1,8 @@
 // FurInventory Pro - Scan to Sell Automation
 import React, { useState } from 'react';
-import { View, StyleSheet, Pressable, Vibration, ScrollView, Alert, Modal } from 'react-native';
+import { View, StyleSheet, Pressable, Vibration, ScrollView, Modal } from 'react-native';
+import { toast } from '../../../utils/feedback';
+import { Button } from '../../../components/ui/Button';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from '../../navigation/compat';
 import { useInventory } from '../../../contexts/InventoryContext';
@@ -42,17 +44,17 @@ export default function ScanSellScreen() {
         setShowScanner(false);
         if (product.status === 'sold') {
             void soundService.play('tpl.scan_sell.anomaly');
-            Alert.alert('Info', 'Questo prodotto risulta già venduto.');
+            toast.warning('Già venduto', `${product.sku} risulta già venduto.`, { key: `sell-${product.id}` });
             return;
         }
         if (product.deletedAt) {
             void soundService.play('tpl.scan_sell.error');
-            Alert.alert('Info', 'Questo prodotto è nel cestino: ripristinalo da Impostazioni › Cestino.');
+            toast.warning('Nel cestino', `${product.sku} è nel cestino: ripristinalo da Impostazioni › Cestino.`, { key: `sell-${product.id}` });
             return;
         }
         if (isOutOfStock(product)) {
             void soundService.play('tpl.scan_sell.anomaly');
-            Alert.alert('Info', `${product.sku} è esaurito: non c'è giacenza da vendere.`);
+            toast.warning('Esaurito', `${product.sku}: non c'è giacenza da vendere.`, { key: `sell-${product.id}` });
             return;
         }
 
@@ -85,7 +87,7 @@ export default function ScanSellScreen() {
         if (read.status === 'other') {
             setShowScanner(false);
             void soundService.play('tpl.scan_sell.anomaly');
-            Alert.alert('Non è un prodotto', `${isText(data, read.ref)} Scansiona un prodotto da vendere.`);
+            toast.warning('Non è un prodotto', `${isText(data, read.ref)} Scansiona un prodotto da vendere.`, { key: `sell-other-${data}` });
             return;
         }
 
@@ -93,11 +95,8 @@ export default function ScanSellScreen() {
         const timeout = setTimeout(() => {
             setShowScanner(false);
             soundService.play('tpl.scan_sell.error');
-            Alert.alert(
-                'Errore', 
-                'Prodotto non trovato.',
-                [{ text: 'OK', onPress: () => setErrorTimeoutRef(null) }]
-            );
+            toast.error('Prodotto non trovato', `Il codice ${data} non è nell'inventario.`, { key: `sell-unknown-${data}` });
+            setErrorTimeoutRef(null);
         }, 400);
         setErrorTimeoutRef(timeout);
     };
@@ -110,7 +109,7 @@ export default function ScanSellScreen() {
             setShowPriceModal(false);
             setPendingProduct(null);
             const refused = saleOf(pendingProduct, finalPrice, 1, '');
-            Alert.alert('Non venduto', refusalText(refused.ok ? 'not_allowed' : refused.reason, pendingProduct.sku));
+            toast.error('Non venduto', refusalText(refused.ok ? 'not_allowed' : refused.reason, pendingProduct.sku));
             return;
         }
         // Senza prezzo scritto vale quello di listino (P25: lo schermo scriveva «0 €»)
@@ -208,10 +207,7 @@ export default function ScanSellScreen() {
                             autoFocus
                         />
 
-                        <Pressable style={styles.confirmButton} onPress={confirmSale}>
-                            <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} />
-                            <Text style={styles.confirmButtonText}>CONFERMA VENDITA</Text>
-                        </Pressable>
+                        <Button label="Conferma vendita" icon="point-of-sale" onPress={confirmSale} style={{ marginTop: 8 }} />
                     </Pressable>
                 </Pressable>
             </Modal>

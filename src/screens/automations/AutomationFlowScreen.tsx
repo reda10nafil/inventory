@@ -5,8 +5,8 @@ import {
   Pressable,
   ScrollView,
   Share,
-  Alert,
 } from 'react-native';
+import { confirm } from '../../../utils/feedback';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from '../../navigation/compat';
 import { useAutomations, stepMeta } from '../../../contexts/AutomationsContext';
@@ -44,13 +44,13 @@ export default function AutomationFlowScreen() {
     }
 
     const handleDelete = () => {
-        Alert.alert('Elimina Automazione', `Sei sicuro di voler eliminare "${automation.name}"?`, [
-            { text: 'Annulla', style: 'cancel' },
-            {
-                text: 'Elimina', style: 'destructive',
-                onPress: () => { deleteAutomation(automation.id); router.back(); },
-            },
-        ]);
+        void confirm({
+            title: `Eliminare «${automation.name}»?`,
+            message: 'L\'automazione e il suo codice QR non funzioneranno più.',
+            confirmLabel: 'Elimina',
+            destructive: true,
+            onConfirm: () => deleteAutomation(automation.id),
+        }).then((ok) => { if (ok) router.back(); });
     };
 
     const handleShare = async () => {

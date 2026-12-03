@@ -1,6 +1,10 @@
 // FurInventory Pro - Edit Product Screen
 import React, { useState } from 'react';
-import { View, Pressable, ScrollView, KeyboardAvoidingView, Platform, Alert, useWindowDimensions } from 'react-native';
+import { View, Pressable, ScrollView, KeyboardAvoidingView, Platform, useWindowDimensions } from 'react-native';
+import { Button } from '../../../components/ui/Button';
+import { InlineNotice } from '../../../components/ui/InlineNotice';
+import type { Notice } from '../../../components/ui/InlineNotice';
+import { confirm, toast } from '../../../utils/feedback';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from '../../navigation/compat';
 import { ProductNotFound } from '../../components/ProductNotFound';
@@ -83,6 +87,8 @@ function EditProductForm({ product }: { product: Product }) {
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, any>>(initialValues);
   // Campi segnati dall'ultimo salvataggio rifiutato (riga rossa sotto il campo)
   const [flagged, setFlagged] = useState<FlaggedFields>(NO_FLAGS);
+  // Perché non si salva: sopra i pulsanti in basso, non in una finestra (ticket 34)
+  const [saveError, setSaveError] = useState<Notice | null>(null);
 
   const [formData, setFormData] = useState({
     sku: product?.sku || '',
@@ -145,14 +151,14 @@ function EditProductForm({ product }: { product: Product }) {
   const handleSave = (withoutPhoto?: unknown, place?: { location: string; shelfId: string }) => {
     // C1: il tipo di pelle è facoltativo
     if (!formData.sku || !formData.location) {
-      Alert.alert('Campi Obbligatori', 'Compila almeno SKU e Posizione');
+      setSaveError({ title: 'Mancano SKU o posizione', message: 'Compila almeno SKU e Posizione.' });
       return;
     }
 
     // Scorta minima (M06): solo per gli articoli a quantità; scritta ma non valida → si dice
     const minStock = stocked ? parseMinStock(formData.minStock) : undefined;
     if (minStock === null) {
-      Alert.alert('Scorta minima non valida', 'Scrivi un numero maggiore o uguale a zero, per esempio 5 o 2,5. Vuota = nessun avviso.');
+      setSaveError({ title: 'Scorta minima non valida', message: 'Scrivi un numero maggiore o uguale a zero, per esempio 5 o 2,5. Vuota = nessun avviso.' });
       return;
     }
 
@@ -166,7 +172,7 @@ function EditProductForm({ product }: { product: Product }) {
     const missing = missingRequiredFields(editItems, customFields, customFieldValues);
     if (missing.length > 0) {
       setFlagged({ missing: missing.map((f) => f.id), wrong: [] });
-      Alert.alert('Campi obbligatori', `Compila anche: ${missing.map((f) => f.name).join(', ')}`);
+      setSaveError({ title: 'Campi obbligatori', message: `Compila anche: ${missing.map((f) => f.name).join(', ')}.` });
       return;
     }
     // VAL (CAM-F2): i numeri si salvano come numero; un testo che non è un numero si dice. Solo nei campi toccati: un
@@ -174,11 +180,12 @@ function EditProductForm({ product }: { product: Product }) {
     const wrong = invalidNumberFields(customFields, customFieldValues).filter((f) => !untouched(f.id));
     if (wrong.length > 0) {
       setFlagged({ missing: [], wrong: wrong.map((f) => f.id) });
-      Alert.alert('Numero non valido', `Scrivi un numero in: ${wrong.map((f) => f.name).join(', ')} (per esempio 12,5).`);
+      setSaveError({ title: 'Numero non valido', message: `Scrivi un numero in: ${wrong.map((f) => f.name).join(', ')} (per esempio 12,5).` });
       return;
     }
     // solo se serve: un setState qui metterebbe il ridisegno in coda prima della busta per i colleghi (mappa 6, V2)
     if (flagged !== NO_FLAGS) setFlagged(NO_FLAGS);
+    setSaveError(null);
 
     // S3: con il blocco non si salva nulla; il tocco sulla proposta salva nel posto proposto
     if (!place && editLoad?.level === 'blocco') {
@@ -188,10 +195,12 @@ function EditProductForm({ product }: { product: Product }) {
 
     // Foto facoltativa come in Aggiungi: un prodotto senza foto si deve poter modificare (D18)
     if (images.length === 0 && withoutPhoto !== true) {
-      Alert.alert('Attenzione', 'Il prodotto non ha foto', [
-        { text: 'Salva Senza Foto', onPress: () => handleSave(true, place) },
-        { text: 'Aggiungi Foto', style: 'cancel' },
-      ]);
+      void confirm({
+        title: 'Il prodotto non ha foto',
+        message: 'Puoi salvarlo lo stesso e aggiungere le foto più tardi.',
+        confirmLabel: 'Salva senza foto',
+        cancelLabel: 'Aggiungi una foto',
+      }).then((ok) => { if (ok) handleSave(true, place); });
       return;
     }
 
@@ -226,11 +235,8 @@ function EditProductForm({ product }: { product: Product }) {
         }).filter(Boolean) as any,
     });
 
-    Alert.alert(
-      'Modifiche Salvate',
-      `${formData.sku} è stato aggiornato`,
-      [{ text: 'OK', onPress: () => router.back() }]
-    );
+    toast.success('Modifiche salvate', formData.sku);
+    router.back();
   };
 
   // Etichetta del campo, al massimo due righe
@@ -378,17 +384,12 @@ function EditProductForm({ product }: { product: Product }) {
           {load.sheet}
         </ScrollView>
 
+        <InlineNotice message={saveError} onClose={() => setSaveError(null)} style={{ marginHorizontal: 16, marginBottom: 8 }} />
         {/* Bottom Actions */}
         <View style={[styles.bottomActions, { paddingBottom: insets.bottom + 16 }]}>
           <Glass />
-          <Pressable style={[styles.secondaryButton, styles.actionButtonSecondary]} onPress={() => router.back()}>
-            <Text style={styles.secondaryButtonText}>Annulla</Text>
-          </Pressable>
-          <Pressable style={[styles.primaryButton, styles.actionButtonPrimary]} onPress={handleSave}>
-            <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} />
-            <AppIcon name="save" size={20} color={t.colors.onButton} />
-            <Text style={styles.primaryButtonText}>Salva Modifiche</Text>
-          </Pressable>
+          <Button label="Annulla" variant="secondary" onPress={() => router.back()} haptic={false} style={{ flex: 1 }} />
+          <Button label="Salva modifiche" icon="save" onPress={() => handleSave()} style={{ flex: 1.6 }} />
         </View>
       </KeyboardAvoidingView>
 

@@ -5,7 +5,10 @@
 // IND-P5 (ticket 28): il tasto Indietro di sistema (Android, tasto del browser) fa come la freccia a video, un passo
 // indietro; dalla scelta della posizione, con quantità scritte e non registrate, chiede prima di uscire.
 import React, { useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { confirm as askConfirm } from '../../../utils/feedback';
+import { InlineNotice } from '../../../components/ui/InlineNotice';
+import type { Notice } from '../../../components/ui/InlineNotice';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useRouter } from '../../navigation/compat';
@@ -46,6 +49,8 @@ export default function CountScreen() {
   const [at, setAt] = useState('');
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  // Errore del «Riepilogo» (quantità non valide o nessuna scritta), sopra il pulsante; sparisce appena si scrive
+  const [countError, setCountError] = useState<Notice | null>(null);
 
   const placeLabel = (id: string) => locations.find((l) => l.id === id)?.label ?? id;
   const rows = useMemo(() => (at ? countRows(products, at) : []), [products, at]);
@@ -90,23 +95,22 @@ export default function CountScreen() {
     // con quantità scritte si chiede, altrimenti si lascia andare
     if (leave === 'step' && navigation.isFocused()) { stay(); back(); return; }
     if (!written) { navigation.dispatch(data.action); return; }
-    Alert.alert('Uscire dalla conta?', 'Le quantità scritte si perdono.', [
-      { text: 'Annulla', style: 'cancel', onPress: stay },
-      { text: 'Esci', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
-    ]);
+    void askConfirm({ title: 'Uscire dalla conta?', message: 'Le quantità scritte si perdono.', confirmLabel: 'Esci', destructive: true })
+      .then((ok) => { if (ok) navigation.dispatch(data.action); else stay(); });
   });
 
   const toSummary = () => {
     if (invalid.length) {
       void soundService.play('tpl.count.error');
-      Alert.alert('Quantità non valide', `Correggi o svuota: ${invalid.join(', ')}. Si scrive un numero da 0 in su (es. 2,5).`);
+      setCountError({ title: 'Quantità non valide', message: `Correggi o svuota: ${invalid.join(', ')}. Si scrive un numero da 0 in su (es. 2,5).` });
       return;
     }
     if (!countedN) {
       void soundService.play('tpl.count.anomaly');
-      Alert.alert('Niente da riepilogare', 'Scrivi la quantità contata di almeno un articolo (anche 0).');
+      setCountError({ title: 'Niente da riepilogare', message: 'Scrivi la quantità contata di almeno un articolo (anche 0).', tone: 'warning' });
       return;
     }
+    setCountError(null);
     setStep('summary');
   };
 
@@ -211,6 +215,7 @@ export default function CountScreen() {
           </ScrollView>
           {rows.length > 0 && (
             <View style={[styles.footer, { paddingBottom: insets.bottom + 14 }]}>
+              <InlineNotice message={countError} onClose={() => setCountError(null)} style={{ marginBottom: 10 }} />
               <Text style={styles.footerText}>Contati {countedN} di {rows.length}{diffs.length ? ` · ${diffs.length} con differenze` : ''}</Text>
               <Pressable style={[styles.primaryButton, styles.footerButton]} onPress={toSummary} accessibilityLabel="Riepilogo della conta">
                 <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} />

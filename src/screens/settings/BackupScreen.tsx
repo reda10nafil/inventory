@@ -3,7 +3,7 @@
 // segreti e la rete del team), ogni quanto farlo, elenco delle copie sul telefono e su Google Drive con «Ripristina» e
 // «Scarica», ripristino da un file. Logica in `utils/backupService.ts` e `utils/fullBackup.ts`.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import { AppIcon } from '../../../components/ui/AppIcon';
@@ -17,6 +17,7 @@ import { usePermission } from '../../../contexts/ProfileContext';
 import * as FileSystem from '../../lib/fileSystem';
 import * as Sharing from '../../lib/sharing';
 import { syncHub } from '../../services/sync/hub';
+import { confirm, toast } from '../../../utils/feedback';
 import { backupWhen } from '../../../utils/driveBackup';
 import {
   BACKUP_EVERY, EVERY_LABEL, backupDateFromName, backupFileName, nextBackupAt, parseBackup, summarize, summaryText,
@@ -81,9 +82,12 @@ export default function BackupScreen() {
     try {
       const info = await runBackup(space, 'A mano');
       await refresh();
-      Alert.alert('Backup fatto', `${summaryText(info.summary)}.\n\nCopia salvata sul telefono${info.drive === 'ok' ? ' e su Google Drive' : info.drive === 'no-account' ? ' (Google Drive: accedi con Google per avere anche quella)' : `; Google Drive non riuscito: ${info.drive}`}.`);
+      // Il riassunto completo resta nella riga «Ultimo backup» della schermata: qui solo dove è finita la copia
+      if (info.drive === 'ok') toast.success('Backup fatto', 'Copia sul telefono e su Google Drive.');
+      else if (info.drive === 'no-account') toast.success('Backup fatto', 'Copia sul telefono. Per averla anche su Google Drive accedi con Google.');
+      else toast.warning('Backup fatto solo sul telefono', `Google Drive non riuscito: ${info.drive}`);
     } catch (e) {
-      Alert.alert('Backup non riuscito', message(e));
+      toast.error('Backup non riuscito', message(e));
     } finally { setBusy(null); }
   };
 
@@ -95,29 +99,17 @@ export default function BackupScreen() {
       const uri = await Copies.downloadText(name, text);
       if (Platform.OS !== 'web') {
         if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri);
-        else Alert.alert('File salvato', uri);
+        else toast.success('File salvato', uri);
       }
     } catch (e) {
-      Alert.alert('File non pronto', message(e));
+      toast.error('File non pronto', message(e));
     } finally { setBusy(null); }
   };
   const downloadNow = () => download(backupFileName(new Date()), async () => (await collectBackup(space, 'Scaricato')).text);
 
-  const doRestore = async (text: string, safetyCopy: boolean) => {
-    setBusy('Ripristino…');
-    try {
-      await startRestore(text, space, { safetyCopy });
-      // l'app riparte da sola: qui non si arriva sul web (la pagina si ricarica)
-    } catch (e) {
-      setBusy(null);
-      if (safetyCopy) {
-        Alert.alert('Copia di adesso non salvata', `${message(e)}\n\nPuoi ripristinare lo stesso, ma i dati di adesso andranno persi.`, [
-          { text: 'Annulla', style: 'cancel' },
-          { text: 'Ripristina lo stesso', style: 'destructive', onPress: () => void doRestore(text, false) },
-        ]);
-      } else Alert.alert('Ripristino non riuscito', message(e));
-    }
-  };
+  // Il ripristino lavora con la finestra aperta (il pulsante gira, un errore resta scritto nella finestra); se riesce
+  // l'app riparte da sola (sul web la pagina si ricarica).
+  const doRestore = (text: string, safetyCopy: boolean) => startRestore(text, space, { safetyCopy });
 
   const restore = async (load: () => Promise<string>) => {
     if (busy || !settingsPerm.allowed) return;
@@ -131,16 +123,33 @@ export default function BackupScreen() {
       when = backup.createdAt ? backupWhen(backup.createdAt) : 'data sconosciuta';
       what = summaryText(summarize(backup));
     } catch (e) {
-      Alert.alert('Backup non valido', message(e));
+      toast.error('Backup non valido', message(e));
       return;
     } finally { setBusy(null); }
     const team = syncHub.status();
     const teamNote = team.running && team.choice
       ? '\n\nSei in un team: i dati del backup arrivano anche ai colleghi; le righe che il team ha in più restano.'
       : '';
-    Alert.alert('Ripristinare questo backup?',
-      `Backup di ${when}: ${what}.\n\nTutti i dati di adesso su questo telefono vengono sostituiti da quelli del backup. Prima ne salvo una copia sul telefono («Prima del ripristino»).${teamNote}`,
-      [{ text: 'Annulla', style: 'cancel' }, { text: 'Ripristina', style: 'destructive', onPress: () => void doRestore(text, true) }]);
+    // Se non riesce a salvare prima la copia di adesso, lo chiede in una seconda finestra: ripristinare lo stesso o no
+    const failed: { copyError: string | null } = { copyError: null };
+    const confirmed = await confirm({
+      title: 'Ripristinare questo backup?',
+      message: `Backup di ${when}: ${what}.\n\nTutti i dati di adesso su questo telefono vengono sostituiti da quelli del backup. Prima ne salvo una copia sul telefono («Prima del ripristino»).${teamNote}`,
+      confirmLabel: 'Ripristina',
+      destructive: true,
+      onConfirm: async () => {
+        try { await doRestore(text, true); } catch (e) { failed.copyError = message(e); }
+      },
+    });
+    const copyError = failed.copyError;
+    if (!confirmed || copyError === null) return;
+    await confirm({
+      title: 'Copia di adesso non salvata',
+      message: `${copyError}\n\nPuoi ripristinare lo stesso, ma i dati di adesso andranno persi.`,
+      confirmLabel: 'Ripristina lo stesso',
+      destructive: true,
+      onConfirm: () => doRestore(text, false),
+    });
   };
 
   const pickFile = async () => {
@@ -152,7 +161,7 @@ export default function BackupScreen() {
       const uri = result.assets[0].uri;
       await restore(() => FileSystem.readAsStringAsync(uri));
     } catch (e) {
-      Alert.alert('File non letto', message(e));
+      toast.error('File non letto', message(e));
     }
   };
   const onWebFile = (event: any) => {

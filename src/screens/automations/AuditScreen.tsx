@@ -2,7 +2,8 @@
 // ESE (ticket 29): un intruso riletto resta intruso (AU-V08); tutte le posizioni, con la ricerca oltre 6 (AU-V09);
 // dall'Azione rapida di una posizione l'Audit parte da lì (`locationId`, AU-N17).
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert, FlatList } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, FlatList } from 'react-native';
+import { choose as chooseAction, toast } from '../../../utils/feedback';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from '../../navigation/compat';
 import { useInventory } from '../../../contexts/InventoryContext';
@@ -97,11 +98,12 @@ export default function AuditScreen() {
         const loc = place.status === 'location' ? locations.find((l) => l.id === place.id) : undefined;
         if (!loc) {
             void soundService.play('place.unknown');
-            Alert.alert('Errore', 'Posizione non trovata.');
+            toast.error('Posizione non trovata', 'Scansiona di nuovo il codice della posizione.', { key: 'audit-place' });
             return;
         }
         if (place.status === 'location' && place.shelfId) {
-            Alert.alert('Scaffale', shelfNote(place.shelfId), [{ text: 'OK', onPress: () => startAudit(loc) }]);
+            toast.info('Scaffale', shelfNote(place.shelfId));
+            startAudit(loc);
             return;
         }
         startAudit(loc);
@@ -145,12 +147,12 @@ export default function AuditScreen() {
         if (index !== -1) {
             // FOUND EXPECTED ITEM
             if (auditItems[index].status === 'found') {
-                Alert.alert('Info', 'Prodotto già scansionato.');
+                toast.info('Già scansionato', product.sku, { key: `audit-dup-${product.id}` });
                 return;
             }
             // Intruso già in elenco: resta intruso (AU-V08: prima diventava «trovato» e la percentuale saliva)
             if (auditItems[index].status === 'intruder') {
-                Alert.alert('Info', `${product.sku} è già segnato come intruso.`);
+                toast.warning('Già segnato come intruso', product.sku, { key: `audit-dup-${product.id}` });
                 return;
             }
 
@@ -164,35 +166,30 @@ export default function AuditScreen() {
 
         } else {
             // INTRUDER: Known product but wrong location
-            Alert.alert(
-                '⚠️ Intruso Rilevato!',
-                `Il prodotto ${product.sku} risulta in "${locations.find(l => l.id === product.location)?.label ?? product.location}".\nLo hai trovato qui.`,
-                [
-                    { text: 'Ignora', style: 'cancel' },
-                    {
-                        text: 'Aggiungi all\'Audit',
-                        onPress: () => {
-                            addIntruder(product);
-                        }
-                    },
-                    {
-                        text: 'Sposta Qui & Aggiungi',
-                        onPress: () => {
-                            if (targetLocation) {
-                                const load = checkMove(product, targetLocation.id); // S3: prima dello spostamento
-                                // «spostato» in cronologia (D15); un rifiuto (es. articolo esaurito) si dice (M04)
-                                if (!moveProduct(product.id, targetLocation.id)) {
-                                    const refused = moveOf(product, targetLocation.id, '');
-                                    Alert.alert('Non spostato', refusalText(refused.ok ? 'not_allowed' : refused.reason, product.sku));
-                                    return;
-                                }
-                                addIntruder(product);
-                                Alert.alert('Spostato', load.level === 'blocco' ? `Posizione aggiornata. ${overLimitText(load)}.` : 'Posizione aggiornata.');
-                            }
-                        }
-                    }
-                ]
-            );
+            const where = locations.find(l => l.id === product.location)?.label ?? product.location;
+            void chooseAction({
+                title: 'Intruso trovato',
+                message: `${product.sku} risulta in «${where}», ma l'hai trovato qui.`,
+                tone: 'warning',
+                cancelLabel: 'Ignora',
+                options: [
+                    { key: 'move', label: 'Sposta qui e aggiungi', description: `Diventa di «${targetLocation?.label ?? 'questa posizione'}»` },
+                    { key: 'add', label: 'Aggiungi all\'audit', description: 'Resta segnato come intruso' },
+                ],
+            }).then((picked) => {
+                if (picked === 'add') { addIntruder(product); return; }
+                if (picked !== 'move' || !targetLocation) return;
+                const load = checkMove(product, targetLocation.id); // S3: prima dello spostamento
+                // «spostato» in cronologia (D15); un rifiuto (es. articolo esaurito) si dice (M04)
+                if (!moveProduct(product.id, targetLocation.id)) {
+                    const refused = moveOf(product, targetLocation.id, '');
+                    toast.error('Non spostato', refusalText(refused.ok ? 'not_allowed' : refused.reason, product.sku));
+                    return;
+                }
+                addIntruder(product);
+                if (load.level === 'blocco') toast.warning('Spostato qui', `${product.sku}: ${overLimitText(load)}.`);
+                else toast.success('Spostato qui', product.sku);
+            });
         }
     };
 
@@ -207,14 +204,14 @@ export default function AuditScreen() {
         const read = readProduct(data);
         // Safety check: is it a location (or a shelf, a category)?
         if (read.status === 'other') {
-            Alert.alert('Attenzione', read.ref.kind === 'location'
-                ? 'Hai scansionato una Posizione. Scansiona un prodotto per l\'audit.'
-                : `${isText(data, read.ref)} Scansiona un prodotto per l'audit.`);
+            toast.warning('Non è un prodotto', read.ref.kind === 'location'
+                ? 'Hai scansionato una posizione. Scansiona un prodotto per l\'audit.'
+                : `${isText(data, read.ref)} Scansiona un prodotto per l'audit.`, { key: `audit-other-${data}` });
             return;
         }
         const byId = (id: string) => products.find((p) => p.id === id);
         if (read.status === 'trashed') {
-            Alert.alert('Nel cestino', `${byId(read.id)?.sku ?? 'Il prodotto'} è nel cestino: ripristinalo da Impostazioni › Cestino.`);
+            toast.warning('Nel cestino', `${byId(read.id)?.sku ?? 'Il prodotto'} è nel cestino: ripristinalo da Impostazioni › Cestino.`, { key: `audit-trash-${read.id}` });
             return;
         }
         if (read.status === 'choose') {
@@ -230,7 +227,8 @@ export default function AuditScreen() {
         // Debounce error
         const timeout = setTimeout(() => {
             soundService.play('tpl.audit.error');
-            Alert.alert('Errore', 'Prodotto sconosciuto (non in database).', [{ text: 'OK', onPress: () => setErrorTimeoutRef(null) }]);
+            toast.error('Prodotto sconosciuto', `Il codice ${data} non è nell'inventario.`, { key: `audit-unknown-${data}` });
+            setErrorTimeoutRef(null);
         }, 400);
         setErrorTimeoutRef(timeout);
     };

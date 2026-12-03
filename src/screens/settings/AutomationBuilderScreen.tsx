@@ -8,7 +8,7 @@ import {
   View,
   Pressable,
   ScrollView,
-  Alert,
+
   Modal,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +27,9 @@ import {
 } from '../../../utils/automationRun';
 import { fieldOptions } from '../../../utils/fieldValues';
 import { AppIcon } from '../../../components/ui/AppIcon';
+import { InlineNotice } from '../../../components/ui/InlineNotice';
+import type { Notice } from '../../../components/ui/InlineNotice';
+import { toast } from '../../../utils/feedback';
 import { Backdrop } from '../../../components/ui/Backdrop';
 import { GradientFill } from '../../../components/ui/GradientFill';
 import { cardSurface, tileSurface } from '../../../components/ui/surfaces';
@@ -82,6 +85,9 @@ export default function AutomationBuilderScreen() {
     const [configStep, setConfigStep] = useState<AutomationStep | null>(null);
     // Passo che si modifica (indice nel flusso), null per un passo nuovo in fondo
     const [editingIndex, setEditingIndex] = useState<number | null>(null);
+    // Errori scritti nella schermata invece che in una finestra: del passo (nella finestra del passo) e del salvataggio
+    const [configError, setConfigError] = useState<string | null>(null);
+    const [saveError, setSaveError] = useState<Notice | null>(null);
     const [showConfigModal, setShowConfigModal] = useState(false);
 
     // Config modal temps
@@ -145,6 +151,7 @@ export default function AutomationBuilderScreen() {
     };
 
     const closeConfig = () => {
+        setConfigError(null);
         setShowConfigModal(false);
         setConfigStep(null);
         setEditingIndex(null);
@@ -157,13 +164,13 @@ export default function AutomationBuilderScreen() {
         let label = configStep.label;
 
         if (configStep.type === 'add_tag') {
-            if (!configTag.trim()) { Alert.alert('Errore', 'Inserisci un tag.'); return; }
+            if (!configTag.trim()) { setConfigError('Scrivi il tag da aggiungere.'); return; }
             config.tag = configTag.trim();
             label = `Aggiungi Tag: ${configTag.trim()}`;
         } else if (configStep.type === 'set_field') {
-            if (!configField) { Alert.alert('Errore', 'Scegli il campo da impostare.'); return; }
+            if (!configField) { setConfigError('Scegli il campo da impostare.'); return; }
             const value = fieldValueOf(configField, configFieldValue);
-            if (!value.ok) { Alert.alert('Errore', value.error); return; }
+            if (!value.ok) { setConfigError(value.error); return; }
             config.fieldId = configField.id;
             config.fieldName = configField.name;
             // Nel passo il testo scritto (la forma da salvare la calcola l'esecuzione)
@@ -172,7 +179,7 @@ export default function AutomationBuilderScreen() {
         } else if (configStep.type === 'move_to') {
             config.useLastScannedLocation = useLast;
             if (!useLast) {
-                if (!configLocationId) { Alert.alert('Errore', 'Seleziona una posizione.'); return; }
+                if (!configLocationId) { setConfigError('Scegli la posizione.'); return; }
                 config.locationId = configLocationId;
                 const loc = locations.find(l => l.id === configLocationId);
                 config.locationName = loc?.label || configLocationId;
@@ -199,22 +206,22 @@ export default function AutomationBuilderScreen() {
 
     // ── Save Automation ───────────────────────────────────────
     const handleSave = () => {
-        if (!name.trim()) { Alert.alert('Errore', 'Dai un nome all\'automazione.'); return; }
-        if (steps.length === 0) { Alert.alert('Errore', 'Aggiungi almeno uno step.'); return; }
+        if (!name.trim()) { setSaveError('Dai un nome all\'automazione.'); return; }
+        if (steps.length === 0) { setSaveError('Aggiungi almeno uno step.'); return; }
         // P16, AU-V06: un flusso che l'esecuzione non saprebbe fare non si salva
         const errors = flowErrors(steps, { locations, fields: customFields });
-        if (errors.length > 0) { Alert.alert('Flusso da correggere', errors.join('\n')); return; }
+        if (errors.length > 0) { setSaveError({ title: 'Flusso da correggere', message: errors.join('\n') }); return; }
+        setSaveError(null);
         const ordered = steps.map((s, i) => ({ ...s, order: i }));
 
         if (existing) {
             updateAutomation(existing.id, { name, description, icon, color, steps: ordered });
-            Alert.alert('Salvato!', `"${name}" aggiornata.`, [{ text: 'OK', onPress: () => router.back() }]);
+            toast.success('Automazione salvata', `«${name}» aggiornata.`);
         } else {
             addAutomation({ name, description, icon, color, steps: ordered });
-            Alert.alert('Creato!', `"${name}" creata. Puoi trovarla nel Centro Automazioni.`, [
-                { text: 'OK', onPress: () => router.back() },
-            ]);
+            toast.success('Automazione creata', `«${name}» è nel Centro Automazioni.`);
         }
+        router.back();
     };
 
     // ── Render ────────────────────────────────────────────────
@@ -232,6 +239,7 @@ export default function AutomationBuilderScreen() {
                 </Pressable>
             </View>
 
+            <InlineNotice message={saveError} onClose={() => setSaveError(null)} style={{ marginHorizontal: 16, marginBottom: 8 }} />
             <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
                 {/* ── Name & Description ── */}
                 <View style={styles.section}>
@@ -522,6 +530,7 @@ export default function AutomationBuilderScreen() {
                         )}
                         </ScrollView>
 
+                        <InlineNotice message={configError} onClose={() => setConfigError(null)} style={{ marginTop: 12 }} />
                         <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
                             <Pressable style={[styles.configButton, styles.configButtonSecondary]} onPress={closeConfig}>
                                 <Text style={styles.configButtonSecondaryText}>Annulla</Text>

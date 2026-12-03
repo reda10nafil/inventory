@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from './AppIcon';
 import { GradientFill } from './GradientFill';
 import { Text } from './Text';
+import { ToastOutlet } from './Feedback';
 import { makeStyles, useTheme } from '../../contexts/ThemeContext';
 
 interface Props {
@@ -114,6 +115,8 @@ export function Sheet({ visible, onClose, title, children, top, footer, scrimLab
           </ScrollView>
           {footer ? <View style={[styles.footer, { paddingBottom: 14 + insets.bottom }]}>{footer}</View> : null}
         </View>
+        {/* I toast chiesti con la finestra aperta si vedono sopra la finestra (`components/ui/Feedback.tsx`) */}
+        <ToastOutlet />
       </View>
     </Modal>
   );

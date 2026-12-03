@@ -1,6 +1,7 @@
 // FurInventory Pro - Batch Move Automation
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { confirm, toast } from '../../../utils/feedback';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from '../../navigation/compat';
 import { soundService } from '../../../services/SoundService';
@@ -91,7 +92,7 @@ export default function BatchMoveScreen() {
         const loc = place.status === 'location' ? locations.find((l) => l.id === place.id) : undefined;
         if (!loc) {
             void soundService.play('place.unknown');
-            Alert.alert('Errore', 'Posizione non trovata nel database.');
+            toast.error('Posizione non trovata', 'Scansiona di nuovo il codice della posizione.', { key: 'batch-place' });
             return;
         }
         checkCapacityAndSetLocation(loc, place.status === 'location' ? place.shelfId : undefined);
@@ -147,19 +148,15 @@ export default function BatchMoveScreen() {
         setShowScanner(false); // Pause scanner immediately to avoid spam
         void soundService.play('tpl.batch_move.anomaly');
         const shelfId = place.status === 'location' ? place.shelfId : undefined;
-        Alert.alert(
-            'Cambio Destinazione',
-            `Vuoi cambiare la destinazione a "${targetOf(potentialLoc, shelfId).label}"?`,
-            [
-                { text: 'No', style: 'cancel', onPress: () => setShowScanner(true) },
-                {
-                    text: 'Sì',
-                    onPress: () => {
-                        checkCapacityAndSetLocation(potentialLoc, shelfId);
-                    }
-                }
-            ]
-        );
+        void confirm({
+            title: 'Cambiare destinazione?',
+            message: `I prossimi prodotti andranno in «${targetOf(potentialLoc, shelfId).label}».`,
+            confirmLabel: 'Cambia destinazione',
+            cancelLabel: 'Tieni quella di prima',
+        }).then((ok) => {
+            if (ok) checkCapacityAndSetLocation(potentialLoc, shelfId);
+            else setShowScanner(true);
+        });
     };
 
     /** Sposta davvero in `key` (la destinazione o il posto proposto) e lo conta. */
