@@ -5,7 +5,7 @@
 // - Tenere premuto un messaggio: «Rispondi» (la citazione va sopra lo scritto) o «Copia».
 // - L'elenco è capovolto: si apre sull'ultimo messaggio e la tastiera non lo copre.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Linking, Pressable, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Linking, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from '../../navigation/compat';
 import { AppIcon } from '../../../components/ui/AppIcon';
@@ -25,6 +25,7 @@ import { bubblesAvailable, chatHeadOpened, openChatBubble, openOverlaySettings, 
 import { popupOf } from '../../../utils/chat/notify';
 import { useInBubble } from './bubbleMode';
 
+import { choose, toast } from '../../../utils/feedback';
 export default function ChatThreadScreen() {
   const t = useTheme();
   const styles = useStyles();
@@ -157,18 +158,21 @@ export default function ChatThreadScreen() {
     if (r === 'ok') router.back();
     // 3/12: la bolla la disegna l'app (più chat insieme, il «+» per le altre): serve il permesso
     if (r === 'overlay') {
-      Alert.alert(
-        'Chat a bolla',
-        'Per la chat a bolla tonda, con più chat insieme e il «+» per aprirne altre, Syncro Flow deve poter comparire sopra le altre app.\n\nTocca «Consenti», scegli Syncro Flow nella lista (se compare), accendi «Mostra sopra le altre app», torna qui e tocca di nuovo il tasto bolla.',
-        [
-          { text: 'Usa la bolla del telefono', onPress: () => { void openChatBubble(base, true).then((r2) => bubbleDone(r2, base)); } },
-          { text: 'Consenti', onPress: openOverlaySettings },
+      void choose({
+        title: 'Chat a bolla',
+        message: 'Per la bolla tonda, con più chat insieme e il «+» per aprirne altre, Syncro Flow deve poter comparire sopra le altre app. Tocca «Consenti», accendi «Mostra sopra le altre app», poi torna qui e tocca di nuovo il tasto bolla.',
+        options: [
+          { key: 'allow', label: 'Consenti', description: 'Apre le impostazioni del telefono' },
+          { key: 'system', label: 'Usa la bolla del telefono', tone: 'neutral' },
         ],
-      );
+      }).then((key) => {
+        if (key === 'allow') openOverlaySettings();
+        else if (key === 'system') void openChatBubble(base, true).then((r2) => bubbleDone(r2, base));
+      });
     }
-    if (r === 'off') Alert.alert('Chat a bolla', 'Accendi le bolle per Syncro Flow: scegli «Tutte», torna qui e tocca di nuovo il tasto.');
-    else if (r === 'unsupported') Alert.alert('Chat a bolla', 'Questo telefono non ha le bolle (servono Android 11 o più recente).');
-    else if (r === 'error') Alert.alert('Chat a bolla', 'La bolla non si è aperta. Controlla che le notifiche di Syncro Flow siano accese.');
+    if (r === 'off') toast.warning('Bolle spente', 'Accendi le bolle per Syncro Flow: scegli «Tutte», torna qui e tocca di nuovo il tasto.');
+    else if (r === 'unsupported') toast.warning('Bolle non disponibili', 'Questo telefono non ha le bolle (servono Android 11 o più recente).');
+    else if (r === 'error') toast.error('La bolla non si è aperta', 'Controlla che le notifiche di Syncro Flow siano accese.');
   };
 
   return (

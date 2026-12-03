@@ -10,7 +10,7 @@
 // Arriva anche da un link `syncroflow://team/join?code=…` (il codice è già scritto, si conferma col pulsante).
 // Niente account e niente password: chi entra è riconosciuto dalla chiave del suo telefono (la stessa della chat).
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, ScrollView, Share, Switch, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Share, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import { useLocalSearchParams, useRouter } from '../../navigation/compat';
@@ -30,6 +30,7 @@ import { activeMembers, endOfDay, grantActive, grantLabel, remoteLabel, roleLabe
 import { presenceLabel } from '../../../utils/chat/view';
 import type { PeerId, TeamMember, TeamRole } from '../../../utils/chat/types';
 
+import { confirm } from '../../../utils/feedback';
 const ROLE_CHOICES: TeamRole[] = ['responsabile', 'operatore', 'lettura'];
 
 /** Com'è collegato un collega (2/12: parole neutre, niente «negozio»: può essere un magazzino o uno stabilimento). */
@@ -122,10 +123,13 @@ export default function TeamScreen() {
   };
 
   const confirmRemove = (m: TeamMember) => {
-    Alert.alert(`Togliere ${m.name || 'questa persona'} dal team?`, 'Non riceve e non manda più messaggi al team. I messaggi di prima restano. Per farla rientrare serve un invito nuovo.', [
-      { text: 'Annulla', style: 'cancel' },
-      { text: 'Togli', style: 'destructive', onPress: () => { chat.removeMember(m.id); setSelected(null); setAskedOwner(false); } },
-    ]);
+    void confirm({
+      title: `Togliere ${m.name || 'questa persona'} dal team?`,
+      message: 'Non riceve e non manda più messaggi al team. I messaggi di prima restano. Per farla rientrare serve un invito nuovo.',
+      confirmLabel: 'Togli',
+      destructive: true,
+      onConfirm: () => { chat.removeMember(m.id); setSelected(null); setAskedOwner(false); },
+    });
   };
 
   const header = (

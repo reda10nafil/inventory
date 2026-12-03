@@ -1,7 +1,7 @@
 // FurInventory Pro - Home Screen
 import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { View, Pressable, ScrollView, Alert, Modal, FlatList } from 'react-native';
+import { View, Pressable, ScrollView, Modal, FlatList } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '../../navigation/useTabBarSpace';
 import { useRouter, useLocalSearchParams } from '../../navigation/compat';
@@ -40,6 +40,7 @@ import { OptionMark, hasMark } from '../../../components/OptionMark';
 import { Avatar } from '../../../components/ui/Avatar';
 import { useProfile } from '../../../contexts/ProfileContext';
 
+import { confirm, toast } from '../../../utils/feedback';
 type FilterType = 'all' | 'available' | 'sold' | 'alert' | 'trash';
 
 
@@ -196,10 +197,10 @@ export default function HomeScreen() {
     });
 
     if (libraryId === undefined) {
-      Alert.alert('Spostato', `${selectedIds.length} prodotti rimossi dalla categoria`);
+      toast.success('Spostato', `${selectedIds.length} prodotti rimossi dalla categoria`);
     } else {
       const libName = categoryPath(libraries, libraryId);
-      Alert.alert('Spostato', `${selectedIds.length} prodotti spostati in "${libName}"`);
+      toast.success('Spostato', `${selectedIds.length} prodotti spostati in "${libName}"`);
     }
 
     exitSelectionMode();
@@ -208,21 +209,15 @@ export default function HomeScreen() {
   const CONFIRM_DELETE_PRODUCT = () => {
     if (selectedIds.length === 0 || !deletePerm.allowed) return;
 
-    Alert.alert(
-      'Conferma Eliminazione',
-      `Vuoi spostare ${selectedIds.length} prodotti nel cestino?`,
-      [
-        { text: 'Annulla', style: 'cancel' },
-        {
-          text: 'Elimina',
-          style: 'destructive',
-          onPress: () => {
-            selectedIds.forEach(id => deleteProduct(id));
-            exitSelectionMode();
-          }
-        }
-      ]
-    );
+    void confirm({
+      title: `Vuoi spostare ${selectedIds.length} prodotti nel cestino?`,
+      confirmLabel: 'Elimina',
+      destructive: true,
+      onConfirm: () => {
+        selectedIds.forEach(id => deleteProduct(id));
+        exitSelectionMode();
+      },
+    });
   };
 
   const renderProductCard = ({ item }: any) => {

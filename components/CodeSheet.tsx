@@ -9,12 +9,13 @@
 // dell'utente del 25/11: non le trovava) le stesse due righe ci sono comunque, spente e senza effetto, con sotto
 // «Funziona dal telefono». «Programma tag» (il link in due passi, NG14) non c'è più.
 import React, { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import BarcodeScanner from './BarcodeScanner';
 import { AppIcon } from './ui/AppIcon';
 import { GradientFill } from './ui/GradientFill';
+import { InlineNotice } from './ui/InlineNotice';
 import { Text, TextInput } from './ui/Text';
 import { makeStyles, useTheme } from '../contexts/ThemeContext';
 import { useLabelFormat } from '../hooks/useLabelFormat';
@@ -131,29 +132,29 @@ export function CodeSheet({
     if (!changeCode) return;
     const next = value.trim();
     if (!next) {
-      Alert.alert('Errore', 'Scrivi il codice nuovo, oppure tocca «Genera il codice».');
+      setMessage('Scrivi il codice nuovo, oppure tocca «Genera il codice».');
       return;
     }
     const check = changeCode.check(next);
     if (check.error) {
-      Alert.alert('Errore', check.error);
+      setMessage(check.error);
       return;
     }
     try {
       await changeCode.save(next);
     } catch {
-      Alert.alert('Errore', 'Codice non salvato. Riprova.');
+      setMessage('Codice non salvato. Riprova.');
       return;
     }
     setNewCode(''); setAdvanced(false);
-    setDone(`Codice salvato: ${next}.`);
-    if (check.warning) Alert.alert('Codice salvato', check.warning);
+    setMessage(null);
+    setDone(check.warning ? `Codice salvato: ${next}. ${check.warning}` : `Codice salvato: ${next}.`);
   };
 
   const createCode = () => {
     const proposed = changeCode?.suggest() ?? '';
     if (!proposed) {
-      Alert.alert('Errore', 'Serve un nome per creare il codice.');
+      setMessage('Serve un nome per creare il codice.');
       return;
     }
     saveCode(proposed);
@@ -162,7 +163,7 @@ export function CodeSheet({
   const generate = () => {
     const proposed = changeCode?.suggest() ?? '';
     if (proposed) setNewCode(proposed);
-    else Alert.alert('Errore', 'Serve un nome per creare il codice.');
+    else setMessage('Serve un nome per creare il codice.');
   };
 
   const formatChip = (id: typeof LABEL_FORMAT_IDS[number]) => {
@@ -386,7 +387,7 @@ export function CodeSheet({
             ) : null}
           </ScrollView>
 
-          {message ? <Text style={[styles.message, styles.hintError]} accessibilityRole="alert">{message}</Text> : null}
+          <InlineNotice message={message} onClose={() => setMessage(null)} style={{ marginHorizontal: 16, marginTop: 8 }} />
           {nothing ? <Text style={[styles.message, styles.messageInfo]}>Nessuna di queste cose ha un codice: niente da stampare.</Text> : null}
           <View style={[styles.bar, { paddingBottom: 14 + insets.bottom }]}>
             {nothing ? null : empty ? (

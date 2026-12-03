@@ -1,6 +1,6 @@
 // FurInventory Pro - Trash Screen (Products + Custom Fields)
 import React from 'react';
-import { View, FlatList, Pressable, Alert, SectionList } from 'react-native';
+import { View, FlatList, Pressable, SectionList } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from '../../navigation/compat';
 import { Image } from '../../lib/ExpoImage';
@@ -17,6 +17,7 @@ import { withAlpha } from '../../../utils/color';
 import { PermissionNote } from '../../../components/PermissionNote';
 import { usePermission } from '../../../contexts/ProfileContext';
 
+import { confirm } from '../../../utils/feedback';
 export default function TrashScreen() {
     const styles = useStyles();
     const t = useTheme();
@@ -32,73 +33,54 @@ export default function TrashScreen() {
     const deletePerm = usePermission('eliminare');
 
     const handleRestoreProduct = (id: string) => {
-        Alert.alert(
-            'Ripristina Prodotto',
-            'Il prodotto tornerà disponibile nella lista principale.',
-            [
-                { text: 'Annulla', style: 'cancel' },
-                { text: 'Ripristina', onPress: () => restoreProduct(id) }
-            ]
-        );
+        void confirm({
+          title: 'Ripristina prodotto',
+          message: 'Il prodotto tornerà disponibile nella lista principale.',
+          confirmLabel: 'Ripristina',
+          onConfirm: () => restoreProduct(id),
+        });
     };
 
     const handleDeleteProductForever = (id: string) => {
         if (!deletePerm.allowed) return;
-        Alert.alert(
-            'Elimina Definitivamente',
-            'Questa azione è irreversibile. Sei sicuro?',
-            [
-                { text: 'Annulla', style: 'cancel' },
-                {
-                    text: 'Elimina',
-                    style: 'destructive',
-                    onPress: () => permanentlyDeleteProduct(id)
-                }
-            ]
-        );
+        void confirm({
+          title: 'Elimina definitivamente',
+          message: 'Questa azione è irreversibile. Sei sicuro?',
+          confirmLabel: 'Elimina',
+          destructive: true,
+          onConfirm: () => permanentlyDeleteProduct(id),
+        });
     };
 
     const handleEmptyTrash = () => {
         if (!deletePerm.allowed) return;
-        Alert.alert(
-            'Svuota Cestino',
-            `Eliminare per sempre ${trashProducts.length} prodotti? Questa azione è irreversibile.`,
-            [
-                { text: 'Annulla', style: 'cancel' },
-                {
-                    text: 'Svuota',
-                    style: 'destructive',
-                    onPress: () => trashProducts.forEach((p) => permanentlyDeleteProduct(p.id)),
-                }
-            ]
-        );
+        void confirm({
+          title: 'Svuota cestino',
+          message: `Eliminare per sempre ${trashProducts.length} prodotti? Questa azione è irreversibile.`,
+          confirmLabel: 'Svuota',
+          destructive: true,
+          onConfirm: () => trashProducts.forEach((p) => permanentlyDeleteProduct(p.id)),
+        });
     };
 
     const handleRestoreField = (id: string) => {
-        Alert.alert(
-            'Ripristina Campo',
-            'Il campo tornerà disponibile nel registro campi.',
-            [
-                { text: 'Annulla', style: 'cancel' },
-                { text: 'Ripristina', onPress: () => restoreField(id) }
-            ]
-        );
+        void confirm({
+          title: 'Ripristina campo',
+          message: 'Il campo tornerà disponibile nel registro campi.',
+          confirmLabel: 'Ripristina',
+          onConfirm: () => restoreField(id),
+        });
     };
 
     const handleDeleteFieldForever = (id: string) => {
         if (!deletePerm.allowed) return;
-        Alert.alert(
-            'Elimina Campo Definitivamente',
-            'Il campo verrà eliminato per sempre. I prodotti già salvati manterranno i dati grazie all\'immutabilità storica.',
-            [
-                { text: 'Annulla', style: 'cancel' },
-                {
-                    text: 'Elimina',
-                    style: 'destructive',
-                    onPress: () => permanentlyDeleteField(id)
-                }
-            ]
-        );
+        void confirm({
+          title: 'Elimina campo definitivamente',
+          message: 'Il campo verrà eliminato per sempre. I prodotti già salvati manterranno i dati grazie all\'immutabilità storica.',
+          confirmLabel: 'Elimina',
+          destructive: true,
+          onConfirm: () => permanentlyDeleteField(id),
+        });
     };
 
     const totalItems = trashProducts.length + deletedFields.length;

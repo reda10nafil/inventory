@@ -4,7 +4,7 @@
 // - `choose`: chiede quale, quando lo stesso codice è di più cose (mai la prima a caso);
 // - `name`, `isText`, `shelfNote`: i testi dei messaggi.
 import { useCallback, useMemo } from 'react';
-import { Alert } from 'react-native';
+import { choose as chooseAction } from '../utils/feedback';
 import { useInventory } from '../contexts/InventoryContext';
 import { useLocations } from '../contexts/LocationsContext';
 import { useShelves } from '../contexts/ShelvesContext';
@@ -36,10 +36,11 @@ export function useCodeReader() {
     return shelf ? shelfAsLocationText(shelf, sources) : '';
   }, [shelves, sources]);
   const choose = useCallback((candidates: CodeRef[], onPick: (ref: CodeRef) => void, onCancel?: () => void) => {
-    Alert.alert('Codice usato da più cose', 'Lo stesso codice è salvato in più posti. Quale vuoi usare?', [
-      ...candidates.map((ref) => ({ text: codeChoiceLabel(ref, sources), onPress: () => onPick(ref) })),
-      { text: 'Annulla', style: 'cancel' as const, onPress: onCancel },
-    ]);
+    void chooseAction({
+      title: 'Codice usato da più cose',
+      message: 'Lo stesso codice è salvato in più posti. Quale vuoi usare?',
+      options: candidates.map((ref, i) => ({ key: String(i), label: codeChoiceLabel(ref, sources), tone: 'neutral' as const })),
+    }).then((key) => (key == null ? onCancel?.() : onPick(candidates[Number(key)])));
   }, [sources]);
   return { sources, read, readProduct, readPlace, placeOf, choose, name, isText, shelfNote };
 }

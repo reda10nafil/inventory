@@ -1,6 +1,6 @@
 // FurInventory Pro - Settings Screen
 import React, { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, Alert, Platform, Linking } from 'react-native';
+import { View, Pressable, ScrollView, Platform, Linking } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '../../navigation/useTabBarSpace';
 import { useRouter } from '../../navigation/compat';
@@ -38,6 +38,7 @@ import { roleLabel } from '../../../utils/chat/team';
 import { permissionsAvailable } from '../../services/permissions';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 
+import { confirm, toast } from '../../../utils/feedback';
 export default function SettingsScreen() {
   const t = useTheme();
   const styles = useStyles();
@@ -73,7 +74,7 @@ export default function SettingsScreen() {
     try {
       await signInWithGoogle();
     } catch (error) {
-      Alert.alert('Accesso non riuscito', error instanceof Error ? error.message : String(error));
+      toast.error('Accesso non riuscito', error instanceof Error ? error.message : String(error));
     } finally {
       setAccountBusy(false);
     }
@@ -96,7 +97,7 @@ export default function SettingsScreen() {
     : `${chat.isOwner ? 'Sei il titolare' : myRole ? roleLabel(myRole) : 'Operatore'} · ${teamPeople.length} ${teamPeople.length === 1 ? 'persona' : 'persone'} · ${teamOnline} in linea`;
 
   const showComingSoon = (feature: string) => {
-    Alert.alert('Prossimamente', `${feature} sarà disponibile nella prossima versione`);
+    toast.info('Prossimamente', `${feature} sarà disponibile nella prossima versione`);
   };
 
   // Un solo modo di scaricare (web) o condividere (telefono) un CSV: prodotti, giacenze e movimenti (M08)
@@ -124,10 +125,10 @@ export default function SettingsScreen() {
       if (isAvailable) {
         await Sharing.shareAsync(fileUri);
       } else {
-        Alert.alert('Successo', `File salvato in: ${fileUri}`);
+        toast.success(`File salvato in: ${fileUri}`);
       }
     } catch (error) {
-      Alert.alert('Errore', 'Impossibile esportare i dati');
+      toast.error('Impossibile esportare i dati');
     }
   };
   // EXP (DATI): una sola funzione delle righe per l'export e il backup Drive (CSV-E5), con le colonne dei campi in fondo
@@ -168,13 +169,13 @@ export default function SettingsScreen() {
         const fileUri = FileSystem.documentDirectory + name;
         await FileSystem.writeAsStringAsync(fileUri, bytesToBase64(zip), { encoding: FileSystem.EncodingType.Base64 });
         if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(fileUri);
-        else Alert.alert('Successo', `File salvato in: ${fileUri}`);
+        else toast.success(`File salvato in: ${fileUri}`);
       }
       // le foto dei campi Immagini restano fuori dallo ZIP (solo i link http): si dice (revisore DATI)
       const fieldPhotos = localPhotoCount(live).fields;
       setPhotoNote(`ZIP con ${entries.length} foto${skipped.size ? `; ${skipped.size} non più leggibili su questo dispositivo, rimaste fuori` : ''}${fieldPhotos ? `; ${fieldPhotos} foto dei campi personalizzati non incluse` : ''}.`);
     } catch (error) {
-      Alert.alert('Errore', 'Impossibile esportare con le foto');
+      toast.error('Impossibile esportare con le foto');
     }
   };
   const exportStockCsv = () => exportCsv('giacenze', stockCsvRows(products, reportLabels));
@@ -190,7 +191,7 @@ export default function SettingsScreen() {
   const backupToDrive = async () => {
     const accessToken = (session as any)?.provider_token as string | undefined;
     if (!accessToken || !organizationId) {
-      Alert.alert('Google Drive non collegato', 'Accedi di nuovo con Google dopo la configurazione OAuth per autorizzare Drive.');
+      toast.info('Google Drive non collegato', 'Accedi di nuovo con Google dopo la configurazione OAuth per autorizzare Drive.');
       return;
     }
     setCloudBackupBusy(true);
@@ -198,18 +199,16 @@ export default function SettingsScreen() {
       const values = inventoryRows(); // EXP: stesse righe dell'export (CSV-E5), senza il cestino
       const content = stringifyCsv(values);
       const folderId = await ensureOrganizationDriveFolder(accessToken, organizationId);
-      const file = await uploadDriveFile(
+      await uploadDriveFile(
         accessToken, folderId, `inventario_${new Date().toISOString().slice(0, 10)}.csv`,
         new Blob([content], { type: 'text/csv;charset=utf-8' }), 'text/csv',
       );
       const sheet = await createGoogleSheetBackup(accessToken, `Inventario ${new Date().toLocaleDateString('it-IT')}`, values.map((row) => row.map((cell) => cell == null ? '' : String(cell))));
-      Alert.alert(
-        'Backup completato',
-        `CSV su Drive${file.webViewLink ? `: ${file.webViewLink}` : ''}\nFoglio Google: ${sheet.spreadsheetUrl}`,
-        [{ text: 'Apri foglio', onPress: () => void Linking.openURL(sheet.spreadsheetUrl) }, { text: 'Chiudi' }],
-      );
+      toast.success('Backup completato', 'CSV e foglio Google sono su Drive.', {
+        action: { label: 'Apri foglio', onPress: () => void Linking.openURL(sheet.spreadsheetUrl) },
+      });
     } catch (error) {
-      Alert.alert('Backup non riuscito', error instanceof Error ? error.message : 'Google Drive non ha completato il caricamento.');
+      toast.error('Backup non riuscito', error instanceof Error ? error.message : 'Google Drive non ha completato il caricamento.');
     } finally {
       setCloudBackupBusy(false);
     }
@@ -645,10 +644,13 @@ export default function SettingsScreen() {
             style={styles.settingRow}
             onPress={() => {
               if (!session) { void connectGoogle(); return; }
-              Alert.alert('Esci dall’account?', `${user?.email || 'Google'}\n\nI prodotti restano sul telefono; non si sincronizzano più finché non rientri.`, [
-                { text: 'Annulla', style: 'cancel' },
-                { text: 'Esci', style: 'destructive', onPress: () => void signOut() },
-              ]);
+              void confirm({
+                title: 'Esci dall’account?',
+                message: `${user?.email || 'Google'}\n\nI prodotti restano sul telefono; non si sincronizzano più finché non rientri.`,
+                confirmLabel: 'Esci',
+                destructive: true,
+                onConfirm: () => void signOut(),
+              });
             }}
             accessibilityRole="button"
             accessibilityLabel={session ? 'Account Google collegato' : 'Accedi con Google'}
@@ -699,10 +701,13 @@ export default function SettingsScreen() {
 
         {LOGIN_ENABLED && <Pressable
           style={styles.settingRow}
-          onPress={() => Alert.alert('Esci dall’account?', user?.email || 'Google', [
-            { text: 'Annulla', style: 'cancel' },
-            { text: 'Esci', style: 'destructive', onPress: () => void signOut() },
-          ])}
+          onPress={() => void confirm({
+    title: 'Esci dall’account?',
+    message: user?.email || 'Google',
+    confirmLabel: 'Esci',
+    destructive: true,
+    onConfirm: () => void signOut(),
+  })}
         >
           <View style={styles.settingLeft}>
             <View style={[styles.iconContainer, { backgroundColor: '#52525B' }]}>

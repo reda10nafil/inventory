@@ -5,7 +5,7 @@
 // - Titolare: «Rete del team» (la schermata con latenze, code e grafico) e le copie di riserva («Ripristina» rimette
 //   prodotti e Cronologia di quella copia senza togliere niente; nel team diventano modifiche nuove).
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { cardSurface } from '../../../components/ui/surfaces';
 import { Text } from '../../../components/ui/Text';
@@ -14,6 +14,7 @@ import { syncHub, type BackupInfo, type HubStatus } from '../../services/sync/hu
 import { useRouter } from '../../navigation/compat';
 import { SPECS } from '../../../utils/sync/collections';
 
+import { confirm, toast } from '../../../utils/feedback';
 const INVENTORY = Object.values(SPECS).filter((s) => s.group === 'inventory').map((s) => s.name);
 
 function when(at: number): string {
@@ -28,14 +29,19 @@ function ask(title: string, body: string, ok: string, onOk: () => void): void {
   if (Platform.OS === 'web') { if (globalThis.confirm?.(`${title}
 
 ${body}`)) onOk(); return; }
-  Alert.alert(title, body, [{ text: 'Annulla', style: 'cancel' }, { text: ok, onPress: onOk }]);
+  void confirm({
+    title: title,
+    message: body,
+    confirmLabel: ok,
+    onConfirm: onOk,
+  });
 }
 
 function tell(title: string, body: string): void {
   if (Platform.OS === 'web') globalThis.alert?.(`${title}
 
 ${body}`);
-  else Alert.alert(title, body);
+  else toast.info(title, body);
 }
 
 export function TeamDataCard({ isOwner }: { isOwner: boolean }) {

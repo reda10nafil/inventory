@@ -1,7 +1,7 @@
 // FurInventory Pro - Product Detail Screen
 import { authorText } from '../../../utils/profile';
 import React, { useState } from 'react';
-import { View, Pressable, ScrollView, Alert, useWindowDimensions, Share, Modal, StatusBar, Linking } from 'react-native';
+import { View, Pressable, ScrollView, useWindowDimensions, Share, Modal, StatusBar, Linking } from 'react-native';
 import * as Print from '../../lib/print';
 import * as FileSystem from '../../lib/fileSystem';
 import * as ImageManipulator from '../../lib/imageManipulator';
@@ -48,6 +48,7 @@ import { useFurTypes } from '../../../contexts/FurTypesContext';
 import { Dimmed, PermissionNote } from '../../../components/PermissionNote';
 import { usePermission } from '../../../contexts/ProfileContext';
 
+import { choose, errorText, toast } from '../../../utils/feedback';
 export default function ProductDetailScreen() {
   const styles = useStyles();
   const t = useTheme();
@@ -211,34 +212,22 @@ export default function ProductDetailScreen() {
 
 
   const handleShare = async () => {
-    Alert.alert(
-      'Condividi Prodotto',
-      'Scegli il tipo di condivisione:',
-      [
-        {
-          text: 'Cliente',
-          onPress: async () => {
-            try {
-              // 26/11: testo e foto insieme (`utils/shareProduct.ts`)
-              await shareWithPhotos(generateClientText(), [product.sku, kind.full].filter(Boolean).join(' - '), product.images);
-            } catch (error) {
-              console.error('Errore condivisione cliente:', error);
-            }
-          },
-        },
-        {
-          text: 'Professionista',
-          onPress: async () => {
-            try {
-              await shareWithPhotos(generateProfessionalText(), `Scheda Tecnica - ${product.sku}`, product.images);
-            } catch (error) {
-              console.error('Errore condivisione professionista:', error);
-            }
-          },
-        },
-        { text: 'Annulla', style: 'cancel' },
-      ]
-    );
+    // 26/11: testo e foto insieme (`utils/shareProduct.ts`); ticket 34: la scelta è una finestra dal basso
+    const kindOf = await choose({
+      title: 'Condividi il prodotto',
+      options: [
+        { key: 'client', label: 'Per un cliente', description: 'Descrizione, prezzo e foto' },
+        { key: 'pro', label: 'Per un professionista', description: 'Scheda tecnica con misure e campi' },
+      ],
+    });
+    if (!kindOf) return;
+    try {
+      if (kindOf === 'client') await shareWithPhotos(generateClientText(), [product.sku, kind.full].filter(Boolean).join(' - '), product.images);
+      else await shareWithPhotos(generateProfessionalText(), `Scheda Tecnica - ${product.sku}`, product.images);
+    } catch (error) {
+      console.error('Errore condivisione:', error);
+      toast.error('Condivisione non riuscita', errorText(error, 'Riprova.'));
+    }
   };
 
   // ETI (ticket 22, D16, D07, NG21): la scheda PDF da `utils/productPdf` (codici fatti in locale, campi personalizzati
@@ -308,19 +297,19 @@ export default function ProductDetailScreen() {
       });
 
       if (!(await Print.savePdf(html, `Scheda Prodotto - ${product.sku}`, win))) {
-        Alert.alert('Stampa scheda PDF', 'Il browser ha bloccato la finestra della stampa: consenti le finestre di questo sito e riprova.');
+        toast.info('Stampa scheda PDF', 'Il browser ha bloccato la finestra della stampa: consenti le finestre di questo sito e riprova.');
       }
     } catch (error) {
       win?.close();
       console.error('Error generating PDF:', error);
-      Alert.alert('Errore', 'Impossibile generare il PDF. Riprova.');
+      toast.error('Impossibile generare il PDF. Riprova.');
     }
   };
 
   const handleCopyGS1Link = async () => {
     if (product.gs1DigitalLink) {
       await Clipboard.setStringAsync(product.gs1DigitalLink);
-      Alert.alert('Copiato', 'Link GS1 copiato negli appunti');
+      toast.success('Copiato', 'Link GS1 copiato negli appunti');
     }
   };
 
@@ -627,7 +616,7 @@ export default function ProductDetailScreen() {
                         </View>
                         <View style={styles.customDocumentList}>
                           {docs.map((docUri, i) => (
-                            <Pressable key={i} style={styles.customDocumentItem} onPress={() => Sharing.shareAsync(docUri).catch(() => Alert.alert('Errore', 'Impossibile aprire il file'))}>
+                            <Pressable key={i} style={styles.customDocumentItem} onPress={() => Sharing.shareAsync(docUri).catch(() => toast.error('Impossibile aprire il file'))}>
                               <AppIcon name="insert-drive-file" size={20} color={t.colors.accentInk} />
                               <Text style={styles.customDocumentText} numberOfLines={1}>{docUri.split('/').pop() || 'Documento Allegato'}</Text>
                               <AppIcon name="open-in-new" size={18} color={t.colors.fieldIcon} />

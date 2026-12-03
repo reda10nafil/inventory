@@ -2,7 +2,7 @@
 // nota). Il tocco su un contatto apre la sua scheda con i movimenti che lo citano; un contatto usato nei movimenti
 // non si elimina, si può solo modificare. «Usato» e «i suoi movimenti» sono lo stesso filtro (utils/contacts.ts).
 import React, { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useContacts } from '../../../contexts/ContactsContext';
 import { useInventory } from '../../../contexts/InventoryContext';
@@ -20,6 +20,7 @@ import { cardSurface } from '../../../components/ui/surfaces';
 import { Text, TextInput } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 
+import { confirm, toast } from '../../../utils/feedback';
 const FILTERS: { id: ContactFilter; label: string }[] = [
   { id: 'tutti', label: 'Tutti' },
   { id: 'fornitore', label: 'Fornitori' },
@@ -74,16 +75,16 @@ export default function ContactsScreen() {
   const handleSave = async () => {
     const error = contactNameError(name, kind, contacts, editingId ?? undefined);
     if (error) {
-      Alert.alert('Errore', error);
+      toast.error(error);
       return;
     }
     const data = { name, kind, phone, email, note };
     if (editingId) {
       await updateContact(editingId, data);
-      Alert.alert('Fatto', 'Contatto aggiornato');
+      toast.success('Contatto aggiornato');
     } else {
       await addContact(data);
-      Alert.alert('Fatto', 'Contatto creato');
+      toast.success('Contatto creato');
     }
     // Il contatto appena salvato deve vedersi anche se il filtro era sull'altro tipo
     if (filter !== 'tutti' && filter !== kind) setFilter('tutti');
@@ -93,20 +94,18 @@ export default function ContactsScreen() {
   const handleDelete = (contact: Contact) => {
     const error = contactDeleteError(contact, usage[contact.id] ?? 0);
     if (error) {
-      Alert.alert('Attenzione', error);
+      toast.warning(error);
       return;
     }
-    Alert.alert('Conferma eliminazione', `Eliminare ${CONTACT_KIND_LABELS[contact.kind].toLocaleLowerCase()} "${contact.name}"?`, [
-      { text: 'Annulla', style: 'cancel' },
-      {
-        text: 'Elimina',
-        style: 'destructive',
-        onPress: async () => {
-          await deleteContact(contact.id);
-          if (editingId === contact.id) resetForm();
-        },
+    void confirm({
+      title: `Eliminare ${CONTACT_KIND_LABELS[contact.kind].toLocaleLowerCase()} "${contact.name}"?`,
+      confirmLabel: 'Elimina',
+      destructive: true,
+      onConfirm: async () => {
+        await deleteContact(contact.id);
+        if (editingId === contact.id) resetForm();
       },
-    ]);
+    });
   };
 
   if (loading) {

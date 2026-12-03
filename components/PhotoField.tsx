@@ -4,7 +4,7 @@
 // pulsanti, che su Android ne mostra al massimo tre). Ogni errore del selettore si dice con un avviso: prima una
 // promessa rifiutata non diceva niente e il tocco sembrava non rispondere.
 import React from 'react';
-import { Alert, Pressable } from 'react-native';
+import { Pressable } from 'react-native';
 import * as ImagePicker from '../src/lib/imagePicker';
 import { PhotoGallery } from './PhotoGallery';
 import { AppIcon } from './ui/AppIcon';
@@ -14,6 +14,7 @@ import { makeStyles, useTheme } from '../contexts/ThemeContext';
 import { toWebFormat } from '../utils/photoCloud';
 import { addPhotos, MAX_PHOTOS, type Photos } from '../utils/photos';
 
+import { toast } from '../utils/feedback';
 interface Props {
   photos: Photos;
   onChange: (next: Photos) => void;
@@ -47,7 +48,7 @@ export function PhotoField({ photos, onChange, index, onIndexChange, width, heig
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!granted(permission)) {
-        Alert.alert('Permesso negato', 'Abilita l\'accesso alle foto nelle impostazioni del telefono.');
+        toast.error('Permesso negato', 'Abilita l\'accesso alle foto nelle impostazioni del telefono.');
         return;
       }
       const result: any = await ImagePicker.launchImageLibraryAsync({
@@ -59,7 +60,7 @@ export function PhotoField({ photos, onChange, index, onIndexChange, width, heig
       if (result && !result.canceled) await add((result.assets ?? []).map((a: { uri: string }) => a.uri).filter(Boolean));
     } catch (error) {
       console.warn('Galleria:', error);
-      Alert.alert('Galleria', `Non riesco ad aprire la galleria: ${error instanceof Error ? error.message : String(error)}`);
+      toast.info('Galleria', `Non riesco ad aprire la galleria: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
 
@@ -67,14 +68,14 @@ export function PhotoField({ photos, onChange, index, onIndexChange, width, heig
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!granted(permission)) {
-        Alert.alert('Permesso negato', 'Abilita l\'accesso alla fotocamera nelle impostazioni del telefono.');
+        toast.error('Permesso negato', 'Abilita l\'accesso alla fotocamera nelle impostazioni del telefono.');
         return;
       }
       const result: any = await ImagePicker.launchCameraAsync({ quality: 0.8 });
       if (result && !result.canceled) await add((result.assets ?? []).map((a: { uri: string }) => a.uri).filter(Boolean).slice(0, 1));
     } catch (error) {
       console.warn('Fotocamera:', error);
-      Alert.alert('Fotocamera', `Non riesco ad aprire la fotocamera: ${error instanceof Error ? error.message : String(error)}`);
+      toast.info('Fotocamera', `Non riesco ad aprire la fotocamera: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
 

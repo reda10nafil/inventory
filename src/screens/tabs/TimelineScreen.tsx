@@ -1,6 +1,6 @@
 // FurInventory Pro - Global Timeline Screen
 import React, { useState } from 'react';
-import { View, Pressable, ScrollView, Alert } from 'react-native';
+import { View, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '../../navigation/useTabBarSpace';
 import { useRouter } from '../../navigation/compat';
@@ -21,6 +21,7 @@ import { cardSurface } from '../../../components/ui/surfaces';
 import { Avatar } from '../../../components/ui/Avatar';
 import { useChat } from '../../../contexts/ChatContext';
 
+import { toast } from '../../../utils/feedback';
 type FilterType = 'all' | 'created' | 'moved' | 'modified' | 'sold' | 'photo_added' | 'stock';
 type DateFilter = 'all' | 'today' | 'week' | 'month';
 
@@ -155,7 +156,7 @@ export default function TimelineScreen() {
     if (product) {
       router.push(`/product/${event.productId}`);
     } else {
-      Alert.alert('Prodotto Non Trovato', 'Questo prodotto è stato eliminato');
+      toast.error('Prodotto non trovato', 'Questo prodotto è stato eliminato');
     }
   };
 

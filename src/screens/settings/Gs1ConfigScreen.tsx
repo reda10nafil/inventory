@@ -1,6 +1,6 @@
 // FurInventory Pro - GS1 Digital Link Configuration Screen
 import React, { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, Switch, Alert } from 'react-native';
+import { View, Pressable, ScrollView, Switch } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from '../../navigation/compat';
 import { useGS1Config } from '../../../contexts/GS1ConfigContext';
@@ -14,6 +14,7 @@ import { Text, TextInput } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { withAlpha } from '../../../utils/color';
 
+import { confirm } from '../../../utils/feedback';
 export default function GS1ConfigScreen() {
   const styles = useStyles();
   const t = useTheme();
@@ -40,21 +41,16 @@ export default function GS1ConfigScreen() {
   );
 
   const handleReset = () => {
-    Alert.alert(
-      'Reset Configurazione',
-      'Vuoi ripristinare le impostazioni GS1 ai valori predefiniti?',
-      [
-        { text: 'Annulla', style: 'cancel' },
-        {
-          text: 'Ripristina',
-          style: 'destructive',
-          onPress: () => {
-            resetToDefaults();
-            setBaseUrlLocal('https://syncroflow.app/id');
-          },
-        },
-      ]
-    );
+    void confirm({
+      title: 'Reset configurazione',
+      message: 'Vuoi ripristinare le impostazioni GS1 ai valori predefiniti?',
+      confirmLabel: 'Ripristina',
+      destructive: true,
+      onConfirm: () => {
+        resetToDefaults();
+        setBaseUrlLocal('https://syncroflow.app/id');
+      },
+    });
   };
 
   return (

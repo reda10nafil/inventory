@@ -2,13 +2,14 @@
 // i modelli dell'utente e, sotto, i modelli di settore non ancora usati. Ogni riga si sceglie, si rinomina e si
 // elimina (un modello di settore eliminato sparisce dall'elenco). «Nuovo modello»: vuoto (solo Posizione) o copia.
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { SECTORS, useFormModels } from '../hooks/useFormModels';
 import { AppIcon } from './ui/AppIcon';
 import { Sheet } from './ui/Sheet';
 import { Text, TextInput } from './ui/Text';
 import { makeStyles, useTheme } from '../contexts/ThemeContext';
 
+import { confirm, toast } from '../utils/feedback';
 interface Props {
   visible: boolean;
   onClose: () => void;
@@ -34,23 +35,28 @@ export function ModelPickerSheet({ visible, onClose, manage = false, dirty = fal
   const run = (job: () => Promise<unknown>, close = true) => {
     const go = async () => {
       setBusy(true);
-      try { await job(); onApplied?.(); if (close) onClose(); } catch { Alert.alert('Modello', 'Non ci sono riuscito. Riprova.'); } finally { setBusy(false); }
+      try { await job(); onApplied?.(); if (close) onClose(); } catch { toast.info('Modello', 'Non ci sono riuscito. Riprova.'); } finally { setBusy(false); }
     };
     if (!dirty) { go(); return; }
-    Alert.alert('Cambiare modello?', 'Le modifiche al modulo non salvate si perdono.', [
-      { text: 'Annulla', style: 'cancel' },
-      { text: 'Cambia', style: 'destructive', onPress: go },
-    ]);
+    void confirm({
+      title: 'Cambiare modello?',
+      message: 'Le modifiche al modulo non salvate si perdono.',
+      confirmLabel: 'Cambia',
+      destructive: true,
+      onConfirm: go,
+    });
   };
 
   const store = models.store;
   const sectors = store ? SECTORS.filter((s) => !store.models.some((m) => m.from === s.id) && !(store.hiddenSectors ?? []).includes(s.id)) : [];
 
-  const askDelete = (name: string, onYes: () => void, active: boolean) => Alert.alert(
-    `Eliminare «${name}»?`,
-    active ? 'È il modello in uso: Aggiungi passa al primo degli altri. I campi e i prodotti restano.' : 'Si toglie solo il modello: i campi e i prodotti restano.',
-    [{ text: 'Annulla', style: 'cancel' }, { text: 'Elimina', style: 'destructive', onPress: onYes }],
-  );
+  const askDelete = (name: string, onYes: () => void, active: boolean) => void confirm({
+    title: `Eliminare «${name}»?`,
+    message: active ? 'È il modello in uso: Aggiungi passa al primo degli altri. I campi e i prodotti restano.' : 'Si toglie solo il modello: i campi e i prodotti restano.',
+    confirmLabel: 'Elimina',
+    destructive: true,
+    onConfirm: onYes,
+  });
 
   const tools = (onRename: () => void, onDelete: (() => void) | null, label: string) => manage && (
     <>

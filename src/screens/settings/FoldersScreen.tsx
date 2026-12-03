@@ -5,7 +5,7 @@
 // con dei prodotti chiede dove spostarli («Sposta ed elimina»), con sottocategorie o scaffali si rifiuta come prima.
 // Indirizzo `settings/folders` come prima. Nessun dato cambia forma: `libraries`, `parentId`, `libraryId`.
 import React, { useState } from 'react';
-import { View, Pressable, ScrollView, Alert, Modal, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Pressable, ScrollView, Modal, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useInventory, Library } from '../../../contexts/InventoryContext';
 import { AppIcon } from '../../../components/ui/AppIcon';
@@ -23,6 +23,7 @@ import { useLocations } from '../../../contexts/LocationsContext';
 import { codeCheck, codeTaken, suggestCode } from '../../../utils/codes';
 import { CodeSheet } from '../../../components/CodeSheet';
 
+import { confirm, toast } from '../../../utils/feedback';
 // Icone della categoria, con il nome che legge chi non vede l'icona
 const ICON_OPTIONS: { name: string; label: string }[] = [
   { name: 'folder', label: 'Cartella' },
@@ -89,7 +90,7 @@ export default function ManageFoldersScreen() {
   const handleCreate = () => {
     const error = categoryNameError(libraries, newName, undefined);
     if (error) {
-      Alert.alert('Errore', error);
+      toast.error(error);
       return;
     }
     const created = addLibrary(newName.trim(), 'folder');
@@ -97,7 +98,8 @@ export default function ManageFoldersScreen() {
     const code = suggestCode('LIB', [newName], codeTaken(sources));
     if (code) updateLibrary(created.id, { barcode: code });
     const notice = `Categoria "${newName.trim()}" creata.`;
-    Alert.alert('Successo', `Categoria "${newName.trim()}" creata`, [{ text: 'OK', onPress: () => setCodeSheet({ id: created.id, notice }) }]);
+    toast.success(`Categoria "${newName.trim()}" creata`);
+    setCodeSheet({ id: created.id, notice });;
     setNewName('');
   };
 
@@ -152,7 +154,7 @@ export default function ManageFoldersScreen() {
     const parent = savedParentId(libraries, editingId, parentId, parentTouched);
     const error = categoryNameError(libraries, name, parent, editingId);
     if (error) {
-      Alert.alert('Errore', error);
+      toast.error(error);
       return;
     }
     // ETI: il codice non passa più di qui (si cambia in «Codice ed etichetta», con il suo controllo): resta quello salvato
@@ -163,7 +165,7 @@ export default function ManageFoldersScreen() {
     });
     // La categoria spostata sotto un'altra si vede subito, con l'albero aperto lì
     if (parent) setOpenFor(parent, true);
-    Alert.alert('Successo', 'Categoria aggiornata');
+    toast.success('Categoria aggiornata');
     closeEdit();
   };
 
@@ -178,33 +180,27 @@ export default function ManageFoldersScreen() {
         setOpenFor(id, true);
         if (editingId === id) closeEdit();
       }
-      Alert.alert('Attenzione', step.message, [{ text: 'OK' }]);
+      toast.warning(step.message);
       return;
     }
     if (step.kind === 'move') {
       setDeleting({ id, target: undefined, missing: false });
       return;
     }
-    Alert.alert(
-      'Conferma Eliminazione',
-      `Eliminare la categoria "${library.name}"?`,
-      [
-        { text: 'Annulla', style: 'cancel' },
-        {
-          text: 'Elimina',
-          style: 'destructive',
-          onPress: () => {
-            const success = deleteLibrary(id);
-            if (!success) {
-              Alert.alert('Errore', 'Impossibile eliminare la categoria');
-            } else {
-              if (editingId === id) closeEdit();
-              if (addingUnder === id) closeSub();
-            }
-          },
-        },
-      ]
-    );
+    void confirm({
+      title: `Eliminare la categoria "${library.name}"?`,
+      confirmLabel: 'Elimina',
+      destructive: true,
+      onConfirm: () => {
+        const success = deleteLibrary(id);
+        if (!success) {
+          toast.error('Impossibile eliminare la categoria');
+        } else {
+          if (editingId === id) closeEdit();
+          if (addingUnder === id) closeSub();
+        }
+      },
+    });
   };
 
   // «Sposta ed elimina»: ogni prodotto con `updateProduct` (la Cronologia scrive il cambio di categoria), poi la
@@ -226,7 +222,7 @@ export default function ManageFoldersScreen() {
     if (step.kind === 'refused') {
       setDeleting(null);
       if (step.reason === 'children') setOpenFor(id, true);
-      Alert.alert('Attenzione', step.message, [{ text: 'OK' }]);
+      toast.warning(step.message);
       return;
     }
     const from = categoryName(libraries, id);
@@ -239,9 +235,9 @@ export default function ManageFoldersScreen() {
     if (addingUnder === id) closeSub();
     const what = moved.length === 1 ? '1 prodotto spostato' : `${moved.length} prodotti spostati`;
     if (!success) {
-      Alert.alert('Errore', `${what} ${to ? `in "${to}"` : 'senza categoria'}, ma "${from}" non si è potuta eliminare. Riprova.`);
+      toast.error(`${what} ${to ? `in "${to}"` : 'senza categoria'}, ma "${from}" non si è potuta eliminare. Riprova.`);
     } else {
-      Alert.alert('Fatto', `${what} ${to ? `in "${to}"` : 'senza categoria'}. "${from}" eliminata.`);
+      toast.success(`${what} ${to ? `in "${to}"` : 'senza categoria'}. "${from}" eliminata.`);
     }
   };
 

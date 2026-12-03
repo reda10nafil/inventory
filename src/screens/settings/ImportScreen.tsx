@@ -8,7 +8,7 @@
 // abbinata al campo nuovo (confronto degli id prima e dopo). File, abbinamento e scelte restano in una bozza
 // (`furinventory_import_draft:{org}`) per la ricarica del web; le foto dello ZIP no (troppo grandi per il localStorage).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
@@ -47,6 +47,7 @@ import { generateGS1DigitalLink } from '../../../utils/gs1';
 import { overLimitText } from '../../../utils/shelves';
 import { placeOfKey, stockKey } from '../../../utils/stock';
 
+import { toast } from '../../../utils/feedback';
 const DRAFT_KEY = 'furinventory_import_draft';
 /** Foto dello ZIP che si possono importare in una volta: sul web tutto sta nel localStorage del browser (circa 5 MB),
  *  sul telefono una riga di AsyncStorage (circa 2 MB). Oltre, i prodotti si importano senza le foto (revisore DATI). */
@@ -234,7 +235,7 @@ export default function ImportScreen() {
     const dropped = event.dataTransfer?.files?.[0];
     if (!dropped) return;
     if (!/\.(csv|txt|zip)$/i.test(dropped.name || '')) {
-      Alert.alert('Formato non supportato', 'Trascina un file .csv o lo .zip di «Esporta con le foto».');
+      toast.error('Formato non supportato', 'Trascina un file .csv o lo .zip di «Esporta con le foto».');
       return;
     }
     await load(dropped.name, new Uint8Array(await dropped.arrayBuffer()));
@@ -319,7 +320,7 @@ export default function ImportScreen() {
     try {
       await writeImport();
     } catch (e) {
-      Alert.alert('Importazione non riuscita', e instanceof Error ? e.message : 'Qualcosa non ha funzionato: controlla i prodotti in Inventario.');
+      toast.error('Importazione non riuscita', e instanceof Error ? e.message : 'Qualcosa non ha funzionato: controlla i prodotti in Inventario.');
     } finally {
       busy.current = false;
       setImporting(false);
@@ -358,7 +359,7 @@ export default function ImportScreen() {
     const rejected = [...p.rejected, ...failed].sort((a, b) => a.row - b.row);
     setDone({ imported, rejected, header: parsed.header, over: [...over.values()] });
     void AsyncStorage.removeItem(draftKey).catch(() => {});
-    Alert.alert('Importazione completata', `${imported} prodotti importati. ${rejected.length} saltati (SKU vuoto o già presente, o giacenza non valida).`
+    toast.success('Importazione completata', `${imported} prodotti importati. ${rejected.length} saltati (SKU vuoto o già presente, o giacenza non valida).`
       + (over.size ? ` ${[...over.values()].join('. ')}.` : ''));
   };
 

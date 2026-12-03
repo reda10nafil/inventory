@@ -1,6 +1,6 @@
 // FurInventory Pro - Scanner Quick Actions Modal
 import React, { useState } from 'react';
-import { View, Pressable, ScrollView, Alert } from 'react-native';
+import { View, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from '../navigation/compat';
 import { Image } from '../lib/ExpoImage';
@@ -32,6 +32,7 @@ import { loadWarningText } from '../../utils/shelves';
 import type { MovementKind } from '../../types';
 import { usePermission } from '../../contexts/ProfileContext';
 
+import { toast } from '../../utils/feedback';
 type ActionType = 'moved' | 'sold' | 'details' | 'audit' | 'batch-move' | null;
 
 export default function ScannerActionScreen() {
@@ -81,16 +82,17 @@ export default function ScannerActionScreen() {
     if (type === 'product' && product) {
       // Existing Product Logic
       if (selectedAction === 'moved') {
-        if (!selectedLocation) { Alert.alert('Errore', 'Seleziona una posizione'); return; }
+        if (!selectedLocation) { toast.error('Seleziona una posizione'); return; }
         const move = (to: string) => {
           const result = checkMove(product, to);
           if (!moveProduct(product.id, to)) {
             const refused = moveOf(product, to, '');
-            Alert.alert('Non spostato', refusalText(refused.ok ? 'not_allowed' : refused.reason, product.sku));
+            toast.error('Non spostato', refusalText(refused.ok ? 'not_allowed' : refused.reason, product.sku));
             return;
           }
           const note = result.level === 'avviso' ? ` ${loadWarningText(result)}.` : '';
-          Alert.alert('Spostamento Registrato', `${product.sku} spostato.${note}`, [{ text: 'OK', onPress: () => router.back() }]);
+          toast.success('Spostamento registrato', `${product.sku} spostato.${note}`);
+          router.back();;
         };
         const tried = moveOf(product, selectedLocation, '');
         const result = tried.ok ? checkMove(product, selectedLocation) : null;
@@ -103,10 +105,11 @@ export default function ScannerActionScreen() {
         if (!sellPerm.allowed) return;
         if (!sellProduct(product.id, parseNumber(finalPrice))) {
           const refused = saleOf(product, parseNumber(finalPrice), 1, '');
-          Alert.alert('Non venduto', refusalText(refused.ok ? 'not_allowed' : refused.reason, product.sku));
+          toast.error('Non venduto', refusalText(refused.ok ? 'not_allowed' : refused.reason, product.sku));
           return;
         }
-        Alert.alert('Vendita Registrata', `${product.sku} venduto.`, [{ text: 'OK', onPress: () => router.back() }]);
+        toast.success('Vendita registrata', `${product.sku} venduto.`);
+        router.back();;
       } else if (selectedAction === 'details') {
         router.replace(`/product/${product.id}` as any);
       }
@@ -271,7 +274,8 @@ export default function ScannerActionScreen() {
           ...(m.kind === 'scarico' && m.finalPrice != null && { finalPrice: m.finalPrice }),
           ...(m.contactId && { contactId: m.contactId }),
         }, placeName, unit, contactLabel)}`;
-      Alert.alert('Movimento registrato', text, [{ text: 'OK', onPress: () => router.back() }]);
+      toast.success('Movimento registrato', text);
+      router.back();;
     };
     return (
       <SafeAreaView edges={['top', 'bottom']} style={styles.container}>

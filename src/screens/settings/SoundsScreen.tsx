@@ -4,7 +4,7 @@
 // delle automazioni create dall'utente. «Prova» su ogni suono. Le regole stanno in `utils/soundSettings.ts`, il
 // suono in `services/SoundService.ts`.
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FS from 'expo-file-system/legacy';
@@ -25,6 +25,7 @@ import { Text } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { withAlpha } from '../../../utils/color';
 
+import { confirm, toast } from '../../../utils/feedback';
 function useSoundSettings(): [SoundSettings, (s: SoundSettings) => void] {
   const [s, setS] = useState(soundService.getSettings());
   useEffect(() => {
@@ -424,7 +425,7 @@ function EditorSheet({ draft, setDraft, settings, onSave, onDelete, onReset, onT
       const r = await soundService.pickSystemSound('all', draft.uri || undefined);
       if (r) set({ uri: r.uri, title: r.title, name: draft.name.startsWith('Suono ') ? r.title : draft.name });
     } catch {
-      Alert.alert('Suoni del telefono', 'Il telefono non ha aperto la scelta dei suoni.');
+      toast.info('Suoni del telefono', 'Il telefono non ha aperto la scelta dei suoni.');
     }
   };
 
@@ -442,7 +443,7 @@ function EditorSheet({ draft, setDraft, settings, onSave, onDelete, onReset, onT
       const title = a.name.replace(/\.[a-z0-9]+$/i, '');
       set({ fileUri: dest, fileTitle: title, name: draft.name.startsWith('Suono ') ? title : draft.name });
     } catch {
-      Alert.alert('File audio', 'Il file non si è potuto copiare nell\'app.');
+      toast.info('File audio', 'Il file non si è potuto copiare nell\'app.');
     } finally {
       setBusy(false);
     }
@@ -450,10 +451,13 @@ function EditorSheet({ draft, setDraft, settings, onSave, onDelete, onReset, onT
 
   const remove = () => {
     const used = eventsUsing(settings, draft.id).length;
-    Alert.alert('Elimina suono', used ? `«${draft.name}» è usato da ${used} ${used === 1 ? 'evento, che tornerà' : 'eventi, che torneranno'} al suono predefinito.` : `Eliminare «${draft.name}»?`, [
-      { text: 'Annulla', style: 'cancel' },
-      { text: 'Elimina', style: 'destructive', onPress: () => onDelete(draft.id) },
-    ]);
+    void confirm({
+      title: 'Elimina suono',
+      message: used ? `«${draft.name}» è usato da ${used} ${used === 1 ? 'evento, che tornerà' : 'eventi, che torneranno'} al suono predefinito.` : `Eliminare «${draft.name}»?`,
+      confirmLabel: 'Elimina',
+      destructive: true,
+      onConfirm: () => onDelete(draft.id),
+    });
   };
 
   return (

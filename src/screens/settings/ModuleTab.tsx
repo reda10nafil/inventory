@@ -7,7 +7,7 @@
 // MCAT mette qui in cima il selettore della categoria («Modulo per: …»).
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView, ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { useCustomFields } from '../../../contexts/CustomFieldsContext';
@@ -32,6 +32,7 @@ import { cardSurface, tileSurface } from '../../../components/ui/surfaces';
 import { Text, TextInput } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 
+import { confirm } from '../../../utils/feedback';
 const SIZES: { id: FieldSize; label: string }[] = [
   { id: 'small', label: '1/3' },
   { id: 'medium', label: '1/2' },
@@ -220,18 +221,13 @@ export function ModuleTab({ fields, onChange, dirty, onSave, onCancel, onCreateF
   };
 
   const restore = () => {
-    Alert.alert(
-      'Ripristinare il modulo predefinito?',
-      'Ordine, sezioni, dimensioni e voci nascoste tornano come all\'inizio; i campi personalizzati restano in fondo. Vale con «Salva».',
-      [
-        { text: 'Annulla', style: 'cancel' },
-        {
-          text: 'Ripristina',
-          style: 'destructive',
-          onPress: () => onChange([...DEFAULT_LAYOUT.fields.map((f) => ({ ...f })), ...fields.filter((f) => f.type === 'custom')]),
-        },
-      ],
-    );
+    void confirm({
+      title: 'Ripristinare il modulo predefinito?',
+      message: 'Ordine, sezioni, dimensioni e voci nascoste tornano come all\'inizio; i campi personalizzati restano in fondo. Vale con «Salva».',
+      confirmLabel: 'Ripristina',
+      destructive: true,
+      onConfirm: () => onChange([...DEFAULT_LAYOUT.fields.map((f) => ({ ...f })), ...fields.filter((f) => f.type === 'custom')]),
+    });
   };
 
   const pill = (label: string, icon: string, onPress: () => void, active = false) => (

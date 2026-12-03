@@ -6,7 +6,7 @@
 // dispositivo non conosce, se il prodotto ci ha giacenza); il movimento usa la chiave `posizione/scaffale`. Una
 // posizione senza scaffali si sceglie come prima.
 import React, { useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import type { MovementKind, MovementReason, Product } from '../types';
 import { useInventory } from '../contexts/InventoryContext';
 import { useLocations } from '../contexts/LocationsContext';
@@ -31,6 +31,7 @@ import { Text, TextInput } from './ui/Text';
 import { PermissionNote } from './PermissionNote';
 import { usePermission } from '../contexts/ProfileContext';
 
+import { toast } from '../utils/feedback';
 const KINDS: MovementKind[] = ['carico', 'scarico', 'trasferimento', 'rettifica'];
 /** Contatti proposti subito (poche pillole: la finestra resta corta); gli altri con «Altri N». */
 const FIRST_CONTACTS = 6;
@@ -174,15 +175,15 @@ export function MovementSheet({ product: saved, visible, onClose, initialKind = 
     };
     let movement: Movement;
     if (kind === 'rettifica') {
-      if (qty == null) { Alert.alert('Movimento non registrato', 'Scrivi la quantità contata (anche 0).'); return; }
+      if (qty == null) { toast.error('Movimento non registrato', 'Scrivi la quantità contata (anche 0).'); return; }
       movement = { kind, at: fromKey, counted: qty, ...common };
     } else {
-      if (qty == null) { Alert.alert('Movimento non registrato', movementErrorText({ error: 'bad_qty' })); return; }
+      if (qty == null) { toast.error('Movimento non registrato', movementErrorText({ error: 'bad_qty' })); return; }
       // Vendita: prezzo per unità scritto, altrimenti il listino (stesso evento della Vendita flash)
       let price: number | undefined;
       if (withPrice) {
         const written = parseSalePrice(priceText);
-        if (written === null) { Alert.alert('Movimento non registrato', 'Scrivi un prezzo valido (es. 120 o 12,50) oppure lascia il campo vuoto.'); return; }
+        if (written === null) { toast.error('Movimento non registrato', 'Scrivi un prezzo valido (es. 120 o 12,50) oppure lascia il campo vuoto.'); return; }
         price = salePrice(product, written);
       }
       // S3: col blocco nulla è registrato; la finestra propone un altro posto e il tocco registra lì
@@ -196,7 +197,7 @@ export function MovementSheet({ product: saved, visible, onClose, initialKind = 
     }
     const result = moveStock(product.id, movement);
     if (!result.ok) {
-      Alert.alert('Movimento non registrato', movementErrorText(result, unit));
+      toast.error('Movimento non registrato', movementErrorText(result, unit));
       return;
     }
     onClose();

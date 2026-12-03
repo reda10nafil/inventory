@@ -5,7 +5,7 @@
 // chi chiama decide dove vanno (un modulo di categoria, il modulo di un prodotto). CAM-L10: con lo stesso nome e un
 // tipo diverso si chiede se usare il campo che c'è o crearne uno nuovo con un altro nome; il campo vecchio non cambia.
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { choose } from '../utils/feedback';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../contexts/AuthContext';
 import { useCustomFields } from '../contexts/CustomFieldsContext';
@@ -44,17 +44,15 @@ export function useTemplates() {
   }, [key]);
 
   /** Chiede, per ogni campo del modello con un nome già usato da un campo di tipo diverso, che cosa fare (CAM-L10). */
-  const askConflict = (c: { name: string; want: string; have: string }) => new Promise<'use' | 'new' | null>((resolve) => {
-    Alert.alert(
-      `«${c.name}» c'è già`,
-      `Nel registro «${c.name}» è di un altro tipo. Il campo che c'è non cambia.`,
-      [
-        { text: 'Annulla', style: 'cancel', onPress: () => resolve(null) },
-        { text: 'Usa il campo che c\'è', onPress: () => resolve('use') },
-        { text: 'Crea un campo nuovo con un altro nome', onPress: () => resolve('new') },
+  const askConflict = (c: { name: string; want: string; have: string }) =>
+    choose({
+      title: `«${c.name}» c'è già`,
+      message: `Nel registro «${c.name}» è di un altro tipo. Il campo che c'è non cambia.`,
+      options: [
+        { key: 'use', label: 'Usa il campo che c\'è' },
+        { key: 'new', label: 'Crea un campo nuovo', description: 'Con un altro nome', tone: 'neutral' },
       ],
-    );
-  });
+    }) as Promise<'use' | 'new' | null>;
 
   /**
    * Mette nel registro i campi del modello che mancano e dà le voci del modulo nell'ordine del modello (Base per i campi

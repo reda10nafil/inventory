@@ -1,6 +1,6 @@
 // FurInventory Pro - Scanner Screen
 import React, { useState, useEffect } from 'react';
-import { View, Pressable, Alert, Modal, ActivityIndicator } from 'react-native';
+import { View, Pressable, Modal, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRouter } from '../navigation/compat';
@@ -26,6 +26,7 @@ import { useNfcUsable } from '../../hooks/useNfcUsable';
 import type { NfcTagEvent } from '../../utils/nfcCore';
 import { CAMERA_BARCODE_TYPES, readStep, scannerTabs, type ScanTab } from '../../utils/nfcTag';
 
+import { choose as chooseAction, toast } from '../../utils/feedback';
 // 26/11: sul telefono di prova (Samsung) con la fotocamera accesa il sistema spegne la lettura NFC («active polling is
 // forced to disable now» nel log): lo Scanner ha due modi, Fotocamera e NFC; in NFC la fotocamera si spegne e il tag si
 // legge da solo. 30/11 (richiesta dell'utente): i due pulsanti ci sono sempre se il telefono ha l'NFC (prima con «NFC»
@@ -87,7 +88,7 @@ export default function ScannerScreen() {
     if (result.status === 'trashed') {
       // Un prodotto nel cestino non si apre per spostarlo o venderlo (P06)
       if (via) void soundService.play('scanner.unknown');
-      Alert.alert('Nel cestino', `${name(result)} è nel cestino: ripristinalo da Impostazioni › Cestino.`);
+      toast.warning('Nel cestino', `${name(result)} è nel cestino: ripristinalo da Impostazioni › Cestino.`);
     } else if (result.status === 'ambiguous') {
       choose(result.candidates, (ref) => openRef(ref, via));
     } else if (result.status === 'found') {
@@ -126,12 +127,9 @@ export default function ScannerScreen() {
       pendingUnknown.current = null;
       setScanned(true);
       void soundService.play('scanner.unknown');
-      Alert.alert(
-        'Codice Non Riconosciuto',
-        `Codice scansionato: ${data}\n\n${NOT_FOUND}`,
-        [{ text: 'OK', onPress: () => setScanned(false) }],
-        { cancelable: true, onDismiss: () => setScanned(false) },
-      );
+      // Toast che non ferma: la fotocamera riprende subito a leggere (prima serviva «OK»)
+      toast.error('Codice non riconosciuto', `${data}\n\n${NOT_FOUND}`, { key: `scan-unknown-${data}` });
+      setScanned(false);
     }, 400);
     pendingUnknown.current = { data, timer };
   };
@@ -139,7 +137,7 @@ export default function ScannerScreen() {
   const handleManualSearch = () => {
     const code = manualCode.trim();
     if (!code) {
-      Alert.alert('Errore', 'Inserisci un codice valido');
+      toast.error('Inserisci un codice valido');
       return;
     }
 
@@ -149,7 +147,7 @@ export default function ScannerScreen() {
     // Prima cercava solo i prodotti; ora trova anche posizioni, scaffali, categorie e automazioni (resto di S1a)
     const result = read(code);
     if (result.status === 'unknown') {
-      Alert.alert('Codice Non Riconosciuto', `Codice inserito: ${code}\n\n${NOT_FOUND}`, [{ text: 'OK' }]);
+      toast.error('Codice non riconosciuto', `Codice inserito: ${code}\n\n${NOT_FOUND}`);
       return;
     }
     answer(result, null);
@@ -160,7 +158,7 @@ export default function ScannerScreen() {
     const result = read(code);
     if (result.status === 'unknown') {
       void soundService.play('scanner.unknown');
-      Alert.alert('Codice Non Riconosciuto', `Tag letto: ${code}\n\n${NOT_FOUND}`, [{ text: 'OK' }]);
+      toast.error('Codice non riconosciuto', `Tag letto: ${code}\n\n${NOT_FOUND}`);
       return;
     }
     answer(result, 'nfc');
@@ -171,7 +169,7 @@ export default function ScannerScreen() {
     const step = readStep(tag, sources);
     if (step.kind === 'nothing') {
       void soundService.play('scanner.unknown');
-      Alert.alert('Tag letto', step.text, [{ text: 'OK' }]);
+      toast.info('Tag letto', step.text);
       return;
     }
     handleTagRead(step.code);
@@ -185,7 +183,7 @@ export default function ScannerScreen() {
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permesso Negato', 'Abilita accesso alla galleria nelle impostazioni');
+        toast.error('Permesso negato', 'Abilita accesso alla galleria nelle impostazioni');
         return;
       }
 
@@ -223,46 +221,40 @@ export default function ScannerScreen() {
               answer(result, 'camera');
             } else {
               console.log('⚠️  No code matches the scanned image');
-              Alert.alert(
-                'Codice Non Riconosciuto',
-                `Codice scansionato: ${scannedCode}\n\n${NOT_FOUND}`,
-                [
-                  {
-                    text: 'Inserisci Manualmente',
-                    onPress: () => {
-                      setManualCode(scannedCode);
-                      setShowManualInput(true);
-                    },
-                  },
-                  {
-                    text: 'OK',
-                    onPress: () => setScanned(false),
-                  },
-                ]
-              );
+              setScanned(false);
+              toast.error('Codice non riconosciuto', `${scannedCode}\n\n${NOT_FOUND}`, {
+                action: { label: 'Scrivi a mano', onPress: () => { setManualCode(scannedCode); setShowManualInput(true); } },
+              });
             }
           } else {
             console.log('❌ Failed to decode any barcode/QR code from image');
-            Alert.alert(
-              'Nessun Codice Trovato',
-              decodeResult.error || 'Non ho trovato nessun QR code o barcode nell\'immagine.',
-              [
-                { text: 'Riprova', onPress: () => pickQRImage() },
-                { text: 'Inserisci Manualmente', onPress: () => setShowManualInput(true) },
-                { text: 'Annulla', style: 'cancel' },
-              ]
-            );
+            void chooseAction({
+              title: 'Nessun codice nella foto',
+              message: decodeResult.error || 'Non ho trovato nessun QR code o codice a barre nell\'immagine.',
+              tone: 'warning',
+              options: [
+                { key: 'retry', label: 'Scegli un\'altra foto' },
+                { key: 'manual', label: 'Scrivi il codice a mano', tone: 'neutral' },
+              ],
+            }).then((key) => {
+              if (key === 'retry') void pickQRImage();
+              else if (key === 'manual') setShowManualInput(true);
+            });
           }
         } catch (error) {
           console.error('💥 FATAL ERROR in pickQRImage:', error);
-          Alert.alert(
-            'Errore di Analisi',
-            `Si è verificato un errore durante l\'analisi dell\'immagine.\n\n${error instanceof Error ? error.message : 'Errore sconosciuto'}`,
-            [
-              { text: 'Riprova', onPress: () => pickQRImage() },
-              { text: 'Inserisci Manualmente', onPress: () => setShowManualInput(true) },
-            ]
-          );
+          void chooseAction({
+            title: 'Foto non letta',
+            message: `Non sono riuscito ad analizzare l'immagine. ${error instanceof Error ? error.message : ''}`.trim(),
+            tone: 'warning',
+            options: [
+              { key: 'retry', label: 'Riprova' },
+              { key: 'manual', label: 'Scrivi il codice a mano', tone: 'neutral' },
+            ],
+          }).then((key) => {
+            if (key === 'retry') void pickQRImage();
+            else if (key === 'manual') setShowManualInput(true);
+          });
         } finally {
           setIsAnalyzing(false);
         }

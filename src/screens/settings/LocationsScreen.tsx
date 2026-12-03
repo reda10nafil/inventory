@@ -1,6 +1,6 @@
 // FurInventory Pro - Manage Locations Screen
 import React, { useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from '../../navigation/compat';
 import QRCode from 'react-native-qrcode-svg';
@@ -26,6 +26,7 @@ import { cardSurface } from '../../../components/ui/surfaces';
 import { Text, TextInput } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 
+import { confirm, toast } from '../../../utils/feedback';
 const COLOR_OPTIONS = [
   '#3B82F6', // Blue
   '#D4AF37', // Gold
@@ -98,14 +99,14 @@ export default function ManageLocationsScreen() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert('Errore', 'Inserisci un nome per la posizione');
+      toast.error('Inserisci un nome per la posizione');
       return;
     }
     // COD (NG25): un codice nuovo già usato da un prodotto, una posizione, una categoria o uno scaffale si rifiuta (lo
     // Scanner non saprebbe quale aprire); un doppione già salvato prima non blocca il salvataggio, ma si segnala
     const check = codeHint;
     if (check.error) {
-      Alert.alert('Errore', check.error);
+      toast.error(check.error);
       return;
     }
 
@@ -116,8 +117,8 @@ export default function ManageLocationsScreen() {
         color: selectedColor,
         barcode: barcode || undefined,
       });
-      if (check.warning) Alert.alert('Posizione aggiornata', check.warning);
-      else Alert.alert('Successo', 'Posizione aggiornata');
+      if (check.warning) toast.success('Posizione aggiornata', check.warning);
+      else toast.success('Posizione aggiornata');
       resetForm();
     } else {
       // Create new
@@ -125,7 +126,7 @@ export default function ManageLocationsScreen() {
       const newId = newLocationId(name);
 
       if (locations.some((l) => l.id === newId)) {
-        Alert.alert('Errore', 'Esiste già una posizione con questo ID (basato sul nome)');
+        toast.error('Esiste già una posizione con questo ID (basato sul nome)');
         return;
       }
 
@@ -138,14 +139,15 @@ export default function ManageLocationsScreen() {
         barcode: code || undefined,
       });
       const notice = `Posizione "${name.trim()}" creata.`;
-      Alert.alert('Successo', 'Posizione creata', [{ text: 'OK', onPress: () => setCodeSheet({ id: newId, notice }) }]);
+      toast.success('Posizione creata');
+      setCodeSheet({ id: newId, notice });;
       resetForm();
     }
   };
 
   const handleDeleteLocation = (id: string) => {
     if (locations.length <= 1) {
-      Alert.alert('Attenzione', 'Devi avere almeno una posizione');
+      toast.warning('Devi avere almeno una posizione');
       return;
     }
     // Ogni prodotto deve avere una posizione che esiste: prima si spostano (P08)
@@ -154,35 +156,29 @@ export default function ManageLocationsScreen() {
       const label = locations.find((l) => l.id === id)?.label ?? id;
       const parts = [used.active && `${used.active} prodotti`, used.trashed && `${used.trashed} nel cestino`].filter(Boolean).join(' e ');
       const trash = used.trashed ? ' Quelli nel cestino si possono anche eliminare per sempre dal Cestino.' : '';
-      Alert.alert('Attenzione', `La posizione "${label}" contiene ${parts}. Spostali in un'altra posizione prima di eliminarla.${trash}`);
+      toast.warning(`La posizione "${label}" contiene ${parts}. Spostali in un'altra posizione prima di eliminarla.${trash}`);
       return;
     }
     // S1a: ogni scaffale sta in una posizione che esiste
     const withShelves = locationShelvesError(locations.find((l) => l.id === id)?.label ?? id, shelves, id);
     if (withShelves) {
-      Alert.alert('Attenzione', withShelves);
+      toast.warning(withShelves);
       return;
     }
     // ESE (AU-V05): si avvisa se un passo «Sposta in» di un'automazione va qui (dopo si rifiuta, non sposta nel vuoto);
     // senza automazioni il testo è quello di prima
     const inUse = locationInUseText(automationsUsing(automations, id).map((a) => a.name));
-    Alert.alert(
-      'Conferma Eliminazione',
-      inUse ? ['Eliminare questa posizione?', inUse].join(' ') : 'Eliminare questa posizione?',
-      [
-        { text: 'Annulla', style: 'cancel' },
-        {
-          text: 'Elimina',
-          style: 'destructive',
-          onPress: async () => await deleteLocation(id),
-        },
-      ]
-    );
+    void confirm({
+      title: inUse ? ['Eliminare questa posizione?', inUse].join(' ') : 'Eliminare questa posizione?',
+      confirmLabel: 'Elimina',
+      destructive: true,
+      onConfirm: async () => await deleteLocation(id),
+    });
   };
 
   const generateBarcode = () => {
     if (!name.trim()) {
-      Alert.alert('Errore', 'Inserisci prima un nome per generare il codice.');
+      toast.error('Inserisci prima un nome per generare il codice.');
       return;
     }
     // ETI: stessa regola del codice che nasce da solo («LOC-DEPOSITO-NORD»), mai uno già usato da altro
@@ -192,7 +188,7 @@ export default function ManageLocationsScreen() {
   const handleBarCodeScanned = ({ type, data }: { type: string, data: string }) => {
     setBarcode(data);
     setShowScanner(false);
-    Alert.alert('Scansionato', `Codice acquisito: ${data}`);
+    toast.success('Scansionato', `Codice acquisito: ${data}`);
   };
 
   if (loading) {

@@ -9,7 +9,7 @@
 // Varianti: «scheda» (foto intera su fondo, a tutta larghezza), «modulo» (riquadro arrotondato, foto ritagliata),
 // «visore» (a tutto schermo, su nero: contatore e X li disegna chi apre il visore).
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Image } from '../src/lib/ExpoImage';
 import { AppIcon } from './ui/AppIcon';
 import { PhotoPlaceholder } from './ui/PhotoPlaceholder';
@@ -18,6 +18,7 @@ import { makeStyles, useTheme } from '../contexts/ThemeContext';
 import { withAlpha } from '../utils/color';
 import { clampPhotoIndex, indexAfterRemove, makeMainPhoto, movePhoto, removePhoto, type Photos } from '../utils/photos';
 
+import { confirm } from '../utils/feedback';
 type Variant = 'scheda' | 'modulo' | 'visore';
 
 interface Props {
@@ -119,10 +120,12 @@ export function PhotoGallery({ images, index, onIndexChange, variant, width, hei
   const apply = (next: Photos, nextIndex: number) => edit?.onChange(next, nextIndex);
   const set: Photos = { images: [...images], ...(edit?.paths && { storageImagePaths: edit.paths }) };
   const confirmRemove = () => {
-    Alert.alert(`Eliminare la foto ${current + 1}?`, undefined, [
-      { text: 'Annulla', style: 'cancel' },
-      { text: 'Elimina', style: 'destructive', onPress: () => apply(removePhoto(set, current), indexAfterRemove(current, current, n - 1)) },
-    ]);
+    void confirm({
+      title: `Eliminare la foto ${current + 1}?`,
+      confirmLabel: 'Elimina',
+      destructive: true,
+      onConfirm: () => apply(removePhoto(set, current), indexAfterRemove(current, current, n - 1)),
+    });
   };
 
   const box = n === 0 ? (

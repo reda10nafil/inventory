@@ -6,7 +6,7 @@
 //   CAM-L2); qui arrivano anche in fondo alla bozza, senza salvarla.
 // - Uscendo con modifiche non salvate (freccia, tasto di sistema, tasto del browser) c'è la domanda, come nella Conta.
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useNavigation, usePreventRemove, useRoute } from '@react-navigation/native';
 import { useFormModels } from '../../../hooks/useFormModels';
 import { TWINS_DECIDED, useLayout, type LayoutConfig } from '../../../contexts/LayoutContext';
@@ -16,6 +16,7 @@ import { makeStyles } from '../../../contexts/ThemeContext';
 import CustomFieldsScreen from './FieldsScreen';
 import { ModuleTab } from './ModuleTab';
 
+import { confirm, toast } from '../../../utils/feedback';
 type Tab = 'fields' | 'module';
 const TABS: { id: Tab; label: string }[] = [{ id: 'fields', label: 'Campi' }, { id: 'module', label: 'Layout Builder' }];
 
@@ -44,10 +45,13 @@ export default function FieldsTabsScreen() {
   usePreventRemove(dirty, ({ data }) => {
     // Sul web il tasto del browser ha già spostato l'indirizzo (azione RESET della storia): restando, lo si rimette avanti
     const stay = () => { if (Platform.OS === 'web' && data.action.type === 'RESET') window.history.forward(); };
-    Alert.alert('Uscire senza salvare il modulo?', 'Le modifiche al modulo non salvate si perdono.', [
-      { text: 'Annulla', style: 'cancel', onPress: stay },
-      { text: 'Esci', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
-    ]);
+    void confirm({
+      title: 'Uscire senza salvare il modulo?',
+      message: 'Le modifiche al modulo non salvate si perdono.',
+      confirmLabel: 'Esci senza salvare',
+      cancelLabel: 'Resta',
+      destructive: true,
+    }).then((ok) => (ok ? navigation.dispatch(data.action) : stay()));
   });
 
   const save = async () => {
@@ -57,9 +61,9 @@ export default function FieldsTabsScreen() {
       await saveLayoutConfig({ ...draft, lateFields: [...new Set([...(draft.lateFields ?? []), TWINS_DECIDED])] });
       await formModels.syncActive(draft.fields).catch(() => undefined);
       setDraft(null);
-      Alert.alert('Salvato', 'Il modulo vale ora per Aggiungi, Modifica e Scheda.');
+      toast.success('Salvato', 'Il modulo vale ora per Aggiungi, Modifica e Scheda.');
     } catch {
-      Alert.alert('Errore', 'Impossibile salvare il modulo');
+      toast.error('Impossibile salvare il modulo');
     }
   };
 

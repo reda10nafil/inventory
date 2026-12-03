@@ -2,7 +2,7 @@
 // è generico o di una categoria e ha un codice (QR) e un tag NFC facoltativi. Elenco per posizione con i prodotti
 // che ci stanno; uno scaffale con prodotti non si elimina, come una posizione. Logica in utils/shelves.ts.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import { useShelves } from '../../../contexts/ShelvesContext';
@@ -29,6 +29,7 @@ import { cardSurface } from '../../../components/ui/surfaces';
 import { Text, TextInput } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { withAlpha } from '../../../utils/color';
+import { confirm, toast } from '../../../utils/feedback';
 import { CodeSheet } from '../../../components/CodeSheet'; // ETI: finestra «Codice ed etichetta»
 
 const productsText = (n: number) => (n === 0 ? 'Nessun prodotto' : n === 1 ? '1 prodotto' : `${n} prodotti`);
@@ -121,7 +122,7 @@ export default function ShelvesScreen() {
     const capacity = capacityFromForm(kind, capTexts);
     const error = shelfNameError(shelves, name, locationId, editingId ?? undefined) ?? capacity.error ?? codeChecks.find((c) => c.error)?.error;
     if (error) {
-      Alert.alert('Errore', error);
+      toast.error(error);
       return;
     }
     const warning = codeChecks.map((c) => c.warning).filter(Boolean).join('\n\n');
@@ -132,23 +133,24 @@ export default function ShelvesScreen() {
     const data = { name, libraryId, barcode: code, nfcTag, ...capacity.capacity };
     if (editingId) {
       await updateShelf(editingId, data);
-      Alert.alert(warning ? 'Scaffale aggiornato' : 'Fatto', warning || 'Scaffale aggiornato');
+      toast.info(warning ? 'Scaffale aggiornato' : 'Fatto', warning || 'Scaffale aggiornato');
     } else {
       const created = await addShelf({ ...data, locationId });
       // ETI: al «OK» si apre «Codice ed etichetta» dello scaffale nuovo, per stamparne subito l'etichetta (CF-D1)
-      Alert.alert('Fatto', `Scaffale "${name.trim()}" creato in ${placeLabel(locationId)}`, [{ text: 'OK', onPress: () => setQrShelf(created) }]);
+      toast.success(`Scaffale "${name.trim()}" creato in ${placeLabel(locationId)}`);
+      setQrShelf(created);;
     }
     resetForm();
   };
 
   const generateCode = () => {
     if (!locationId) {
-      Alert.alert('Errore', 'Scegli prima la posizione dello scaffale.');
+      toast.error('Scegli prima la posizione dello scaffale.');
       return;
     }
     const code = suggestShelfCode(placeLabel(locationId), name, (c) => codeOwner(c, sources, editingId ? { kind: 'shelf', id: editingId } : undefined) !== null);
     if (!code) {
-      Alert.alert('Errore', 'Inserisci prima un nome per generare il codice.');
+      toast.error('Inserisci prima un nome per generare il codice.');
       return;
     }
     setBarcode(code);
@@ -157,20 +159,18 @@ export default function ShelvesScreen() {
   const handleDelete = (shelf: Shelf) => {
     const error = shelfDeleteError(shelf, usage[shelf.id]);
     if (error) {
-      Alert.alert('Attenzione', error);
+      toast.warning(error);
       return;
     }
-    Alert.alert('Conferma eliminazione', `Eliminare lo scaffale "${shelf.name}" di ${placeLabel(shelf.locationId)}?`, [
-      { text: 'Annulla', style: 'cancel' },
-      {
-        text: 'Elimina',
-        style: 'destructive',
-        onPress: async () => {
-          await deleteShelf(shelf.id);
-          if (editingId === shelf.id) resetForm();
-        },
+    void confirm({
+      title: `Eliminare lo scaffale "${shelf.name}" di ${placeLabel(shelf.locationId)}?`,
+      confirmLabel: 'Elimina',
+      destructive: true,
+      onConfirm: async () => {
+        await deleteShelf(shelf.id);
+        if (editingId === shelf.id) resetForm();
       },
-    ]);
+    });
   };
 
   if (loading) {

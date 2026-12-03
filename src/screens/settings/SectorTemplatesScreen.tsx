@@ -1,6 +1,7 @@
 // FurInventory Pro - Sector Templates Screen
 import React, { useState, useEffect } from 'react';
-import { View, Pressable, ScrollView, Alert, Modal, FlatList } from 'react-native';
+// `Alert.prompt` resta (solo iOS: chiede il nome del modello; su Android e web c'è il toast «sarà disponibile»)
+import { Alert, View, Pressable, ScrollView, Modal, FlatList } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from '../../navigation/compat';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -15,6 +16,7 @@ import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { withAlpha } from '../../../utils/color';
 import { useInstallFields } from '../../../hooks/useInstallFields';
 
+import { confirm, toast } from '../../../utils/feedback';
 export default function SectorTemplatesScreen() {
     const styles = useStyles();
     const t = useTheme();
@@ -50,32 +52,27 @@ export default function SectorTemplatesScreen() {
     };
 
     const handleImportTemplate = async (template: SectorTemplate) => {
-        Alert.alert(
-            'Importa Modello',
-            `Vuoi aggiungere i ${template.fields.length} campi del modello "${template.name}" al tuo registro?`,
-            [
-                { text: 'Annulla', style: 'cancel' },
-                {
-                    text: 'Importa',
-                    onPress: async () => {
-                        // Tutti i campi che mancano, poi in fondo al layout di Aggiungi (D12)
-                        const { created: imported, existing } = await installFields(template.fields);
-                        if (imported > 0) {
-                            Alert.alert('Successo', `${imported} campi importati e aggiunti in fondo al modulo Aggiungi.${existing > 0 ? ` (${existing} già esistenti)` : ''}`);
-                        } else {
-                            Alert.alert('Info', 'Tutti i campi di questo modello sono già presenti nel tuo registro.');
-                        }
-                        setSelectedTemplate(null);
-                    }
-                }
-            ]
-        );
+        void confirm({
+          title: 'Importa modello',
+          message: `Vuoi aggiungere i ${template.fields.length} campi del modello "${template.name}" al tuo registro?`,
+          confirmLabel: 'Importa',
+          onConfirm: async () => {
+              // Tutti i campi che mancano, poi in fondo al layout di Aggiungi (D12)
+              const { created: imported, existing } = await installFields(template.fields);
+              if (imported > 0) {
+                  toast.success(`${imported} campi importati e aggiunti in fondo al modulo Aggiungi.${existing > 0 ? ` (${existing} già esistenti)` : ''}`);
+              } else {
+                  toast.info('Tutti i campi di questo modello sono già presenti nel tuo registro.');
+              }
+              setSelectedTemplate(null);
+          },
+        });
     };
 
     const handleSaveCurrentAsTemplate = () => {
         const userFields = customFields.filter(f => !f.isSystem && !f.deletedAt);
         if (userFields.length === 0) {
-            Alert.alert('Nessun Campo', 'Non hai campi personalizzati da salvare come modello. Crea prima dei campi.');
+            toast.warning('Nessun campo', 'Non hai campi personalizzati da salvare come modello. Crea prima dei campi.');
             return;
         }
 
@@ -102,24 +99,19 @@ export default function SectorTemplatesScreen() {
                     })),
                 };
                 await saveUserTemplates([...userTemplates, newTemplate]);
-                Alert.alert('Successo', `Modello "${name.trim()}" salvato con ${userFields.length} campi!`);
+                toast.success(`Modello "${name.trim()}" salvato con ${userFields.length} campi!`);
             }
-        ) || Alert.alert('Info', 'La funzione di salvataggio modello personalizzato sarà disponibile a breve.');
+        ) || toast.info('La funzione di salvataggio modello personalizzato sarà disponibile a breve.');
     };
 
     const handleDeleteUserTemplate = (template: SectorTemplate) => {
-        Alert.alert(
-            'Elimina Modello',
-            `Eliminare definitivamente il modello "${template.name}"?`,
-            [
-                { text: 'Annulla', style: 'cancel' },
-                {
-                    text: 'Elimina',
-                    style: 'destructive',
-                    onPress: () => saveUserTemplates(userTemplates.filter(tpl => tpl.id !== template.id))
-                }
-            ]
-        );
+        void confirm({
+          title: 'Elimina modello',
+          message: `Eliminare definitivamente il modello "${template.name}"?`,
+          confirmLabel: 'Elimina',
+          destructive: true,
+          onConfirm: () => saveUserTemplates(userTemplates.filter(tpl => tpl.id !== template.id)),
+        });
     };
 
     const allTemplates = [...SECTOR_TEMPLATES, ...userTemplates];
