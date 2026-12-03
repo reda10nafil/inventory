@@ -3,6 +3,7 @@ package com.redako35.syncroflow.teamlink
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import com.facebook.react.bridge.Arguments
 import java.net.Inet4Address
@@ -42,13 +43,17 @@ class TeamLinkModule(private val ctx: ReactApplicationContext) : ReactContextBas
     }
   }
 
-  /** Prova di velocità (3/12): l'indirizzo del modem (la strada predefinita della rete attiva), o null. */
+  /** Prova di velocità (3/12): l'indirizzo del modem (la strada predefinita della rete Wi-Fi), o null. */
   @ReactMethod
   fun gateway(promise: Promise) {
     try {
       val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-      val lp = cm.getLinkProperties(cm.activeNetwork)
-      val gw = lp?.routes?.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
+      // la rete Wi-Fi, non quella attiva: con una VPN accesa (Tailscale sull'S25) l'attiva è la VPN, senza modem
+      @Suppress("DEPRECATION")
+      val nets = listOfNotNull(cm.activeNetwork) + cm.allNetworks.toList()
+      val wifi = nets.firstOrNull { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
+      val gw = wifi?.let { cm.getLinkProperties(it) }?.routes
+        ?.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
       promise.resolve(gw)
     } catch (e: Exception) {
       promise.resolve(null)
