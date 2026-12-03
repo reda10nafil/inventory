@@ -4,7 +4,7 @@
 // se stessa con la cosa letta (`replace`): Indietro non torna qui e il tag non si rilegge. Ad app aperta i tag restano
 // zitti (MainActivity li scarta, il silenziatore di `nfcCore` li prende): si legge solo dallo Scanner.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, AppState, TouchableOpacity, View } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from '../navigation/compat';
@@ -21,6 +21,12 @@ import { makeStyles, useTheme } from '../../contexts/ThemeContext';
 
 /** Dopo che l'inventario è pronto, quanto aspettare posizioni, scaffali e automazioni prima di dire «sconosciuto». */
 const SETTLE_MS = 1500;
+/**
+ * Con l'app in secondo piano il link del tag arriva a JS prima che Android rimetta l'app davanti: una pagina aperta
+ * in quel momento si perde (resta la pagina di prima; provato sul Poco il 3/12, con l'app davanti invece si apre).
+ * Si apre la cosa letta solo con l'app attiva, e un attimo dopo.
+ */
+const ACTIVE_DELAY_MS = 300;
 
 export default function NfcOpenScreen() {
   const t = useTheme();
@@ -32,6 +38,11 @@ export default function NfcOpenScreen() {
   const { answer } = useCodeOpener('replace');
   const done = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => setActive(state === 'active'));
+    return () => sub.remove();
+  }, []);
 
   const step = useMemo(() => readStep(launchTag(params), sources), [params.uid, params.text, sources]);
   const goHome = () => router.push('/');
@@ -42,15 +53,19 @@ export default function NfcOpenScreen() {
   useEffect(() => {
     if (done.current) return;
     const result = step.kind === 'code' ? read(step.code) : null;
-    console.log(`[nfc-apri] lettura: ${step.kind === 'code' ? step.code : 'niente'} -> ${result?.status ?? '-'} (inventario ${ready ? 'pronto' : 'in caricamento'})`);
+    console.log(`[nfc-apri] lettura: ${step.kind === 'code' ? step.code : 'niente'} -> ${result?.status ?? '-'} (inventario ${ready ? 'pronto' : 'in caricamento'}, app ${active ? 'attiva' : 'non ancora attiva'})`);
     // trovato o di più cose: si apre subito, come nello Scanner (chi annulla la scelta torna alla Home)
     if (result && (result.status === 'found' || result.status === 'ambiguous')) {
-      done.current = true;
-      console.log(`[nfc-apri] apro ${result.status === 'found' ? `${result.kind} ${result.id}` : 'la scelta tra più cose'}`);
-      answer(result, 'nfc', goHome);
-      return;
+      if (!active) return;
+      const opening = setTimeout(() => {
+        if (done.current) return;
+        done.current = true;
+        console.log(`[nfc-apri] apro ${result.status === 'found' ? `${result.kind} ${result.id}` : 'la scelta tra più cose'}`);
+        answer(result, 'nfc', goHome);
+      }, ACTIVE_DELAY_MS);
+      return () => clearTimeout(opening);
     }
-    if (!ready) return;
+    if (!ready || !active) return;
     // non ancora trovato: si aspetta che arrivino anche gli altri dati, poi lo si dice qui (niente pagina bloccata)
     const timer = setTimeout(() => {
       if (done.current) return;
@@ -62,7 +77,7 @@ export default function NfcOpenScreen() {
     }, SETTLE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, ready, read]);
+  }, [step, ready, read, active]);
 
   return (
     <SafeAreaView style={styles.container}>
