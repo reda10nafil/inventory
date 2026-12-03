@@ -17,4 +17,6 @@ if (Platform.OS === 'web') {
   // 2/12: compito senza fine del servizio «Raggiungibile dal team» (TeamLinkService.kt). Finché è attivo React Native
   // non ferma i timer con l'app in secondo piano: il battito e internet della chat continuano. Lo chiude il servizio.
   AppRegistry.registerHeadlessTask('SyncroTeamLink', () => () => new Promise(() => {}));
+  // 3/12: la chat a bolla (BubbleActivity.kt), un'altra finestra che legge la chat dell'app aperta
+  AppRegistry.registerComponent('chatBubble', () => require('./src/screens/chat/ChatBubble').default);
 }

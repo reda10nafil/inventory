@@ -9,9 +9,23 @@ const mod: {
   status(): Promise<boolean>;
   openSettings(): void;
   showInfo(tag: string, title: string, text: string): Promise<boolean>;
+  bubble(p: ChatPopup): Promise<BubbleResult>;
+  bubbleStatus(convId: string): Promise<BubbleResult>;
 } | undefined = Platform.OS === 'android' ? NativeModules.SyncroNotify : undefined;
 
 export const popupsAvailable = !!mod;
+
+/** `ok`: la bolla si è aperta; `off`: le bolle sono spente per l'app (si aprono le impostazioni); `unsupported`:
+ *  Android troppo vecchio o APK senza bolle. */
+export type BubbleResult = 'ok' | 'off' | 'unsupported' | 'error';
+
+export const bubblesAvailable = !!mod && Platform.OS === 'android' && (Platform.Version as number) >= 30;
+
+/** Il tasto bolla dentro una conversazione: la chat diventa la finestrella rotonda sopra le altre app. */
+export async function openChatBubble(p: ChatPopup): Promise<BubbleResult> {
+  if (!mod?.bubble || !bubblesAvailable) return 'unsupported';
+  try { return await mod.bubble(p); } catch { return 'error'; }
+}
 
 export async function showMessagePopup(p: ChatPopup): Promise<boolean> {
   if (!mod) return false;

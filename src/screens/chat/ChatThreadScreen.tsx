@@ -5,7 +5,7 @@
 // - Tenere premuto un messaggio: «Rispondi» (la citazione va sopra lo scritto) o «Copia».
 // - L'elenco è capovolto: si apre sull'ultimo messaggio e la tastiera non lo copre.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Linking, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from '../../navigation/compat';
 import { AppIcon } from '../../../components/ui/AppIcon';
@@ -21,12 +21,16 @@ import { clock, contactName, presenceLabel, statusLabel, threadItems, threadSubt
 import { LIMITS } from '../../../utils/chat/wire';
 import type { Message } from '../../../utils/chat/types';
 import { StatusTicks } from './StatusTicks';
+import { bubblesAvailable, openChatBubble } from '../../services/chat/notify';
+import { popupOf } from '../../../utils/chat/notify';
 
 export default function ChatThreadScreen() {
   const t = useTheme();
   const styles = useStyles();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, bubble } = useLocalSearchParams<{ id?: string; bubble?: boolean | string }>();
+  // dentro la chat a bolla (ChatBubble.tsx): niente Indietro né schermate del gruppo, c'è «apri nell'app»
+  const inBubble = bubble === true || bubble === 'true';
   const chat = useChat();
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -126,16 +130,31 @@ export default function ChatThreadScreen() {
     return palette[h % palette.length];
   };
 
+  const toBubble = async () => {
+    const st = chat.state;
+    if (!st) return;
+    // la bolla mostra la faccia dell'altra persona (o del gruppo): la notifica la prende dall'ultimo che ha scritto
+    const last = [...(list ?? [])].reverse().find((m) => m.kind === 'text' && m.from !== st.me.id);
+    const from = conv.kind === 'direct' ? conv.id : last?.from ?? '';
+    const base = popupOf(st, conv, { id: '', conv: conv.id, from, kind: 'text', text: '', at: Date.now(), arrivedAt: Date.now() });
+    const r = await openChatBubble(base);
+    if (r === 'off') Alert.alert('Chat a bolla', 'Accendi le bolle per Syncro Flow («Tutte le conversazioni»), poi tocca di nuovo il tasto.');
+    else if (r === 'unsupported') Alert.alert('Chat a bolla', 'Questo telefono non ha le bolle (servono Android 11 o più recente).');
+    else if (r === 'error') Alert.alert('Chat a bolla', 'La bolla non si è aperta. Controlla che le notifiche di Syncro Flow siano accese.');
+  };
+
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
       <Backdrop />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Indietro">
-          <AppIcon name="arrow-back" size={24} color={t.colors.textPrimary} />
-        </Pressable>
+        {!inBubble && (
+          <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Indietro">
+            <AppIcon name="arrow-back" size={24} color={t.colors.textPrimary} />
+          </Pressable>
+        )}
         <Pressable
           style={styles.headerWho}
-          disabled={conv.kind !== 'group'}
+          disabled={conv.kind !== 'group' || inBubble}
           onPress={() => router.push({ pathname: '/chat/group', params: { id: conv.id } })}
           accessibilityRole={conv.kind === 'group' ? 'button' : 'header'}
           accessibilityLabel={conv.kind === 'group' ? `${title}, informazioni del gruppo` : title}
@@ -161,9 +180,20 @@ export default function ChatThreadScreen() {
             </Text>
           </View>
         </Pressable>
-        {isAdmin && (
+        {isAdmin && !inBubble && (
           <Pressable onPress={() => router.push({ pathname: '/chat/group', params: { id: conv.id } })} hitSlop={8} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Modifica il gruppo">
             <AppIcon name="group-add" size={24} color={t.colors.accentInk} />
+          </Pressable>
+        )}
+        {/* 3/12: la chat a bolla, come WhatsApp: la conversazione resta sopra le altre app mentre si lavora */}
+        {!inBubble && bubblesAvailable && (
+          <Pressable onPress={() => void toBubble()} hitSlop={8} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Chat a bolla: resta sopra le altre app">
+            <AppIcon name="picture-in-picture-alt" size={24} color={t.colors.accentInk} />
+          </Pressable>
+        )}
+        {inBubble && (
+          <Pressable onPress={() => void Linking.openURL(`syncroflow://chat/thread?id=${encodeURIComponent(conv.id)}`)} hitSlop={8} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Apri nell'app">
+            <AppIcon name="open-in-full" size={22} color={t.colors.accentInk} />
           </Pressable>
         )}
       </View>

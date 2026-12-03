@@ -44,8 +44,76 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
 
   @ReactMethod
   fun showMessage(m: ReadableMap, promise: Promise) {
+    promise.resolve(post(m, bubbleNow = false))
+  }
+
+  /**
+   * Il tasto «bolla» dentro una conversazione: la chat diventa la finestrella rotonda sopra le altre app. Risponde
+   * `ok`, `off` (bolle spente per l'app: si aprono le impostazioni) o `unsupported` (Android sotto l'11).
+   */
+  @ReactMethod
+  fun bubble(m: ReadableMap, promise: Promise) {
+    val state = bubbleState(m.getString("convId") ?: "")
+    if (state != "ok") {
+      if (state == "off") openBubbleSettings()
+      return promise.resolve(state)
+    }
+    if (!post(m, bubbleNow = true)) return promise.resolve("error")
+    // l'app va dietro: resta la bolla aperta sopra quello che c'è sotto, come il tasto bolla di WhatsApp
+    ctx.currentActivity?.let { a -> a.runOnUiThread { a.moveTaskToBack(true) } }
+    promise.resolve("ok")
+  }
+
+  @ReactMethod
+  fun bubbleStatus(convId: String, promise: Promise) {
+    promise.resolve(bubbleState(convId))
+  }
+
+  private fun bubbleState(convId: String): String {
+    if (Build.VERSION.SDK_INT < 30) return "unsupported"
+    return try {
+      val nm = ctx.getSystemService(NotificationManager::class.java) ?: return "unsupported"
+      if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return "off"
+      ensureChannel(ctx)
+      if (Build.VERSION.SDK_INT >= 31) {
+        when (nm.bubblePreference) {
+          NotificationManager.BUBBLE_PREFERENCE_ALL -> "ok"
+          NotificationManager.BUBBLE_PREFERENCE_SELECTED ->
+            if (nm.getNotificationChannel(CHANNEL_ID, "conv-$convId")?.canBubble() == true) "ok" else "off"
+          else -> "off"
+        }
+      } else {
+        @Suppress("DEPRECATION")
+        if (nm.areBubblesAllowed()) "ok" else "off"
+      }
+    } catch (e: Exception) {
+      Log.w(TAG, "stato delle bolle non letto", e)
+      "off"
+    }
+  }
+
+  private fun openBubbleSettings() {
     try {
-      val convId = m.getString("convId") ?: return promise.resolve(false)
+      val i = if (Build.VERSION.SDK_INT >= 30) {
+        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
+          .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+      } else {
+        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+          .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+      }
+      ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+      Log.w(TAG, "impostazioni delle bolle non aperte", e)
+      openSettings()
+    }
+  }
+
+  /** Pubblica la notifica della conversazione. `bubbleNow`: dal tasto bolla, la bolla si apre subito e la notifica
+   *  non compare (niente messaggio nuovo da mostrare). Senza, è il pop-up di un messaggio arrivato; se l'utente ha
+   *  acceso le bolle per l'app, Android lo mostra come bolla con la foto. */
+  private fun post(m: ReadableMap, bubbleNow: Boolean): Boolean {
+    try {
+      val convId = m.getString("convId") ?: return false
       val group = m.getString("group") ?: ""
       val senderId = m.getString("senderId") ?: ""
       val senderName = m.getString("senderName") ?: "Collega"
@@ -59,7 +127,7 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
       val me = Person.Builder().setName("Tu").setKey("me").build()
       val list = synchronized(history) {
         val l = history.getOrPut(convId) { mutableListOf() }
-        l.add(Line(senderId, senderName, photo, text, at))
+        if (!bubbleNow && text.isNotEmpty()) l.add(Line(senderId, senderName, photo, text, at))
         while (l.size > KEEP) l.removeAt(0)
         l.toList()
       }
@@ -69,15 +137,17 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
         val p = if (line.senderId == senderId) sender else Person.Builder().setName(line.name).setKey(line.senderId).build()
         style.addMessage(NotificationCompat.MessagingStyle.Message(line.text, line.at, p))
       }
+      // lo stile «conversazione» vuole almeno un messaggio: dal tasto bolla senza niente di nuovo, una riga muta
+      if (list.isEmpty()) style.addMessage(NotificationCompat.MessagingStyle.Message("Chat a bolla", at, sender))
 
       val shortcutId = "conv-$convId"
-      val open = openIntent(ctx, convId)
+      val face = icon ?: IconCompat.createWithResource(ctx, ctx.applicationInfo.icon)
       try {
         val shortcut = ShortcutInfoCompat.Builder(ctx, shortcutId)
           .setShortLabel(group.ifEmpty { senderName })
           .setLongLived(true)
           .setPerson(sender)
-          .setIcon(icon ?: IconCompat.createWithResource(ctx, ctx.applicationInfo.icon))
+          .setIcon(face)
           .setIntent(Intent(Intent.ACTION_VIEW, threadUri(convId), ctx, MainActivity::class.java))
           .build()
         ShortcutManagerCompat.pushDynamicShortcut(ctx, shortcut)
@@ -85,30 +155,36 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
         Log.w(TAG, "scorciatoia della conversazione non creata", e)
       }
 
-      val n = NotificationCompat.Builder(ctx, CHANNEL_ID)
+      val b = NotificationCompat.Builder(ctx, CHANNEL_ID)
         .setSmallIcon(android.R.drawable.stat_notify_chat)
         .setStyle(style)
         .setShortcutId(shortcutId)
-        .setLargeIcon(null as Bitmap?)
         .setContentTitle(group.ifEmpty { senderName })
-        .setContentText(text)
+        .setContentText(text.ifEmpty { "Chat a bolla" })
         .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         .setPriority(NotificationCompat.PRIORITY_HIGH)
-        .setContentIntent(open)
+        .setContentIntent(openIntent(ctx, convId))
         .setAutoCancel(true)
         .setSilent(true)
         .setWhen(at)
         .setNumber(list.size)
-        .build()
-      if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return promise.resolve(false)
-      NotificationManagerCompat.from(ctx).notify(convId, NOTIFICATION_ID, n)
-      promise.resolve(true)
+      if (Build.VERSION.SDK_INT >= 30) {
+        val meta = NotificationCompat.BubbleMetadata.Builder(bubbleIntent(ctx, convId), face)
+          .setDesiredHeight(BUBBLE_HEIGHT_DP)
+          .setAutoExpandBubble(bubbleNow)
+          .setSuppressNotification(bubbleNow)
+          .build()
+        b.setBubbleMetadata(meta)
+      }
+      if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
+      NotificationManagerCompat.from(ctx).notify(convId, NOTIFICATION_ID, b.build())
+      return true
     } catch (e: SecurityException) {
       Log.w(TAG, "permesso delle notifiche mancante", e)
-      promise.resolve(false)
+      return false
     } catch (e: Exception) {
       Log.w(TAG, "pop-up del messaggio non riuscito", e)
-      promise.resolve(false)
+      return false
     }
   }
 
@@ -153,7 +229,14 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
   @ReactMethod
   fun clear(convId: String) {
     synchronized(history) { history.remove(convId) }
-    try { NotificationManagerCompat.from(ctx).cancel(convId, NOTIFICATION_ID) } catch (_: Exception) { }
+    try {
+      // se la conversazione è in una bolla la notifica resta: toglierla chiuderebbe anche la bolla
+      if (Build.VERSION.SDK_INT >= 30) {
+        val active = ctx.getSystemService(NotificationManager::class.java)?.activeNotifications.orEmpty()
+        if (active.any { it.tag == convId && it.id == NOTIFICATION_ID && (it.notification.flags and android.app.Notification.FLAG_BUBBLE) != 0 }) return
+      }
+      NotificationManagerCompat.from(ctx).cancel(convId, NOTIFICATION_ID)
+    } catch (_: Exception) { }
   }
 
   /** true se i pop-up possono comparire (permesso delle notifiche dato e canale non spento dall'utente). */
@@ -223,6 +306,7 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     const val NOTIFICATION_ID = 4790
     const val KEEP = 6
     const val AVATAR_PX = 128
+    const val BUBBLE_HEIGHT_DP = 560
     private val history = HashMap<String, MutableList<Line>>()
 
     fun threadUri(convId: String): Uri = Uri.parse("syncroflow://chat/thread?id=${Uri.encode(convId)}")
@@ -231,6 +315,14 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
       val i = Intent(Intent.ACTION_VIEW, threadUri(convId), ctx, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
       return PendingIntent.getActivity(ctx, convId.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    /** La chat dentro la bolla: BubbleActivity con la conversazione nell'indirizzo. Android vuole un intent
+     *  modificabile per le bolle (ci scrive le dimensioni della finestrella). */
+    fun bubbleIntent(ctx: Context, convId: String): PendingIntent {
+      val i = Intent(Intent.ACTION_VIEW, threadUri(convId), ctx, com.redako35.syncroflow.BubbleActivity::class.java)
+      val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+      return PendingIntent.getActivity(ctx, convId.hashCode() + 1, i, flags)
     }
 
     fun ensureChannel(ctx: Context) {

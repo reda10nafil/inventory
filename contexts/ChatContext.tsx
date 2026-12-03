@@ -8,7 +8,7 @@
 // - l'archivio unico (`utils/chat/storage.ts`), per spazio di lavoro.
 // Vive sopra la navigazione: i messaggi arrivano anche con la Chat chiusa (finché l'app è aperta) e la Home mostra i
 // non letti. Niente qui può fermare l'avvio dell'app: ogni errore porta a `status: 'unavailable'` con il motivo.
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
@@ -502,6 +502,31 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     createTeam, teamInvite, readInvite, joinTeam, removeMember, setRole, setRemote, renameTeam, askRemote, findOnWifi,
     mayDo, setTeamPerms, invitePending: !!engine?.invitePending,
   };
+  // La chat a bolla (3/12) legge questa stessa chat: nessuna seconda chat nello stesso telefono
+  useEffect(() => { publishBridge(value); });
+  useEffect(() => () => publishBridge(null), []);
+  return <ChatContext.Provider value={value}><UnreadContext.Provider value={value.unread}>{children}</UnreadContext.Provider></ChatContext.Provider>;
+}
+
+// ── Ponte per la chat a bolla (3/12) ──
+// La bolla è un'altra finestra di Android (BubbleActivity) con un'altra radice React nello stesso processo. Se montasse
+// un suo ChatProvider partirebbe una seconda chat: un secondo motore, una seconda presa sulla porta del Wi-Fi e un
+// secondo salvataggio sugli stessi dati. Invece la radice della bolla legge da qui il valore di quella dell'app.
+let bridged: ChatValue | null = null;
+const bridgeListeners = new Set<() => void>();
+function publishBridge(v: ChatValue | null): void {
+  bridged = v;
+  bridgeListeners.forEach((l) => l());
+}
+function subscribeBridge(l: () => void): () => void {
+  bridgeListeners.add(l);
+  return () => { bridgeListeners.delete(l); };
+}
+
+/** Per la radice della bolla: la chat dell'app aperta; `fallback` se l'app non è aperta (nessuna chat da leggere). */
+export function ChatBridgeProvider({ children, fallback }: { children: React.ReactNode; fallback: React.ReactNode }) {
+  const value = useSyncExternalStore(subscribeBridge, () => bridged, () => bridged);
+  if (!value || value.status !== 'ready') return <>{fallback}</>;
   return <ChatContext.Provider value={value}><UnreadContext.Provider value={value.unread}>{children}</UnreadContext.Provider></ChatContext.Provider>;
 }
 
