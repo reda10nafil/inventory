@@ -171,9 +171,9 @@ export default function AutomationFlowScreen() {
                     <Text style={styles.qrHint}>Stampa il QR o scrivilo su un tag NFC: letto dallo Scanner avvia l'automazione.</Text>
                     <View style={styles.qrActions}>
                         {nfcService.available ? (
-                            <Button label="Scrivi su un tag NFC" icon="nfc" onPress={() => setNfcOpen(true)} style={{ flex: 1 }} />
+                            <Button label="Scrivi su un tag NFC" icon="nfc" onPress={() => setNfcOpen(true)} />
                         ) : null}
-                        <Button label="Condividi" icon="share" variant="secondary" onPress={handleShare} style={{ flex: nfcService.available ? 0.8 : 1 }} />
+                        <Button label="Condividi" icon="share" variant="secondary" onPress={handleShare} />
                     </View>
                 </View>
             </ScrollView>
@@ -246,7 +246,7 @@ const useStyles = makeStyles((t) => ({
     qrWrapper: { backgroundColor: t.colors.qrPaper, padding: 16, borderRadius: t.radius.tile, marginBottom: 16 },
     qrValue: { fontSize: 13, color: t.colors.textSecondary, fontFamily: 'monospace', marginBottom: 8 },
     qrHint: { fontSize: 13, color: t.colors.textSecondary, textAlign: 'center', marginBottom: 16 },
-    qrActions: { flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 4 },
+    qrActions: { gap: 10, alignSelf: 'stretch', marginTop: 4 },
     shareButton: {
         flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.colors.buttonSecondary,
         borderWidth: 1, borderColor: t.colors.buttonSecondaryBorder,
