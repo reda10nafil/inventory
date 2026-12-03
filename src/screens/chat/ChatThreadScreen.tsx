@@ -155,13 +155,13 @@ export default function ChatThreadScreen() {
   const bubbleDone = (r: BubbleResult, base: Parameters<typeof openChatBubble>[0]) => {
     // la chat passa nella bolla: nell'app si torna indietro, se no riaprendo l'app la stessa chat chiuderebbe la bolla
     if (r === 'ok') router.back();
-    // 3/12: dove la bolla del telefono è quadrata (Poco, MIUI) quella tonda la disegna l'app: serve il permesso
+    // 3/12: la bolla la disegna l'app (più chat insieme, il «+» per le altre): serve il permesso
     if (r === 'overlay') {
       Alert.alert(
-        'Bolla tonda',
-        'Su questo telefono la bolla del sistema è quadrata. Per averla tonda, con la foto, Syncro Flow deve poter comparire sopra le altre app.\n\nTocca «Consenti», scegli Syncro Flow nella lista (se compare), accendi «Mostra sopra le altre app», torna qui e tocca di nuovo il tasto bolla.',
+        'Chat a bolla',
+        'Per la chat a bolla tonda, con più chat insieme e il «+» per aprirne altre, Syncro Flow deve poter comparire sopra le altre app.\n\nTocca «Consenti», scegli Syncro Flow nella lista (se compare), accendi «Mostra sopra le altre app», torna qui e tocca di nuovo il tasto bolla.',
         [
-          { text: 'Usa la bolla quadrata', onPress: () => { void openChatBubble(base, true).then((r2) => bubbleDone(r2, base)); } },
+          { text: 'Usa la bolla del telefono', onPress: () => { void openChatBubble(base, true).then((r2) => bubbleDone(r2, base)); } },
           { text: 'Consenti', onPress: openOverlaySettings },
         ],
       );

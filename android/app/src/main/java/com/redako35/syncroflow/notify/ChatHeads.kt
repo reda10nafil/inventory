@@ -40,8 +40,9 @@ import com.redako35.syncroflow.HeadChatActivity
  *   piccola (`HeadChatActivity`, la stessa radice React `chatBubble` della bolla di sistema). Toccare un'altra testa
  *   passa a quella chat, toccare quella aperta chiude.
  *
- * Serve il permesso «Mostra sopra le altre app» (lo chiede l'app). Dove la bolla di sistema è già tonda
- * (`NotifyModule.ROUND_SHAPE`, S25) non si usa mai.
+ * Serve il permesso «Mostra sopra le altre app» (lo chiede l'app). Prima pensata solo dove la bolla di sistema è
+ * quadrata; poi (3/12) l'utente l'ha voluta su tutti i telefoni, S25 compreso. Senza permesso resta la bolla del
+ * telefono (`NotifyModule`, tonda o quadrata secondo `ROUND_SHAPE`).
  */
 @SuppressLint("StaticFieldLeak", "ClickableViewAccessibility")
 object ChatHeads {
@@ -72,8 +73,9 @@ object ChatHeads {
 
   fun canDraw(ctx: Context): Boolean = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)
 
-  /** La testa al posto della bolla di sistema: solo dove quella è quadrata e se l'app può comparire sopra le altre. */
-  fun wanted(ctx: Context): Boolean = Build.VERSION.SDK_INT >= 30 && !NotifyModule.ROUND_SHAPE && canDraw(ctx)
+  /** La bolla dell'app al posto di quella del telefono, su tutti i telefoni (3/12, scelta dell'utente: il «+» della
+   *  bolla Samsung mostra solo le bolle chiuse e non si può cambiare), se l'app può comparire sopra le altre. */
+  fun wanted(ctx: Context): Boolean = Build.VERSION.SDK_INT >= 30 && canDraw(ctx)
 
   private fun dp(v: Int): Int = ((app?.resources?.displayMetrics?.density ?: 3f) * v).toInt()
   private fun size(): Int = dp(56)

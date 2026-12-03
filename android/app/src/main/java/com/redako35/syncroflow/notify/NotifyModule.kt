@@ -56,14 +56,14 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
    */
   @ReactMethod
   fun bubble(m: ReadableMap, promise: Promise) {
-    // dove la bolla del telefono è quadrata (Poco, MIUI) la bolla tonda la disegna l'app (ChatHeads), se può comparire
-    // sopra le altre app; senza permesso risponde `overlay` e la chat lo chiede. `square`: l'utente ha scelto la quadrata.
+    // la bolla la disegna l'app (ChatHeads) su tutti i telefoni, se può comparire sopra le altre app; senza permesso
+    // risponde `overlay` e la chat lo chiede. `square`: l'utente ha scelto la bolla del telefono.
     val square = m.hasKey("square") && m.getBoolean("square")
-    if (BUBBLES_WORK && !ROUND_SHAPE && !square) {
+    if (BUBBLES_WORK && !square) {
       if (!ChatHeads.canDraw(ctx)) return promise.resolve("overlay")
       val convId = m.getString("convId") ?: return promise.resolve("error")
       val name = m.getString("group")?.ifEmpty { null } ?: m.getString("senderName") ?: "Collega"
-      ChatHeads.show(ctx, convId, headPhoto(m.getString("senderPhoto") ?: ""), name, expand = true)
+      ChatHeads.show(ctx, convId, headFace(m), name, expand = true)
       ctx.currentActivity?.let { a -> a.runOnUiThread { a.moveTaskToBack(true) } }
       return promise.resolve("ok")
     }
@@ -85,7 +85,7 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     if (!ChatHeads.expanded) return
     val convId = m.getString("convId") ?: return
     val name = m.getString("group")?.ifEmpty { null } ?: m.getString("senderName") ?: "Collega"
-    ChatHeads.opened(ctx, convId, headPhoto(m.getString("senderPhoto") ?: ""), name)
+    ChatHeads.opened(ctx, convId, headFace(m), name)
   }
 
   /** La pagina «Mostra sopra le altre app» di Syncro Flow: serve alla bolla tonda dell'app (ChatHeads). */
@@ -212,10 +212,10 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
         .setVibrate(null)
         .setWhen(at)
         .setNumber(list.size)
-      // dove la bolla del telefono è quadrata e l'app può comparire sopra le altre (Poco), la bolla è la testa tonda
-      // dell'app: la notifica resta l'anteprima, senza bolla di sistema (se no se ne vedrebbero due)
+      // se l'app può comparire sopra le altre la bolla è quella dell'app (ChatHeads): la notifica resta l'anteprima,
+      // senza bolla di sistema (se no se ne vedrebbero due)
       val heads = !bubbleNow && ChatHeads.wanted(ctx)
-      if (heads) ChatHeads.show(ctx, convId, headPhoto(photo), group.ifEmpty { senderName }, expand = false, unread = list.size)
+      if (heads) ChatHeads.show(ctx, convId, headFace(m), group.ifEmpty { senderName }, expand = false, unread = list.size)
       if (BUBBLES_WORK && !heads) {
         val meta = NotificationCompat.BubbleMetadata.Builder(bubbleIntent(ctx, convId), face)
           .setDesiredHeight(BUBBLE_HEIGHT_DP)
@@ -386,6 +386,39 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
       Log.w(TAG, "foto della bolla non letta", e)
       null
     }
+  }
+
+  /** La faccia della bolla tonda dell'app (ChatHeads), come l'avatar dell'app: un gruppo è il suo cerchio colorato con
+   *  le persone; un collega la sua foto, o le iniziali sul suo colore. */
+  private fun headFace(m: ReadableMap): Bitmap? {
+    val group = m.hasKey("faceGroup") && m.getBoolean("faceGroup")
+    if (!group) headPhoto(m.getString("senderPhoto") ?: "")?.let { return it }
+    val color = try { android.graphics.Color.parseColor(m.getString("faceColor") ?: "") } catch (_: Exception) { return null }
+    val px = HEAD_PX
+    val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val c = Canvas(out)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    c.drawCircle(px / 2f, px / 2f, px / 2f, paint)
+    paint.color = 0xFFFFFFFF.toInt()
+    if (group) {
+      // tre persone, come l'icona «groups» dell'app: quella in mezzo davanti, le altre due dietro e più piccole
+      fun person(cx: Float, cy: Float, r: Float) {
+        c.drawCircle(cx, cy, r, paint)
+        c.drawRoundRect(android.graphics.RectF(cx - r * 1.7f, cy + r * 1.3f, cx + r * 1.7f, cy + r * 3.2f), r, r, paint)
+      }
+      paint.alpha = 200
+      person(px * 0.27f, px * 0.36f, px * 0.075f)
+      person(px * 0.73f, px * 0.36f, px * 0.075f)
+      paint.alpha = 255
+      person(px * 0.5f, px * 0.33f, px * 0.095f)
+    } else {
+      paint.textSize = px * 0.38f
+      paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+      paint.textAlign = Paint.Align.CENTER
+      val text = m.getString("faceText")?.ifEmpty { null } ?: "?"
+      c.drawText(text, px / 2f, px / 2f - (paint.descent() + paint.ascent()) / 2f, paint)
+    }
+    return out
   }
 
   /** La foto della bolla tonda dell'app (ChatHeads): rotonda, abbastanza grande per 56 dp. */

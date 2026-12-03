@@ -23,7 +23,7 @@ describe('avvisi dei messaggi (3/12)', () => {
 
   it('il pop-up porta nome, foto e testo (tagliato se lungo); nei gruppi anche il nome del gruppo', () => {
     const state = { contacts: { pMario: { id: 'pMario', name: 'Mario', addedAt: 0, via: 'team', state: 'ok', photo: 'data:image/jpeg;base64,AA' } } } as unknown as ChatState;
-    expect(popupOf(state, direct, msg())).toEqual({ convId: 'pMario', group: '', senderId: 'pMario', senderName: 'Mario', senderPhoto: 'data:image/jpeg;base64,AA', text: 'Ciao', at: 5 });
+    expect(popupOf(state, direct, msg())).toEqual({ convId: 'pMario', group: '', senderId: 'pMario', senderName: 'Mario', senderPhoto: 'data:image/jpeg;base64,AA', text: 'Ciao', at: 5, faceColor: expect.any(String), faceText: 'M', faceGroup: false });
     const long = popupOf(state, group, msg({ conv: 'gBanco', text: 'x'.repeat(1000) }));
     expect(long.group).toBe('Banco');
     expect(long.text).toHaveLength(POPUP_TEXT_MAX);
