@@ -346,5 +346,16 @@ describe('rete del team, seconda parte (mappa 6)', () => {
     net.flush();
     expect(B.replica.rows('timeline')).toEqual([{ id: 'e1' }]);
     expect(B.metrics.perMinute().in).toBe(2);
+
+    // mappa 6 (V2): partono prima del rinvio se si chiede (dal tocco), sempre in una busta; il rinvio poi non rimanda
+    net.lanes = [];
+    net.edit('A', 'products', [{ id: 'x', n: 1 }]);
+    net.edit('A', 'timeline', [{ id: 'e1' }, { id: 'e2' }]);
+    A.engine.flushLocal();
+    expect(net.lanes.filter((l) => l.lane === 2)).toHaveLength(1);
+    later.splice(0).forEach((f) => f());
+    expect(net.lanes.filter((l) => l.lane === 2)).toHaveLength(1);
+    net.flush();
+    expect(B.replica.rows('timeline')).toHaveLength(2);
   });
 });

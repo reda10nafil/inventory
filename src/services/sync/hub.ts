@@ -38,7 +38,14 @@ interface Entry {
 
 /** L'ultimo tocco sullo schermo (orologio `mono`): da lì parte la misura «dal tocco allo schermo» (mappa 6, V1). */
 let lastTouch = 0;
-export const markTouch = (): void => { lastTouch = mono(); };
+export const markTouch = (): void => {
+  lastTouch = mono();
+  // Mappa 6 (V2): la modifica fatta da questo tocco parte prima del ridisegno. React ridisegna in un microtask messo
+  // in coda al primo setState del tocco (prima del rinvio del motore): misurato sul Poco, 152 ms dal tocco alla
+  // partenza. Questo microtask è in coda prima di tutti e due (il tocco arriva qui prima del gestore del pulsante).
+  const q = (globalThis as { queueMicrotask?: (fn: () => void) => void }).queueMicrotask;
+  if (q) q(() => syncHub.flushOut());
+};
 /** Il tocco che ha portato a questa modifica, se è di poco fa. */
 const touchMark = (now: number): number => (lastTouch && now - lastTouch < 3_000 ? lastTouch : now);
 
@@ -202,6 +209,9 @@ export class Hub {
   now(name: string, value: unknown): void {
     if (this.entries.get(name)?.ready) this.update(name, value, true);
   }
+
+  /** Le modifiche fatte in questo tocco partono adesso, tutte in una busta (`markTouch`). */
+  flushOut(): void { this.engine?.flushLocal(); }
 
   private allReady(): boolean {
     return Object.keys(SPECS).every((n) => this.entries.get(n)?.ready);
