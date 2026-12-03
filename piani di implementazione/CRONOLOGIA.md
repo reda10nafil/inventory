@@ -3,6 +3,16 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 3 dicembre 2026, mattina (3) — Bolla: crash, lista colleghi, Poco (`claude/rete-fase2b`)
+
+- `b44f1b9`: l'app non si chiude più toccando «Apri nell'app» nella bolla (`SharedHostDelegate.kt`: app e bolla si passano il motore React). Provato sull'S25.
+- `1d8848a`: nella bolla, Indietro porta alla lista dei colleghi per scrivere a chiunque (`bubbleMode.ts`, `ChatBubble.tsx`). Provato sull'S25.
+- `0fc7b09`: sul Poco (Android 12, MIUI 13) niente pop-up né bolla. Causa: `setSilent(true)` mette la notifica nel gruppo «silent» e Android 12 la scarta («suppressed due to group alert behavior»). Ora il silenzio viene dal canale. Non era MIUI: la bolla sul Poco si apre (provato con il tasto bolla).
+- `600f7f1`, `a27ea1c`: foto della bolla come icona adattiva piena (MIUI metteva la foto su un quadrato bianco, poi angoli neri); la S dell'icona dell'app rimpicciolita nella zona sicura (il badge ne mostrava solo il centro). Sul Poco la foto ora è una tessera quadrata pulita, come il «+» di MIUI (che è del sistema).
+- Forma: la bolla di sistema la disegna il telefono (cerchio sul Samsung, quadrato su MIUI: MIUI non ha forme d'icona). Per averla tonda ovunque servirebbe una bolla disegnata dall'app; decisione dell'utente in attesa.
+- Lo stesso APK (`a27ea1c`) è installato su S25 e Poco. Il messaggio «SecondaProvaPoco» (06:32, S25) non risulta sul Poco: da controllare.
+- Aperti: badge del Poco ancora con la S vecchia (icona in memoria del telefono, non provato dopo un riavvio); pop-up di un messaggio in arrivo sul Poco e aspetto della bolla sull'S25 con queste modifiche non ancora provati.
+
 ## 3 dicembre 2026, mattina (2) — Grafici della rete, suoni, pop-up e chat a bolla (`claude/rete-fase2b`)
 
 - **Rete del team** (`e76fbc3`): grafico per tipo di traffico (prodotti, Cronologia, impostazioni, chat, foto,
