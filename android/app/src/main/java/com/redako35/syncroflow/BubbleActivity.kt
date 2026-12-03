@@ -1,6 +1,9 @@
 package com.redako35.syncroflow
 
 import android.os.Bundle
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
@@ -19,6 +22,16 @@ class BubbleActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     // come MainActivity: react-native-screens non sa ripristinare lo stato salvato
     super.onCreate(null)
+    // La tastiera nella bolla: la finestrella non parte dal bordo dello schermo, quindi il calcolo di React Native
+    // (KeyboardAvoidingView) sbaglia e la casella del messaggio finiva sotto la tastiera (S25, 3/12). Qui Android dice
+    // quanta tastiera copre davvero la finestra: la chat si accorcia di quel tanto.
+    val content = findViewById<View>(android.R.id.content)
+    ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
+      val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+      val bars = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+      v.setPadding(0, 0, 0, if (ime > bars) ime - bars else 0)
+      insets
+    }
   }
 
   override fun getMainComponentName(): String = "chatBubble"

@@ -138,7 +138,7 @@ export default function ChatThreadScreen() {
     const from = conv.kind === 'direct' ? conv.id : last?.from ?? '';
     const base = popupOf(st, conv, { id: '', conv: conv.id, from, kind: 'text', text: '', at: Date.now(), arrivedAt: Date.now() });
     const r = await openChatBubble(base);
-    if (r === 'off') Alert.alert('Chat a bolla', 'Accendi le bolle per Syncro Flow («Tutte le conversazioni»), poi tocca di nuovo il tasto.');
+    if (r === 'off') Alert.alert('Chat a bolla', 'Accendi le bolle per Syncro Flow: scegli «Tutte», torna qui e tocca di nuovo il tasto.');
     else if (r === 'unsupported') Alert.alert('Chat a bolla', 'Questo telefono non ha le bolle (servono Android 11 o più recente).');
     else if (r === 'error') Alert.alert('Chat a bolla', 'La bolla non si è aperta. Controlla che le notifiche di Syncro Flow siano accese.');
   };
@@ -200,7 +200,8 @@ export default function ChatThreadScreen() {
 
       {/* 'padding' anche su Android: con lo schermo bordo a bordo (edgeToEdgeEnabled) la finestra non si accorcia più
           da sola quando sale la tastiera, e la casella del messaggio finiva sotto (S25 e Poco, 2/12) */}
-      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+      {/* nella bolla la tastiera la gestisce BubbleActivity.kt: qui il conto verrebbe sbagliato */}
+      <KeyboardAvoidingView style={styles.flex} behavior={inBubble ? undefined : 'padding'} enabled={!inBubble}>
         <FlatList
           style={styles.flex}
           data={items}
