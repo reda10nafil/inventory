@@ -1,6 +1,6 @@
 // Pop-up dei messaggi (3/12): il modulo Android `SyncroNotify` (`android/.../notify/NotifyModule.kt`).
 // Senza il modulo (web, iOS, APK vecchio) non fa niente.
-import { NativeModules, Platform } from 'react-native';
+import { DeviceEventEmitter, NativeModules, Platform } from 'react-native';
 import type { ChatPopup } from '../../../utils/chat/notify';
 
 const mod: {
@@ -39,6 +39,13 @@ export async function showMessagePopup(p: ChatPopup): Promise<boolean> {
 export async function chatFront(): Promise<'app' | 'bubble' | 'none'> {
   if (!mod?.front) return 'app';
   try { return await mod.front(); } catch { return 'app'; }
+}
+
+/** Avvisa quando davanti passa l'app o la bolla (aprirle una sopra l'altra non sempre cambia AppState). */
+export function onChatFront(cb: (front: 'app' | 'bubble' | 'none') => void): () => void {
+  if (!mod?.front) return () => undefined;
+  const sub = DeviceEventEmitter.addListener('syncroFront', cb);
+  return () => sub.remove();
 }
 
 /** Toglie il pop-up della conversazione aperta; se è aperta nell'app (non nella bolla) chiude anche la sua bolla. */

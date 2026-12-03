@@ -140,6 +140,8 @@ export default function ChatThreadScreen() {
     const from = conv.kind === 'direct' ? conv.id : last?.from ?? '';
     const base = popupOf(st, conv, { id: '', conv: conv.id, from, kind: 'text', text: '', at: Date.now(), arrivedAt: Date.now() });
     const r = await openChatBubble(base);
+    // la chat passa nella bolla: nell'app si torna indietro, se no riaprendo l'app la stessa chat chiuderebbe la bolla
+    if (r === 'ok') router.back();
     if (r === 'off') Alert.alert('Chat a bolla', 'Accendi le bolle per Syncro Flow: scegli «Tutte», torna qui e tocca di nuovo il tasto.');
     else if (r === 'unsupported') Alert.alert('Chat a bolla', 'Questo telefono non ha le bolle (servono Android 11 o più recente).');
     else if (r === 'error') Alert.alert('Chat a bolla', 'La bolla non si è aperta. Controlla che le notifiche di Syncro Flow siano accese.');

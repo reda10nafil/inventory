@@ -237,11 +237,20 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
   /** Chi è davanti: "app", "bubble" o "none". La chat sa così quale conversazione si sta guardando. */
   @ReactMethod
   fun front(promise: Promise) {
-    promise.resolve(when (com.redako35.syncroflow.frontReactActivity()) {
-      null -> "none"
-      is com.redako35.syncroflow.BubbleActivity -> "bubble"
-      else -> "app"
-    })
+    promise.resolve(frontName())
+  }
+
+  private fun frontName(): String = when (com.redako35.syncroflow.frontReactActivity()) {
+    null -> "none"
+    is com.redako35.syncroflow.BubbleActivity -> "bubble"
+    else -> "app"
+  }
+
+  init {
+    // a ogni passaggio tra app e bolla la chat riceve «syncroFront» (vedi SharedHostDelegate)
+    com.redako35.syncroflow.frontChanged = {
+      try { if (ctx.hasActiveReactInstance()) ctx.emitDeviceEvent("syncroFront", frontName()) } catch (_: Exception) { }
+    }
   }
 
   /** La conversazione è stata aperta: il pop-up e i suoi messaggi si tolgono. Se è aperta nell'app (non nella bolla)

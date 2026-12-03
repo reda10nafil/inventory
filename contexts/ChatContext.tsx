@@ -31,7 +31,7 @@ import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '.
 import { askNotificationPermission, onTeamLinkTick, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
 import { startTeamSync, type TeamSync } from '../src/services/sync/teamSync';
 import { chatAlert, popupOf } from '../utils/chat/notify';
-import { chatFront, clearMessagePopup, showMessagePopup } from '../src/services/chat/notify';
+import { chatFront, clearMessagePopup, onChatFront, showMessagePopup } from '../src/services/chat/notify';
 import { soundService } from '../services/SoundService';
 
 export type Route = 'lan' | 'net' | null;
@@ -285,6 +285,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           log: (m) => console.log(`[rete] ${m}`),
         }).then((sync) => { if (active) syncRef.current = sync; else sync?.stop(); }, (e) => console.log(`[rete] non partita: ${String(e)}`));
 
+        const frontIs = (front: 'app' | 'bubble' | 'none') => {
+          if (front === 'none') return;
+          openWhereRef.current.front = front;
+          const shown = applyOpen();
+          if (shown && AppState.currentState === 'active') clearMessagePopup(shown);
+        };
+        const frontSub = onChatFront(frontIs);
         const app = AppState.addEventListener('change', (next) => {
           if (next === 'active') {
             engine.beat();
@@ -294,11 +301,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             lan?.poke();
             // chi è tornato davanti, l'app o la bolla? La sua conversazione è quella a video; se è l'app, la bolla
             // della stessa chat si chiude (niente doppia chat)
-            void chatFront().then((front) => {
-              if (front !== 'none') openWhereRef.current.front = front;
-              const shown = applyOpen();
-              if (shown) clearMessagePopup(shown);
-            });
+            void chatFront().then(frontIs);
             void engine.tick().then(schedule, schedule);
           } else {
             // in secondo piano niente è «a video»: i messaggi che arrivano restano non letti
@@ -341,7 +344,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           lan?.tick();
           void engine.tick().then(schedule, schedule);
         });
-        subs = [() => app.remove(), () => net(), () => clearInterval(beat), stopTick];
+        subs = [() => app.remove(), frontSub, () => net(), () => clearInterval(beat), stopTick];
 
         setStatus('ready');
         setVersion((v) => v + 1);

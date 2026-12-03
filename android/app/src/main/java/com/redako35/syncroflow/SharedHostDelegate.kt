@@ -23,6 +23,10 @@ private object HostShare {
  *  è aperta nell'app (3/12, «doppia chat» sull'S25). */
 internal fun frontReactActivity(): ReactActivity? = HostShare.current?.takeIf { it in HostShare.resumed }
 
+/** Chiamato ogni volta che il motore passa dall'app alla bolla o viceversa (lo imposta SyncroNotify). Aprire o chiudere
+ *  la bolla sopra l'app non sempre fa cambiare lo stato dell'app per React Native: così la chat lo sa lo stesso. */
+internal var frontChanged: (() -> Unit)? = null
+
 open class SharedHostDelegate(activity: ReactActivity, mainComponentName: String, fabricEnabled: Boolean) :
     DefaultReactActivityDelegate(activity, mainComponentName, fabricEnabled) {
 
@@ -37,6 +41,7 @@ open class SharedHostDelegate(activity: ReactActivity, mainComponentName: String
     HostShare.resumed.add(me)
     HostShare.current = me
     super.onResume()
+    frontChanged?.invoke()
   }
 
   override fun onPause() {
@@ -48,6 +53,7 @@ open class SharedHostDelegate(activity: ReactActivity, mainComponentName: String
     if (other != null) {
       HostShare.current = other
       reactHost?.onHostResume(other, other)
+      frontChanged?.invoke()
       return
     }
     super.onPause()
