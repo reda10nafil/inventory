@@ -159,14 +159,11 @@ export class SyncEngine {
     // le modifiche fatte nello stesso giro (scheda e Cronologia di una vendita) partono in una busta sola
     if (this.outbox) { this.outbox.ops.push(...ops); return; }
     this.outbox = { ops: [...ops], mark: mark ?? mono() };
-    this.d.defer(() => this.flushLocal());
-  }
-
-  /** Le modifiche in attesa partono adesso (prima del rinvio, se c'è stato un tocco: `markTouch` in `hub.ts`). */
-  flushLocal(): void {
-    const box = this.outbox;
-    this.outbox = null;
-    if (box) this.sendLocal(box.ops, box.mark);
+    this.d.defer(() => {
+      const box = this.outbox;
+      this.outbox = null;
+      if (box) this.sendLocal(box.ops, box.mark);
+    });
   }
 
   private sendLocal(ops: readonly Op[], mark: number): void {
