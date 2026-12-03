@@ -20,8 +20,8 @@ grandi, in quali sezioni. Un «modello» è un modulo intero già pronto. Modifi
 
 ## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
 
-- Editor del campo in ordine fisso (Nome sempre in cima → Che cosa contiene → Come si compila → Tipo di controllo → Funzioni → Anteprima), esempio del nome secondo il tipo: *fatto*, provato sul web; sul Poco da provare con l'APK nuovo.
-- Anteprima del campo Foto: sul Poco con l'APK `06f41ac` la foto scelta compariva (difetto **non riprodotto**). Aggiunti Fotocamera, permesso ed errori detti (`pickPhotos`).
+- Editor del campo in ordine fisso (Nome sempre in cima → Che cosa contiene → Come si compila → Tipo di controllo → Funzioni → Anteprima), esempio del nome secondo il tipo: *fatto*, provato sul web e sul Poco (APK `23a34e1`, 3/12 13:25).
+- Anteprima del campo Foto: sul Poco con l'APK `06f41ac` la foto scelta compariva (difetto **non riprodotto**). Aggiunti Fotocamera, permesso ed errori detti (`pickPhotos`); sul Poco con `23a34e1` l'anteprima mostra Galleria e Fotocamera.
 - Due «Altezza»: *fatto* (`hideBaseTwins`, l'Altezza Base si legge nascosta finché il costruttore non salva una scelta).
 - Tipo di pelle (ticket 21): i campi collegati salvano già l'id dal 23/11; il nome del prodotto resta un campo dell'utente. Aperto: Posizioni e Categorie collegate salvano il nome.
 

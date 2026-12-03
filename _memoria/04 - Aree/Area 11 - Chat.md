@@ -23,6 +23,7 @@ sopra le altre app.
 ## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
 
 - Messaggio perso: confermato sul Poco che «SecondaProvaPoco» manca (tra 06:29 e 07:00). Causa possibile chiusa, non riprodotta: la conferma ora parte dopo il salvataggio in memoria (`EngineDeps.persist`, test in `chatEngine`).
+- **Prova sul Poco (3/12, 13:27-13:28, APK `23a34e1`)**: web «Computer» → Poco e Poco → web, messaggi arrivati, doppia spunta e «Letto». La correzione `1671421` (nessuna conferma se la scrittura fallisce) non è nell'APK.
 
 ## Fatto e verificato
 

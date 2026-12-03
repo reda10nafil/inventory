@@ -29,7 +29,7 @@ Tra parentesi ci sono il ticket o la sigla della fetta, solo come riferimento.
 ## 1. Campi e moduli
 
 - [x] **Editor del campo in ordine fisso** (Nome → Che cos'è → Controllo → Funzioni → Anteprima): oggi i pezzi «si
-  scambiano di posto». — *Non iniziato* — (consegna 2 del 30/11) — **3/12 fatto** (`8f13cc1`, provato sul web; Poco da provare con l'APK nuovo)
+  scambiano di posto». — *Non iniziato* — (consegna 2 del 30/11) — **3/12 fatto** (`8f13cc1`, provato sul web e sul Poco con `23a34e1`)
 - [ ] **Controlli con un disegnino** nell'editor, per capire subito se è uno scorrimento, una tendina o una rotella.
   — *Non iniziato*: il disegnino c'è solo nel Layout Builder — (consegna 2)
 - [ ] **«Codice» come tipo a sé** nell'elenco dei tipi. — *Fatto in parte*: c'è «Codice QR o a barre» dentro Testo

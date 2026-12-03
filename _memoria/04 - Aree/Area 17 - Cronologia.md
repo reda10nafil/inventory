@@ -22,6 +22,7 @@ La Scheda di un prodotto mostra solo i suoi eventi. Con la rete del team la Cron
 ## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
 
 - «Il nome non si vede»: la lista lo mostrava già (anche sul Poco); mancava nella «Cronologia dettagliata» della Scheda e nel PDF. *Fatto*, provato sul web. Avatar con la foto in ogni riga; gli eventi nuovi portano l'id di chat (`author.peer`).
+- **Prova sul Poco (3/12, APK `23a34e1`)**: foto e nome in ogni riga della Cronologia. La «Cronologia dettagliata» della Scheda è provata solo sul web, il PDF non è stato aperto.
 
 ## Fatto e verificato
 

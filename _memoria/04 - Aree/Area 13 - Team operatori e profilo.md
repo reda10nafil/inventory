@@ -21,6 +21,7 @@ da fuori. Tutti vedono chi è in linea. Sta in Impostazioni › Persone e telefo
 ## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
 
 - Avatar con la foto del profilo in Home (tocco → Accesso) e in ogni riga della Cronologia: *fatto*, provato sul web. Mancano Scheda e Rete.
+- **Prova sul Poco (3/12, APK `23a34e1`)**: avatar «Profilo di Mario» in Home e titolo intero; foto nelle righe della Cronologia.
 
 ## Fatto e verificato
 
