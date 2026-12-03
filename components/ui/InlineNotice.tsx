@@ -1,9 +1,11 @@
 // Avviso dentro la schermata (ticket 34): gli errori di un modulo («Compila la posizione», «Numero non valido»)
-// stanno vicino al pulsante che salva, non in una finestra che blocca. Entra con una breve dissolvenza, vibra una volta
+// stanno vicino al pulsante che salva, non in una finestra che blocca. Entra scendendo con una molla (Reanimated) e
+// trema una volta quando lo stesso errore torna; vibra una volta
 // sul telefono e si chiude con la X o quando il problema è sistemato (chi lo mostra toglie `message`).
 // Uso: `const [error, setError] = useState<string | null>(null)` e `<InlineNotice message={error} onClose={() => setError(null)} />`.
-import React, { useEffect, useRef } from 'react';
-import { Animated, Platform, Pressable, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, { FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { AppIcon } from './AppIcon';
 import { Text } from './Text';
@@ -11,8 +13,6 @@ import { haptic } from './haptics';
 import { makeStyles, useTheme } from '../../contexts/ThemeContext';
 import { withAlpha } from '../../utils/color';
 import type { ToastTone } from '../../utils/feedback';
-
-const useNative = Platform.OS !== 'web';
 
 /** Messaggio dell'avviso: un testo solo, oppure titolo e testo. */
 export type Notice = string | { title: string; message?: string; tone?: ToastTone };
@@ -22,14 +22,14 @@ const ICON: Record<ToastTone, string> = { error: 'error-outline', warning: 'warn
 export function InlineNotice({ message, onClose, style }: { message: Notice | null | undefined; onClose?: () => void; style?: StyleProp<ViewStyle> }) {
   const styles = useStyles();
   const t = useTheme();
-  const fade = useRef(new Animated.Value(0)).current;
+  const shake = useSharedValue(0);
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
   const notice = typeof message === 'string' ? { title: message, tone: 'error' as ToastTone } : message;
   const key = notice ? `${notice.title}|${notice.message ?? ''}` : '';
 
   useEffect(() => {
     if (!key) return;
-    fade.setValue(0);
-    Animated.timing(fade, { toValue: 1, duration: 180, useNativeDriver: useNative }).start();
+    shake.value = withSequence(withTiming(-6, { duration: 50 }), withTiming(6, { duration: 50 }), withTiming(-3, { duration: 50 }), withTiming(0, { duration: 50 }));
     if (notice?.tone === 'error' || notice?.tone === undefined) haptic('error');
     else if (notice.tone === 'warning') haptic('warning');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -38,12 +38,13 @@ export function InlineNotice({ message, onClose, style }: { message: Notice | nu
   if (!notice) return null;
   const tone = notice.tone ?? 'error';
   const color = tone === 'error' ? t.colors.error : tone === 'warning' ? t.colors.warning : tone === 'success' ? t.colors.success : t.colors.accentInk;
-  const translateY = fade.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] });
   return (
     <Animated.View
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={[styles.box, { backgroundColor: withAlpha(color, t.dark ? 0.14 : 0.08), borderColor: withAlpha(color, 0.35), opacity: fade, transform: [{ translateY }] }, style]}
+      entering={FadeInDown.springify().damping(16)}
+      exiting={FadeOut.duration(150)}
+      style={[styles.box, { backgroundColor: withAlpha(color, t.dark ? 0.14 : 0.08), borderColor: withAlpha(color, 0.35) }, shakeStyle, style]}
     >
       <AppIcon name={ICON[tone]} size={20} color={color} style={styles.icon} />
       <View style={styles.text}>

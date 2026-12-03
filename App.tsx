@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import * as NavigationBar from 'expo-navigation-bar';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
@@ -190,7 +191,7 @@ function RestoreGate({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   // l'ultimo tocco sullo schermo: da lì parte la misura «dal tocco allo schermo» della rete del team (mappa 6)
-  return <View style={{ flex: 1 }} onTouchEndCapture={markTouch}><SafeAreaProvider><RestoreGate><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider><FeedbackHost /></ThemeProvider></RestoreGate></SafeAreaProvider></View>;
+  return <GestureHandlerRootView style={{ flex: 1 }} onTouchEndCapture={markTouch}><SafeAreaProvider><RestoreGate><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider><FeedbackHost /></ThemeProvider></RestoreGate></SafeAreaProvider></GestureHandlerRootView>;
 }
 
 const useStyles = makeStyles((t) => ({

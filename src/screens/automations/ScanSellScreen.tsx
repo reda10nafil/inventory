@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, Vibration, ScrollView, Modal } from 'react-native';
 import { toast } from '../../../utils/feedback';
 import { Button } from '../../../components/ui/Button';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from '../../navigation/compat';
 import { useInventory } from '../../../contexts/InventoryContext';
@@ -185,6 +186,7 @@ export default function ScanSellScreen() {
                 animationType="slide"
                 onRequestClose={() => setShowPriceModal(false)}
             >
+                <GestureHandlerRootView style={{ flex: 1 }}>
                 <Pressable style={styles.modalOverlay} onPress={() => setShowPriceModal(false)}>
                     <Pressable style={styles.modalContent} onPress={e => e.stopPropagation()}>
                         <Text style={styles.modalTitle}>Conferma Vendita</Text>
@@ -210,6 +212,7 @@ export default function ScanSellScreen() {
                         <Button label="Conferma vendita" icon="point-of-sale" onPress={confirmSale} style={{ marginTop: 8 }} />
                     </Pressable>
                 </Pressable>
+                </GestureHandlerRootView>
             </Modal>
 
             {/* Code Scanner Modal */}

@@ -3,10 +3,13 @@
 // - `primary`: fondo e sfumatura del pulsante del tema; `secondary`: fondo e bordo del pulsante secondario;
 //   `destructive`: fondo pieno `error` con il testo che si legge in ogni stile (scuro sugli stili scuri, dove il rosso
 //   è chiaro; bianco sugli stili chiari); `ghost`: solo testo d'accento.
-// - Premuto si stringe appena (molla); con `onPress` che torna una promessa gira finché finisce e non si ripreme.
+// - Premuto si stringe con una molla di `pressto` (MIT, Reanimated sul thread dell'interfaccia); con `onPress` che
+//   torna una promessa gira finché finisce e non si ripreme. Dentro un `Modal` di Android serve un
+//   `GestureHandlerRootView` intorno al contenuto (c'è in `Sheet` e nella finestra degli avvisi).
 // - Vibrazione breve al tocco sul telefono (`haptic`), spenta con `haptic={false}`.
-import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Platform, Pressable, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { PressableScale } from 'pressto';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { AppIcon } from './AppIcon';
 import { GradientFill } from './GradientFill';
@@ -35,8 +38,6 @@ interface Props {
   testID?: string;
 }
 
-const useNative = Platform.OS !== 'web';
-
 /** Testo sopra il rosso pieno: il rosso degli stili scuri è chiaro, quello degli stili chiari è scuro. */
 export const onError = (t: AppTheme) => (t.dark ? t.colors.background : t.colors.onData);
 
@@ -56,13 +57,9 @@ export function Button({
 }: Props) {
   const styles = useStyles();
   const t = useTheme();
-  const scale = useRef(new Animated.Value(1)).current;
   const [running, setRunning] = useState(false);
   const busy = !!loading || running;
   const off = !!disabled || busy;
-
-  const spring = (to: number) =>
-    Animated.spring(scale, { toValue: to, useNativeDriver: useNative, speed: 40, bounciness: to === 1 ? 6 : 0 }).start();
 
   const handlePress = () => {
     if (off || !onPress) return;
@@ -81,23 +78,15 @@ export function Button({
           : t.colors.accentInk;
 
   return (
-    <Animated.View style={[block ? styles.block : styles.inline, { transform: [{ scale }] }, style]}>
-      <Pressable
+    <View style={[block ? styles.block : styles.inline, style]}>
+      <PressableScale
         onPress={handlePress}
-        onPressIn={() => !off && spring(0.97)}
-        onPressOut={() => spring(1)}
         disabled={off}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled: !!disabled, busy }}
         testID={testID}
-        style={({ pressed }) => [
-          styles.base,
-          size === 'sm' && styles.small,
-          styles[variant],
-          disabled && styles.disabled,
-          pressed && !off && styles.pressed,
-        ]}
+        style={[styles.base, size === 'sm' && styles.small, styles[variant], disabled && styles.disabled]}
       >
         {variant === 'primary' ? <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} /> : null}
         <View style={styles.content}>
@@ -110,8 +99,8 @@ export function Button({
             {label}
           </Text>
         </View>
-      </Pressable>
-    </Animated.View>
+      </PressableScale>
+    </View>
   );
 }
 
@@ -137,7 +126,6 @@ const useStyles = makeStyles((t) => ({
   secondary: { backgroundColor: t.colors.buttonSecondary, borderColor: t.colors.buttonSecondaryBorder },
   destructive: { backgroundColor: t.colors.error },
   ghost: { backgroundColor: 'transparent' },
-  pressed: { opacity: 0.88 },
   disabled: { opacity: 0.45 },
 }));
 

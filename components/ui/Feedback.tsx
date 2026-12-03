@@ -1,19 +1,23 @@
-// Disegno degli avvisi dell'app (logica in `utils/feedback.ts`, ticket 34 R13).
-// - `FeedbackHost`: montato una volta in `App.tsx`, sopra la navigazione. Disegna la finestra delle decisioni
-//   (`confirm`, `choose`, `inform`) in un `Modal` suo, così sta sopra anche alle finestre già aperte, e i toast.
-// - `ToastOutlet`: punto che disegna i toast. Uno è nella radice; ogni finestra a schermo intero (`Sheet` e le altre
-//   con un `Modal`) ne monta uno suo, perché un toast della radice resterebbe sotto la finestra. Disegna solo l'ultimo
-//   montato.
-// Finestra: dal basso, larga al massimo 520, velatura che sfuma, pannello che sale con una molla; chiusa con Annulla,
-// la velatura, Indietro o Esc. Mentre un'azione lavora il pulsante gira e la finestra non si chiude; se l'azione
-// fallisce l'errore compare nella finestra. Toast: in cima, sotto la barra di stato, entra dall'alto, si tocca per
-// chiuderlo; «Annulla» a destra quando l'azione si può disfare. Vibrazione breve all'arrivo (telefono).
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+// Disegno degli avvisi dell'app (logica in `utils/feedback.ts`, ticket 34 R13), con due librerie open source (MIT):
+// - toast: `sonner-native` (Sonner per React Native: pila di toast, scorrimento verso l'alto per chiuderli,
+//   azione «Annulla», animazioni Reanimated sul thread dell'interfaccia), vestito con i ruoli dello stile scelto;
+// - finestra delle decisioni (`confirm`, `choose`, `inform`): `@gorhom/bottom-sheet` 5 (altezza dal contenuto,
+//   trascinamento verso il basso per chiudere, velatura che sfuma).
+// `FeedbackHost` è montato una volta in `App.tsx`, sopra la navigazione. La finestra sta in un `Modal` suo, così
+// resta sopra anche alle finestre già aperte (`Sheet` e le altre). I toast passano da `utils/feedback.ts` a Sonner
+// (`useSonnerBridge`); il `Toaster` è uno solo alla volta: quello dell'ultimo `ToastOutlet` montato (la radice, oppure
+// dentro la finestra aperta), perché un toast della radice resterebbe sotto un `Modal` di Android.
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Modal, Platform, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import BottomSheet, { BottomSheetBackdrop, BottomSheetScrollView, BottomSheetView } from '@gorhom/bottom-sheet';
+import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
+import { Toaster, toast as sonner } from 'sonner-native';
+import { PressableScale } from 'pressto';
 import { AppIcon } from './AppIcon';
 import { Button } from './Button';
-import { Text } from './Text';
+import { Text, fontStyle } from './Text';
 import { haptic } from './haptics';
 import { makeStyles, useTheme } from '../../contexts/ThemeContext';
 import { feedback } from '../../utils/feedback';
@@ -21,7 +25,6 @@ import type { DialogAction, OpenDialog, Toast, ToastTone } from '../../utils/fee
 import { withAlpha } from '../../utils/color';
 import type { AppTheme } from '../../constants/themes';
 
-const useNative = Platform.OS !== 'web';
 const useFeedback = () => useSyncExternalStore(feedback.subscribe, feedback.getState, feedback.getState);
 
 const TONE_ICON: Record<ToastTone, string> = {
@@ -34,8 +37,78 @@ const TONE_ICON: Record<ToastTone, string> = {
 export const toneColor = (t: AppTheme, tone: ToastTone) =>
   tone === 'success' ? t.colors.success : tone === 'error' ? t.colors.error : tone === 'warning' ? t.colors.warning : t.colors.accentInk;
 
-// ---------------------------------------------------------------- Toast
+// ---------------------------------------------------------------- Toast (Sonner)
 
+const sonnerId = (toast: Toast) => `fb-${toast.id}`;
+
+/** Ogni toast nuovo (o ripetuto con lo stesso `key`) dell'archivio diventa un toast di Sonner. */
+function useSonnerBridge() {
+  const { toast } = useFeedback();
+  const shown = useRef<string>('');
+  useEffect(() => {
+    if (!toast) return;
+    const version = `${toast.id}:${toast.count}`;
+    if (shown.current === version) return;
+    shown.current = version;
+    if (toast.tone !== 'info') haptic(toast.tone === 'success' ? 'success' : toast.tone === 'error' ? 'error' : 'warning');
+    const id = sonnerId(toast);
+    sonner[toast.tone](toast.count > 1 ? `${toast.title}  ×${toast.count}` : toast.title, {
+      id,
+      description: toast.message,
+      duration: toast.duration,
+      action: toast.action
+        ? { label: toast.action.label, onClick: () => { haptic('tap'); sonner.dismiss(id); void feedback.pressToastAction(toast.id); } }
+        : undefined,
+      onDismiss: () => feedback.dismissToast(toast.id),
+      onAutoClose: () => feedback.dismissToast(toast.id),
+    });
+  }, [toast]);
+}
+
+/** Il `Toaster` di Sonner nello stile attivo: superficie rialzata, bordo e raggio delle card, carattere dello stile,
+ *  icone dell'app colorate per esito, «Annulla» col colore d'accento. */
+function AppToaster() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const icon = (tone: ToastTone) => (
+    <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(toneColor(t, tone), 0.16) }}>
+      <AppIcon name={TONE_ICON[tone]} size={18} color={toneColor(t, tone)} />
+    </View>
+  );
+  return (
+    <Toaster
+      position="top-center"
+      offset={insets.top + 8}
+      theme={t.dark ? 'dark' : 'light'}
+      visibleToasts={3}
+      gap={8}
+      swipeToDismissDirection="up"
+      icons={{ success: icon('success'), error: icon('error'), warning: icon('warning'), info: icon('info') }}
+      toastOptions={{
+        style: {
+          backgroundColor: t.colors.surfaceElevated,
+          borderColor: t.colors.border,
+          borderWidth: 1,
+          borderRadius: t.radius.card,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+          maxWidth: 520,
+          shadowColor: '#000',
+          shadowOpacity: t.dark ? 0.4 : 0.14,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 8,
+        },
+        titleStyle: { ...fontStyle(t, t.weights.strong), fontSize: 15, lineHeight: 20, color: t.colors.textPrimary },
+        descriptionStyle: { ...fontStyle(t, '400'), fontSize: 13, lineHeight: 18, color: t.colors.textSecondary },
+        actionButtonStyle: { backgroundColor: t.colors.accentSoft, borderRadius: t.radius.button, paddingHorizontal: 14, paddingVertical: 8 },
+        actionButtonTextStyle: { ...fontStyle(t, '700'), fontSize: 14, color: t.colors.accentInk },
+      }}
+    />
+  );
+}
+
+/** Punto che disegna i toast: la radice e ogni finestra a schermo intero ne montano uno; disegna l'ultimo montato. */
 export function ToastOutlet() {
   const [id, setId] = useState<number | null>(null);
   useEffect(() => {
@@ -43,161 +116,104 @@ export function ToastOutlet() {
     setId(mine);
     return () => feedback.unregisterOutlet(mine);
   }, []);
-  const state = useFeedback();
-  if (id == null || state.outlet !== id) return null;
-  return <ToastView toast={state.toast} />;
+  const { outlet } = useFeedback();
+  if (id == null || outlet !== id) return null;
+  return <AppToaster />;
 }
 
-function ToastView({ toast }: { toast: Toast | null }) {
-  const styles = useStyles();
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
-  const [shown, setShown] = useState<Toast | null>(toast);
-  const enter = useRef(new Animated.Value(0)).current;
-  const lastHaptic = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (toast) {
-      setShown(toast);
-      if (lastHaptic.current !== toast.id) {
-        lastHaptic.current = toast.id;
-        if (toast.tone !== 'info') haptic(toast.tone === 'success' ? 'success' : toast.tone === 'error' ? 'error' : 'warning');
-        enter.setValue(0);
-      }
-      Animated.spring(enter, { toValue: 1, useNativeDriver: useNative, speed: 18, bounciness: 5 }).start();
-    } else if (shown) {
-      Animated.timing(enter, { toValue: 0, duration: 160, easing: Easing.in(Easing.quad), useNativeDriver: useNative })
-        .start(({ finished }) => { if (finished) setShown(null); });
-    }
-    // `shown` resta fuori: serve solo a sapere se c'è qualcosa da far uscire
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toast, enter]);
-
-  if (!shown) return null;
-  const color = toneColor(t, shown.tone);
-  const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [-28, 0] });
-  return (
-    <View pointerEvents="box-none" style={[styles.toastLayer, { top: insets.top + 8 }]}>
-      <Animated.View style={[styles.toast, { opacity: enter, transform: [{ translateY }] }]}>
-        <Pressable
-          style={styles.toastBody}
-          onPress={() => feedback.dismissToast(shown.id)}
-          accessibilityRole="alert"
-          accessibilityLabel={[shown.title, shown.message].filter(Boolean).join('. ')}
-          accessibilityHint="Tocca per chiudere"
-        >
-          <View style={[styles.toastIcon, { backgroundColor: withAlpha(color, 0.16) }]}>
-            <AppIcon name={TONE_ICON[shown.tone]} size={18} color={color} />
-          </View>
-          <View style={styles.toastText}>
-            <Text style={styles.toastTitle} numberOfLines={2}>
-              {shown.title}
-              {shown.count > 1 ? <Text style={styles.toastCount}>{`  ×${shown.count}`}</Text> : null}
-            </Text>
-            {shown.message ? <Text style={styles.toastMessage} numberOfLines={4}>{shown.message}</Text> : null}
-          </View>
-        </Pressable>
-        {shown.action ? (
-          <Pressable
-            onPress={() => { haptic('tap'); void feedback.pressToastAction(shown.id); }}
-            hitSlop={8}
-            style={({ pressed }) => [styles.toastAction, pressed && styles.toastActionPressed]}
-            accessibilityRole="button"
-          >
-            <Text style={styles.toastActionText}>{shown.action.label}</Text>
-          </Pressable>
-        ) : null}
-      </Animated.View>
-    </View>
-  );
-}
-
-// ---------------------------------------------------------------- Finestra
+// ---------------------------------------------------------------- Finestra (bottom sheet)
 
 function DialogModal() {
   const styles = useStyles();
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { dialog } = useFeedback();
-  const [shown, setShown] = useState<OpenDialog | null>(dialog);
-  const fade = useRef(new Animated.Value(0)).current;
-  const rise = useRef(new Animated.Value(0)).current;
+  const sheet = useRef<BottomSheet>(null);
   const lastError = useRef<string | null>(null);
+  const lastId = useRef<number | null>(null);
 
-  // Entrata, uscita e passaggio alla finestra dopo
   useEffect(() => {
-    if (!dialog) { setShown(null); return; }
-    setShown(dialog);
-    if (dialog.closing) {
-      Animated.parallel([
-        Animated.timing(fade, { toValue: 0, duration: 170, easing: Easing.in(Easing.quad), useNativeDriver: useNative }),
-        Animated.timing(rise, { toValue: 0, duration: 170, easing: Easing.in(Easing.quad), useNativeDriver: useNative }),
-      ]).start(() => feedback.finish(dialog.id));
-      return;
-    }
-    if (shown?.id !== dialog.id) {
-      fade.setValue(0);
-      rise.setValue(0);
+    if (!dialog) return;
+    if (lastId.current !== dialog.id) {
+      lastId.current = dialog.id;
       if (dialog.tone === 'destructive' || dialog.tone === 'warning') haptic('warning');
-      Animated.parallel([
-        Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: useNative }),
-        Animated.spring(rise, { toValue: 1, useNativeDriver: useNative, speed: 16, bounciness: 4 }),
-      ]).start();
     }
+    if (dialog.closing) sheet.current?.close();
     if (dialog.error && dialog.error !== lastError.current) haptic('error');
     lastError.current = dialog.error;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialog, fade, rise]);
+  }, [dialog]);
 
-  if (!shown) return null;
-  const d = shown;
-  const cancel = () => feedback.cancel(d.id);
-  const translateY = rise.interpolate({ inputRange: [0, 1], outputRange: [48, 0] });
+  // Chiusa la finestra (pulsante, velatura, trascinamento o Indietro): risponde a chi aspetta e passa alla prossima
+  // (solo se è ancora la stessa finestra: la riserva di `utils/feedback.ts` può averla già chiusa)
+  const closeFor = useCallback((id: number) => {
+    const d = feedback.getState().dialog;
+    if (!d || d.id !== id) return;
+    if (!d.closing) feedback.cancel(id);
+    feedback.finish(id);
+  }, []);
+
+  const backdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={t.dark ? 0.6 : 0.42} pressBehavior={dialog?.busy ? 'none' : 'close'} />
+    ),
+    [t.dark, dialog?.busy],
+  );
+
+  if (!dialog) return null;
+  const d: OpenDialog = dialog;
+  const cancel = () => { if (!d.busy) sheet.current?.close(); };
   const toneIcon = d.tone === 'destructive' ? 'delete-outline' : d.tone === 'warning' ? 'warning-amber' : null;
   const iconColor = d.tone === 'destructive' ? t.colors.error : t.colors.warning;
   const choice = d.actions.length > 1 || d.actions.some((a) => a.description);
 
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={cancel}>
-      <View style={styles.overlay}>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: fade }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={cancel} accessibilityRole="button" accessibilityLabel="Chiudi" />
-        </Animated.View>
-        <Animated.View
-          style={[styles.panel, { paddingBottom: 16 + insets.bottom, opacity: fade, transform: [{ translateY }] }]}
+    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={cancel}>
+      <GestureHandlerRootView style={styles.fill}>
+        <BottomSheet
+          key={d.id}
+          ref={sheet}
+          index={0}
+          enableDynamicSizing
+          enablePanDownToClose={!d.busy}
+          onClose={() => closeFor(d.id)}
+          backdropComponent={backdrop}
+          backgroundStyle={styles.sheetBackground}
+          handleIndicatorStyle={styles.handle}
+          style={styles.sheetShadow}
           accessibilityViewIsModal
         >
-          <View style={styles.handle} />
-          <View style={styles.head}>
-            {toneIcon ? (
-              <View style={[styles.headIcon, { backgroundColor: withAlpha(iconColor, 0.14) }]}>
-                <AppIcon name={toneIcon} size={22} color={iconColor} />
+          <BottomSheetView style={[styles.panel, { paddingBottom: 16 + insets.bottom }]}>
+            <View style={styles.head}>
+              {toneIcon ? (
+                <View style={[styles.headIcon, { backgroundColor: withAlpha(iconColor, 0.14) }]}>
+                  <AppIcon name={toneIcon} size={22} color={iconColor} />
+                </View>
+              ) : null}
+              <Text style={styles.title} accessibilityRole="header">{d.title}</Text>
+            </View>
+            {d.message ? (
+              <BottomSheetScrollView style={styles.messageBox} showsVerticalScrollIndicator={false}>
+                <Text style={styles.message}>{d.message}</Text>
+              </BottomSheetScrollView>
+            ) : null}
+            {d.error ? (
+              <View style={styles.error} accessibilityRole="alert">
+                <AppIcon name="error-outline" size={18} color={t.colors.error} />
+                <Text style={styles.errorText}>{d.error}</Text>
               </View>
             ) : null}
-            <Text style={styles.title} accessibilityRole="header">{d.title}</Text>
-          </View>
-          {d.message ? (
-            <ScrollView style={styles.messageBox} showsVerticalScrollIndicator={false}>
-              <Text style={styles.message}>{d.message}</Text>
-            </ScrollView>
-          ) : null}
-          {d.error ? (
-            <View style={styles.error} accessibilityRole="alert">
-              <AppIcon name="error-outline" size={18} color={t.colors.error} />
-              <Text style={styles.errorText}>{d.error}</Text>
+            <View style={styles.actions}>
+              {d.actions.map((a) => (
+                <DialogButton key={a.key} action={a} dialog={d} asRow={choice && !!a.description} />
+              ))}
+              {d.cancelLabel ? (
+                <Button label={d.cancelLabel} variant={choice ? 'ghost' : 'secondary'} onPress={cancel} disabled={!!d.busy} haptic={false} />
+              ) : null}
             </View>
-          ) : null}
-          <View style={styles.actions}>
-            {d.actions.map((a) => (
-              <DialogButton key={a.key} action={a} dialog={d} asRow={choice && !!a.description} />
-            ))}
-            {d.cancelLabel ? (
-              <Button label={d.cancelLabel} variant={choice ? 'ghost' : 'secondary'} onPress={cancel} disabled={!!d.busy} haptic={false} />
-            ) : null}
-          </View>
-        </Animated.View>
+          </BottomSheetView>
+        </BottomSheet>
         <ToastOutlet />
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -209,18 +225,19 @@ function DialogButton({ action, dialog, asRow }: { action: DialogAction; dialog:
   const disabled = !!dialog.busy && dialog.busy !== action.key;
   if (asRow) {
     return (
-      <Pressable
-        onPress={press}
+      <PressableScale
+        onPress={() => { haptic('tap'); press(); }}
         disabled={!!dialog.busy}
-        style={({ pressed }) => [styles.row, pressed && styles.rowPressed, disabled && { opacity: 0.45 }]}
+        style={[styles.row, disabled && { opacity: 0.45 }]}
         accessibilityRole="button"
+        accessibilityLabel={action.description ? `${action.label}. ${action.description}` : action.label}
       >
-        <View style={{ flex: 1 }}>
+        <View style={styles.rowText}>
           <Text style={[styles.rowLabel, action.tone === 'destructive' && { color: t.colors.error }]}>{action.label}</Text>
           {action.description ? <Text style={styles.rowDescription}>{action.description}</Text> : null}
         </View>
         <AppIcon name="chevron-right" size={22} color={t.colors.textMuted} />
-      </Pressable>
+      </PressableScale>
     );
   }
   const variant = action.tone === 'destructive' ? 'destructive' : action.tone === 'neutral' ? 'secondary' : 'primary';
@@ -232,6 +249,7 @@ function DialogButton({ action, dialog, asRow }: { action: DialogAction; dialog:
 export function FeedbackHost() {
   const styles = useStyles();
   useEffect(() => feedback.registerHost(), []);
+  useSonnerBridge();
   return (
     <View pointerEvents="box-none" style={styles.root}>
       <ToastOutlet />
@@ -242,53 +260,30 @@ export function FeedbackHost() {
 
 const useStyles = makeStyles((t) => ({
   root: { ...StyleSheet.absoluteFillObject, zIndex: 1000 },
-  // Toast
-  toastLayer: { position: 'absolute', left: 12, right: 12, alignItems: 'center', zIndex: 1000 },
-  toast: {
-    width: '100%',
-    maxWidth: 520,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: t.colors.surfaceElevated,
-    borderRadius: t.radius.card,
-    borderWidth: 1,
-    borderColor: t.colors.border,
-    ...t.shadows.cardElevated,
-    shadowOpacity: Math.max(0.18, (t.shadows.cardElevated.shadowOpacity as number) ?? 0),
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
-  },
-  toastBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 12, paddingRight: 8 },
-  toastIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  toastText: { flex: 1, gap: 2 },
-  toastTitle: { fontSize: 15, lineHeight: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary },
-  toastCount: { fontSize: 13, fontWeight: '500', color: t.colors.textMuted },
-  toastMessage: { fontSize: 13, lineHeight: 18, color: t.colors.textSecondary },
-  toastAction: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 16, borderLeftWidth: 1, borderLeftColor: t.colors.border },
-  toastActionPressed: { backgroundColor: t.colors.accentSoft },
-  toastActionText: { fontSize: 15, fontWeight: '700', color: t.colors.accentInk },
-  // Finestra
-  overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  scrim: { backgroundColor: t.colors.scrimStrong },
-  panel: {
-    width: '100%',
-    maxWidth: 520,
-    maxHeight: '88%',
+  fill: { flex: 1 },
+  sheetBackground: {
     backgroundColor: t.colors.backgroundSecondary,
-    borderTopLeftRadius: t.radius.card + 6,
-    borderTopRightRadius: t.radius.card + 6,
+    borderTopLeftRadius: t.radius.card + 8,
+    borderTopRightRadius: t.radius.card + 8,
     borderWidth: 1,
-    borderBottomWidth: 0,
     borderColor: t.colors.border,
-    paddingHorizontal: 20,
-    ...t.shadows.cardElevated,
   },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginTop: 8, marginBottom: 14, backgroundColor: t.colors.border },
+  sheetShadow: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 560,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: -6 },
+    elevation: 16,
+  },
+  handle: { width: 40, height: 4, backgroundColor: t.colors.border },
+  panel: { paddingHorizontal: 20, paddingTop: 6 },
   head: { gap: 12, marginBottom: 6 },
   headIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 20, lineHeight: 26, fontWeight: t.weights.strong, color: t.colors.textPrimary, letterSpacing: t.title.tracking / 2 },
-  messageBox: { flexGrow: 0, maxHeight: 260 },
+  title: { fontSize: 20, lineHeight: 26, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  messageBox: { flexGrow: 0, maxHeight: Platform.OS === 'web' ? 320 : 260 },
   message: { fontSize: 15, lineHeight: 22, color: t.colors.textSecondary },
   error: {
     flexDirection: 'row',
@@ -305,15 +300,15 @@ const useStyles = makeStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 56,
+    minHeight: 60,
     paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     borderRadius: t.radius.tile,
     borderWidth: 1,
     borderColor: t.colors.tileBorder,
     backgroundColor: t.colors.tile,
   },
-  rowPressed: { backgroundColor: t.colors.accentSoft, borderColor: t.colors.accent },
+  rowText: { flex: 1 },
   rowLabel: { fontSize: 16, fontWeight: '600', color: t.colors.textPrimary },
   rowDescription: { fontSize: 13, lineHeight: 18, marginTop: 2, color: t.colors.textSecondary },
 }));

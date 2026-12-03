@@ -18,6 +18,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppIcon } from './AppIcon';
 import { GradientFill } from './GradientFill';
 import { Text } from './Text';
@@ -99,7 +100,8 @@ export function Sheet({ visible, onClose, title, children, top, footer, scrimLab
   useWebBack(visible, onClose);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      {/* Su Android i tocchi dei pulsanti `pressto` dentro un `Modal` arrivano solo con la sua radice dei gesti */}
+      <GestureHandlerRootView style={styles.overlay}>
         <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={scrimLabel} />
         <View style={[styles.sheet, !footer && { paddingBottom: 12 + insets.bottom }]}>
           <View style={styles.handle} />
@@ -117,7 +119,7 @@ export function Sheet({ visible, onClose, title, children, top, footer, scrimLab
         </View>
         {/* I toast chiesti con la finestra aperta si vedono sopra la finestra (`components/ui/Feedback.tsx`) */}
         <ToastOutlet />
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
