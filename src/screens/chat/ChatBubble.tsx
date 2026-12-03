@@ -10,8 +10,11 @@ import { ThemeProvider, makeStyles, useTheme } from '../../../contexts/ThemeCont
 import { ChatBridgeProvider } from '../../../contexts/ChatContext';
 import { Text } from '../../../components/ui/Text';
 import ChatThreadScreen from './ChatThreadScreen';
+import ChatListScreen from './ChatListScreen';
+import { InBubble } from './bubbleMode';
 
-const Stack = createNativeStackNavigator<{ ChatThread: { id: string; bubble: boolean } }>();
+// nella bolla: la conversazione e, sotto, la lista dei colleghi (3/12: «scrivere a chiunque dalla bolla»)
+const Stack = createNativeStackNavigator<{ Chat: undefined; ChatThread: { id: string } }>();
 
 function NotOpen({ convId }: { convId: string }) {
   const styles = useStyles();
@@ -32,15 +35,22 @@ function NotOpen({ convId }: { convId: string }) {
 function Inner({ convId }: { convId: string }) {
   const t = useTheme();
   const base = t.dark ? DarkTheme : DefaultTheme;
+  // si apre sulla conversazione della bolla; Indietro porta alla lista dei colleghi
+  const start = convId
+    ? { index: 1, routes: [{ name: 'Chat' }, { name: 'ChatThread', params: { id: convId } }] }
+    : { index: 0, routes: [{ name: 'Chat' }] };
   const navTheme = { ...base, colors: { ...base.colors, background: t.colors.background, card: t.colors.background, text: t.colors.textPrimary, primary: t.colors.accent } };
   return (
-    <ChatBridgeProvider fallback={<NotOpen convId={convId} />}>
-      <NavigationContainer theme={navTheme}>
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="ChatThread" component={ChatThreadScreen} initialParams={{ id: convId, bubble: true }} />
-        </Stack.Navigator>
-      </NavigationContainer>
-    </ChatBridgeProvider>
+    <InBubble.Provider value>
+      <ChatBridgeProvider fallback={<NotOpen convId={convId} />}>
+        <NavigationContainer theme={navTheme} initialState={start as any}>
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Chat" component={ChatListScreen} />
+            <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </ChatBridgeProvider>
+    </InBubble.Provider>
   );
 }
 

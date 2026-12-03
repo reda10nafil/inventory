@@ -18,6 +18,7 @@ import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { useChat } from '../../../contexts/ChatContext';
 import { badgeText, conversationRows, listTime, statusLabel, type ConversationRow } from '../../../utils/chat/view';
 import { StatusTicks } from './StatusTicks';
+import { useInBubble } from './bubbleMode';
 
 export default function ChatListScreen() {
   const t = useTheme();
@@ -25,6 +26,8 @@ export default function ChatListScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const chat = useChat();
+  // nella chat a bolla: solo conversazioni e colleghi (Team e gruppi stanno nell'app)
+  const inBubble = useInBubble();
   const [menu, setMenu] = useState(false);
   const [name, setName] = useState('');
   const now = Date.now();
@@ -37,11 +40,13 @@ export default function ChatListScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Indietro">
-        <AppIcon name="arrow-back" size={24} color={t.colors.textPrimary} />
-      </Pressable>
+      {!inBubble && (
+        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Indietro">
+          <AppIcon name="arrow-back" size={24} color={t.colors.textPrimary} />
+        </Pressable>
+      )}
       <Text style={styles.headerTitle} accessibilityRole="header">Chat</Text>
-      {chat.status === 'ready' && !chat.needsName && (
+      {chat.status === 'ready' && !chat.needsName && !inBubble && (
         <Pressable onPress={() => router.push('/team')} hitSlop={8} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Team e collegamento">
           <AppIcon name="connect-without-contact" size={24} color={t.colors.accentInk} />
         </Pressable>
@@ -158,11 +163,11 @@ export default function ChatListScreen() {
           <Text style={styles.emptyText}>
             I colleghi del team compaiono qui da soli. Il titolare (o chi ha il permesso) invita gli operatori dal Team; i messaggi li leggete solo voi.
           </Text>
-          <Pressable style={styles.primaryBtn} onPress={() => router.push('/team')} accessibilityRole="button">
+          {!inBubble && <Pressable style={styles.primaryBtn} onPress={() => router.push('/team')} accessibilityRole="button">
             <GradientFill gradient={t.gradients.button} style={{ borderRadius: t.radius.button }} />
             <AppIcon name="groups" size={20} color={t.colors.onButton} />
             <Text style={styles.primaryBtnText}>{chat.state?.team && !chat.state.team.left ? 'Invita nel team' : 'Team e inviti'}</Text>
-          </Pressable>
+          </Pressable>}
         </View>
       ) : (
         <FlatList
@@ -187,6 +192,7 @@ export default function ChatListScreen() {
       )}
 
       <Sheet visible={menu} onClose={() => setMenu(false)} title="Nuova conversazione">
+        {!inBubble && <>
         <Pressable style={styles.menuRow} onPress={() => go('/team')} accessibilityRole="button">
           <View style={styles.menuIcon}><AppIcon name="person-add-alt-1" size={22} color={t.colors.accentInk} /></View>
           <View style={styles.rowBody}>
@@ -201,6 +207,7 @@ export default function ChatListScreen() {
             <Text style={styles.menuSub}>Un reparto, un turno, un lavoro</Text>
           </View>
         </Pressable>
+        </>}
         {contacts.length > 0 && <Text style={styles.menuSection}>Colleghi</Text>}
         {contacts.map((c) => (
           <Pressable

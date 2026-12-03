@@ -23,14 +23,16 @@ import type { Message } from '../../../utils/chat/types';
 import { StatusTicks } from './StatusTicks';
 import { bubblesAvailable, openChatBubble } from '../../services/chat/notify';
 import { popupOf } from '../../../utils/chat/notify';
+import { useInBubble } from './bubbleMode';
 
 export default function ChatThreadScreen() {
   const t = useTheme();
   const styles = useStyles();
   const router = useRouter();
   const { id, bubble } = useLocalSearchParams<{ id?: string; bubble?: boolean | string }>();
-  // dentro la chat a bolla (ChatBubble.tsx): niente Indietro né schermate del gruppo, c'è «apri nell'app»
-  const inBubble = bubble === true || bubble === 'true';
+  // dentro la chat a bolla (ChatBubble.tsx): niente schermate del gruppo, c'è «apri nell'app»; Indietro va alla lista
+  const inBubbleCtx = useInBubble();
+  const inBubble = inBubbleCtx || bubble === true || bubble === 'true';
   const chat = useChat();
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -147,11 +149,9 @@ export default function ChatThreadScreen() {
     <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
       <Backdrop />
       <View style={styles.header}>
-        {!inBubble && (
-          <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Indietro">
-            <AppIcon name="arrow-back" size={24} color={t.colors.textPrimary} />
-          </Pressable>
-        )}
+        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel={inBubble ? 'Tutte le chat' : 'Indietro'}>
+          <AppIcon name="arrow-back" size={24} color={t.colors.textPrimary} />
+        </Pressable>
         <Pressable
           style={styles.headerWho}
           disabled={conv.kind !== 'group' || inBubble}
