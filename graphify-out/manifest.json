@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/CRONOLOGIA.md": {
-    "mtime": 1796337101.1514895,
-    "seen": 1796337140.9271083,
-    "ast_hash": "356821f688739e7fe72112fb993a298a",
+    "mtime": 1796339228.2103815,
+    "seen": 1796339327.5563164,
+    "ast_hash": "686bdb88a6bf7ed19abc99b980a9c4a9",
     "semantic_hash": ""
   },
   "piani di implementazione/PIANO_IMPLEMENTAZIONE.md": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/DECISIONI_DA_RIVEDERE.md": {
-    "mtime": 1796337101.1539984,
-    "seen": 1796337140.9271083,
-    "ast_hash": "63d3cceb23829982e495893f0f1e5015",
+    "mtime": 1796339237.040952,
+    "seen": 1796339327.5563164,
+    "ast_hash": "c5157515558cda72f1d19355c63b284f",
     "semantic_hash": ""
   },
   "piani di implementazione/NOTTE_22_23.md": {
@@ -4146,9 +4146,9 @@
     "semantic_hash": ""
   },
   "src/services/chat/broadcastTransport.ts": {
-    "mtime": 1796336011.558691,
-    "seen": 1796337140.9271083,
-    "ast_hash": "3ccab581aa22e1da4731293d5c41ac45",
+    "mtime": 1796337642.0748363,
+    "seen": 1796339327.5388052,
+    "ast_hash": "9d536a342a482b5353b27b6a12723f77",
     "semantic_hash": ""
   },
   "src/services/chat/identity.ts": {
@@ -4512,9 +4512,9 @@
     "semantic_hash": ""
   },
   "__tests__/syncEngine.test.ts": {
-    "mtime": 1796336245.0363133,
-    "seen": 1796337140.9271083,
-    "ast_hash": "97ef2102ba7f4aec781e6c9d5911f4f1",
+    "mtime": 1796338066.0880678,
+    "seen": 1796339327.5004964,
+    "ast_hash": "5c79fda2d5079052cdab9ce6364bd305",
     "semantic_hash": ""
   },
   "__tests__/syncLoad.test.ts": {
@@ -4620,9 +4620,9 @@
     "semantic_hash": ""
   },
   "src/services/sync/teamSync.ts": {
-    "mtime": 1796336130.7972925,
-    "seen": 1796337140.9271083,
-    "ast_hash": "22bf8230a8da136fb803d449e7eef1cb",
+    "mtime": 1796337642.075883,
+    "seen": 1796339327.53936,
+    "ast_hash": "ba6df5da8f08c12eb57bfb564d043847",
     "semantic_hash": ""
   },
   "src/services/sync/useShared.ts": {
@@ -4644,9 +4644,9 @@
     "semantic_hash": ""
   },
   "utils/sync/engine.ts": {
-    "mtime": 1796336118.481629,
-    "seen": 1796337140.9271083,
-    "ast_hash": "e1f89b9fc3d633da979b8c86e2bdf6b0",
+    "mtime": 1796338050.941258,
+    "seen": 1796339327.5477502,
+    "ast_hash": "d7d581960923d478bd038b0163bc3d16",
     "semantic_hash": ""
   },
   "utils/sync/hlc.ts": {
@@ -4668,9 +4668,9 @@
     "semantic_hash": ""
   },
   "utils/sync/netQueue.ts": {
-    "mtime": 1796322559.717113,
-    "seen": 1796337140.9271083,
-    "ast_hash": "9b3ce1bd2defee16dda330a209d9c3e4",
+    "mtime": 1796337642.0738513,
+    "seen": 1796339327.5477502,
+    "ast_hash": "0c475791f32680658eccb5112b1a6059",
     "semantic_hash": ""
   },
   "utils/sync/replica.ts": {
@@ -4686,21 +4686,21 @@
     "semantic_hash": ""
   },
   "utils/sync/wire.ts": {
-    "mtime": 1796336110.4070635,
-    "seen": 1796337140.9271083,
-    "ast_hash": "400eac654b0a28830e579817ad6de72d",
+    "mtime": 1796337642.0748363,
+    "seen": 1796339327.5487897,
+    "ast_hash": "0c25afb7c33dd58e7dbbd5fe2034a9aa",
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796335118.88996,
-    "seen": 1796337140.9271083,
-    "ast_hash": "8422b97f72233fd6f67be8940f6febc9",
+    "mtime": 1796339253.05045,
+    "seen": 1796339327.5497863,
+    "ast_hash": "722afdc199604ee33b4275151d3da870",
     "semantic_hash": ""
   },
   "PROJECT.md": {
-    "mtime": 1796335118.88996,
-    "seen": 1796337140.9271083,
-    "ast_hash": "d82a079b068d7f39b8c71a986bd48730",
+    "mtime": 1796339253.05045,
+    "seen": 1796339327.5497863,
+    "ast_hash": "04bc168ec187e75775a54ce68a6fcb0f",
     "semantic_hash": ""
   },
   "_memoria/00 - Inbox/00 - Inbox.md": {
@@ -4794,9 +4794,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/rete-resoconto.md": {
-    "mtime": 1796337101.0533416,
-    "seen": 1796337140.9271083,
-    "ast_hash": "993bd6252cfd51a789a95853c3c116fe",
+    "mtime": 1796339206.6735628,
+    "seen": 1796339327.5648263,
+    "ast_hash": "ec095f381a917dc2ee2573b089f2a972",
     "semantic_hash": ""
   },
   "_memoria/03 - Resources/Grafo del codice.md": {
@@ -4896,9 +4896,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 15 - Rete e telefoni.md": {
-    "mtime": 1796337114.172099,
-    "seen": 1796337140.9271083,
-    "ast_hash": "f1f9a14db61070ba9c942b417247e474",
+    "mtime": 1796339228.2023418,
+    "seen": 1796339327.5522993,
+    "ast_hash": "5ce794120c9c19a5dfeb54886db0b8ca",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 16 - Accesso cloud e primo avvio.md": {
@@ -4956,9 +4956,9 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Decisioni da rivedere.md": {
-    "mtime": 1796337101.1549993,
-    "seen": 1796337140.9271083,
-    "ast_hash": "f4d2d5bd6ed5d02a63a2bd43510fc658",
+    "mtime": 1796339237.042456,
+    "seen": 1796339327.5533068,
+    "ast_hash": "85c36ae501f058f1ef6dba3d2c5cc6e3",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Panoramica.md": {
@@ -5160,15 +5160,27 @@
     "semantic_hash": ""
   },
   "src/screens/team/SpeedTestCard.tsx": {
-    "mtime": 1796336384.0332406,
-    "seen": 1796337140.9271083,
-    "ast_hash": "d828f707e9381c02e384ffbabc6c54ca",
+    "mtime": 1796338056.6059504,
+    "seen": 1796339327.5382395,
+    "ast_hash": "49ced4284928ec856abb20a7c94c18d9",
     "semantic_hash": ""
   },
   "utils/sync/pairs.ts": {
     "mtime": 1796335995.1605003,
     "seen": 1796337140.9271083,
     "ast_hash": "4182c254247c0c95830c8699481ca61e",
+    "semantic_hash": ""
+  },
+  "__tests__/syncBench.test.ts": {
+    "mtime": 1796338066.1285892,
+    "seen": 1796339327.5004964,
+    "ast_hash": "1aab9ad9cb5adece70ce00be3c78bae7",
+    "semantic_hash": ""
+  },
+  "utils/sync/bench.ts": {
+    "mtime": 1796338050.9397345,
+    "seen": 1796339327.5477502,
+    "ast_hash": "b4ecbaf728d6d88401e563fa78d55086",
     "semantic_hash": ""
   }
 }
