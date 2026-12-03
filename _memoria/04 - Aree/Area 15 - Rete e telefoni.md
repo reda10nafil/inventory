@@ -24,9 +24,10 @@ Wi-Fi, da internet solo col permesso del titolare, o tramite un collega ponte. I
 «da remoto»). Fonte: `rete-resoconto.md`, dove non è scritto altro.
 - 4/12, 0:00 (APK `5f37160`, S25 e Poco sul Wi-Fi): foto vera in binario da S25 a Poco, 664 KB in 15 pezzi in 2,4 s
   (circa 2,2 Mbit/s), e da Poco a S25 (7 KB); una modifica durante la foto ha avuto 820 ms di ritardo. Dove va il
-  tempo, misurato sull'S25: circa 106 ms di calcolo in JS per busta da 45 KB (cifratura `tweetnacl` 60 ms, base64
-  di `react-native-tcp-socket` 46 ms): è il tetto dei 2,5 Mbit/s. Raffica di 50 pacchetti: p95 220 ms. Internet S25
-  → Poco: websocket della coppia mediana 329 ms, HTTP di prima 375 ms (il registro non prova busta per busta la strada).
+  tempo, misurato sull'S25: circa 106 ms di calcolo in JS per busta da 45 KB (base64 68 ms, di cui 46 della libreria
+  del Wi-Fi; cifratura `tweetnacl` 39 ms): coerente con il tetto dei 2,5 Mbit/s, Poco non misurato. Raffica di 50
+  pacchetti: p95 220 ms. Internet S25 → Poco: websocket mediana 329 ms, HTTP 375 ms, 5 prove per strada che si
+  sovrappongono: nessuna differenza misurabile, strada non provata busta per busta.
 - 2/12, 15:15-15:40: prima unione (dopo, tutti con 26 prodotti e 54 movimenti); internet computer → S25; ponte
   computer → S25 → Poco; Wi-Fi diretto Poco → S25; chat tramite ponte (prima ferma, corretta in `6820439`).
 - 2/12, 15:45-16:00, tempi precisi: chat S25 → computer via internet 0,08-0,25 s; chat Poco → S25 sul Wi-Fi
@@ -81,14 +82,15 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 
 ## Difetti noti
 
-- Tra due telefoni sul Wi-Fi si va a 2-3 Mbit/s perché ogni busta da 45 KB costa circa 106 ms di calcolo in JS
-  (misurato sull'S25 il 4/12): cifratura `tweetnacl` e base64 della libreria del Wi-Fi. Rimedio: presa senza base64 e
-  cifratura nativa (non fatto).
+- Tra due telefoni sul Wi-Fi si va a 2-3 Mbit/s; ogni busta da 45 KB costa circa 106 ms di calcolo in JS (misurato
+  sull'S25 il 4/12): base64 68 ms (busta e libreria del Wi-Fi), cifratura `tweetnacl` 39 ms. Rimedio, in quest'ordine:
+  presa senza base64, poi cifratura nativa (non fatto).
 - Sul Poco (Android 12) «Galleria» nella modifica del prodotto dice «Permesso negato» anche con il permesso dato
   (`pickPhotos` chiede a Expo anche la scrittura). Non è della rete, trovato il 4/12.
 
 - Sul telefono che salva passano 70-90 ms prima che il cambio parta (salvataggio della scheda). Su internet si manda
-  ora sul websocket della coppia (3/12 notte): andata e ritorno S25 → Poco 329 ms contro 375 ms con HTTP (4/12).
+  ora sul websocket della coppia (3/12 notte); il 4/12 S25 → Poco 329 ms contro 375 ms con HTTP, differenza non
+  misurabile con 5 prove e strada non provata busta per busta: prima/dopo ancora aperto.
 - Tra due telefoni l'app fa 22-35 ms andata e ritorno e circa 2,5 Mbit/s, contro 4 ms e centinaia di Mbit/s della
   radio (3/12 notte). Dove va il tempo non è misurato: cifratura JS, base64 della busta, JSON e la libreria delle prese
   TCP, che passa tutto in base64 tra JS e Android. Una galleria da 4 MB sul filo costa circa 13 s per collega da un
