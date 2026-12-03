@@ -20,6 +20,7 @@ import type { Via } from '../../../utils/sync/engine';
 import { syncHub, type NetPeerView } from '../../services/sync/hub';
 import { pingGateway } from '../../services/chat/teamLink';
 import { logEvent } from '../../../utils/activityLogCore';
+import { benchEnvelope } from '../../../utils/sync/bench';
 
 type Pick = 'lan' | 'net' | 'both';
 const PICKS: { id: Pick; label: string }[] = [
@@ -27,12 +28,12 @@ const PICKS: { id: Pick; label: string }[] = [
   { id: 'net', label: 'Internet' },
   { id: 'both', label: 'Tutte e due' },
 ];
-const PLAN: Record<Via, { count: number; bulk: number; size: number }> = {
-  lan: { count: 10, bulk: 8, size: 30_000 },
-  net: { count: 5, bulk: 3, size: 30_000 },
+const PLAN: Record<Via, { count: number; bulk: number; size: number; burst: number }> = {
+  lan: { count: 10, bulk: 8, size: 30_000, burst: 50 },
+  net: { count: 5, bulk: 3, size: 30_000, burst: 0 },
 };
 
-interface Result { id: string; name: string; via: Via | 'modem'; http?: boolean; p50: number | null; max: number | null; lost: number; mbps: number | null; note?: string }
+interface Result { id: string; name: string; via: Via | 'modem'; http?: boolean; p50: number | null; max: number | null; lost: number; mbps: number | null; p95?: number | null; burstText?: string; note?: string }
 
 const msText = (x: number | null) => (x === null ? '—' : x < 10 ? `${x.toFixed(1)} ms` : `${Math.round(x)} ms`);
 
@@ -71,6 +72,14 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
     setResults([]);
     try {
       const ways: Via[] = pick === 'both' ? ['lan', 'net'] : [pick];
+      // quanto costa una busta da 45 KB su questo telefono, prima della rete
+      setStep('Telefono…');
+      await new Promise((r) => setTimeout(r, 50));
+      const b = benchEnvelope();
+      const cpu = b.seal + b.open + b.json + b.tcp;
+      out.push({ id: 'cpu', name: 'Questo telefono', via: 'modem', p50: null, max: null, lost: 0, mbps: null, note: `busta da ${b.kb} KB: chiusura ${b.seal} ms, apertura ${b.open} ms, base64 ${b.b64enc}/${b.b64dec} ms, JSON ${b.json} ms, base64 della libreria Wi-Fi ${b.tcp} ms` });
+      logEvent('team', `prova di velocità: busta da ${b.kb} KB sul telefono: chiusura ${b.seal} ms, apertura ${b.open} ms, base64 avanti ${b.b64enc} indietro ${b.b64dec} ms, JSON andata e ritorno ${b.json} ms, base64 della libreria Wi-Fi ${b.tcp} ms (totale circa ${Math.round(cpu)} ms per busta)`);
+      setResults([...out]);
       if (ways.includes('lan')) {
         setStep('Modem…');
         const gw = await pingGateway(10);
@@ -97,18 +106,21 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
             setStep(`${nameOf(p.id)}, ${via === 'lan' ? 'Wi-Fi' : http ? 'internet (HTTP)' : 'internet'}…`);
             const r = await engine.speedTest(p.id, via, { ...PLAN[via], http, warm: via === 'net' ? 2 : 0 });
             const s = summary(r.rtt);
+            const bs = r.burst?.length ? summary(r.burst) : null;
+            const burstText = r.burst ? `raffica di ${r.burst.length + (r.burstLost ?? 0)} insieme: mediana ${msText(bs?.p50 ?? null)}, p95 ${msText(bs?.p95 ?? null)}, peggiore ${msText(bs?.max ?? null)}${r.burstLost ? `, ${r.burstLost} senza risposta` : ''}` : undefined;
             out.push({
-              id: `${p.id}-${via}${http ? '-http' : ''}`, name: nameOf(p.id), via, http, p50: r.rtt.length ? s.p50 : null, max: r.rtt.length ? s.max : null, lost: r.lost, mbps: r.mbps,
+              id: `${p.id}-${via}${http ? '-http' : ''}`, name: nameOf(p.id), via, http, p50: r.rtt.length ? s.p50 : null, max: r.rtt.length ? s.max : null, p95: r.rtt.length ? s.p95 : null, burstText, lost: r.lost, mbps: r.mbps,
               ...(!r.rtt.length && { note: 'nessuna risposta (strada assente o app di prima)' }),
             });
-            logEvent('team', `prova di velocità: ${p.id.slice(0, 8)} su ${via === 'lan' ? 'Wi-Fi' : http ? 'internet HTTP' : 'internet websocket'}: andata e ritorno ${r.rtt.map((x) => Math.round(x)).join('/') || '—'} ms, mediana ${r.rtt.length ? msText(s.p50) : '—'}, ${r.lost} senza risposta, ${r.mbps ?? '—'} Mbit/s`);
+            logEvent('team', `prova di velocità: ${p.id.slice(0, 8)} su ${via === 'lan' ? 'Wi-Fi' : http ? 'internet HTTP' : 'internet websocket'}: andata e ritorno ${r.rtt.map((x) => Math.round(x)).join('/') || '—'} ms, mediana ${r.rtt.length ? msText(s.p50) : '—'}, ${r.lost} senza risposta, ${r.mbps ?? '—'} Mbit/s${burstText ? `; ${burstText} (${r.burst!.map((x) => Math.round(x)).join('/')})` : ''}`);
             setResults([...out]);
           }
         }
       }
       setResults([...out]);
       const answered = out.filter((r) => r.p50 !== null).length;
-      if (answered) toast.success('Prova finita', `${answered} risposte su ${out.length}.`); else toast.warning('Nessuna risposta', 'Nessun collega o modem ha risposto.');
+      const asked = out.filter((r) => r.id !== 'cpu').length;
+      if (answered) toast.success('Prova finita', `${answered} risposte su ${asked}.`); else toast.warning('Nessuna risposta', 'Nessun collega o modem ha risposto.');
     } catch {
       toast.error('Prova non riuscita', 'Riprova tra poco.');
     } finally {
@@ -137,13 +149,14 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
         <View key={r.id} style={styles.row} accessible accessibilityLabel={`${r.name}, ${r.via === 'modem' ? 'modem' : r.via === 'lan' ? 'Wi-Fi' : 'internet'}: andata e ritorno ${msText(r.p50)}`}>
           <View style={styles.rowTop}>
             <Text style={styles.name} numberOfLines={1}>{r.name}</Text>
-            <Text style={styles.tag}>{r.via === 'modem' ? 'Modem' : r.via === 'lan' ? 'Wi-Fi' : r.http ? 'Internet (HTTP, come prima)' : 'Internet (websocket)'}</Text>
+            <Text style={styles.tag}>{r.id === 'cpu' ? 'Calcolo' : r.via === 'modem' ? 'Modem' : r.via === 'lan' ? 'Wi-Fi' : r.http ? 'Internet (HTTP, come prima)' : 'Internet (websocket)'}</Text>
           </View>
           {r.p50 !== null ? (
             <Text style={styles.value}>
-              {`andata e ritorno ${msText(r.p50)} (peggiore ${msText(r.max)})${r.lost ? `, ${r.lost} senza risposta` : ''}${r.mbps !== null ? ` · ${r.mbps} Mbit/s` : ''}`}
+              {`andata e ritorno ${msText(r.p50)} (${r.p95 != null ? `p95 ${msText(r.p95)}, ` : ''}peggiore ${msText(r.max)})${r.lost ? `, ${r.lost} senza risposta` : ''}${r.mbps !== null ? ` · ${r.mbps} Mbit/s` : ''}`}
             </Text>
           ) : null}
+          {r.burstText ? <Text style={styles.hint}>{r.burstText}</Text> : null}
           {r.mbps !== null && (
             <View style={styles.track}><View style={[styles.fill, { width: `${(r.mbps / top) * 100}%` }]} /></View>
           )}

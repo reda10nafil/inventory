@@ -799,7 +799,7 @@ export class SyncEngine {
    * pacchetti da `size` caratteri tutti insieme (velocità: byte cifrati sul filo ÷ tempo fino all'ultima risposta,
    * meno un'andata e ritorno). Un'app di prima non risponde: tutto null.
    */
-  async speedTest(peer: PeerId, via: Via, o: { count: number; bulk: number; size: number; timeoutMs?: number; http?: boolean; warm?: number }): Promise<{ rtt: number[]; lost: number; mbps: number | null }> {
+  async speedTest(peer: PeerId, via: Via, o: { count: number; bulk: number; size: number; timeoutMs?: number; http?: boolean; warm?: number; burst?: number }): Promise<{ rtt: number[]; lost: number; mbps: number | null; burst?: number[]; burstLost?: number }> {
     const timeoutMs = o.timeoutMs ?? 3_000;
     const http = !!o.http;
     const rtt: number[] = [];
@@ -813,16 +813,25 @@ export class SyncEngine {
       const r = await this.probeOnce(peer, via, '', timeoutMs, http);
       if (r === null) lost += 1; else rtt.push(r);
     }
-    if (!rtt.length || !o.bulk) return { rtt, lost, mbps: null };
+    // raffica: tanti pacchetti minuscoli tutti insieme (come 10 colleghi che leggono codici nello stesso momento)
+    let burst: number[] | undefined;
+    let burstLost: number | undefined;
+    if (rtt.length && o.burst) {
+      const all = await Promise.all(Array.from({ length: o.burst }, () => this.probeOnce(peer, via, '', timeoutMs * 2, http)));
+      burst = all.filter((x): x is number => x !== null);
+      burstLost = all.length - burst.length;
+    }
+    const extra = burst ? { burst, burstLost } : {};
+    if (!rtt.length || !o.bulk) return { rtt, lost, mbps: null, ...extra };
     const pad = 'x'.repeat(Math.min(o.size, SYNC_LIMITS.payload - 1_000));
     const t0 = mono();
     const done = await Promise.all(Array.from({ length: o.bulk }, () => this.probeOnce(peer, via, pad, timeoutMs * 4, http)));
     const ok = done.filter((x): x is number => x !== null);
-    if (!ok.length) return { rtt, lost, mbps: null };
+    if (!ok.length) return { rtt, lost, mbps: null, ...extra };
     // la busta chiusa: base64 del testo cifrato, circa 4/3 del testo
     const wire = ok.length * Math.ceil((pad.length + 200) * 4 / 3);
     const secs = Math.max(0.001, (mono() - t0 - Math.min(...rtt)) / 1000);
-    return { rtt, lost, mbps: Math.round(((wire * 8) / secs / 1e6) * 10) / 10 };
+    return { rtt, lost, mbps: Math.round(((wire * 8) / secs / 1e6) * 10) / 10, ...extra };
   }
 }
 
