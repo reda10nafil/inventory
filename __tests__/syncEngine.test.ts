@@ -188,13 +188,14 @@ describe('motore della rete del team', () => {
     it('la foto che manca arriva a pezzi nella corsia delle foto (5), dietro a tutto', async () => {
       const { net, S, P } = three();
       net.link('S', 'P', 'lan');
-      const photo = 'A'.repeat(24_000 * 3 + 10);
+      // 3/12: pezzi in binario da 45.000 byte (prima base64 da 24.000 caratteri)
+      const photo = Buffer.from(Array.from({ length: 100_000 }, (_, i) => (i * 7) % 256)).toString('base64');
       S.files.set(uri, photo);
       net.lanes = [];
       P.engine.wantFile(uri);
       await settle(net);
       expect(P.files.get(uri)).toBe(photo);
-      expect(net.lanes.filter((l) => l.lane === 5 && l.from === 'S')).toHaveLength(4);
+      expect(net.lanes.filter((l) => l.lane === 5 && l.from === 'S')).toHaveLength(3);
       expect(P.engine.filesIn).toBe(1);
       expect(P.engine.filesWanted).toBe(0);
     });

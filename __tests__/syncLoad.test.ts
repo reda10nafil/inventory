@@ -29,6 +29,8 @@ class Shop {
   byId = new Map<string, Phone>();
   queue: (() => void)[] = [];
   sent = 0;
+  /** caratteri mandati da ogni telefono (per vedere se uno solo porta tutto) */
+  bytesBy = new Map<number, number>();
   /** caratteri delle buste chiuse che passano sulla rete (circa i byte sul filo) */
   bytes = 0;
   /** foto per telefono (uri → base64), per la prova dei MB */
@@ -62,7 +64,9 @@ class Shop {
           const to = this.byId.get(peer)!;
           if (!this.ok(phone, to)) return false;
           this.sent += 1;
-          this.bytes += JSON.stringify(env).length;
+          const size = JSON.stringify(env).length;
+          this.bytes += size;
+          this.bytesBy.set(phone.i, (this.bytesBy.get(phone.i) ?? 0) + size);
           this.byLane[lane] = (this.byLane[lane] ?? 0) + 1;
           this.queue.push(() => to.engine.receive(env, 'lan'));
           return true;
@@ -263,13 +267,20 @@ describe('prove di carico della rete del team (telefoni finti, mappa 6 L1)', () 
     uris.forEach((u, i) => shop.files[0].set(u, photos[i]));
     shop.sent = 0;
     shop.bytes = 0;
+    shop.bytesBy.clear();
     const t = performance.now();
-    for (const p of shop.phones.slice(1)) for (const u of uris) p.engine.wantFile(u);
+    // come nell'app: chi riceve il prodotto chiede la foto prima a chi gliel'ha mandato (il telefono 0)
+    for (const p of shop.phones.slice(1)) for (const u of uris) p.engine.wantFile(u, shop.phones[0].id);
     await shop.settle();
     const ms = performance.now() - t;
     for (const f of shop.files.slice(1)) uris.forEach((u, i) => expect(f.get(u)).toBe(photos[i]));
     const mb = (3_000_000 / 1e6).toFixed(1);
-    loadNotes.push(`foto: 10 WebP da 300 KB (${mb} MB) a 14 colleghi, ${shop.sent} buste, ${(shop.bytes / 1e6).toFixed(1)} MB sulla rete, ${Math.round(ms)} ms di calcolo in tutto (${Math.round(ms / 14)} ms per collega)`);
+    const top = Math.max(...shop.bytesBy.values());
+    const from0 = shop.bytesBy.get(0) ?? 0;
+    loadNotes.push(`foto: 10 WebP da 300 KB (${mb} MB) a 14 colleghi, ${shop.sent} buste (${Math.round(shop.sent / 14)} per collega), ${(shop.bytes / 1e6).toFixed(1)} MB sulla rete (${(shop.bytes / 14e6).toFixed(1)} per collega), dal telefono 0 ${(from0 / 1e6).toFixed(1)} MB, il più carico ${(top / 1e6).toFixed(1)} MB, ${Math.round(ms)} ms di calcolo in tutto (${Math.round(ms / 14)} ms per collega)`);
+    // 3/12: una sola base64 (prima 75,6 MB) e chi ha la foto la passa (prima il telefono 0 mandava tutto)
+    expect(shop.bytes / 14e6).toBeLessThan(4.3);
+    expect(from0).toBeLessThan(shop.bytes / 3);
   });
 
   it('un negozio con due Wi-Fi e un ponte: chi è dall\'altra parte riceve tutto', async () => {

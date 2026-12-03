@@ -2,7 +2,7 @@
 // ponte. Ogni cosa parte chiusa in una busta `nacl.box` per UN collega (la stessa della chat, `utils/chat/crypto.ts`):
 // sul trasporto si vedono solo la chiave pubblica di chi manda e il cifrato. Qui si controlla e si taglia quello che
 // arriva, prima di usarlo. Funzioni pure.
-import { isPeerId } from '../chat/crypto';
+import { isPeerId, utf8Text } from '../chat/crypto';
 import { parseEnvelope } from '../chat/wire';
 import type { Envelope, PeerId } from '../chat/types';
 import { isHlc } from './hlc';
@@ -37,12 +37,19 @@ export type SyncPayload = Base & (
   | { t: 'fw'; to: PeerId; e: Envelope; net?: 1 }
   /** ponte, a chi riceve: una busta della chat girata da questo collega */
   | { t: 'fwd'; e: Envelope; net?: 1 }
-  /** foto (T9, solo Wi-Fi): mi manca il file `u` (stesso percorso nell'app dei due telefoni) */
-  | { t: 'fget'; u: string }
+  /** foto (T9, solo Wi-Fi): mi manca il file `u` (stesso percorso nell'app dei due telefoni). `b`: so leggere i pezzi in
+   *  binario (`fbin`, 3/12); `h`: quante volte mi hanno già mandato da un altro collega (`fgo`) */
+  | { t: 'fget'; u: string; b?: 1; h?: number }
   /** foto: pezzo `i` di `n` del file `u`, in base64 (corsia 3) */
   | { t: 'fpart'; u: string; i: number; n: number; d: string }
   /** foto: non ce l'ho */
   | { t: 'fno'; u: string }
+  /** foto in binario (3/12): pezzo `i` di `n`, byte veri (busta chiusa una volta sola, vedi `parseFileBin`) */
+  | { t: 'fbin'; u: string; i: number; n: number; d: Uint8Array }
+  /** foto: l'ho presa tutta e scritta (chi me l'ha data può mandare altri da me) */
+  | { t: 'fok'; u: string }
+  /** foto: sono occupato a darla, chiedila a `to`, che ce l'ha già */
+  | { t: 'fgo'; u: string; to: PeerId }
 );
 
 export const SYNC_LIMITS = {
@@ -57,6 +64,12 @@ export const SYNC_LIMITS = {
   chunk: 24_000,
   /** pezzi di una foto al massimo (circa 6 MB) */
   parts: 340,
+  /** byte di un pezzo di foto in binario (multiplo di 3; la busta chiusa resta sotto i 62.000 caratteri) */
+  binChunk: 45_000,
+  /** pezzi in binario al massimo (circa 6 MB) */
+  binParts: 140,
+  /** quante volte una richiesta di foto si manda avanti (`fgo`) */
+  hops: 3,
   uri: 400,
 } as const;
 
@@ -166,9 +179,16 @@ export function parseSyncPayload(json: string): SyncPayload | null {
       if (!e) return null;
       return { ...base, t: 'fwd', e, ...(r.net === 1 && { net: 1 as const }) };
     }
-    case 'fget':
+    case 'fget': {
+      if (!isAppFileUri(r.u)) return null;
+      const h = typeof r.h === 'number' && Number.isInteger(r.h) && r.h > 0 && r.h <= SYNC_LIMITS.hops ? r.h : undefined;
+      return { ...base, t: 'fget', u: r.u, ...(r.b === 1 && { b: 1 as const }), ...(h !== undefined && { h }) };
+    }
     case 'fno':
+    case 'fok':
       return isAppFileUri(r.u) ? { ...base, t: r.t, u: r.u } : null;
+    case 'fgo':
+      return isAppFileUri(r.u) && isPeerId(r.to) ? { ...base, t: 'fgo', u: r.u, to: r.to } : null;
     case 'fpart': {
       const { i, n, d } = r;
       if (!isAppFileUri(r.u) || typeof d !== 'string' || d.length > SYNC_LIMITS.chunk || !B64.test(d)) return null;
@@ -179,6 +199,43 @@ export function parseSyncPayload(json: string): SyncPayload | null {
     default:
       return null;
   }
+}
+
+/** Primo byte di una busta in binario (un testo JSON comincia con `{`). */
+export const BIN_MAGIC = 1;
+
+/**
+ * Pezzo di foto in binario (3/12): prima c'erano due base64 uno dentro l'altro (la foto, poi la busta), 1,8 volte il
+ * peso. Ora dentro la busta ci sono `[1][lunghezza testata, 2 byte][testata JSON][byte della foto]`.
+ */
+export function fileBinBytes(header: object, data: Uint8Array, utf8: (s: string) => Uint8Array): Uint8Array {
+  const h = utf8(JSON.stringify(header));
+  const out = new Uint8Array(3 + h.length + data.length);
+  out[0] = BIN_MAGIC;
+  out[1] = (h.length >> 8) & 255;
+  out[2] = h.length & 255;
+  out.set(h, 3);
+  out.set(data, 3 + h.length);
+  return out;
+}
+
+/** Legge un pezzo di foto in binario già aperto; null se non torna. */
+export function parseFileBin(raw: Uint8Array): Extract<SyncPayload, { t: 'fbin' }> | null {
+  if (raw.length < 3 || raw[0] !== BIN_MAGIC) return null;
+  const len = (raw[1] << 8) | raw[2];
+  if (len < 2 || 3 + len > raw.length) return null;
+  let r: Record<string, unknown>;
+  try {
+    const v = JSON.parse(utf8Text(raw.subarray(3, 3 + len)));
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    r = v;
+  } catch { return null; }
+  const d = raw.subarray(3 + len);
+  const { i, n } = r;
+  if (r.t !== 'fbin' || !isPeerId(r.s) || !isPeerId(r.r) || !isAppFileUri(r.u) || d.length > SYNC_LIMITS.binChunk) return null;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > SYNC_LIMITS.binParts) return null;
+  if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= n) return null;
+  return { s: r.s, r: r.r, t: 'fbin', u: r.u, i, n, d };
 }
 
 /** Corsia delle modifiche appena fatte: tutte nella corsia delle schede (anche la Cronologia, leggera e importante). */

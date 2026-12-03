@@ -164,17 +164,18 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
   const files = appFiles();
   // foto che mancano qui: si chiedono sul Wi-Fi (una volta per apertura; il motore riprova da solo)
   const checked = new Set<string>();
-  const checkPhotos = (uris: string[]) => {
+  // `from`: chi ha mandato il prodotto (di solito ha la foto, si chiede prima a lui)
+  const checkPhotos = (uris: string[], from?: PeerId) => {
     if (!files) return;
     for (const u of uris) {
       if (checked.has(u) || !files.ok(u)) continue;
       checked.add(u);
-      void files.has(u).then((there) => { if (!there && !stopped) engine.wantFile(u); });
+      void files.has(u).then((there) => { if (!there && !stopped) engine.wantFile(u, from); });
     }
   };
   const onPatches = (p: Patch[], info?: Parameters<typeof syncHub.patches>[1]) => {
     syncHub.patches(p, info);
-    checkPhotos(photosOf(p.filter((x) => x.c === 'products').map((x) => x.set)));
+    checkPhotos(photosOf(p.filter((x) => x.c === 'products').map((x) => x.set)), info?.peer);
   };
 
   const engine = new SyncEngine({

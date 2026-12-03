@@ -61,12 +61,24 @@ export function seal(plain: string, shared: Uint8Array, random: RandomBytes): { 
   return { n: b64(nonce), c: b64(nacl.box.after(utf8(plain), nonce, shared)) };
 }
 
-/** Apre la busta; null se non è per me, non viene da quella persona o è stata toccata. */
-export function open(n: unknown, c: unknown, shared: Uint8Array): string | null {
+/** Come `seal`, ma chiude byte (pezzi di foto, 3/12): il contenuto non passa da base64 prima della busta. */
+export function sealBytes(plain: Uint8Array, shared: Uint8Array, random: RandomBytes): { n: string; c: string } {
+  const nonce = random(nacl.box.nonceLength);
+  if (!(nonce instanceof Uint8Array) || nonce.length !== nacl.box.nonceLength) throw new Error('Numeri casuali non disponibili');
+  return { n: b64(nonce), c: b64(nacl.box.after(plain, nonce, shared)) };
+}
+
+/** Apre la busta e restituisce i byte; null se non è per me, non viene da quella persona o è stata toccata. */
+export function openBytes(n: unknown, c: unknown, shared: Uint8Array): Uint8Array | null {
   const nonce = unb64(n);
   const box = unb64(c);
   if (!nonce || nonce.length !== nacl.box.nonceLength || !box) return null;
-  const plain = nacl.box.open.after(box, nonce, shared);
+  return nacl.box.open.after(box, nonce, shared);
+}
+
+/** Apre la busta; null se non è per me, non viene da quella persona o è stata toccata. */
+export function open(n: unknown, c: unknown, shared: Uint8Array): string | null {
+  const plain = openBytes(n, c, shared);
   return plain ? fromUtf8(plain) : null;
 }
 
@@ -81,4 +93,4 @@ export function inboxTopic(publicKey: string): string {
 /** Id casuale (messaggi, buste, inviti, gruppi). */
 export const randomId = (random: RandomBytes, bytes = 12): string => b64(random(bytes));
 
-export { utf8 as utf8Bytes };
+export { utf8 as utf8Bytes, fromUtf8 as utf8Text };
