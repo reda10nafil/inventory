@@ -12,7 +12,7 @@ const mod: {
   bubble(p: ChatPopup): Promise<BubbleResult>;
   bubbleStatus(convId: string): Promise<BubbleResult>;
   front?(): Promise<'app' | 'bubble' | 'none'>;
-  /** false dove le bolle non funzionano davvero (MIUI: il Poco le accetta ma non le mostra) */
+  /** false sotto Android 11 (niente bolle) */
   bubbles?: boolean;
 } | undefined = Platform.OS === 'android' ? NativeModules.SyncroNotify : undefined;
 

@@ -144,7 +144,9 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
       if (list.isEmpty()) style.addMessage(NotificationCompat.MessagingStyle.Message("Chat a bolla", at, sender))
 
       val shortcutId = "conv-$convId"
-      val face = icon ?: IconCompat.createWithResource(ctx, ctx.applicationInfo.icon)
+      // la faccia della bolla: sui telefoni a bolla tonda (S25) la foto rotonda di sempre; dove la bolla è quadrata
+      // (Poco, MIUI) una foto che riempie tutta la tessera, senza bordo bianco né angoli neri
+      val face = (if (ROUND_SHAPE) icon else squareFace(photo)) ?: IconCompat.createWithResource(ctx, ctx.applicationInfo.icon)
       try {
         val shortcut = ShortcutInfoCompat.Builder(ctx, shortcutId)
           .setShortLabel(group.ifEmpty { senderName })
@@ -317,6 +319,33 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     }
   }
 
+  /** La foto per la bolla dei telefoni con icone quadrate (Poco, MIUI 13): icona adattiva piena, senza trasparenze
+   *  (MIUI le dipinge di nero e un'immagine normale la mette su un riquadro bianco). La foto quadrata sta nelle 84
+   *  parti centrali di 108; il bordo, che il telefono taglia, prende il colore medio della foto. Mai usata sull'S25. */
+  private fun squareFace(dataUri: String): IconCompat? {
+    if (!dataUri.startsWith("data:image")) return null
+    return try {
+      val comma = dataUri.indexOf(',')
+      if (comma < 0) return null
+      val bytes = Base64.decode(dataUri.substring(comma + 1), Base64.DEFAULT)
+      val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+      val full = AVATAR_PX * 108 / 72
+      val photoPx = full * 84 / 108
+      val side = minOf(raw.width, raw.height)
+      val square = Bitmap.createBitmap(raw, (raw.width - side) / 2, (raw.height - side) / 2, side, side)
+      val photo = Bitmap.createScaledBitmap(square, photoPx, photoPx, true)
+      val out = Bitmap.createBitmap(full, full, Bitmap.Config.ARGB_8888)
+      val canvas = Canvas(out)
+      canvas.drawColor(Bitmap.createScaledBitmap(photo, 1, 1, true).getPixel(0, 0) or 0xFF000000.toInt())
+      val inset = (full - photoPx) / 2f
+      canvas.drawBitmap(photo, inset, inset, null)
+      IconCompat.createWithAdaptiveBitmap(out)
+    } catch (e: Exception) {
+      Log.w(TAG, "foto della bolla non letta", e)
+      null
+    }
+  }
+
   private fun round(src: Bitmap, size: Int): Bitmap {
     val side = minOf(src.width, src.height)
     val square = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
@@ -339,14 +368,17 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     const val BUBBLE_HEIGHT_DP = 560
     private val history = HashMap<String, MutableList<Line>>()
 
-    /** Bolle da Android 11, solo dove il telefono le disegna rotonde (vedi sotto). */
-    val BUBBLES_WORK: Boolean by lazy { Build.VERSION.SDK_INT >= 30 && systemShapeIsRound() }
+    /** Bolle da Android 11, su tutti i telefoni (3/12: l'utente le vuole anche sul Poco). */
+    val BUBBLES_WORK: Boolean = Build.VERSION.SDK_INT >= 30
+
+    /** true dove il telefono disegna la bolla rotonda (S25): lì la bolla resta com'è. */
+    val ROUND_SHAPE: Boolean by lazy { systemShapeIsRound() }
 
     /**
      * La bolla di sistema la disegna il telefono, con la forma delle sue icone: rotonda sull'S25, quadrata sul Poco
-     * (MIUI, 3/12). L'utente la vuole solo rotonda, come sull'S25: dove la forma non è rotonda niente bolla, arriva
-     * il pop-up normale con la foto. Si guarda la forma, non la marca: nell'angolo un cerchio è vuoto, un quadrato
-     * (anche arrotondato) è pieno.
+     * (MIUI, 3/12). La bolla dell'S25 non si tocca; dove la forma è quadrata la foto si prepara in modo diverso
+     * (`squareFace`). Si guarda la forma, non la marca: nell'angolo un cerchio è vuoto, un quadrato (anche
+     * arrotondato) è pieno.
      */
     private fun systemShapeIsRound(): Boolean {
       return try {
@@ -358,7 +390,7 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
         val region = android.graphics.Region().apply { setPath(mask, clip) }
         val c = (b.width() * 0.1f).toInt()
         val round = !region.contains(b.left.toInt() + c, b.top.toInt() + c)
-        Log.i(TAG, "forma delle icone: ${b.width()}x${b.height()}, angolo pieno=${!round} -> bolla ${if (round) "sì" else "no"}")
+        Log.i(TAG, "forma delle icone: ${b.width()}x${b.height()}, angolo pieno=${!round} -> bolla ${if (round) "tonda" else "quadrata"}")
         round
       } catch (e: Exception) {
         Log.w(TAG, "forma delle icone non letta", e)
