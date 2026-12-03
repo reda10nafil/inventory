@@ -3,13 +3,23 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 3 dicembre 2026, mattina (5) — Permessi e autorizzazioni per tutti i telefoni Android (`claude/upbeat-fermi-0b7836`)
+
+- `a4a82ec`, `427b42a`, `3a1d68f`, `9b42ba6`, `8babffb`: schermata «Permessi e autorizzazioni» (`src/screens/settings/PermissionsScreen.tsx`, `src/services/permissions.ts`, `notify/NotifyModule.kt`). Si apre da sola alla prima apertura dopo installazione o aggiornamento se manca notifiche, bolla o batteria; poi resta in Impostazioni. Per ogni voce: stato chiaro (Attivo, Non attivo, Non presente su questo telefono, Da controllare, Sempre disponibile) e un tasto che porta alla pagina giusta («Consenti», «Attiva», «Apri», «Modifica» per cambiarla quando si vuole). Riepilogo «x di y attive».
+- Voci (richiesta dell'utente: tutti i telefoni Android, non solo Xiaomi): Notifiche, Chat a bolla, Microfono (chiamate e messaggi vocali in arrivo), Rete locale (permesso nuovo di Android 17 per il Wi-Fi del team; prima di Android 17 «Sempre disponibile»), Batteria senza limiti (anche il limite «Limitata» sul background), Avvio automatico (solo sui telefoni che hanno la pagina: Xiaomi, Huawei, Honor, Oppo, Realme, OnePlus, Vivo, Asus, Letv; non si può leggere), Fotocamera, Foto della galleria (nessun permesso: Android apre la sua galleria e l'app riceve solo le foto scelte), NFC (acceso, spento o assente). Posizione e contatti, dichiarati da librerie ma non usati, non si chiedono.
+- Chiudere il riquadro di Android con Indietro non apre più la pagina dell'app (prima succedeva sull'S25): la pagina si apre solo se il telefono non mostra più il riquadro.
+- «Mostra sopra le altre app»: da un'app Android apre sempre la lista di tutte le app (la pagina della sola app la apre solo al sistema; da adb sembrava funzionare). Un avviso dice «Cerca Syncro Flow nella lista e accendi l'interruttore».
+- `components/ui/Backdrop.tsx`: lo sfondo prende la misura dal suo riquadro e non dalla finestra (sull'S25 prendeva quella della bolla e restava un rettangolo).
+- **Prove (08:47-08:58)**: tsc 0, jest 988 superati. Poco (APK `8babffb`): schermata all'avvio, stati giusti (Rete locale «Sempre disponibile»), riquadro microfono chiuso con Indietro → si resta nell'app, lista «sopra le altre app» con l'avviso, «Apri» → Avvio automatico MIUI, NFC → impostazioni NFC, «Più tardi» e riapertura → niente schermata, riga in Impostazioni → schermata. S25 (APK `9b42ba6`): schermata in tema scuro, sfondo pieno, notifiche e bolla «Attivo», riquadro del microfono di Android. Nessun permesso concesso durante le prove.
+- **Aperti**: `8babffb` sull'S25 (era bloccato col PIN): Rete locale su Android 17 da vedere; sul Poco la batteria apre prima la scelta MIUI tra due pagine; avvio automatico mai provato su Huawei, Oppo, Vivo.
+
 ## 3 dicembre 2026, mattina (4) — Bolla tonda disegnata dall'app, più chat e «+» (`claude/upbeat-fermi-0b7836`)
 
 - `a0046c8`…`1ef9936`: la bolla la disegna l'app (`notify/ChatHeads.kt`, finestra sopra le altre app con il permesso «Mostra sopra le altre app») su tutti i telefoni, S25 compreso (scelta dell'utente). Più chat insieme (fino a 5): pila chiusa trascinabile che resta dove la si lascia, fila in alto quando è aperta, «+» che apre la lista dei colleghi, X in basso per chiuderle tutte. Le facce sono come gli avatar dell'app: foto, iniziali sul colore della persona, gruppo con le persone. La chat piccola è `HeadChatActivity` (stessa radice React `chatBubble`, eventi `syncroHeadOpen`/`syncroHeadList`).
 - Senza permesso: il tasto bolla spiega cosa accendere («Consenti») oppure usa la bolla del telefono; i messaggi in arrivo restano bolle di sistema.
 - **Prove (08:11-08:23, APK `1ef9936`, prima `0ca36ce`)**: Poco: bolla tonda con foto, apertura anche sopra un'altra app e dalla home dopo oltre 1 min; risposta dalla bolla consegnata all'S25 («ProvaTestaPoco»); «+» → seconda e terza chat; chiusura toccando la testa aperta o sotto la finestra (torna davanti l'app di prima); messaggio dall'S25 («ArrivoSuTesta»): testa in cima con «1», anteprima, nessuna bolla quadrata; aperta la chat nell'app sparisce solo quella testa; pila trascinata sulla X: sparisce. S25 senza permesso: dialogo e bolla di sistema funzionanti. jest 988 superati, tsc 0.
 - **Nota MIUI**: ogni aggiornamento dell'app (`install -r`) rimette il permesso a «ignora»; l'app ricade sulla bolla del telefono e lo richiede.
-- **Aperti**: bolla dell'app sull'S25 (serve accendere il permesso); merge su `main` solo con il sì dell'utente.
+- **Aperti**: merge su `main` solo con il sì dell'utente. (Poi provata anche sull'S25 col permesso acceso: bolla dell'app e «+» con la lista.)
 
 ## 3 dicembre 2026, mattina (3) — Bolla: crash, lista colleghi, Poco (`claude/rete-fase2b`)
 
