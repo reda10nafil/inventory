@@ -82,6 +82,8 @@ export interface EventAuthor {
   name?: string;
   /** nome del telefono («Banco 1»), se scritto */
   device?: string;
+  /** 3/12: id della persona nella chat del team, per mostrare la sua foto in Cronologia (assente prima della chat) */
+  peer?: string;
 }
 
 export interface TimelineEvent {

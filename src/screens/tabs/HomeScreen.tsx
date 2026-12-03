@@ -37,6 +37,8 @@ import { cardFields, cardText, optionOf } from '../../../utils/fieldValues';
 import { useLayout } from '../../../contexts/LayoutContext';
 import { fieldIcon } from '../../../components/FieldInput';
 import { OptionMark, hasMark } from '../../../components/OptionMark';
+import { Avatar } from '../../../components/ui/Avatar';
+import { useProfile } from '../../../contexts/ProfileContext';
 
 type FilterType = 'all' | 'available' | 'sold' | 'alert' | 'trash';
 
@@ -62,6 +64,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams(); // Read params
   const { products, alerts, filterProducts, deleteProduct, updateProduct, libraries } = useInventory();
+  // 3/12 (OP1): la propria foto in Home; un tocco apre il profilo (Impostazioni › Accesso)
+  const { profile } = useProfile();
   // ACC1 (ticket 32): Elimina della selezione spento col motivo per un ruolo che non elimina
   const deletePerm = usePermission('eliminare');
   // CHAT2 (ticket 37): la Chat dalla Home, col numero dei messaggi non letti
@@ -488,6 +492,16 @@ export default function HomeScreen() {
             </>
           ) : (
             <>
+              <Pressable
+                style={styles.iconButton}
+                onPress={() => router.push('/settings/access')}
+                accessibilityRole="button"
+                accessibilityLabel={profile.name ? `Profilo di ${profile.name}` : 'Il tuo profilo'}
+                hitSlop={4}
+                testID="home-profile"
+              >
+                <Avatar id={profile.id || 'me'} name={profile.name || '?'} photo={profile.photo || undefined} size={30} />
+              </Pressable>
               <Pressable
                 style={styles.iconButton}
                 onPress={() => router.push('/chat')}

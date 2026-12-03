@@ -23,6 +23,7 @@ import { createSaver, loadSnapshot, type Saver } from '../utils/chat/storage';
 import { presenceOf as presenceView, totalUnread, type Presence } from '../utils/chat/view';
 import type { CodeCheck } from '../utils/chat/wire';
 import type { ChatState, Conversation, Message, PeerId, RemoteGrant, TeamRole } from '../utils/chat/types';
+import type { EventAuthor } from '../types';
 import { normalizePermissions, type Action, type Permissions } from '../utils/roles';
 import { loadIdentity, systemRandom } from '../src/services/chat/identity';
 import { DEFAULT_NET_RATE, createBroadcastTransport, type ChatTransport, type TransportStatus } from '../src/services/chat/broadcastTransport';
@@ -73,6 +74,7 @@ export interface ChatValue {
   /** senza strada diretta: il collega che fa da ponte verso questa persona (NET1), o null */
   bridgeOf: (peer: PeerId) => PeerId | null;
   photoOf: (id: string) => string | undefined;
+  photoOfAuthor: (author: EventAuthor | undefined) => string | undefined;
   /** in linea adesso, o l'ultima volta che si è fatto sentire */
   presenceOf: (id: PeerId) => Presence;
   isOwner: boolean;
@@ -121,7 +123,7 @@ const PROBLEMS = {
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { organizationId } = useAuth();
   const space = organizationId || 'local';
-  const { profile, loaded: profileLoaded, updateProfile, permissions, adoptPermissions } = useProfile();
+  const { profile, loaded: profileLoaded, updateProfile, permissions, adoptPermissions, setChatPeer } = useProfile();
   const [lanStatus, setLanStatus] = useState<LanStatus | null>(null);
   const [netEnabled, setNetEnabledState] = useState(true);
   const [stayReachable, setStayReachableState] = useState(true);
@@ -220,6 +222,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             return direct ? transport.post(inboxTopic(peer), envelope) : false;
           },
           myAddrs: () => (ipRef.current && lanRef.current?.status().listening ? [`${ipRef.current}:${LAN_PORT}`] : []),
+          // 3/12: la conferma di un messaggio ricevuto parte dopo la scrittura in memoria (messaggio perso sul Poco)
+          persist: () => (saver ? saver.flush() : Promise.resolve()),
           changed: (what) => {
             saver?.mark(what);
             syncRef.current?.refresh();
@@ -380,6 +384,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (status === 'ready') engineRef.current?.setPhoto(profile.photo || '');
   }, [status, profile.photo]);
 
+  // 3/12: gli eventi nuovi portano l'id di chat di chi li fa, così la Cronologia trova la sua foto
+  useEffect(() => {
+    setChatPeer(status === 'ready' ? engineRef.current?.state.me.id ?? null : null);
+  }, [status, setChatPeer]);
+
   /** Foto di una persona: la mia dal profilo, quella dei colleghi come l'hanno mandata loro. */
   const photoOf = useCallback((id: string): string | undefined => {
     const st = engineRef.current?.state;
@@ -387,6 +396,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (id === st.me.id) return profile.photo || undefined;
     return st.contacts[id]?.photo;
   }, [profile.photo]);
+  /** 3/12: foto di chi ha fatto un evento: dall'id di chat; per gli eventi senza, il mio profilo o un collega con lo stesso nome. */
+  const photoOfAuthor = useCallback((author: EventAuthor | undefined): string | undefined => {
+    if (!author) return undefined;
+    if (author.peer) return photoOf(author.peer);
+    if (author.id && author.id === profile.id) return profile.photo || undefined;
+    const st = engineRef.current?.state;
+    const name = author.name?.trim().toLocaleLowerCase('it-IT');
+    if (!st || !name) return undefined;
+    const match = Object.values(st.contacts).filter((c) => c.name?.trim().toLocaleLowerCase('it-IT') === name);
+    return match.length === 1 ? match[0].photo : undefined;
+  }, [photoOf, profile.id, profile.photo]);
   const presenceOf = useCallback((id: PeerId): Presence => {
     const st = engineRef.current?.state;
     if (!st) return { online: false };
@@ -515,7 +535,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     storageError,
     needsName: profileLoaded && !profile.name.trim(),
     setName, sendText, setOpen, createGroup, updateGroup,
-    lan: lanStatus, netEnabled, setNetEnabled, routeOf, bridgeOf, photoOf, presenceOf,
+    lan: lanStatus, netEnabled, setNetEnabled, routeOf, bridgeOf, photoOf, photoOfAuthor, presenceOf,
     stayAvailable: teamLinkAvailable, stayReachable, setStayReachable,
     isOwner: !!engine?.isOwner,
     canTalk,

@@ -289,3 +289,32 @@ export function removeItems(fields: readonly LayoutField[], ids: readonly string
   const out = new Set(ids.filter((id) => canHide(id)));
   return fields.filter((f) => !out.has(f.id));
 }
+
+/**
+ * 3/12 (difetto «due campi Altezza»): chi aveva già il modello Arredamento ha un campo suo «Altezza»; dal 24/11 il
+ * layout gli aggiunge anche l'«Altezza» Base, e in Aggiungi ne vedeva due. Se una voce personalizzata visibile ha lo
+ * stesso nome di un campo di sistema visibile, quella di sistema si legge nascosta. Solo in memoria (nessun dato
+ * cambia, il valore Base già salvato resta nel prodotto); il costruttore la può rimostrare. Stesso array se va bene.
+ */
+export function hideBaseTwins(
+  fields: LayoutField[],
+  registry: readonly { id: string; name: string; isSystem?: boolean }[],
+): LayoutField[] {
+  const norm = (s: string) => s.trim().toLocaleLowerCase('it-IT');
+  const byId = new Map(registry.map((f) => [f.id, f]));
+  const customNames = new Set(fields
+    .filter((f) => f.type === 'custom' && f.visible)
+    .map((f) => byId.get(f.id))
+    .filter((f): f is { id: string; name: string; isSystem?: boolean } => !!f && !f.isSystem)
+    .map((f) => norm(f.name)));
+  if (!customNames.size) return fields;
+  let changed = false;
+  const out = fields.map((f) => {
+    if (f.type !== 'base' || !f.visible || !canHide(f.id)) return f;
+    const system = byId.get(f.id);
+    if (!system?.isSystem || !customNames.has(norm(system.name))) return f;
+    changed = true;
+    return { ...f, visible: false };
+  });
+  return changed ? out : fields;
+}

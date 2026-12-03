@@ -590,6 +590,23 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
     );
   });
 
+  // 3/12 (difetto urgente): il nome è sempre il primo pezzo dell'editor, prima e dopo la scelta del tipo; l'esempio
+  // cambia col tipo (prima diceva «Taglia Pantalone, PDF Manuale» anche per il campo Foto)
+  const nameInput = (
+    <>
+      <Text style={styles.modalSectionTitle}>1. Nome</Text>
+      <TextInput
+        style={styles.input}
+        placeholder={namePlaceholder(selectedBaseType)}
+        placeholderTextColor={t.colors.placeholder}
+        value={fieldName}
+        onChangeText={setFieldName}
+        maxLength={SHORT_TEXT_MAX}
+        accessibilityLabel="Nome del campo"
+      />
+    </>
+  );
+
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
       <Backdrop />
@@ -796,9 +813,10 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
                 )}
               </>
             ) : !selectedBaseType || choosingType ? (
-              /* 1. CHE COSA CONTIENE */
+              /* 2. CHE COSA CONTIENE (col nome già sopra, così i pezzi non cambiano posto) */
               <>
-                <Text style={styles.modalSectionTitle}>1. Che cosa contiene?</Text>
+                {!choosingType && nameInput}
+                <Text style={styles.modalSectionTitle}>2. Che cosa contiene?</Text>
                 {choosingType && editingField && (
                   <>
                     <Text style={styles.subtextLarge}>
@@ -814,7 +832,23 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
             ) : (
               /* CONFIGURAZIONE DEL CAMPO */
               <>
-                <Text style={styles.modalSectionTitle}>1. Che cosa contiene?</Text>
+                {nameInput}
+
+                {/* UNITÀ (numero e prezzo) */}
+                {(selectedBaseType === 'number' || selectedBaseType === 'currency') && (
+                  <>
+                    <Text style={styles.inputLabel}>Unità di misura (facoltativa)</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Es: cm, kg, €, ml"
+                      placeholderTextColor={t.colors.placeholder}
+                      value={fieldUnit}
+                      onChangeText={setFieldUnit}
+                    />
+                  </>
+                )}
+
+                <Text style={styles.modalSectionTitle}>2. Che cosa contiene?</Text>
                 <View style={styles.selectedTypeHeader}>
                   <AppIcon
                     name={FIELD_TYPE_INFO[selectedBaseType].icon as any}
@@ -838,33 +872,8 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
                   )}
                 </View>
 
-                {/* NOME */}
-                <Text style={styles.inputLabel}>Nome del Campo *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Es: Taglia Pantalone, PDF Manuale"
-                  placeholderTextColor={t.colors.placeholder}
-                  value={fieldName}
-                  onChangeText={setFieldName}
-                  maxLength={SHORT_TEXT_MAX}
-                />
-
-                {/* UNITÀ (numero e prezzo) */}
-                {(selectedBaseType === 'number' || selectedBaseType === 'currency') && (
-                  <>
-                    <Text style={styles.inputLabel}>Unità di misura (facoltativa)</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Es: cm, kg, €, ml"
-                      placeholderTextColor={t.colors.placeholder}
-                      value={fieldUnit}
-                      onChangeText={setFieldUnit}
-                    />
-                  </>
-                )}
-
                 {/* 2. COME SI COMPILA */}
-                <Text style={styles.modalSectionTitle}>2. Come si compila?</Text>
+                <Text style={styles.modalSectionTitle}>3. Come si compila?</Text>
                 {isChoice && (
                   <>
                     <Text style={styles.inputLabel}>Da dove vengono i valori?</Text>
@@ -935,9 +944,9 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
                 )}
 
                 {/* 3. COME SI VEDE */}
-                <Text style={styles.modalSectionTitle}>3. Tipo di controllo</Text>
                 {isChoice && (
                   <>
+                    <Text style={styles.modalSectionTitle}>4. Tipo di controllo</Text>
                     <Text style={styles.inputLabel}>Come si sceglie col dito</Text>
                     <View style={styles.chipWrap}>
                       {LOOKS.filter((l) => l.id !== 'wheel' || selectedBaseType === 'single_choice').map((l) => pill(l.id, l.label, look === l.id, () => setLook(l.id)))}
@@ -945,17 +954,8 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
                     <Text style={styles.subtextLarge}>Nel Layout Builder scegli la grandezza (1/3, 1/2, 2/3, Intera): nelle colonne strette il controllo si apre con un tocco dalla casella.</Text>
                   </>
                 )}
-                {/* Anteprima (27/11): il campo come sarà in Aggiungi, col controllo scelto e la larghezza del Layout Builder */}
-                <View style={styles.datasetBox}>
-                  <Text style={[styles.inputLabel, { marginTop: 0 }]}>Anteprima in Aggiungi</Text>
-                  <View style={[styles.chipWrap, { marginBottom: 8 }]}>
-                    {(['small', 'medium', 'full'] as const).map((sz) => pill(`p${sz}`, sz === 'small' ? '1/3' : sz === 'medium' ? '1/2' : 'Intera', previewSize === sz, () => setPreviewSize(sz), `Anteprima larga ${sz === 'small' ? 'un terzo' : sz === 'medium' ? 'metà' : 'tutta la riga'}`))}
-                  </View>
-                  <View style={{ width: previewSize === 'small' ? '34%' : previewSize === 'medium' ? '50%' : '100%' }}>
-                    <FieldInput field={previewField()} value={previewValue} onChange={setPreviewValue} size={previewSize} tileWidth={96} />
-                  </View>
-                  <Text style={styles.subtext}>Prova pure: qui non si salva niente.</Text>
-                </View>
+                {/* 5. FUNZIONI */}
+                <Text style={styles.modalSectionTitle}>Funzioni</Text>
                 <Text style={styles.inputLabel}>Scegli un'icona</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
                   {COMMON_ICONS.map(icon => (
@@ -985,7 +985,7 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
                 {/* VALORE PREDEFINITO */}
                 {takesDefault({ type: selectedBaseType, linkTo: linkTo || undefined }) && (
                   <>
-                    <Text style={styles.modalSectionTitle}>Valore predefinito (facoltativo)</Text>
+                    <Text style={styles.inputLabel}>Valore predefinito (facoltativo)</Text>
                     <Text style={styles.subtextLarge}>In Aggiungi il campo parte già compilato: si salva com'è, oppure si cambia.</Text>
                     {selectedBaseType === 'boolean' ? (
                       <View style={styles.chipWrap}>
@@ -1033,6 +1033,18 @@ export default function CustomFieldsScreen({ openNewKey = 0, onBuilderDone }: { 
                   />
                   <Text style={styles.requiredToggleText}>Campo obbligatorio in fase di aggiunta</Text>
                 </Pressable>
+                {/* 6. ANTEPRIMA (3/12: sempre in fondo, ordine fisso Nome → Che cos'è → Controllo → Funzioni → Anteprima) */}
+                <Text style={styles.modalSectionTitle}>Anteprima</Text>
+                <View style={styles.datasetBox}>
+                  <Text style={[styles.inputLabel, { marginTop: 0 }]}>Anteprima in Aggiungi</Text>
+                  <View style={[styles.chipWrap, { marginBottom: 8 }]}>
+                    {(['small', 'medium', 'full'] as const).map((sz) => pill(`p${sz}`, sz === 'small' ? '1/3' : sz === 'medium' ? '1/2' : 'Intera', previewSize === sz, () => setPreviewSize(sz), `Anteprima larga ${sz === 'small' ? 'un terzo' : sz === 'medium' ? 'metà' : 'tutta la riga'}`))}
+                  </View>
+                  <View style={{ width: previewSize === 'small' ? '34%' : previewSize === 'medium' ? '50%' : '100%' }}>
+                    <FieldInput field={previewField()} value={previewValue} onChange={setPreviewValue} size={previewSize} tileWidth={96} />
+                  </View>
+                  <Text style={styles.subtext}>Prova pure: qui non si salva niente.</Text>
+                </View>
               </>
             )}
           </ScrollView>
@@ -1172,3 +1184,18 @@ const useStyles = makeStyles((t) => ({
   requiredToggle: { ...tileSurface(t), flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24, padding: 16 },
   requiredToggleText: { ...t.typography.body, fontSize: 15 },
 }));
+
+/** Esempio del nome secondo il tipo del campo (3/12). */
+function namePlaceholder(type: string | null | undefined): string {
+  switch (type) {
+    case 'images': return 'Es: Foto del retro, Foto dell’etichetta';
+    case 'document': return 'Es: Certificato, Manuale PDF';
+    case 'number': return 'Es: Altezza, Peso';
+    case 'currency': return 'Es: Prezzo di saldo, Costo di riparazione';
+    case 'date': return 'Es: Data di arrivo, Scadenza';
+    case 'boolean': return 'Es: Restaurato, In vetrina';
+    case 'single_choice': case 'multi_choice': return 'Es: Taglia, Stagione';
+    case 'text_long': return 'Es: Note sul capo, Descrizione';
+    default: return 'Es: Taglia, Modello, Fornitore';
+  }
+}

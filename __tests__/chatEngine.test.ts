@@ -30,6 +30,8 @@ class Net {
   filter: (from: string, to: string, env: Envelope) => boolean = () => true;
   incoming: string[] = [];
   addrs = new Map<string, string[]>();
+  /** 3/12: scrittura in memoria del telefono (se c'è, la conferma aspetta lei) */
+  persists = new Map<string, () => Promise<void>>();
 
   add(name: string, snapshot?: ChatSnapshot | null, secretKey = newKeyPair(random).secretKey): ChatEngine {
     const engine = new ChatEngine({
@@ -51,6 +53,7 @@ class Net {
       },
       myAddrs: () => this.addrs.get(name) ?? [],
       incoming: (conv, m) => this.incoming.push(`${name}<${m.text}`),
+      ...(this.persists.has(name) && { persist: () => this.persists.get(name)!() }),
     }, snapshot, name);
     this.phones.set(name, { engine, secretKey, name });
     return engine;
@@ -809,6 +812,24 @@ describe('fila d’uscita (offline first) e niente doppi', () => {
     expect(texts(bruno, anna.id)).toEqual(['una volta sola']);
     expect(bruno.state.convs[anna.id].unread).toBe(1);
     expect(net.incoming).toEqual(['Bruno<una volta sola']);
+  });
+
+  it('3/12: la conferma parte solo dopo la scrittura in memoria di chi riceve (messaggio perso sul Poco)', async () => {
+    const net = new Net();
+    let release: () => void = () => {};
+    let saves = 0;
+    net.persists.set('Bruno', () => { saves += 1; return saves === 1 ? Promise.resolve() : new Promise<void>((r) => { release = r; }); });
+    const anna = net.add('Anna');
+    const bruno = net.add('Bruno');
+    await pair(net, anna, bruno);
+    saves = 1; // da qui ogni scrittura aspetta
+    anna.sendText(bruno.id, 'salvato prima di confermare');
+    await net.settle();
+    expect(texts(bruno, anna.id)).toEqual(['salvato prima di confermare']);
+    expect(statusOf(last(anna, bruno.id))).toBe('sent');
+    release();
+    await net.settle();
+    expect(statusOf(last(anna, bruno.id))).toBe('delivered');
   });
 
   it('conferma persa: il messaggio riparte, chi riceve lo tiene una volta e conferma di nuovo', async () => {

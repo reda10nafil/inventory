@@ -193,21 +193,20 @@ export function FieldInput({ field, value, onChange, snapshot, size: layoutSize 
             </Pressable>
           </View>
         ))}
-        {photos.length < 10 && (
+        {photos.length < 10 && (['gallery', 'camera'] as const).map((from) => (
           <Pressable
+            key={from}
             style={styles.smallPhotoAdd}
+            accessibilityRole="button"
+            accessibilityLabel={from === 'camera' ? 'Scatta una foto' : 'Aggiungi foto dalla galleria'}
             onPress={async () => {
-              const result = await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ImagePicker.MediaTypeOptions.Images,
-                allowsMultipleSelection: true,
-                quality: 0.8,
-              });
-              if (!result.canceled) onChange([...photos, ...result.assets.map((a) => a.uri)].slice(0, 10));
+              const uris = await ImagePicker.pickPhotos(from, 10 - photos.length, (title, text) => Alert.alert(title, text));
+              if (uris.length) onChange([...photos, ...uris].slice(0, 10));
             }}
           >
-            <AppIcon name="add-photo-alternate" size={26} color={t.colors.accentInk} />
+            <AppIcon name={from === 'camera' ? 'photo-camera' : 'add-photo-alternate'} size={26} color={t.colors.accentInk} />
           </Pressable>
-        )}
+        ))}
       </ScrollView>
     );
   } else if (field.type === 'date') {

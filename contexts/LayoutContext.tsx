@@ -3,18 +3,21 @@
 // Modulo lavora su una bozza sua e lo cambia solo con «Salva» (`saveLayoutConfig`), così nulla vale in Aggiungi senza
 // salvare (P12, CAM-L1). Un layout con una `version` vecchia si migra, non si sostituisce (CAM-L11); Posizione si legge
 // sempre visibile (CAM-L3). Le chiavi che il codice non conosce restano.
-import React, { createContext, useContext, useState, useEffect, ReactNode, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useRef, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
 import { useShared } from '../src/services/sync/useShared';
 import { appendLayoutFields } from '../utils/templateFields';
-import { readLayout, withRequiredVisible } from '../utils/layoutOrder';
+import { hideBaseTwins, readLayout, withRequiredVisible } from '../utils/layoutOrder';
+import { useCustomFields } from './CustomFieldsContext';
 import { DEFAULT_LAYOUT, type FieldSize, type LayoutConfig, type LayoutField } from '../constants/layout';
 
 export { DEFAULT_LAYOUT, sectionLabel } from '../constants/layout';
 export type { FieldSize, LayoutConfig, LayoutField } from '../constants/layout';
 
 const STORAGE_KEY = 'furinventory_layout_config';
+/** 3/12: il layout è stato salvato dal costruttore dopo la regola dei «doppioni» (vedi `hideBaseTwins`) */
+const TWINS_DECIDED = 'twins@5';
 
 // Context Interface
 interface LayoutContextType {
@@ -73,7 +76,8 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
     };
 
     const saveLayoutConfig = async (next: LayoutConfig) => {
-        const shown = { ...next, fields: withRequiredVisible(next.fields) };
+        const lateFields = [...new Set([...(next.lateFields ?? []), TWINS_DECIDED])];
+        const shown = { ...next, lateFields, fields: withRequiredVisible(next.fields) };
         layoutRef.current = shown;
         setLayout(shown);
         if (organizationId) await AsyncStorage.setItem(`${STORAGE_KEY}:${organizationId}`, JSON.stringify(shown));
@@ -89,7 +93,15 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
         return next.fields;
     };
 
-    const getVisibleFields = (): LayoutField[] => layout.fields.filter(f => f.visible);
+    // 3/12: due «Altezza» (Arredamento di prima + Altezza Base): quella Base si legge nascosta (`hideBaseTwins`)
+    const { customFields } = useCustomFields();
+    const shownLayout = useMemo(() => {
+        // dopo un «Salva» del costruttore vale la scelta dell'utente (chiave `twins@5` in `lateFields`)
+        if (layout.lateFields?.includes(TWINS_DECIDED)) return layout;
+        const fields = hideBaseTwins(layout.fields, customFields);
+        return fields === layout.fields ? layout : { ...layout, fields };
+    }, [layout, customFields]);
+    const getVisibleFields = (): LayoutField[] => shownLayout.fields.filter(f => f.visible);
 
     // Residui di `app/` (non usati dalle schermate di `src/`)
     const edit = (fn: (fields: LayoutField[]) => LayoutField[]) => setLayout((prev) => ({ ...prev, fields: fn(prev.fields) }));
@@ -108,7 +120,7 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <LayoutContext.Provider value={{ layout, loading, saveLayoutConfig, appendToLayout, getVisibleFields, ...legacy }}>
+        <LayoutContext.Provider value={{ layout: shownLayout, loading, saveLayoutConfig, appendToLayout, getVisibleFields, ...legacy }}>
             {children}
         </LayoutContext.Provider>
     );

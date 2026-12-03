@@ -1,4 +1,5 @@
 // FurInventory Pro - Product Detail Screen
+import { authorText } from '../../../utils/profile';
 import React, { useState } from 'react';
 import { View, Pressable, ScrollView, Alert, useWindowDimensions, Share, Modal, StatusBar, Linking } from 'react-native';
 import * as Print from '../../lib/print';
@@ -302,7 +303,7 @@ export default function ProductDetailScreen() {
         notes: product.technicalNotes,
         fields,
         images: imagesBase64,
-        timeline: timeline.slice(0, 10).map((event) => ({ text: eventText(event), date: dateText(event.timestamp) })),
+        timeline: timeline.slice(0, 10).map((event) => ({ text: eventText(event), date: `${dateText(event.timestamp)} · ${authorText(event.author)}` })),
         generatedAt: new Date().toLocaleDateString('it-IT', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
       });
 
@@ -762,6 +763,8 @@ export default function ProductDetailScreen() {
                             hour: '2-digit',
                             minute: '2-digit',
                           })}
+                          {/* 3/12 (CRO1, difetto urgente): chi l'ha fatto, come nella Cronologia; «—» per gli eventi di prima */}
+                          {` · ${authorText(event.author)}`}
                         </Text>
                       </View>
                     </View>

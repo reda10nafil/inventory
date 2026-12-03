@@ -18,6 +18,8 @@ import { formatPrice } from '../../../utils/price';
 import { Backdrop } from '../../../components/ui/Backdrop';
 import { GradientFill } from '../../../components/ui/GradientFill';
 import { cardSurface } from '../../../components/ui/surfaces';
+import { Avatar } from '../../../components/ui/Avatar';
+import { useChat } from '../../../contexts/ChatContext';
 
 type FilterType = 'all' | 'created' | 'moved' | 'modified' | 'sold' | 'photo_added' | 'stock';
 type DateFilter = 'all' | 'today' | 'week' | 'month';
@@ -46,6 +48,8 @@ export default function TimelineScreen() {
   const tabBarSpace = useTabBarSpace(); // la barra in basso sta sopra la schermata
   const router = useRouter();
   const { timeline, getProductById } = useInventory();
+  // 3/12 (OP1): la foto di chi ha fatto l'evento, come in Chat e Team
+  const { photoOfAuthor } = useChat();
   // Nome della posizione, con lo scaffale per la giacenza sugli scaffali (S1b): «Magazzino › A1»
   const placeLabel = usePlaceLabel();
   // Fornitore o cliente del movimento (M10): «· Fornitore Rossi» in fondo al testo
@@ -233,7 +237,11 @@ export default function TimelineScreen() {
                 <Text style={styles.eventDescription}>{getEventDescription(event)}</Text>
               )}
               {/* ACC1 (ticket 32): chi l'ha fatto e quando («Mario · Banco 1 · 24 nov 2026, 10:42»); i vecchi «—» */}
-              <Text style={styles.eventDate}>
+              <View style={styles.authorRow}>
+              {event.author ? (
+                <Avatar id={event.author.peer || event.author.id || 'x'} name={event.author.name || authorText(event.author)} photo={photoOfAuthor(event.author)} size={20} />
+              ) : null}
+              <Text style={[styles.eventDate, { flex: 1 }]}>
                 {authorText(event.author)} · {new Date(event.timestamp).toLocaleDateString('it-IT', {
                   day: '2-digit',
                   month: 'short',
@@ -242,6 +250,7 @@ export default function TimelineScreen() {
                   minute: '2-digit',
                 })}
               </Text>
+              </View>
             </View>
             <AppIcon name="chevron-right" size={24} color={t.colors.textSecondary} />
           </Pressable>
@@ -341,6 +350,7 @@ const useStyles = makeStyles((t) => ({
     fontSize: 12,
     marginBottom: 4,
   },
+  authorRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   eventDate: {
     ...t.typography.caption,
     fontSize: 11,

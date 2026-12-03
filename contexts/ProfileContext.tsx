@@ -28,6 +28,8 @@ interface ProfileContextValue {
   can: (action: Action) => boolean;
   /** Autore di un evento nuovo; undefined prima della lettura dello storage. */
   stampAuthor: () => EventAuthor | undefined;
+  /** 3/12: la chat dice il suo id di questo telefono; gli eventi nuovi lo portano (foto in Cronologia) */
+  setChatPeer: (id: string | null) => void;
 }
 
 const ProfileContext = createContext<ProfileContextValue | undefined>(undefined);
@@ -98,17 +100,21 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     save(PERMISSIONS_KEY, next);
   }, []);
 
+  const chatPeerRef = useRef<string | null>(null);
+  const setChatPeer = useCallback((id: string | null) => { chatPeerRef.current = id; }, []);
   const stampAuthor = useCallback((): EventAuthor | undefined => {
     if (!loadedRef.current) return undefined;
-    if (readFailedRef.current) return profileRef.current.id ? authorOf(profileRef.current) : undefined;
+    const peer = chatPeerRef.current;
+    const withPeer = (a: EventAuthor): EventAuthor => (peer ? { ...a, peer } : a);
+    if (readFailedRef.current) return profileRef.current.id ? withPeer(authorOf(profileRef.current)) : undefined;
     if (!profileRef.current.id) writeProfile({ ...profileRef.current, id: newProfileId() });
-    return authorOf(profileRef.current);
+    return withPeer(authorOf(profileRef.current));
   }, [writeProfile]);
 
   const can = useCallback((action: Action) => canRole(profile.role, action, permissions), [profile.role, permissions]);
 
-  const value = useMemo(() => ({ profile, permissions, loaded, updateProfile, setPermission, adoptPermissions, can, stampAuthor }),
-    [profile, permissions, loaded, updateProfile, setPermission, adoptPermissions, can, stampAuthor]);
+  const value = useMemo(() => ({ profile, permissions, loaded, updateProfile, setPermission, adoptPermissions, can, stampAuthor, setChatPeer }),
+    [profile, permissions, loaded, updateProfile, setPermission, adoptPermissions, can, stampAuthor, setChatPeer]);
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 

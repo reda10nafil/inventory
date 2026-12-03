@@ -49,6 +49,12 @@ export interface EngineDeps {
   changed?: (what: Changed) => void;
   /** è arrivato un messaggio nuovo di un'altra persona */
   incoming?: (conv: Conversation, message: Message) => void;
+  /**
+   * 3/12 (messaggio perso sul Poco): scrive subito in memoria ciò che è cambiato. Se c'è, la conferma di un messaggio
+   * ricevuto parte solo dopo la scrittura: prima partiva subito e la scrittura 250 ms dopo, così un'app chiusa in
+   * quell'istante perdeva il messaggio che l'altro telefono credeva consegnato.
+   */
+  persist?: () => Promise<void>;
 }
 
 const RETRY_MS = [4000, 12000, 30000];
@@ -727,11 +733,28 @@ export class ChatEngine {
   }
 
   private commit(): void {
-    if (!this.dirtyMeta && !this.dirtyConvs.size) return;
-    const what = { meta: this.dirtyMeta, convs: [...this.dirtyConvs] };
-    this.dirtyMeta = false;
-    this.dirtyConvs.clear();
-    this.d.changed?.(what);
+    if (this.dirtyMeta || this.dirtyConvs.size) {
+      const what = { meta: this.dirtyMeta, convs: [...this.dirtyConvs] };
+      this.dirtyMeta = false;
+      this.dirtyConvs.clear();
+      this.d.changed?.(what);
+    }
+    this.releaseAcks();
+  }
+
+  /** Conferme dei messaggi ricevuti che aspettano la scrittura in memoria (`persist`). */
+  private readonly heldAcks: { to: PeerId; eid: string }[] = [];
+  private ackAfterSave(to: PeerId, eid: string): void {
+    if (!this.d.persist) { this.sendNow(to, { t: 'ack', eids: [eid] }); return; }
+    this.heldAcks.push({ to, eid });
+  }
+  private releaseAcks(): void {
+    if (!this.heldAcks.length || !this.d.persist) return;
+    const acks = this.heldAcks.splice(0);
+    // non entra in `idle()`: la scrittura può durare; le conferme, quando partono, sono seguite da `sendNow`
+    void this.d.persist().then(() => {
+      for (const a of acks) this.sendNow(a.to, { t: 'ack', eids: [a.eid] });
+    }, () => { /* niente conferma: chi ha scritto riprova e il messaggio arriva di nuovo */ });
   }
 
   private ensureDirect(peer: PeerId): Conversation {
@@ -942,7 +965,7 @@ export class ChatEngine {
     // gruppo che non conosco (l'elenco non è ancora arrivato) o di cui chi scrive non fa parte: niente conferma,
     // così chi scrive riprova
     else if (!conv || conv.kind !== 'group' || conv.left || !conv.members.includes(from)) return;
-    this.sendNow(from, { t: 'ack', eids: [p.eid] });
+    this.ackAfterSave(from, p.eid);
     if ((this.messages[convId] ?? []).some((m) => m.id === p.id)) return; // già ricevuto: niente doppi
     const message: Message = { id: p.id, conv: convId, from, kind: 'text', text: p.text, at: p.at, arrivedAt: this.d.now(), ...(p.re && { re: p.re }) };
     this.append(convId, message);
