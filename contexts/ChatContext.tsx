@@ -207,6 +207,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         });
         let lan: LanTransport | null = null;
         let saver: Saver | null = null;
+        let saveFailing = false;
         const engine: ChatEngine = new ChatEngine({
           secretKey: identity.secretKey,
           now: Date.now,
@@ -223,7 +224,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           },
           myAddrs: () => (ipRef.current && lanRef.current?.status().listening ? [`${ipRef.current}:${LAN_PORT}`] : []),
           // 3/12: la conferma di un messaggio ricevuto parte dopo la scrittura in memoria (messaggio perso sul Poco)
-          persist: () => (saver ? saver.flush() : Promise.resolve()),
+          // se la scrittura fallisce niente conferma: chi ha scritto riprova (`flush` non rifiuta mai, lo dice `onError`)
+          persist: async () => {
+            if (!saver) return;
+            await saver.flush();
+            if (saveFailing) throw new Error('chat non salvata');
+          },
           changed: (what) => {
             saver?.mark(what);
             syncRef.current?.refresh();
@@ -237,7 +243,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             if (alert.popup) void showMessagePopup(popupOf(engine.state, conv, message));
           },
         }, loaded.snapshot, nameRef.current);
-        saver = createSaver(AsyncStorage, space, identity.id, () => engine.snapshot(), (failing) => { if (active) setStorageError(failing); });
+        saver = createSaver(AsyncStorage, space, identity.id, () => engine.snapshot(), (failing) => { saveFailing = failing; if (active) setStorageError(failing); });
         if (nameRef.current) engine.setName(nameRef.current);
         engineRef.current = engine;
         transportRef.current = transport;

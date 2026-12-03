@@ -96,6 +96,7 @@ di prova da togliere.
 ## I difetti urgenti scelti dall'utente (3/12)
 
 Sono il prossimo lavoro dopo questo riordino. Ognuno è descritto, con quello che si sa, nella nota dell'area.
+**Aggiornamento 3/12 pomeriggio** (mappa 7, ramo `claude/admiring-murdock-622b10`): fatti editor, campo Foto, Cronologia (autore nella Scheda), foto del profilo in Home e Cronologia, due «Altezza», conferma della chat dopo il salvataggio; restano import (58), codici (57, «codici standard WMS» per l'utente) e backup completo (59).
 
 | Difetto | Dove leggerlo |
 | --- | --- |

@@ -89,6 +89,9 @@ il codice BIN/LOC e «i codici di adesso sono sbagliati»; l'EAN non c'è. I can
 
 Quale di questi intende l'utente va chiesto a lui: questa nota non sceglie.
 
+**Risposta dell'utente del 3/12**: «usa quelli standard» dei WMS. Piano nel ticket 57 di `funzionalita/map-7-urgenti.md`: SKU `ART-00001`, ubicazione BIN `A-01-03-02` (zona-corsia-scaffale-livello), magazzino `MAG-01`, categoria `CAT-001`, EAN-13 con cifra di controllo; formati modificabili; un codice già stampato si registra a mano o con lo Scanner («Registra questo codice»); i codici già dati non cambiano.
+
+
 ## Decisioni prese
 
 **Dell'utente**

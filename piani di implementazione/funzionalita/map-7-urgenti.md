@@ -29,7 +29,7 @@ Scanner), e i difetti urgenti dell'elenco. Documenti aggiornati; merge su `main`
 
 ## Stato (3/12 sera)
 
-- **55 fatto** (`8f13cc1`, `23a34e1`): provato sul web; sul Poco con l'APK nuovo (vedi CRONOLOGIA). Foto e messaggio perso: non riprodotti, cause possibili chiuse.
+- **55 fatto** (`8f13cc1`, `23a34e1`): provato sul web e sul Poco (APK `23a34e1`, chat nei due sensi compresa; vedi CRONOLOGIA). Foto e messaggio perso: non riprodotti, cause possibili chiuse.
 - **56 chiuso senza codice**: i campi collegati salvano già l'id (VAL, 23/11). Simile aperto: Posizioni e Categorie collegate salvano il nome.
 - **59, 57, 58 da fare** in questo ordine, in una sessione nuova.
 

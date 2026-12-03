@@ -8,7 +8,7 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 
 - Editor del campo in ordine fisso; campo Foto con Galleria e Fotocamera; chi ha fatto la cosa nella Scheda e nel PDF; avatar con la foto in Home e Cronologia; un solo campo «Altezza» per chi aveva Arredamento; la chat conferma un messaggio solo dopo averlo salvato.
 - Tipo di pelle: già a posto nel codice dal 23/11. Mappa 7 con le decisioni dell'utente su backup, import e codici; da fare: backup completo, codici WMS, import.
-- tsc 0, jest 992 superati; provato sul web; APK sul Poco (vedi CRONOLOGIA).
+- tsc 0, jest 992 superati; provato sul web; prova sul Poco in CRONOLOGIA.
 
 ## 2026-12-03 — Vault per area e grafo del codice
 

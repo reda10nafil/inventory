@@ -11,10 +11,10 @@ sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b
 
 Ordine al 3 dicembre 2026.
 
-1. **Difetti urgenti scelti dall'utente** (uno alla volta, col suo sì sull'ordine): import dei prodotti che non funziona ([[Area 06 - Import export e backup]]); editor dei campi con i pezzi che si scambiano e anteprima del campo Foto ([[Area 01 - Campi e moduli]]); codici sbagliati ed EAN, da chiarire con l'utente ([[Area 04 - Codici etichette NFC e scanner]]); operatore assente nella Cronologia ([[Area 17 - Cronologia]]); foto del profilo ([[Area 13 - Team operatori e profilo]]); messaggio perso sul Poco ([[Area 11 - Chat]]).
+1. **Difetti urgenti, mappa 7** (`piani di implementazione/funzionalita/map-7-urgenti.md`): sul ramo `claude/admiring-murdock-622b10` sono fatti editor dei campi, campo Foto, autore nella Scheda, avatar, due «Altezza», conferma della chat dopo il salvataggio (ticket 55); Tipo di pelle già a posto (56). **Prossimo: backup completo con ripristino e intervalli (59), poi codici WMS standard (57), poi import rifatto (58).** Merge su `main` col sì dell'utente.
 2. **Rete del team, resto**: quattro difetti noti, prove con tre telefoni, strada internet col nuovo APK ([[Area 15 - Rete e telefoni]]).
-3. **Backup automatico a programma** (ticket 54, scelto dall'utente il 2/12 per dopo la chat) e **primo avvio** di un telefono nuovo (ACC3).
+3. **Primo avvio** di un telefono nuovo (ACC3). Il backup automatico (ticket 54) è dentro il ticket 59 della mappa 7.
 4. Poi l'ordine di `piani di implementazione/funzionalita/map-4.md`.
-5. Rivedere con l'utente [[Syncro Flow - Decisioni da rivedere]] (322 scelte, mai riviste) e le 36 domande aperte.
+5. Rivedere con l'utente [[Syncro Flow - Decisioni da rivedere]] (329 scelte, mai riviste) e le 36 domande aperte.
 
 Fonti: [PROJECT.md](../PROJECT.md), [CHANGELOG.md](../CHANGELOG.md).
