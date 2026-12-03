@@ -4,8 +4,8 @@ kind: "panoramica"
 status: "active"
 project: "syncro-flow"
 type: "index"
-updated: "2026-12-03T09:58:55.999425+01:00"
-sources: {"AGENTS.md": "f4c19deb549eae82b6a05357eb5f87d189f4ad85b219ba04fedde5da89538e33", "CHANGELOG.md": "8400b4789167b0ada7461368c1f36b795401afe9f8bae02c640448cfa67193a8", "CLAUDE.md": "66f799e5b52e3407f58a053c2cacf9bd2cee37003b1378ceed584522677c476b", "PROJECT.md": "ebd6f6537976b90af212fc5d2fdabaf89ebf78984b672af9fc8f2dbce319ed1d", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
+updated: "2026-12-03T10:38:39.923824+01:00"
+sources: {"AGENTS.md": "f4c19deb549eae82b6a05357eb5f87d189f4ad85b219ba04fedde5da89538e33", "CHANGELOG.md": "8400b4789167b0ada7461368c1f36b795401afe9f8bae02c640448cfa67193a8", "CLAUDE.md": "66f799e5b52e3407f58a053c2cacf9bd2cee37003b1378ceed584522677c476b", "PROJECT.md": "3aee6c235cdef6696af67149035109a07fbaaea3c265c5f3236240f6f1e16974", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
 ---
 # Syncro Flow - Mappa
 
