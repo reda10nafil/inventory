@@ -106,8 +106,10 @@ export function logTouch(x: number, y: number): void {
   logEvent('tocco', `x=${Math.round(x)} y=${Math.round(y)} pagina=${page ?? '?'}`);
 }
 
-/** Cambio di pagina di React Navigation (la pagina più interna): nome e parametri (codici dell'inventario, tagliati). */
-export function logPage(state: any): void {
+/** Cambio di pagina di React Navigation (la pagina più interna): nome e parametri (codici dell'inventario, tagliati).
+ *  `fresh` = navigazione appena montata (app riaperta): si scrive anche se è uguale all'ultima pagina scritta. */
+export function logPage(state: any, fresh = false): void {
+  if (fresh) { page = undefined; lastParams = ''; }
   let route = state?.routes?.[state?.index ?? 0];
   while (route?.state?.routes) route = route.state.routes[route.state.index ?? 0];
   const name: string | undefined = route?.name;

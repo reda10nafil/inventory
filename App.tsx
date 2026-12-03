@@ -6,7 +6,7 @@ import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-c
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import * as NavigationBar from 'expo-navigation-bar';
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import type { Theme as NavigationTheme } from '@react-navigation/native';
 import { InventoryProvider } from './contexts/InventoryContext';
 import { LocationsProvider } from './contexts/LocationsContext';
@@ -34,6 +34,9 @@ import { AutoBackup } from './src/services/autoBackup';
 import { applyPendingRestore } from './utils/backupService';
 import { setRestartHandler } from './utils/appRestart';
 import { logPage, logTouch } from './utils/activityLog';
+
+// registro: la prima pagina (anche quella aperta da un link a app chiusa) non passa da onStateChange
+const navRef = createNavigationContainerRef();
 import type { GestureResponderEvent } from 'react-native';
 
 // BatteryMonitor — Fase 4: expo-battery -> react-native-device-info
@@ -150,7 +153,7 @@ function SignedInApp() {
                   <StoreNetworkProvider>
                   {/* CHAT2 (ticket 37): la chat cifrata vive sopra la navigazione (messaggi anche a Chat chiusa, non letti in Home) */}
                   <ChatProvider>
-                  <NavigationContainer linking={linking as any} fallback={null} theme={navTheme} onStateChange={logPage}>
+                  <NavigationContainer ref={navRef} linking={linking as any} fallback={null} theme={navTheme} onReady={() => logPage(navRef.getRootState(), true)} onStateChange={(state) => logPage(state)}>
                     <RootNavigator />
                   </NavigationContainer>
                   {/* 3/12: alla prima apertura dopo installazione o aggiornamento, i permessi che mancano */}
