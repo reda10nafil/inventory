@@ -22,6 +22,7 @@ import { useChat } from '../../../contexts/ChatContext';
 import { syncHub, type NetPeerView, type NetView } from '../../services/sync/hub';
 import { LANE_NAMES, type Lane } from '../../../utils/sync/lanes';
 import { TRAFFIC, TRAFFIC_NAMES, type Summary, type Traffic } from '../../../utils/sync/metrics';
+import { SpeedTestCard } from './SpeedTestCard';
 
 /** Palette categoriale (dataviz, slot 1-6), passi diversi per fondo chiaro e scuro. */
 const SERIES: Record<Traffic, [string, string]> = {
@@ -248,6 +249,8 @@ export default function TeamNetworkScreen() {
             <Text style={styles.hint}>Prodotti, Cronologia e impostazioni contano le modifiche (un campo di una scheda); chat, foto e controllo contano i pacchetti.</Text>
           </View>
         </View>
+
+        <SpeedTestCard peers={view.peers} nameOf={nameOf} />
 
         <View style={[styles.card, view.netHeld && styles.warn]} testID="rete-capacita">
           <Text style={styles.cardTitle}>Quanto regge</Text>

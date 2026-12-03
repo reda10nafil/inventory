@@ -196,6 +196,12 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
       if (lane === LANE.media || !d.netUsable() || !chat.netOk(peer, 'msg')) return false;
       return d.transport.post(inboxTopic(peer), env, 'sync', lane);
     },
+    // prova di velocità (3/12): solo sulla strada chiesta
+    sendVia: (peer: PeerId, env: Envelope, lane: Lane, via: Via) => {
+      if (via === 'lan') return !!d.lan()?.sendSync(peer, env, lane);
+      if (!d.netUsable() || !chat.netOk(peer, 'msg')) return false;
+      return d.transport.post(inboxTopic(peer), env, 'sync', lane);
+    },
     metrics: syncHub.metrics,
     stats: () => {
       const lanQ = d.lan()?.queues();

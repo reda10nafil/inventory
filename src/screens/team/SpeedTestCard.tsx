@@ -1,0 +1,160 @@
+// Prova di velocità della rete del team (3 dicembre 2026), nella schermata «Rete del team»: andata e ritorno e
+// velocità verso ogni collega, sul Wi-Fi e su internet, e andata e ritorno verso il modem con la velocità del
+// collegamento Wi-Fi. Componenti da libreria: la scelta della strada è `@react-native-segmented-control`, il pulsante
+// è `Button` (pressto), l'esito è un toast (sonner-native, da `utils/feedback`).
+// - Wi-Fi: 10 pacchetti minuscoli uno dopo l'altro, poi 8 pacchetti da 30.000 caratteri insieme (circa 320 KB).
+// - Internet: 5 pacchetti minuscoli e 3 da 30.000 caratteri: passano da Supabase e contano nel piano (circa 16
+//   messaggi e 120 KB per collega), per questo la scelta va fatta apposta.
+// - Modem: il telefono chiede ad Android l'indirizzo del modem e lo «pinga» 10 volte; sul web e con l'APK di prima
+//   non si può.
+import React, { useState } from 'react';
+import { Platform, View } from 'react-native';
+import SegmentedControl from '@react-native-segmented-control/segmented-control';
+import { Button } from '../../../components/ui/Button';
+import { Text } from '../../../components/ui/Text';
+import { cardSurface } from '../../../components/ui/surfaces';
+import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
+import { toast } from '../../../utils/feedback';
+import { summary } from '../../../utils/sync/metrics';
+import type { Via } from '../../../utils/sync/engine';
+import { syncHub, type NetPeerView } from '../../services/sync/hub';
+import { pingGateway } from '../../services/chat/teamLink';
+
+type Pick = 'lan' | 'net' | 'both';
+const PICKS: { id: Pick; label: string }[] = [
+  { id: 'lan', label: 'Wi-Fi' },
+  { id: 'net', label: 'Internet' },
+  { id: 'both', label: 'Tutte e due' },
+];
+const PLAN: Record<Via, { count: number; bulk: number; size: number }> = {
+  lan: { count: 10, bulk: 8, size: 30_000 },
+  net: { count: 5, bulk: 3, size: 30_000 },
+};
+
+interface Result { id: string; name: string; via: Via | 'modem'; p50: number | null; max: number | null; lost: number; mbps: number | null; note?: string }
+
+const msText = (x: number | null) => (x === null ? '—' : x < 10 ? `${x.toFixed(1)} ms` : `${Math.round(x)} ms`);
+
+/** Velocità del collegamento Wi-Fi detta da Android (NetInfo), se c'è. */
+async function wifiLink(): Promise<string | null> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const NetInfo = require('@react-native-community/netinfo').default;
+    const s = await NetInfo.fetch();
+    const d = s?.details ?? {};
+    if (s?.type !== 'wifi') return null;
+    const parts = [
+      typeof d.linkSpeed === 'number' && `collegamento ${d.linkSpeed} Mbit/s`,
+      typeof d.rxLinkSpeed === 'number' && `in arrivo ${d.rxLinkSpeed}`,
+      typeof d.txLinkSpeed === 'number' && `in partenza ${d.txLinkSpeed}`,
+      typeof d.frequency === 'number' && `${(d.frequency / 1000).toFixed(1)} GHz`,
+      typeof d.strength === 'number' && `segnale ${d.strength}%`,
+    ].filter(Boolean);
+    return parts.length ? parts.join(' · ') : null;
+  } catch { return null; }
+}
+
+export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf: (id: string) => string }) {
+  const t = useTheme();
+  const styles = useStyles();
+  const [pick, setPick] = useState<Pick>('lan');
+  const [running, setRunning] = useState(false);
+  const [results, setResults] = useState<Result[]>([]);
+  const [step, setStep] = useState('');
+
+  const run = async () => {
+    const engine = syncHub.engine;
+    if (!engine) { toast.warning('Rete del team spenta', 'La prova parte quando la rete del team è accesa.'); return; }
+    setRunning(true);
+    const out: Result[] = [];
+    setResults([]);
+    try {
+      const ways: Via[] = pick === 'both' ? ['lan', 'net'] : [pick];
+      if (ways.includes('lan')) {
+        setStep('Modem…');
+        const gw = await pingGateway(10);
+        const link = await wifiLink();
+        if (gw) {
+          const ok = gw.rtt.filter((x): x is number => x !== null);
+          const s = summary(ok);
+          out.push({ id: 'modem', name: `Modem (${gw.host})`, via: 'modem', p50: ok.length ? s.p50 : null, max: ok.length ? s.max : null, lost: gw.rtt.length - ok.length, mbps: null, note: link ?? undefined });
+        } else {
+          out.push({ id: 'modem', name: 'Modem', via: 'modem', p50: null, max: null, lost: 0, mbps: null, note: Platform.OS === 'web' ? 'non disponibile sul computer' : 'non disponibile (serve l\'app aggiornata e il Wi-Fi)' });
+        }
+        setResults([...out]);
+      }
+      for (const via of ways) {
+        // sul Wi-Fi chi è collegato adesso; su internet chiunque si senta (anche se ora passa dal Wi-Fi): se non c'è il
+        // permesso la prova non parte e lo dice
+        const targets = peers.filter((p) => (via === 'lan' ? p.route === 'lan' : p.route !== null || !!p.bridge));
+        if (!targets.length) out.push({ id: `none-${via}`, name: via === 'lan' ? 'Nessun collega sul Wi-Fi' : 'Nessun collega su internet', via, p50: null, max: null, lost: 0, mbps: null });
+        for (const p of targets) {
+          setStep(`${nameOf(p.id)}, ${via === 'lan' ? 'Wi-Fi' : 'internet'}…`);
+          const r = await engine.speedTest(p.id, via, PLAN[via]);
+          const s = summary(r.rtt);
+          out.push({
+            id: `${p.id}-${via}`, name: nameOf(p.id), via, p50: r.rtt.length ? s.p50 : null, max: r.rtt.length ? s.max : null, lost: r.lost, mbps: r.mbps,
+            ...(!r.rtt.length && { note: 'nessuna risposta (strada assente o app di prima)' }),
+          });
+          setResults([...out]);
+        }
+      }
+      const answered = out.filter((r) => r.p50 !== null).length;
+      if (answered) toast.success('Prova finita', `${answered} risposte su ${out.length}.`); else toast.warning('Nessuna risposta', 'Nessun collega o modem ha risposto.');
+    } catch {
+      toast.error('Prova non riuscita', 'Riprova tra poco.');
+    } finally {
+      setStep('');
+      setRunning(false);
+    }
+  };
+
+  const top = Math.max(1, ...results.map((r) => r.mbps ?? 0));
+  return (
+    <View style={styles.card} testID="rete-velocita">
+      <Text style={styles.title}>Prova di velocità</Text>
+      <Text style={styles.hint}>
+        Andata e ritorno e velocità verso ogni collega e verso il modem. Su internet passa da Supabase e conta nel piano
+        (circa 16 messaggi e 120 KB per collega).
+      </Text>
+      <SegmentedControl
+        values={PICKS.map((p) => p.label)}
+        selectedIndex={PICKS.findIndex((p) => p.id === pick)}
+        onChange={(e) => setPick(PICKS[e.nativeEvent.selectedSegmentIndex]?.id ?? 'lan')}
+        enabled={!running}
+        appearance={t.dark ? 'dark' : 'light'}
+      />
+      <Button label={running ? (step || 'Prova in corso…') : 'Avvia la prova'} icon="speed" onPress={run} loading={running} />
+      {results.map((r) => (
+        <View key={r.id} style={styles.row} accessible accessibilityLabel={`${r.name}, ${r.via === 'modem' ? 'modem' : r.via === 'lan' ? 'Wi-Fi' : 'internet'}: andata e ritorno ${msText(r.p50)}`}>
+          <View style={styles.rowTop}>
+            <Text style={styles.name} numberOfLines={1}>{r.name}</Text>
+            <Text style={styles.tag}>{r.via === 'modem' ? 'Modem' : r.via === 'lan' ? 'Wi-Fi' : 'Internet'}</Text>
+          </View>
+          {r.p50 !== null ? (
+            <Text style={styles.value}>
+              {`andata e ritorno ${msText(r.p50)} (peggiore ${msText(r.max)})${r.lost ? `, ${r.lost} senza risposta` : ''}${r.mbps !== null ? ` · ${r.mbps} Mbit/s` : ''}`}
+            </Text>
+          ) : null}
+          {r.mbps !== null && (
+            <View style={styles.track}><View style={[styles.fill, { width: `${(r.mbps / top) * 100}%` }]} /></View>
+          )}
+          {r.note ? <Text style={styles.hint}>{r.note}</Text> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((t) => ({
+  card: { ...cardSurface(t), padding: 16, gap: 10 },
+  title: { fontSize: 17, lineHeight: 22, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  hint: { fontSize: 12.5, lineHeight: 17, color: t.colors.textMuted },
+  row: { gap: 4, paddingTop: 6 },
+  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  name: { flex: 1, fontSize: 15, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  tag: { fontSize: 12.5, color: t.colors.textSecondary },
+  value: { fontSize: 14, lineHeight: 20, color: t.colors.textSecondary },
+  track: { height: 6, borderRadius: 3, backgroundColor: t.colors.borderLight, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: t.colors.accent },
+}));

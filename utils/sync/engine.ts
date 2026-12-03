@@ -62,6 +62,8 @@ export interface SyncDeps {
   route: (peer: PeerId) => Route;
   /** consegna una busta a un collega sulla sua strada diretta, nella corsia data; true se partita */
   send: (peer: PeerId, env: Envelope, lane: Lane) => Promise<boolean> | boolean;
+  /** come `send`, ma solo su quella strada (prova di velocità); assente: la prova non si fa */
+  sendVia?: (peer: PeerId, env: Envelope, lane: Lane, via: Via) => Promise<boolean> | boolean;
   /** la chat può passare da internet tra queste due persone (regola del ponte per la chat, D6) */
   chatNetOk: (a: PeerId, b: PeerId) => boolean;
   /** modifiche arrivate da mettere nella schermata (`info`: da chi, da dove e i tempi di chi riceve, per le misure) */
@@ -360,6 +362,9 @@ export class SyncEngine {
       case 'fno': if (this.wants.get(p.u)?.asked === from) this.askFile(p.u); break;
       case 'fok': this.onFileOk(from, p.u); break;
       case 'fgo': this.onFileGo(from, p.u, p.to); break;
+      // prova di velocità: risposta subito, sulla stessa strada chiesta
+      case 'sp': void this.post(from, { t: 'sq', a: p.a, b: p.z?.length ?? 0 }, LANE.control, p.k); break;
+      case 'sq': this.probes.get(p.a)?.(mono()); break;
     }
     if (first && p.t !== 'have') this.sendHave(from, true);
   }
@@ -751,16 +756,62 @@ export class SyncEngine {
     for (const [k, n] of by) m.traffic(k, dir, n);
   }
 
-  private async post(peer: PeerId, body: Body<SyncPayload>, lane: Lane): Promise<boolean> {
+  private async post(peer: PeerId, body: Body<SyncPayload>, lane: Lane, via?: Via): Promise<boolean> {
     const key = this.key(peer);
     if (!key) return false;
+    if (via && !this.d.sendVia) return false;
     if (body.t !== 'ops') this.d.metrics?.traffic(packetKind(body.t), 'out');
     try {
       const text = JSON.stringify({ ...body, s: this.d.myId, r: peer });
       if (utf8Bytes(text).length > SYNC_LIMITS.payload + 2_000) return false;
       const { n, c } = seal(text, key, this.d.random);
-      return (await this.d.send(peer, { v: 1, f: this.d.myId, n, c }, lane)) === true;
+      const env = { v: 1 as const, f: this.d.myId, n, c };
+      return (await (via ? this.d.sendVia!(peer, env, lane, via) : this.d.send(peer, env, lane))) === true;
     } catch { return false; }
+  }
+
+  // -------------------------------------------------------------------------
+  // Prova di velocità (3/12, schermata «Rete del team»)
+  // -------------------------------------------------------------------------
+  private readonly probes = new Map<number, (at: number) => void>();
+  private probeSeq = 0;
+
+  /** Un pacchetto di prova verso un collega su quella strada; ms fino alla risposta, o null se non torna in tempo. */
+  private probeOnce(peer: PeerId, via: Via, pad: string, timeoutMs: number): Promise<number | null> {
+    const a = ++this.probeSeq;
+    const t0 = mono();
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => { this.probes.delete(a); resolve(null); }, timeoutMs);
+      this.probes.set(a, (at) => { clearTimeout(timer); this.probes.delete(a); resolve(at - t0); });
+      void this.post(peer, { t: 'sp', a, k: via, ...(pad && { z: pad }) }, pad ? LANE.bulk : LANE.control, via).then((ok) => {
+        if (!ok) { clearTimeout(timer); this.probes.delete(a); resolve(null); }
+      });
+    });
+  }
+
+  /**
+   * Prova di velocità verso un collega su una strada: `count` andate e ritorno con un pacchetto minuscolo, poi `bulk`
+   * pacchetti da `size` caratteri tutti insieme (velocità: byte cifrati sul filo ÷ tempo fino all'ultima risposta,
+   * meno un'andata e ritorno). Un'app di prima non risponde: tutto null.
+   */
+  async speedTest(peer: PeerId, via: Via, o: { count: number; bulk: number; size: number; timeoutMs?: number }): Promise<{ rtt: number[]; lost: number; mbps: number | null }> {
+    const timeoutMs = o.timeoutMs ?? 3_000;
+    const rtt: number[] = [];
+    let lost = 0;
+    for (let i = 0; i < o.count; i += 1) {
+      const r = await this.probeOnce(peer, via, '', timeoutMs);
+      if (r === null) lost += 1; else rtt.push(r);
+    }
+    if (!rtt.length || !o.bulk) return { rtt, lost, mbps: null };
+    const pad = 'x'.repeat(Math.min(o.size, SYNC_LIMITS.payload - 1_000));
+    const t0 = mono();
+    const done = await Promise.all(Array.from({ length: o.bulk }, () => this.probeOnce(peer, via, pad, timeoutMs * 4)));
+    const ok = done.filter((x): x is number => x !== null);
+    if (!ok.length) return { rtt, lost, mbps: null };
+    // la busta chiusa: base64 del testo cifrato, circa 4/3 del testo
+    const wire = ok.length * Math.ceil((pad.length + 200) * 4 / 3);
+    const secs = Math.max(0.001, (mono() - t0 - Math.min(...rtt)) / 1000);
+    return { rtt, lost, mbps: Math.round(((wire * 8) / secs / 1e6) * 10) / 10 };
   }
 }
 

@@ -2,7 +2,7 @@
 // Senza il modulo (web, iOS, APK vecchio) non fa niente e lo dice con `teamLinkAvailable`.
 import { DeviceEventEmitter, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 
-const mod: { start(title: string, text: string): Promise<boolean>; stop(): Promise<boolean> } | undefined =
+const mod: { start(title: string, text: string): Promise<boolean>; stop(): Promise<boolean>; gateway?(): Promise<string | null>; pingHost?(host: string, count: number): Promise<number[]> } | undefined =
   Platform.OS === 'android' ? NativeModules.SyncroTeamLink : undefined;
 
 export const teamLinkAvailable = !!mod;
@@ -34,4 +34,16 @@ export async function askNotificationPermission(): Promise<void> {
     const perm = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
     if (perm && !(await PermissionsAndroid.check(perm))) await PermissionsAndroid.request(perm);
   } catch { /* niente avviso, il servizio va lo stesso */ }
+}
+
+/** Prova di velocità verso il modem (3/12): indirizzo e andate e ritorno in ms (null: non risponde). Senza il modulo
+ *  (web, APK di prima) null. */
+export async function pingGateway(count: number): Promise<{ host: string; rtt: (number | null)[] } | null> {
+  if (!mod?.gateway || !mod.pingHost) return null;
+  try {
+    const host = await mod.gateway();
+    if (!host) return null;
+    const out = await mod.pingHost(host, count);
+    return { host, rtt: out.map((x) => (x < 0 ? null : x)) };
+  } catch { return null; }
 }

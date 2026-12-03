@@ -50,6 +50,10 @@ export type SyncPayload = Base & (
   | { t: 'fok'; u: string }
   /** foto: sono occupato a darla, chiedila a `to`, che ce l'ha già */
   | { t: 'fgo'; u: string; to: PeerId }
+  /** prova di velocità (3/12): `a` numero della prova, `k` strada su cui rispondere, `z` riempitivo (per la velocità) */
+  | { t: 'sp'; a: number; k: 'lan' | 'net'; z?: string }
+  /** risposta alla prova: stessa `a`, byte del riempitivo arrivati */
+  | { t: 'sq'; a: number; b: number }
 );
 
 export const SYNC_LIMITS = {
@@ -189,6 +193,16 @@ export function parseSyncPayload(json: string): SyncPayload | null {
       return isAppFileUri(r.u) ? { ...base, t: r.t, u: r.u } : null;
     case 'fgo':
       return isAppFileUri(r.u) && isPeerId(r.to) ? { ...base, t: 'fgo', u: r.u, to: r.to } : null;
+    case 'sp': {
+      const a = num(r.a, Number.MAX_SAFE_INTEGER);
+      if (a === null || (r.k !== 'lan' && r.k !== 'net') || (r.z !== undefined && (typeof r.z !== 'string' || r.z.length > SYNC_LIMITS.payload))) return null;
+      return { ...base, t: 'sp', a, k: r.k, ...(typeof r.z === 'string' && { z: r.z }) };
+    }
+    case 'sq': {
+      const a = num(r.a, Number.MAX_SAFE_INTEGER);
+      const b = num(r.b, 1e7);
+      return a === null || b === null ? null : { ...base, t: 'sq', a, b };
+    }
     case 'fpart': {
       const { i, n, d } = r;
       if (!isAppFileUri(r.u) || typeof d !== 'string' || d.length > SYNC_LIMITS.chunk || !B64.test(d)) return null;

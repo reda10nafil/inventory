@@ -45,6 +45,13 @@ class Net {
         if (this.filter(name, to.name, lane)) this.queue.push(() => to.engine.receive(env, via));
         return true;
       },
+      sendVia: (peer, env, lane, via) => {
+        const to = this.byId(peer);
+        if (this.route(name, to.name) !== via) return false;
+        this.lanes.push({ from: name, to: to.name, lane });
+        this.queue.push(() => to.engine.receive(env, via));
+        return true;
+      },
       chatNetOk: () => this.chatNet,
       metrics: phone.metrics,
       stats: () => ({ q: [0, 0, 0, 0, 0, 0], w: 0 }),
@@ -217,6 +224,21 @@ describe('motore della rete del team', () => {
       C.engine.wantFile(far);
       await settle(net);
       expect(C.files.has(far)).toBe(false);
+    });
+
+    it('prova di velocità: andata e ritorno e velocità sulla strada chiesta; senza quella strada niente', async () => {
+      const { net, S, P } = three();
+      net.link('S', 'P', 'lan');
+      const run = S.engine.speedTest(P.id, 'lan', { count: 4, bulk: 3, size: 30_000, timeoutMs: 500 });
+      let done = false;
+      void run.then(() => { done = true; });
+      for (let k = 0; k < 200 && !done; k += 1) { net.flush(); await new Promise((r) => setTimeout(r, 1)); }
+      const r = await run;
+      expect(r.rtt).toHaveLength(4);
+      expect(r.lost).toBe(0);
+      expect(r.mbps).toBeGreaterThan(0);
+      const none = await S.engine.speedTest(P.id, 'net', { count: 2, bulk: 1, size: 1_000, timeoutMs: 50 });
+      expect(none).toEqual({ rtt: [], lost: 2, mbps: null });
     });
 
     it('percorsi non validi non si chiedono né si scrivono', () => {
