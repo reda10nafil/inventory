@@ -74,6 +74,8 @@ class MainActivity : ReactActivity() {
     val uri = Uri.Builder().scheme("syncroflow").authority("nfc").apply {
       if (!uid.isNullOrEmpty()) appendQueryParameter("uid", uid)
       if (!text.isNullOrEmpty()) appendQueryParameter("text", text)
+      // ogni tag è una lettura nuova, anche se la pagina di quello prima è ancora aperta (getId in RootNavigator)
+      appendQueryParameter("t", System.currentTimeMillis().toString())
     }.build()
     return Intent(Intent.ACTION_VIEW, uri, this, MainActivity::class.java)
   }

@@ -88,7 +88,7 @@ export type RootStackParamList = {
   QuickTag: undefined;
   Count: undefined;
   /** 3/12: tag avvicinato ad app chiusa (`syncroflow://nfc?uid=…&text=…`, da MainActivity) */
-  NfcOpen: { uid?: string; text?: string } | undefined;
+  NfcOpen: { uid?: string; text?: string; t?: string } | undefined;
   NotFound: undefined;
 };
 
@@ -164,7 +164,7 @@ export default function RootNavigator() {
       <Stack.Screen name="ScanSell" component={ScanSellScreen} options={{ headerShown: false }} />
       <Stack.Screen name="QuickTag" component={QuickTagScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Count" component={CountScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="NfcOpen" component={NfcOpenScreen} options={{ headerShown: false, animation: 'none' }} />
+      <Stack.Screen name="NfcOpen" component={NfcOpenScreen} getId={({ params }) => params?.t} options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="NotFound" component={NotFoundScreen} options={{ headerShown: false }} />
     </Stack.Navigator>
   );
