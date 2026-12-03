@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/CRONOLOGIA.md": {
-    "mtime": 1796332720.5020974,
-    "seen": 1796332762.889358,
-    "ast_hash": "b4af2e865dd4cb795e69a0164f7f38d5",
+    "mtime": 1796334197.1774178,
+    "seen": 1796334235.8668108,
+    "ast_hash": "f21588637b1dd51d613363ef343eac55",
     "semantic_hash": ""
   },
   "piani di implementazione/PIANO_IMPLEMENTAZIONE.md": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/DECISIONI_DA_RIVEDERE.md": {
-    "mtime": 1796332720.504123,
-    "seen": 1796332762.889358,
-    "ast_hash": "97d1cd3ccb4d504407a8665958d6492f",
+    "mtime": 1796334197.1754174,
+    "seen": 1796334235.8668108,
+    "ast_hash": "c973a1e3e911814de0fa9350b7620dcb",
     "semantic_hash": ""
   },
   "piani di implementazione/NOTTE_22_23.md": {
@@ -3948,9 +3948,9 @@
     "semantic_hash": ""
   },
   "android/app/src/main/java/com/redako35/syncroflow/teamlink/TeamLinkService.kt": {
-    "mtime": 1796329513.8210452,
-    "seen": 1796332762.889358,
-    "ast_hash": "ae4081d82e6023984397417cffc1e126",
+    "mtime": 1796333344.671148,
+    "seen": 1796334235.8104637,
+    "ast_hash": "ad9dc9ee5334b51c6ec505412d2eab37",
     "semantic_hash": ""
   },
   "components/LayoutCanvas.tsx": {
@@ -4518,9 +4518,9 @@
     "semantic_hash": ""
   },
   "__tests__/syncLoad.test.ts": {
-    "mtime": 1796329513.7473123,
-    "seen": 1796332762.889358,
-    "ast_hash": "67687d1c79d7b4a8b671718e7ce84296",
+    "mtime": 1796334102.4422276,
+    "seen": 1796334235.8079553,
+    "ast_hash": "095c48d8963cbe4d25ff95c0f2beb581",
     "semantic_hash": ""
   },
   "__tests__/syncNetQueue.test.ts": {
@@ -4692,15 +4692,15 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796329513.7066026,
-    "seen": 1796332762.889358,
-    "ast_hash": "f6830a1e73a538bfff084bd9250a0a1b",
+    "mtime": 1796334208.2692955,
+    "seen": 1796334235.8598087,
+    "ast_hash": "8422b97f72233fd6f67be8940f6febc9",
     "semantic_hash": ""
   },
   "PROJECT.md": {
-    "mtime": 1796329513.7076025,
-    "seen": 1796332762.889358,
-    "ast_hash": "e1351e80617f387624ed7ad5e19f4e56",
+    "mtime": 1796334208.2692955,
+    "seen": 1796334235.8598087,
+    "ast_hash": "d82a079b068d7f39b8c71a986bd48730",
     "semantic_hash": ""
   },
   "_memoria/00 - Inbox/00 - Inbox.md": {
@@ -4794,9 +4794,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/rete-resoconto.md": {
-    "mtime": 1796331895.6425493,
-    "seen": 1796332762.889358,
-    "ast_hash": "825dafdbedf14cdf278ccd5d4a399b1a",
+    "mtime": 1796334197.1734176,
+    "seen": 1796334235.874812,
+    "ast_hash": "283487836dd4fa5f0da14aa5fce74e6e",
     "semantic_hash": ""
   },
   "_memoria/03 - Resources/Grafo del codice.md": {
@@ -4896,9 +4896,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 15 - Rete e telefoni.md": {
-    "mtime": 1796332720.5051012,
-    "seen": 1796332762.889358,
-    "ast_hash": "673298495f477abab48cbfd95d092cc4",
+    "mtime": 1796334197.1784174,
+    "seen": 1796334235.8628094,
+    "ast_hash": "734fe5243fc110c5df4c2ebd1414c883",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 16 - Accesso cloud e primo avvio.md": {
@@ -4956,9 +4956,9 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Decisioni da rivedere.md": {
-    "mtime": 1796332720.504123,
-    "seen": 1796332762.889358,
-    "ast_hash": "64a3a3a22c25463b12a023b9ac4229c1",
+    "mtime": 1796334197.1784174,
+    "seen": 1796334235.8638082,
+    "ast_hash": "b9b2f5755a6ba11669615d35c4d8af70",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Panoramica.md": {
