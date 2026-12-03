@@ -27,6 +27,7 @@ export const PARENT_TAB: Record<string, 'index' | 'automations' | 'settings'> = 
   SettingsTrash: 'settings',
   SettingsShare: 'settings',
   SettingsAppearance: 'settings',
+  SettingsPermissions: 'settings',
   SettingsSector: 'settings',
   SettingsNetwork: 'settings', // Impostazioni › Persone e telefoni › Rete del negozio (RETE0)
   SettingsTeam: 'settings', // indirizzo vecchio della Rete del negozio (RETE0: stessa schermata)

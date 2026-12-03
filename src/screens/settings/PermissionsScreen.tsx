@@ -3,7 +3,7 @@
 // l'installazione o un aggiornamento, se manca qualcosa di importante (`PermissionsPrompt` in App.tsx), e resta in
 // Impostazioni › Permessi del telefono. Tornando nell'app le righe si aggiornano da sole.
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, Pressable, ScrollView, View } from 'react-native';
+import { AppState, BackHandler, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -33,8 +33,9 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [state, setState] = useState<PermState | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
-  const refresh = useCallback(() => { void readPermissions().then(setState); }, []);
+  const refresh = useCallback(() => { void readPermissions().then((s) => { setState(s); setLoaded(true); }); }, []);
   useEffect(() => {
     refresh();
     // dalla pagina del telefono si torna qui: si rilegge cosa è acceso
@@ -43,7 +44,14 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
   }, [refresh]);
 
   const left = state ? missing(state, ROWS.map((r) => r.key)).length : 0;
-  const finish = () => { void markPermissionsSeen(state); onDone?.(); };
+  // «Più tardi» anche prima che lo stato sia letto: si segna lo stesso come vista
+  const finish = () => { void (state ? markPermissionsSeen(state) : readPermissions().then(markPermissionsSeen)); onDone?.(); };
+  useEffect(() => {
+    if (!first) return;
+    // Indietro sulla schermata d'avvio vale «Più tardi» (sotto c'è la navigazione dell'app)
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { finish(); return true; });
+    return () => sub.remove();
+  });
 
   return (
     <View style={styles.container}>
@@ -55,7 +63,7 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
           del telefono, accendi e torna qui.
         </Text>
 
-        {!state && <Text style={styles.note}>Su questo dispositivo non ci sono permessi da dare.</Text>}
+        {loaded && !state && <Text style={styles.note}>Su questo dispositivo non ci sono permessi da dare.</Text>}
 
         {state && ROWS.map((r) => {
           const on = state[r.key];
