@@ -1,6 +1,10 @@
 import { Alert, AppRegistry, Platform } from 'react-native';
 import App from './App';
 import { installWebAlert } from './utils/webAlert';
+import { installActivityLog } from './utils/activityLog';
+
+// 3/12: registro attività (errori, stato, link, rete, battito dei timer): prima di tutto il resto
+installActivityLog();
 
 // Sul web Alert.alert di react-native-web è vuoto: conferme e avvisi diventano finestre del browser.
 if (Platform.OS === 'web') installWebAlert(Alert, window);

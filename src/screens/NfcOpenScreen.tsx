@@ -13,6 +13,7 @@ import { useCodeReader } from '../../hooks/useCodeReader';
 import { useCodeOpener } from '../../hooks/useCodeOpener';
 import { launchTag, readStep } from '../../utils/nfcTag';
 import { soundService } from '../../services/SoundService';
+import { logEvent } from '../../utils/activityLogCore';
 import { AppIcon } from '../../components/ui/AppIcon';
 import { Backdrop } from '../../components/ui/Backdrop';
 import { GradientFill } from '../../components/ui/GradientFill';
@@ -52,19 +53,19 @@ export default function NfcOpenScreen() {
   const goHome = () => router.push('/');
 
   // Log nel logcat (ReactNativeJS): per le prove sul telefono di che cosa arriva e che cosa si apre
-  useEffect(() => { console.log(`[nfc-apri] pagina aperta: uid=${params.uid ?? '-'} testo=${params.text ?? '-'} t=${params.t ?? '-'}`); }, []);
+  useEffect(() => { logEvent('nfc', `apri: pagina aperta: uid=${params.uid ?? '-'} testo=${params.text ?? '-'} t=${params.t ?? '-'}`); }, []);
 
   useEffect(() => {
     if (done.current) return;
     const result = step.kind === 'code' ? read(step.code) : null;
-    console.log(`[nfc-apri] lettura: ${step.kind === 'code' ? step.code : 'niente'} -> ${result?.status ?? '-'} (inventario ${ready ? 'pronto' : 'in caricamento'}, app ${active ? 'attiva' : 'non ancora attiva'})`);
+    logEvent('nfc', `apri: lettura: ${step.kind === 'code' ? step.code : 'niente'} -> ${result?.status ?? '-'} (inventario ${ready ? 'pronto' : 'in caricamento'}, app ${active ? 'attiva' : 'non ancora attiva'})`);
     // trovato o di più cose: si apre subito, come nello Scanner (chi annulla la scelta torna alla Home)
     if (result && (result.status === 'found' || result.status === 'ambiguous')) {
       if (!active) return;
       const opening = setTimeout(() => {
         if (done.current) return;
         done.current = true;
-        console.log(`[nfc-apri] apro ${result.status === 'found' ? `${result.kind} ${result.id}` : 'la scelta tra più cose'}`);
+        logEvent('nfc', `apri: apro ${result.status === 'found' ? `${result.kind} ${result.id}` : 'la scelta tra più cose'}`);
         answer(result, 'nfc', goHome);
       }, ACTIVE_DELAY_MS);
       return () => clearTimeout(opening);

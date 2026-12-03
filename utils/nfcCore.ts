@@ -14,6 +14,7 @@
 // - **Scrittura in un tocco** (NG14, decisione 2): `openForWrite` aspetta il tag e dice che cosa c'è (per la conferma
 //   del tag pieno), `write` scrive il messaggio intero una volta sola; la sessione si chiude sempre.
 // Restituisce solo dati: non vende, non sposta, non tocca i contesti (ticket 18).
+import { logEvent } from './activityLogCore';
 import type { NfcFailure, TagRecord } from './nfcTag';
 
 export interface NfcTagEvent { id?: string; ndefMessage?: TagRecord[] | null; techTypes?: string[] }
@@ -106,7 +107,8 @@ export function createNfcService(driver: NfcDriver): NfcService {
         await driver.registerTagEvent(SILENCER);
         registered = true;
         driver.onTag(null); // a riposo nessun ascoltatore: il tag arriva all'app e si scarta
-      } catch { registered = false; }
+        logEvent('nfc', 'silenziatore registrato');
+      } catch (e) { registered = false; logEvent('nfc', `silenziatore non registrato: ${String((e as any)?.message ?? e)}`); }
     })().finally(() => { applying = null; });
     return applying;
   };
@@ -216,6 +218,7 @@ export function createNfcService(driver: NfcDriver): NfcService {
     status,
 
     async setSilencer(on) {
+      logEvent('nfc', `silenziatore ${on ? 'acceso' : 'spento'} (richiesta)`);
       silencerWanted = on && driver.os === 'android';
       if (driver.os !== 'android') return; // su iOS registerTagEvent aprirebbe il pannello di sistema
       if (!on && !registered) return; // spento e mai acceso: niente da togliere, la libreria non si avvia
@@ -229,8 +232,11 @@ export function createNfcService(driver: NfcDriver): NfcService {
     async read(options) {
       if (busy) return { esito: 'occupato' };
       busy = true;
+      logEvent('nfc', 'lettura avviata');
       try {
-        return await readByRequest(options?.timeoutMs ?? NFC_TIMEOUT_MS);
+        const outcome = await readByRequest(options?.timeoutMs ?? NFC_TIMEOUT_MS);
+        logEvent('nfc', `lettura finita: ${outcome.esito}`);
+        return outcome;
       } finally {
         // Senza silenziatore il reader mode serviva solo a questa lettura (col silenziatore non si toglie mai)
         await releaseReader();
@@ -295,8 +301,10 @@ export function createNfcService(driver: NfcDriver): NfcService {
       const tag = writeTag;
       try {
         await driver.writeNdef(bytes);
+        logEvent('nfc', `scrittura riuscita (${bytes.length} byte)`);
         return { esito: 'scritto', id: tag.id ?? null };
       } catch (error) {
+        logEvent('nfc', `scrittura non riuscita: ${String((error as any)?.message ?? error)}`);
         return failure(error);
       } finally {
         await closeSession();

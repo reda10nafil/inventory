@@ -33,6 +33,8 @@ import { PermissionsPrompt } from './src/screens/settings/PermissionsScreen';
 import { AutoBackup } from './src/services/autoBackup';
 import { applyPendingRestore } from './utils/backupService';
 import { setRestartHandler } from './utils/appRestart';
+import { logPage, logTouch } from './utils/activityLog';
+import type { GestureResponderEvent } from 'react-native';
 
 // BatteryMonitor — Fase 4: expo-battery -> react-native-device-info
 import * as Battery from './src/lib/battery';
@@ -148,7 +150,7 @@ function SignedInApp() {
                   <StoreNetworkProvider>
                   {/* CHAT2 (ticket 37): la chat cifrata vive sopra la navigazione (messaggi anche a Chat chiusa, non letti in Home) */}
                   <ChatProvider>
-                  <NavigationContainer linking={linking as any} fallback={null} theme={navTheme}>
+                  <NavigationContainer linking={linking as any} fallback={null} theme={navTheme} onStateChange={logPage}>
                     <RootNavigator />
                   </NavigationContainer>
                   {/* 3/12: alla prima apertura dopo installazione o aggiornamento, i permessi che mancano */}
@@ -189,11 +191,17 @@ function RestoreGate({ children }: { children: React.ReactNode }) {
   return <React.Fragment key={generation}>{children}</React.Fragment>;
 }
 
+// 3/12: ogni tocco nel registro attività (coordinate e pagina) e per la misura della rete del team
+const onTouchEnd = (e: GestureResponderEvent) => {
+  markTouch();
+  logTouch(e.nativeEvent.pageX, e.nativeEvent.pageY);
+};
+
 export default function App() {
   // l'ultimo tocco sullo schermo: da lì parte la misura «dal tocco allo schermo» della rete del team (mappa 6)
   // 3/12: SafeAreaProvider senza `initialMetrics` non mostra niente finché il telefono non gli manda i margini dello
   // schermo. Riaperta l'app dopo averla chiusa dalle recenti (processo ancora vivo) restava bianca (Poco).
-  return <GestureHandlerRootView style={{ flex: 1 }} onTouchEndCapture={markTouch}><SafeAreaProvider initialMetrics={initialWindowMetrics}><RestoreGate><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider><FeedbackHost /></ThemeProvider></RestoreGate></SafeAreaProvider></GestureHandlerRootView>;
+  return <GestureHandlerRootView style={{ flex: 1 }} onTouchEndCapture={onTouchEnd}><SafeAreaProvider initialMetrics={initialWindowMetrics}><RestoreGate><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider><FeedbackHost /></ThemeProvider></RestoreGate></SafeAreaProvider></GestureHandlerRootView>;
 }
 
 const useStyles = makeStyles((t) => ({

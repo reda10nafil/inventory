@@ -8,6 +8,8 @@
 // Qui c'è solo la logica, senza React Native: coda, stati del pulsante (in corso, errore), tempi e chi disegna.
 // Il disegno è in `components/ui/Feedback.tsx`.
 
+import { logEvent } from './activityLogCore';
+
 export type ToastTone = 'success' | 'error' | 'info' | 'warning';
 
 export interface ToastAction {
@@ -147,6 +149,7 @@ export function createFeedback(timers: Timers = defaultTimers) {
   };
 
   function toast(input: ToastInput): number {
+    logEvent('toast', `${input.tone ?? 'info'}: ${input.title}${input.message ? ` — ${input.message}` : ''}`);
     const tone = input.tone ?? 'info';
     const text = `${input.title} ${input.message ?? ''}`;
     const duration = input.duration ?? toastDuration(text, { action: !!input.action, tone });

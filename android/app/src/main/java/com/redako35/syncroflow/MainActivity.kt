@@ -11,8 +11,22 @@ import android.util.Log
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
+import com.redako35.syncroflow.log.SyncroLog
 
 private const val TAG = "SyncroNfcLaunch"
+
+/** Righe dell'apertura da tag: nel registro attività (categoria `nfc`) e, come prima, col tag `SyncroNfcLaunch`. */
+private fun nfcLog(message: String) {
+  Log.i(TAG, message)
+  SyncroLog.log("nfc", message)
+}
+
+/** Un link per il registro: quelli del tag interi (codici dell'inventario), gli altri senza i valori (inviti). */
+internal fun safeLink(uri: Uri?): String = when {
+  uri == null -> "nessuno"
+  uri.scheme == "syncroflow" && uri.host == "nfc" -> uri.toString()
+  else -> "${uri.scheme}://${uri.host ?: ""}${uri.path ?: ""}" + (uri.queryParameterNames.takeIf { it.isNotEmpty() }?.joinToString(",", " campi=") ?: "")
+}
 
 class MainActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,14 +38,14 @@ class MainActivity : ReactActivity() {
       // 3/12: anche un tag di prima non deve riaprire il suo prodotto dalle app recenti
       intent?.let { if (isTagIntent(it)) setIntent(Intent(it).setAction(Intent.ACTION_MAIN).replaceExtras(Bundle())) }
     } else {
-      intent?.let { if (isTagIntent(it)) { Log.i(TAG, "tag ad app chiusa: si apre la sua cosa"); setIntent(tagLink(it)) } }
+      intent?.let { if (isTagIntent(it)) { nfcLog("tag ad app chiusa: si apre la sua cosa"); setIntent(tagLink(it)) } }
     }
-    Log.i(TAG, "onCreate: motore già acceso=${(application as? com.facebook.react.ReactApplication)?.reactHost?.currentReactContext != null} link=${intent?.data}")
+    nfcLog("onCreate: motore già acceso=${(application as? com.facebook.react.ReactApplication)?.reactHost?.currentReactContext != null} riaperta=$reopened azione=${intent?.action} link=${safeLink(intent?.data)}")
     super.onCreate(null)
   }
 
   override fun onDestroy() {
-    Log.i(TAG, "onDestroy")
+    nfcLog("onDestroy")
     super.onDestroy()
   }
 
@@ -54,13 +68,19 @@ class MainActivity : ReactActivity() {
   // Un link nuovo (un invito toccato in un messaggio) mentre l'attività esiste già. Se il sistema aveva chiuso l'app,
   // la parte JS non è ancora pronta a riceverlo come evento: lo diventa l'intent corrente, così all'avvio
   // `Linking.getInitialURL()` legge questo link e non quello vecchio (tolto in onCreate).
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    SyncroLog.log("attivita", "MainActivity fuoco=${hasFocus}")
+    super.onWindowFocusChanged(hasFocus)
+  }
+
   override fun onNewIntent(intent: Intent) {
+    SyncroLog.log("intent", "onNewIntent azione=${intent.action} link=${safeLink(intent.data)} fermata da davanti=$stoppedSinceFront")
     if (isTagIntent(intent)) {
       if (!stoppedSinceFront) {
-        Log.i(TAG, "tag con l'app davanti: ignorato")
+        nfcLog("tag con l'app davanti: ignorato")
         return
       }
-      Log.i(TAG, "tag con l'app in secondo piano: si apre la sua cosa")
+      nfcLog("tag con l'app in secondo piano: si apre la sua cosa")
       val link = tagLink(intent)
       super.onNewIntent(link)
       setIntent(link)
