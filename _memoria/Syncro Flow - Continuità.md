@@ -4,8 +4,8 @@ kind: "decisioni"
 status: "active"
 project: "syncro-flow"
 type: "reference"
-updated: "2026-12-03T13:40:16.232027+01:00"
-sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b966af7b7", "CHANGELOG.md": "8b2ddb0b865bd1101e0f6a66c5b78c1cf3a19ee9fe04ecdee1938752dc3328d4", "CLAUDE.md": "2235e48521dfa56ae761155190cad4f0a2277137dc95e26acdd052b055e859bc", "PROJECT.md": "4457ee83aa0d64fa3623e949ad1d205b9fb18be289a4e826aaa98c3737b33f38", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
+updated: "2026-12-03T15:52:01.754881+01:00"
+sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b966af7b7", "CHANGELOG.md": "3f44dd5d76524bcfa295796614fb901c359c3ec40bb59bf33eb7f8c80cba81a6", "CLAUDE.md": "2235e48521dfa56ae761155190cad4f0a2277137dc95e26acdd052b055e859bc", "PROJECT.md": "4dcfaa9d7aa73e5c1822b6255c3a1b447f7ad9d12fc8ebf77c6ce5412072c62e", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
 ---
 # Syncro Flow - Continuità
 
