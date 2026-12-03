@@ -8,7 +8,8 @@
 // Funzioni pure: l'ora, i timer e la richiesta arrivano da fuori.
 import { LaneQueue, type Lane } from './lanes';
 
-export interface NetMessage { topic: string; event: string; payload: unknown }
+/** `http`: solo con la richiesta HTTP, mai sul websocket (prova di velocità «come prima», 3/12) */
+export interface NetMessage { topic: string; event: string; payload: unknown; http?: boolean }
 
 export interface NetQueueDeps {
   /** manda una richiesta con questi messaggi: true se il servizio li ha presi */

@@ -19,6 +19,7 @@ import { summary } from '../../../utils/sync/metrics';
 import type { Via } from '../../../utils/sync/engine';
 import { syncHub, type NetPeerView } from '../../services/sync/hub';
 import { pingGateway } from '../../services/chat/teamLink';
+import { logEvent } from '../../../utils/activityLogCore';
 
 type Pick = 'lan' | 'net' | 'both';
 const PICKS: { id: Pick; label: string }[] = [
@@ -31,7 +32,7 @@ const PLAN: Record<Via, { count: number; bulk: number; size: number }> = {
   net: { count: 5, bulk: 3, size: 30_000 },
 };
 
-interface Result { id: string; name: string; via: Via | 'modem'; p50: number | null; max: number | null; lost: number; mbps: number | null; note?: string }
+interface Result { id: string; name: string; via: Via | 'modem'; http?: boolean; p50: number | null; max: number | null; lost: number; mbps: number | null; note?: string }
 
 const msText = (x: number | null) => (x === null ? '—' : x < 10 ? `${x.toFixed(1)} ms` : `${Math.round(x)} ms`);
 
@@ -78,6 +79,7 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
           const ok = gw.rtt.filter((x): x is number => x !== null);
           const s = summary(ok);
           out.push({ id: 'modem', name: `Modem (${gw.host})`, via: 'modem', p50: ok.length ? s.p50 : null, max: ok.length ? s.max : null, lost: gw.rtt.length - ok.length, mbps: null, note: link ?? undefined });
+          logEvent('team', `prova di velocità: modem ${gw.host} andata e ritorno ${ok.length ? msText(s.p50) : '—'} (peggiore ${ok.length ? msText(s.max) : '—'}), ${gw.rtt.length - ok.length} senza risposta${link ? `, ${link}` : ''}`);
         } else {
           out.push({ id: 'modem', name: 'Modem', via: 'modem', p50: null, max: null, lost: 0, mbps: null, note: Platform.OS === 'web' ? 'non disponibile sul computer' : 'non disponibile (serve l\'app aggiornata e il Wi-Fi)' });
         }
@@ -88,15 +90,20 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
         // permesso la prova non parte e lo dice
         const targets = peers.filter((p) => (via === 'lan' ? p.route === 'lan' : p.route !== null || !!p.bridge));
         if (!targets.length) out.push({ id: `none-${via}`, name: via === 'lan' ? 'Nessun collega sul Wi-Fi' : 'Nessun collega su internet', via, p50: null, max: null, lost: 0, mbps: null });
+        // su internet due giri: sul websocket del canale della coppia e con la richiesta HTTP di prima, per confrontarli
+        const modes: boolean[] = via === 'net' ? [false, true] : [false];
         for (const p of targets) {
-          setStep(`${nameOf(p.id)}, ${via === 'lan' ? 'Wi-Fi' : 'internet'}…`);
-          const r = await engine.speedTest(p.id, via, PLAN[via]);
-          const s = summary(r.rtt);
-          out.push({
-            id: `${p.id}-${via}`, name: nameOf(p.id), via, p50: r.rtt.length ? s.p50 : null, max: r.rtt.length ? s.max : null, lost: r.lost, mbps: r.mbps,
-            ...(!r.rtt.length && { note: 'nessuna risposta (strada assente o app di prima)' }),
-          });
-          setResults([...out]);
+          for (const http of modes) {
+            setStep(`${nameOf(p.id)}, ${via === 'lan' ? 'Wi-Fi' : http ? 'internet (HTTP)' : 'internet'}…`);
+            const r = await engine.speedTest(p.id, via, { ...PLAN[via], http, warm: via === 'net' ? 2 : 0 });
+            const s = summary(r.rtt);
+            out.push({
+              id: `${p.id}-${via}${http ? '-http' : ''}`, name: nameOf(p.id), via, http, p50: r.rtt.length ? s.p50 : null, max: r.rtt.length ? s.max : null, lost: r.lost, mbps: r.mbps,
+              ...(!r.rtt.length && { note: 'nessuna risposta (strada assente o app di prima)' }),
+            });
+            logEvent('team', `prova di velocità: ${p.id.slice(0, 8)} su ${via === 'lan' ? 'Wi-Fi' : http ? 'internet HTTP' : 'internet websocket'}: andata e ritorno ${r.rtt.map((x) => Math.round(x)).join('/') || '—'} ms, mediana ${r.rtt.length ? msText(s.p50) : '—'}, ${r.lost} senza risposta, ${r.mbps ?? '—'} Mbit/s`);
+            setResults([...out]);
+          }
         }
       }
       setResults([...out]);
@@ -116,7 +123,7 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
       <Text style={styles.title}>Prova di velocità</Text>
       <Text style={styles.hint}>
         Andata e ritorno e velocità verso ogni collega e verso il modem. Su internet passa da Supabase e conta nel piano
-        (circa 16 messaggi e 120 KB per collega).
+        (circa 40 messaggi e 240 KB per collega: websocket e HTTP di prima, a confronto).
       </Text>
       <SegmentedControl
         values={PICKS.map((p) => p.label)}
@@ -130,7 +137,7 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
         <View key={r.id} style={styles.row} accessible accessibilityLabel={`${r.name}, ${r.via === 'modem' ? 'modem' : r.via === 'lan' ? 'Wi-Fi' : 'internet'}: andata e ritorno ${msText(r.p50)}`}>
           <View style={styles.rowTop}>
             <Text style={styles.name} numberOfLines={1}>{r.name}</Text>
-            <Text style={styles.tag}>{r.via === 'modem' ? 'Modem' : r.via === 'lan' ? 'Wi-Fi' : 'Internet'}</Text>
+            <Text style={styles.tag}>{r.via === 'modem' ? 'Modem' : r.via === 'lan' ? 'Wi-Fi' : r.http ? 'Internet (HTTP, come prima)' : 'Internet (websocket)'}</Text>
           </View>
           {r.p50 !== null ? (
             <Text style={styles.value}>

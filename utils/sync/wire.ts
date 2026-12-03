@@ -51,7 +51,7 @@ export type SyncPayload = Base & (
   /** foto: sono occupato a darla, chiedila a `to`, che ce l'ha già */
   | { t: 'fgo'; u: string; to: PeerId }
   /** prova di velocità (3/12): `a` numero della prova, `k` strada su cui rispondere, `z` riempitivo (per la velocità) */
-  | { t: 'sp'; a: number; k: 'lan' | 'net'; z?: string }
+  | { t: 'sp'; a: number; k: 'lan' | 'net'; z?: string; h?: 1 }
   /** risposta alla prova: stessa `a`, byte del riempitivo arrivati */
   | { t: 'sq'; a: number; b: number }
 );
@@ -196,7 +196,7 @@ export function parseSyncPayload(json: string): SyncPayload | null {
     case 'sp': {
       const a = num(r.a, Number.MAX_SAFE_INTEGER);
       if (a === null || (r.k !== 'lan' && r.k !== 'net') || (r.z !== undefined && (typeof r.z !== 'string' || r.z.length > SYNC_LIMITS.payload))) return null;
-      return { ...base, t: 'sp', a, k: r.k, ...(typeof r.z === 'string' && { z: r.z }) };
+      return { ...base, t: 'sp', a, k: r.k, ...(typeof r.z === 'string' && { z: r.z }), ...(r.h === 1 && { h: 1 as const }) };
     }
     case 'sq': {
       const a = num(r.a, Number.MAX_SAFE_INTEGER);

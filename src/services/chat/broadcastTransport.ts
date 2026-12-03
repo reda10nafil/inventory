@@ -23,7 +23,7 @@ export interface ChatTransport {
   start(topic: string, onEnvelope: (raw: unknown) => void, onStatus: (status: TransportStatus) => void, onSync?: (raw: unknown) => void): void;
   /** Consegna una busta alla casella di un altro telefono: true se il trasporto l'ha presa. `kind` 'sync': dati del team.
    *  `lane`: la corsia (mappa 6); la chat va nella sua. Le buste pronte insieme partono in una richiesta sola. */
-  post(topic: string, envelope: Envelope, kind?: 'chat' | 'sync', lane?: Lane): Promise<boolean>;
+  post(topic: string, envelope: Envelope, kind?: 'chat' | 'sync', lane?: Lane, http?: boolean): Promise<boolean>;
   /** la coda verso internet (per la schermata della rete) */
   readonly queue: NetQueue;
   /** L'app torna in primo piano o torna la rete: ricollega se serve. */
@@ -93,6 +93,11 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
     pairChannels.set(inbox, ch);
   };
 
+  const pokePair = (inbox: string): void => {
+    const ch = pairChannels.get(inbox);
+    if (ch && book.hello(inbox)) void ch.send({ type: 'broadcast', event: PAIR_HELLO, payload: {} }).catch(() => undefined);
+  };
+
   /** Sul websocket, nel canale della coppia: true se il servizio l'ha presa. */
   const pushWs = async (m: NetMessage): Promise<boolean> => {
     const ch = pairChannels.get(m.topic);
@@ -122,9 +127,12 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
     const http: NetMessage[] = [];
     for (const m of messages) {
       joinPair(m.topic);
-      (book.live(m.topic) ? ws : http).push(m);
+      if (!m.http && book.live(m.topic)) { ws.push(m); continue; }
+      http.push(m);
+      // canale aperto ma l'altro non si sente da un po': «ci sono», così risponde e i prossimi vanno sul websocket
+      pokePair(m.topic);
     }
-    const all = await Promise.all([...ws.map(pushWs), ...(http.length ? [postHttp(http)] : [])]);
+    const all = await Promise.all([...ws.map(pushWs), ...(http.length ? [postHttp(http.map(({ http: _h, ...m }) => m))] : [])]);
     return all.every(Boolean);
   };
   const queue = new NetQueue({ postMany, rate: cfg.rate ?? (() => DEFAULT_NET_RATE), onPosted: cfg.onPosted });
@@ -161,8 +169,8 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
       });
     },
 
-    post(topic, envelope, kind = 'chat', lane) {
-      return queue.push(lane ?? LANE.chat, { topic, event: kind === 'sync' ? SYNC_EVENT : EVENT, payload: envelope });
+    post(topic, envelope, kind = 'chat', lane, http) {
+      return queue.push(lane ?? LANE.chat, { topic, event: kind === 'sync' ? SYNC_EVENT : EVENT, payload: envelope, ...(http && { http: true }) });
     },
 
     wake() {
