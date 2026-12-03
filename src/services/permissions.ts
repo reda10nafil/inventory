@@ -1,7 +1,8 @@
 // Permessi e autorizzazioni (3/12, richiesta dell'utente): per ogni telefono Android l'app mostra tutto quello che le
 // serve per funzionare al meglio, cosa è acceso e cosa no, e ogni tasto porta dritto alla pagina giusta del telefono.
 // Stato e pagine vengono dal modulo Android `SyncroNotify` (`android/.../notify/NotifyModule.kt`); fuori da Android non
-// c'è niente. Solo quello che l'app usa davvero: posizione, microfono e contatti non servono e non si chiedono.
+// c'è niente. Solo quello che l'app usa o userà a breve: il microfono serve per chiamate e messaggi vocali in chat;
+// posizione e contatti non servono e non si chiedono.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import { openOverlaySettings, openPopupSettings, popupsAllowed } from './chat/notify';
@@ -17,7 +18,7 @@ type Native = {
 
 const mod: Native | undefined = Platform.OS === 'android' ? NativeModules.SyncroNotify : undefined;
 
-export type PermKey = 'notifications' | 'overlay' | 'battery' | 'camera' | 'nfc';
+export type PermKey = 'notifications' | 'overlay' | 'battery' | 'camera' | 'microphone' | 'nfc';
 export type NfcState = 'on' | 'off' | 'none';
 
 export type PermState = {
@@ -28,6 +29,8 @@ export type PermState = {
   /** fuori dal risparmio batteria: messaggi e rete del team con l'app chiusa */
   battery: boolean;
   camera: boolean;
+  /** chiamate audio e video e messaggi vocali della chat */
+  microphone: boolean;
   /** NFC per le etichette: acceso, spento o assente sul telefono */
   nfc: NfcState;
   /** il telefono ha una sua pagina «Avvio automatico» (non si può leggere se è accesa) */
@@ -48,8 +51,9 @@ export async function readPermissions(): Promise<PermState | null> {
   try {
     const n = await mod.permissions();
     const camera = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA).catch(() => false);
+    const microphone = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO).catch(() => false);
     const notifications = n.notifApp && (await popupsAllowed());
-    return { notifications, overlay: n.overlay, battery: n.battery, camera, nfc: n.nfc ?? 'none', autostart: !!n.autostart, updated: n.updated };
+    return { notifications, overlay: n.overlay, battery: n.battery, camera, microphone, nfc: n.nfc ?? 'none', autostart: !!n.autostart, updated: n.updated };
   } catch {
     return null;
   }
@@ -104,8 +108,9 @@ export async function askPermission(key: PermKey, s: PermState): Promise<void> {
     case 'battery':
       try { mod?.openBatterySettings?.(); } catch { /* niente */ }
       return;
-    case 'camera': {
-      const r = await requestRuntime(PermissionsAndroid.PERMISSIONS.CAMERA);
+    case 'camera':
+    case 'microphone': {
+      const r = await requestRuntime(key === 'camera' ? PermissionsAndroid.PERMISSIONS.CAMERA : PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
       if (r === 'never_ask_again') openAppSettings();
       return;
     }
@@ -122,7 +127,8 @@ export function changePermission(key: PermKey): void {
     case 'overlay': openOverlaySettings(); return;
     case 'battery': try { mod?.openBatterySettings?.(); } catch { /* niente */ } return;
     case 'nfc': try { mod?.openNfcSettings?.(); } catch { /* niente */ } return;
-    case 'camera': openAppSettings(); return;
+    case 'camera':
+    case 'microphone': openAppSettings(); return;
   }
 }
 

@@ -29,18 +29,19 @@ type Row = { key: PermKey | 'autostart' | 'photos'; icon: string; color: string;
 const CHAT: Row[] = [
   { key: 'notifications', icon: 'notifications', color: '#EC4899', title: 'Notifiche', why: 'I messaggi dei colleghi e gli avvisi arrivano anche con l’app chiusa.' },
   { key: 'overlay', icon: 'chat-bubble', color: '#3B82F6', title: 'Chat a bolla', why: 'La bolla tonda della chat sopra le altre app («Mostra sopra le altre app»).' },
+  { key: 'microphone', icon: 'mic', color: '#EF4444', title: 'Microfono', why: 'Per le chiamate audio e video e i messaggi vocali in chat.' },
   { key: 'battery', icon: 'battery-charging-full', color: '#10B981', title: 'Batteria senza limiti', why: 'Il telefono non ferma Syncro Flow: messaggi e rete del team restano attivi.' },
   { key: 'autostart', icon: 'restart-alt', color: '#F97316', title: 'Avvio automatico', why: 'Su questo telefono va accesa anche qui, se no i messaggi si fermano dopo aver chiuso l’app dalle recenti.' },
 ];
 
 const STOCK: Row[] = [
-  { key: 'camera', icon: 'photo-camera', color: '#F59E0B', title: 'Fotocamera', why: 'Per leggere codici a barre e QR e fare le foto dei prodotti.' },
-  { key: 'photos', icon: 'photo-library', color: '#8B5CF6', title: 'Foto della galleria', why: 'Android apre il suo selettore e scegli tu quali foto dare: non serve nessun permesso.' },
+  { key: 'camera', icon: 'photo-camera', color: '#F59E0B', title: 'Fotocamera', why: 'Per leggere codici a barre e QR, fare le foto dei prodotti e le videochiamate.' },
+  { key: 'photos', icon: 'photo-library', color: '#8B5CF6', title: 'Foto della galleria', why: 'Quando aggiungi una foto, Android apre la sua galleria e Syncro Flow riceve solo le foto che tocchi tu. Per questo non serve nessun permesso.' },
   { key: 'nfc', icon: 'nfc', color: '#06B6D4', title: 'NFC', why: 'Per leggere e scrivere le etichette NFC dei prodotti avvicinando il telefono.' },
 ];
 
 /** Le voci che si possono accendere e leggere: contano nel riepilogo «x di y attive». */
-const COUNTED: PermKey[] = ['notifications', 'overlay', 'battery', 'camera', 'nfc'];
+const COUNTED: PermKey[] = ['notifications', 'overlay', 'microphone', 'battery', 'camera', 'nfc'];
 
 type Status = 'on' | 'off' | 'none' | 'check' | 'free';
 

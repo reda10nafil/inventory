@@ -285,7 +285,7 @@ export default function SettingsScreen() {
             <View style={styles.settingContent}>
               <Text style={styles.settingTitle}>Permessi e autorizzazioni</Text>
               <Text style={styles.settingDescription}>
-                Notifiche, bolla, batteria, fotocamera, NFC: cosa è attivo
+                Notifiche, bolla, microfono, fotocamera, NFC: cosa è attivo
               </Text>
             </View>
           </View>
