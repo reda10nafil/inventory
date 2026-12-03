@@ -1,7 +1,7 @@
 // Rete del team (mappa 6): la coda verso internet. Corsie, buste insieme in una richiesta, freno sotto il limite del
 // piano Supabase, misure.
 import { NetQueue, NET_BATCH, type NetMessage } from '../utils/sync/netQueue';
-import { NetMetrics, summary } from '../utils/sync/metrics';
+import { NetMetrics, summary, trafficOf } from '../utils/sync/metrics';
 
 function setup(rate = 50, auto = false) {
   let now = 0;
@@ -98,5 +98,26 @@ describe('misure della rete', () => {
     const a = m.addArrival({ peer: 'p', via: 'lan', sender: 12, net: 10, wait: 1, open: 2, apply: 3, screen: 40, n: 1 });
     expect(a.total).toBe(68);
     expect(m.stages().total.p50).toBe(68);
+  });
+
+  it('traffico per tipo: ultimo minuto (per secondo) e ultima ora (per minuto)', () => {
+    let now = 6_000_000;
+    const m = new NetMetrics(() => now);
+    m.traffic('products', 'out', 2);
+    m.traffic('timeline', 'out');
+    now += 1000;
+    m.traffic('chat', 'in', 3);
+    m.traffic('photos', 'in', 0);
+    const minute = m.trafficSeries('minute');
+    expect(minute.points[58]).toMatchObject({ products: 2, timeline: 1, chat: 0 });
+    expect(minute.points[59]).toMatchObject({ chat: 3, photos: 0 });
+    expect(minute.totals.products).toEqual({ out: 2, in: 0 });
+    expect(minute.totals.chat).toEqual({ out: 0, in: 3 });
+    now += 5 * 60_000;
+    expect(m.trafficSeries('minute').totals.products).toEqual({ out: 0, in: 0 });
+    const hour = m.trafficSeries('hour');
+    expect(hour.totals.products).toEqual({ out: 2, in: 0 });
+    expect(hour.points[54].chat + hour.points[54].products).toBe(5);
+    expect([trafficOf('products'), trafficOf('deleted'), trafficOf('timeline'), trafficOf('locations')]).toEqual(['products', 'products', 'timeline', 'settings']);
   });
 });

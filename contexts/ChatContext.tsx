@@ -198,6 +198,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           random: systemRandom,
           // prima il Wi-Fi del negozio; internet solo se il motore lo permette e se non è spento qui
           post: async (peer, envelope, net) => {
+            syncHub.metrics.traffic('chat', 'out');
             if (lan?.send(peer, envelope)) return true;
             const direct = net && netEnabledRef.current;
             // internet diretto se l'altro si sente da lì; se no un collega che lo raggiunge fa da ponte (NET1)
@@ -232,7 +233,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             if (st.joining) out.push({ peer: st.joining.owner, addrs: st.joining.addrs });
             return out;
           },
-          onEnvelope: (env) => { engine.receive(env, 'lan'); },
+          onEnvelope: (env) => { syncHub.metrics.traffic('chat', 'in'); engine.receive(env, 'lan'); },
           onSync: (env, _from, arrived) => { syncRef.current?.receiveLan(env, arrived); },
           onWrite: (lane, waited, ms) => syncHub.metrics.addWrite(lane, waited, ms, 'lan'),
           onLink: (peer, up) => { if (up) { engine.linkUp(peer); syncRef.current?.linkUp(peer); } if (active) { setVersion((v) => v + 1); schedule(); } },
@@ -243,7 +244,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         lan?.start();
 
         const startNet = () => {
-          transport.start(inboxTopic(engine.id), (raw) => { syncRef.current?.heardNet(raw); engine.receive(raw, 'net'); }, (s) => {
+          transport.start(inboxTopic(engine.id), (raw) => { syncHub.metrics.traffic('chat', 'in'); syncRef.current?.heardNet(raw); engine.receive(raw, 'net'); }, (s) => {
             if (!active) return;
             netOnlineRef.current = s === 'online';
             setLink(s);

@@ -21,7 +21,7 @@ import type { Envelope, PeerId } from '../chat/types';
 import { nodeOfHlc, type Op, type Patch, type Replica, type Vec } from './replica';
 import { SYNC_LIMITS, batches, parseSyncPayload, type PeerStats, type Reach, type SyncPayload } from './wire';
 import { LANE, type Lane } from './lanes';
-import { mono, type NetMetrics } from './metrics';
+import { mono, trafficOf, type NetMetrics, type Traffic } from './metrics';
 
 export type Via = 'lan' | 'net';
 /** Strada diretta verso un collega adesso. */
@@ -155,6 +155,7 @@ export class SyncEngine {
     if (!this.enabled || !ops.length) return;
     this.d.changed?.();
     this.d.metrics?.countOut(ops.length);
+    this.countOps(ops, 'out');
     if (!this.d.defer) { this.sendLocal(ops, mark ?? mono()); return; }
     // le modifiche fatte nello stesso giro (scheda e Cronologia di una vendita) partono in una busta sola
     if (this.outbox) { this.outbox.ops.push(...ops); return; }
@@ -308,6 +309,7 @@ export class SyncEngine {
     const first = this.d.now() - info.heardAt > REACH_MS;
     info.heardAt = this.d.now();
     this.d.metrics?.heard(from);
+    if (p.t !== 'ops') this.d.metrics?.traffic(packetKind(p.t), 'in');
     switch (p.t) {
       case 'have': this.onHave(from, p); break;
       case 'ops': this.onOps(from, p, { via, arrived: t0, started, opened: mono() }); break;
@@ -388,6 +390,7 @@ export class SyncEngine {
     }
     if (patches.length) {
       this.d.metrics?.countIn(patches.length, from);
+      this.countOps(patches, 'in');
       this.d.onPatches?.(patches, { peer: from, via: t.via, sender: p.d ?? 0, arrived: t.arrived, started: t.started, opened: t.opened, applied: mono(), n: p.ops.length });
     }
     if (patches.length || fresh.length || p.pass) this.d.changed?.();
@@ -554,9 +557,19 @@ export class SyncEngine {
     return k;
   }
 
+  /** Modifiche per tipo (prodotti, Cronologia, impostazioni) per la schermata della rete. */
+  private countOps(list: readonly { c: string }[], dir: 'out' | 'in'): void {
+    const m = this.d.metrics;
+    if (!m) return;
+    const by = new Map<Traffic, number>();
+    for (const x of list) { const k = trafficOf(x.c); by.set(k, (by.get(k) ?? 0) + 1); }
+    for (const [k, n] of by) m.traffic(k, dir, n);
+  }
+
   private async post(peer: PeerId, body: Body<SyncPayload>, lane: Lane): Promise<boolean> {
     const key = this.key(peer);
     if (!key) return false;
+    if (body.t !== 'ops') this.d.metrics?.traffic(packetKind(body.t), 'out');
     try {
       const text = JSON.stringify({ ...body, s: this.d.myId, r: peer });
       if (utf8Bytes(text).length > SYNC_LIMITS.payload + 2_000) return false;
@@ -564,4 +577,11 @@ export class SyncEngine {
       return (await this.d.send(peer, { v: 1, f: this.d.myId, n, c }, lane)) === true;
     } catch { return false; }
   }
+}
+
+/** Un pacchetto della rete che non porta modifiche: pezzi di foto, chat passata da un ponte, o controllo. */
+function packetKind(t: SyncPayload['t']): Traffic {
+  if (t === 'fpart') return 'photos';
+  if (t === 'fw' || t === 'fwd') return 'chat';
+  return 'control';
 }

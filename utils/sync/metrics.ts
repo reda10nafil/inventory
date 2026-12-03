@@ -53,10 +53,32 @@ export function summary(values: readonly number[]): Summary {
 
 const RTT_KEEP = 12;
 const SERIES_SEC = 120;
+const MINUTES_KEEP = 60;
 const ARRIVALS_KEEP = 200;
 const WRITES_KEEP = 300;
 
-interface Bucket { sec: number; out: number; in: number }
+/**
+ * Cosa passa sulla rete, per la schermata del titolare (richiesta dell'utente del 3/12: «creazione del prodotto,
+ * immagini, traffico di messaggi»). Le schede e la Cronologia contano le modifiche (un campo cambiato di una riga);
+ * chat, foto e controllo contano i pacchetti.
+ */
+export type Traffic = 'products' | 'timeline' | 'settings' | 'chat' | 'photos' | 'control';
+export const TRAFFIC: readonly Traffic[] = ['products', 'timeline', 'settings', 'chat', 'photos', 'control'];
+export const TRAFFIC_NAMES: Record<Traffic, { name: string; what: string }> = {
+  products: { name: 'Prodotti', what: 'schede create, modificate, vendute, spostate' },
+  timeline: { name: 'Cronologia', what: 'una voce per ogni cosa fatta su un prodotto' },
+  settings: { name: 'Impostazioni', what: 'posizioni, scaffali, campi, modelli, automazioni' },
+  chat: { name: 'Chat', what: 'messaggi, conferme di lettura, presenze' },
+  photos: { name: 'Foto', what: 'pezzi di foto dei prodotti' },
+  control: { name: 'Controllo', what: 'misure, «cosa ti manca», recupero' },
+};
+/** La raccolta di una modifica → tipo di traffico. */
+export const trafficOf = (collection: string): Traffic =>
+  collection === 'products' || collection === 'deleted' ? 'products' : collection === 'timeline' ? 'timeline' : 'settings';
+
+type Counts = Partial<Record<Traffic, [number, number]>>;
+interface Bucket { sec: number; out: number; in: number; k: Counts }
+interface MinuteBucket { min: number; k: Counts }
 
 export class NetMetrics {
   /** andata e ritorno per collega e strada (ultimi valori, ms) */
@@ -68,6 +90,7 @@ export class NetMetrics {
   /** come stanno gli altri, detto da loro */
   readonly peerStats = new Map<string, { st: import('./wire').PeerStats; at: number }>();
   private readonly buckets: Bucket[] = [];
+  private readonly minutes: MinuteBucket[] = [];
   readonly arrivals: Arrival[] = [];
   /** cornici scritte: corsia, attesa in coda, durata della scrittura (ms) */
   readonly writes: { lane: Lane; wait: number; write: number; at: number; via: Via }[] = [];
@@ -100,12 +123,55 @@ export class NetMetrics {
     const sec = Math.floor(this.now() / 1000);
     let b = this.buckets[this.buckets.length - 1];
     if (!b || b.sec !== sec) {
-      b = { sec, out: 0, in: 0 };
+      b = { sec, out: 0, in: 0, k: {} };
       this.buckets.push(b);
       const keepFrom = sec - SERIES_SEC;
       while (this.buckets.length && this.buckets[0].sec <= keepFrom) this.buckets.shift();
     }
     return b;
+  }
+
+  private minute(): MinuteBucket {
+    const min = Math.floor(this.now() / 60_000);
+    let b = this.minutes[this.minutes.length - 1];
+    if (!b || b.min !== min) {
+      b = { min, k: {} };
+      this.minutes.push(b);
+      while (this.minutes.length && this.minutes[0].min <= min - MINUTES_KEEP) this.minutes.shift();
+    }
+    return b;
+  }
+
+  /** Traffico di un tipo, mandato (`out`) o arrivato (`in`). */
+  traffic(kind: Traffic, dir: 'out' | 'in', n = 1): void {
+    if (n <= 0) return;
+    const i = dir === 'out' ? 0 : 1;
+    for (const k of [this.bucket().k, this.minute().k]) { const c = (k[kind] ??= [0, 0]); c[i] += n; }
+  }
+
+  /** Il traffico di ogni tipo: per secondo (ultimi `sec` secondi) o per minuto (ultimi `min` minuti), mandato+arrivato,
+   *  il più vecchio per primo; e i totali della finestra. */
+  trafficSeries(span: 'minute' | 'hour'): { points: Record<Traffic, number>[]; totals: Record<Traffic, { out: number; in: number }> } {
+    const empty = (): Record<Traffic, number> => ({ products: 0, timeline: 0, settings: 0, chat: 0, photos: 0, control: 0 });
+    const totals = {} as Record<Traffic, { out: number; in: number }>;
+    for (const k of TRAFFIC) totals[k] = { out: 0, in: 0 };
+    const len = 60;
+    const points = Array.from({ length: len }, empty);
+    const unit = span === 'minute' ? 1000 : 60_000;
+    const nowU = Math.floor(this.now() / unit);
+    const list: { at: number; k: Counts }[] = span === 'minute' ? this.buckets.map((b) => ({ at: b.sec, k: b.k })) : this.minutes.map((b) => ({ at: b.min, k: b.k }));
+    for (const b of list) {
+      const i = len - 1 - (nowU - b.at);
+      if (i < 0 || i >= len) continue;
+      for (const k of TRAFFIC) {
+        const c = b.k[k];
+        if (!c) continue;
+        points[i][k] += c[0] + c[1];
+        totals[k].out += c[0];
+        totals[k].in += c[1];
+      }
+    }
+    return { points, totals };
   }
 
   countOut(n: number): void { if (n > 0) this.bucket().out += n; }
