@@ -22,6 +22,7 @@ import { nodeOfHlc, type Op, type Patch, type Replica, type Vec } from './replic
 import { SYNC_LIMITS, batches, parseSyncPayload, type PeerStats, type Reach, type SyncPayload } from './wire';
 import { LANE, type Lane } from './lanes';
 import { mono, trafficOf, type NetMetrics, type Traffic } from './metrics';
+import { lagText, msText, opsText, shortId, viaText } from './trace';
 
 export type Via = 'lan' | 'net';
 /** Strada diretta verso un collega adesso. */
@@ -79,6 +80,8 @@ export interface SyncDeps {
   /** una foto è arrivata ed è scritta */
   onFile?: (uri: string) => void;
   log?: (msg: string) => void;
+  /** registro attività (categoria `team`): cambi che partono e che arrivano, con strada e ritardo (`./trace.ts`) */
+  trace?: (msg: string) => void;
 }
 
 /** Una busta di modifiche arrivata: da chi, da dove, e le tappe misurate qui (orologio `mono`). */
@@ -152,7 +155,8 @@ export class SyncEngine {
    * cominciata (il tocco, orologio `mono`), per misurare il tempo fino a quando la busta parte.
    */
   pushLocal(ops: readonly Op[], mark?: number): void {
-    if (!this.enabled || !ops.length) return;
+    if (!ops.length) return;
+    if (!this.enabled) { this.d.trace?.(`non parte: ${opsText(ops)}, la prima unione col team non è ancora fatta`); return; }
     this.d.changed?.();
     this.d.metrics?.countOut(ops.length);
     this.countOps(ops, 'out');
@@ -168,8 +172,12 @@ export class SyncEngine {
   }
 
   private sendLocal(ops: readonly Op[], mark: number): void {
-    for (const peer of this.d.members()) {
-      if (!this.d.route(peer) || this.peers.get(peer)?.off) continue;
+    const members = this.d.members();
+    if (!members.length) this.d.trace?.(`non parte: ${opsText(ops)}, nessun collega nel team`);
+    for (const peer of members) {
+      // chi non è raggiungibile adesso lo prende dopo, col recupero (il `have` appena si risente)
+      if (!this.d.route(peer)) { this.d.trace?.(`non parte: ${opsText(ops)} → ${shortId(peer)}: nessuna strada adesso, lo prenderà col recupero`); continue; }
+      if (this.peers.get(peer)?.off) { this.d.trace?.(`non parte: ${opsText(ops)} → ${shortId(peer)}: non ha ancora fatto la prima unione`); continue; }
       this.sendOps(peer, ops, { whole: true, mark });
     }
   }
@@ -342,9 +350,11 @@ export class SyncEngine {
     info.vec = p.vec;
     const mine = this.d.replica;
     // gli manca qualcosa: giro di recupero
-    if (mine.ahead(p.vec)) this.catchUp(from, p.vec);
+    const ahead = mine.ahead(p.vec);
+    if (ahead) this.catchUp(from, p.vec);
     // manca qualcosa a me: gli dico il mio vettore (lui mi manderà il suo giro)
     const behind = Object.entries(p.vec).some(([node, s]) => s > (mine.state.vec[node] ?? 0));
+    if (ahead || behind) this.d.trace?.(`confronto con ${shortId(from)}: ${[ahead && 'a lui manca qualcosa', behind && 'a me manca qualcosa'].filter(Boolean).join(', ')}`);
     if (behind || !p.re) this.sendHave(from, true);
   }
 
@@ -364,6 +374,7 @@ export class SyncEngine {
     for (const g of groups) void this.post(peer, { t: 'ops', ops: g, pass }, LANE.bulk);
     void this.post(peer, { t: 'end', pass, n: groups.length, vec: this.d.replica.vector() }, groups.length ? LANE.bulk : LANE.control);
     this.d.log?.(`recupero per ${peer.slice(0, 6)}: ${ops.length} modifiche in ${groups.length} pacchetti`);
+    this.d.trace?.(`recupero → ${shortId(peer)} via ${viaText(this.d.route(peer))}: ${ops.length ? opsText(ops) : 'niente da mandare'} in ${groups.length} pacchetti`);
   }
 
   private onOps(from: PeerId, p: Extract<SyncPayload, { t: 'ops' }>, t: { via: Via; arrived: number; started: number; opened: number }): void {
@@ -387,6 +398,12 @@ export class SyncEngine {
       pin.got += 1;
       this.passes.set(k, pin);
       this.finishPass(k);
+    }
+    if (patches.length || p.pass) {
+      // registro: lo stesso nome (`telefono:numero`) sta nella riga «partiti» di chi l'ha fatto
+      const bridged = p.ops.some((op) => nodeOfHlc(op.h) !== nodeOf(from));
+      const how = p.pass ? 'recupero' : bridged ? 'dal vivo, girato da lui (ponte)' : 'dal vivo';
+      this.d.trace?.(`arrivo: ${opsText(p.ops)} da ${shortId(from)} via ${viaText(t.via)}, ${how}, ${lagText(p.ops, this.d.now())}, nuovi ${patches.length}, coda ${msText(t.started - t.arrived)}`);
     }
     if (patches.length) {
       this.d.metrics?.countIn(patches.length, from);
@@ -426,6 +443,7 @@ export class SyncEngine {
     this.passes.delete(k);
     this.d.replica.mergeVec(pin.vec);
     this.d.changed?.();
+    if (pin.n) this.d.trace?.(`recupero da ${shortId(k.slice(0, k.indexOf('|')))} finito: ${pin.n} pacchetti`);
     // Ho preso un recupero: chi è più indietro di me (e lo so dal suo vettore) lo riceve subito da me, senza aspettare
     // il giro di 30 s. Così dietro a un ponte l'ingresso non costa un giro per ogni tratto (mappa 6, L1).
     // Solo verso chi non è raggiunto da chi me l'ha dato (lui ci pensa da sé): se no tutti mandano a tutti.
@@ -541,7 +559,17 @@ export class SyncEngine {
       // `d`: dal tocco a adesso, misurato qui (solo per le modifiche fatte qui)
       const d = o.mark !== undefined ? Math.max(0, Math.round((mono() - o.mark) * 10) / 10) : undefined;
       if (d !== undefined) this.d.metrics?.addSend(d);
-      void this.post(peer, { t: 'ops', ops: g, ...(o.whole && { whole: 1 as const }), ...(d !== undefined && { d }) }, LANE.data);
+      const sent = this.post(peer, { t: 'ops', ops: g, ...(o.whole && { whole: 1 as const }), ...(d !== undefined && { d }) }, LANE.data);
+      if (this.d.trace) {
+        // registro: «partiti» quando il trasporto li ha presi (su internet: coda più richiesta), o «NON partiti»
+        const t0 = mono();
+        const route = this.d.route(peer);
+        const what = `${opsText(g)} → ${shortId(peer)} via ${viaText(route)}`;
+        const local = d !== undefined;
+        void sent.then((ok) => this.d.trace?.(ok
+          ? `${local ? 'partiti' : 'girati (ponte)'}: ${what}${local ? `, ${msText(d)} dal tocco` : ''}, presi dal trasporto in ${msText(mono() - t0)}`
+          : `NON partiti: ${what}: il trasporto non li ha presi, li prenderà col recupero`));
+      }
     }
   }
 

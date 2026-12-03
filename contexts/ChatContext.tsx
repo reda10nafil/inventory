@@ -34,6 +34,7 @@ import { startTeamSync, type TeamSync } from '../src/services/sync/teamSync';
 import { chatAlert, popupOf } from '../utils/chat/notify';
 import { chatFront, clearMessagePopup, onChatFront, showMessagePopup } from '../src/services/chat/notify';
 import { soundService } from '../services/SoundService';
+import { logEvent } from '../utils/activityLogCore';
 
 export type Route = 'lan' | 'net' | null;
 const NET_KEY = 'device:v1:chat-internet';
@@ -266,7 +267,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           onEnvelope: (env) => { syncHub.metrics.traffic('chat', 'in'); engine.receive(env, 'lan'); },
           onSync: (env, _from, arrived) => { syncRef.current?.receiveLan(env, arrived); },
           onWrite: (lane, waited, ms) => syncHub.metrics.addWrite(lane, waited, ms, 'lan'),
-          onLink: (peer, up) => { if (up) { engine.linkUp(peer); syncRef.current?.linkUp(peer); } if (active) { setVersion((v) => v + 1); schedule(); } },
+          onLink: (peer, up) => { logEvent('team', `Wi-Fi con ${peer.slice(0, 6)}: ${up ? 'collegato' : 'perso'}`); if (up) { engine.linkUp(peer); syncRef.current?.linkUp(peer); } if (active) { setVersion((v) => v + 1); schedule(); } },
           onStatus: (st) => { if (active) setLanStatus(st); },
           log: (m) => console.log(`[chat-lan] ${m}`),
         });
@@ -277,6 +278,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           transport.start(inboxTopic(engine.id), (raw) => { syncHub.metrics.traffic('chat', 'in'); syncRef.current?.heardNet(raw); engine.receive(raw, 'net'); }, (s) => {
             if (!active) return;
             netOnlineRef.current = s === 'online';
+            logEvent('team', `internet: ${s === 'online' ? 'in ascolto' : s === 'connecting' ? 'mi collego' : 'non collegato'}`);
             setLink(s);
             if (s === 'online') { engine.online(); schedule(); syncRef.current?.refresh(); }
           }, (raw) => { syncRef.current?.receiveNet(raw); });

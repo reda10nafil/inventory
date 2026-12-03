@@ -23,6 +23,8 @@ import { systemRandom } from '../chat/identity';
 import type { ChatTransport } from '../chat/broadcastTransport';
 import type { LanTransport } from '../chat/lanTransport';
 import { syncHub, type NetView } from './hub';
+import { logEvent } from '../../../utils/activityLogCore';
+import { shortId, viaText } from '../../../utils/sync/trace';
 
 export interface TeamSyncDeps {
   secretKey: string;
@@ -209,10 +211,17 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     onChat: (env, via: Via) => chat.receive(env, via),
     changed: () => syncHub.scheduleSave(),
     log: d.log,
+    // registro attività (3/12): cambi che partono e che arrivano, con dispositivo, strada e ritardo
+    trace: (m) => logEvent('team', m),
   });
 
   // strade di prima: chi è appena diventato raggiungibile riceve subito il «cosa hai?»
   const routes = new Map<PeerId, Route>();
+  /** registro: la strada verso un collega è cambiata (anche la prima volta) */
+  const noteRoute = (peer: PeerId, r: Route) => {
+    if (routes.has(peer) ? routes.get(peer) === r : r === null) return;
+    logEvent('team', `strada verso ${shortId(peer)}: ${viaText(routes.get(peer) ?? null)} → ${viaText(r)}`);
+  };
   let refreshedAt = 0;
   const refresh = (force = false) => {
     if (stopped) return;
@@ -221,6 +230,7 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     refreshedAt = now;
     for (const peer of members()) {
       const r = route(peer);
+      noteRoute(peer, r);
       if (r && routes.get(peer) !== r) engine.linkUp(peer);
       routes.set(peer, r);
     }
@@ -258,7 +268,7 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     receiveLan: (env, arrived) => { if (!stopped) engine.receive(env, 'lan', arrived); },
     tick: () => { if (stopped) return; void autoChoose(); refresh(true); engine.tick(); },
     refresh: () => refresh(false),
-    linkUp: (peer) => { if (stopped) return; routes.set(peer, route(peer)); engine.linkUp(peer); },
+    linkUp: (peer) => { if (stopped) return; const r = route(peer); noteRoute(peer, r); routes.set(peer, r); engine.linkUp(peer); },
     flush: () => syncHub.flush(),
     relay: (peer, env, chatNet) => (stopped ? Promise.resolve(false) : engine.relay(peer, env, chatNet)),
     netAlive,
