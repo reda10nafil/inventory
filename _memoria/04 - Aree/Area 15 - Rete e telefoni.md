@@ -22,6 +22,11 @@ Wi-Fi, da internet solo col permesso del titolare, o tramite un collega ponte. I
 
 **Provato sui telefoni** (S25 Ultra del titolare; Poco X3 Pro del responsabile; computer con l'app web, operatore
 «da remoto»). Fonte: `rete-resoconto.md`, dove non è scritto altro.
+- 4/12, 0:00 (APK `5f37160`, S25 e Poco sul Wi-Fi): foto vera in binario da S25 a Poco, 664 KB in 15 pezzi in 2,4 s
+  (circa 2,2 Mbit/s), e da Poco a S25 (7 KB); una modifica durante la foto ha avuto 820 ms di ritardo. Dove va il
+  tempo, misurato sull'S25: circa 106 ms di calcolo in JS per busta da 45 KB (cifratura `tweetnacl` 60 ms, base64
+  di `react-native-tcp-socket` 46 ms): è il tetto dei 2,5 Mbit/s. Raffica di 50 pacchetti: p95 220 ms. Internet S25
+  → Poco: websocket della coppia mediana 329 ms, HTTP di prima 375 ms (il registro non prova busta per busta la strada).
 - 2/12, 15:15-15:40: prima unione (dopo, tutti con 26 prodotti e 54 movimenti); internet computer → S25; ponte
   computer → S25 → Poco; Wi-Fi diretto Poco → S25; chat tramite ponte (prima ferma, corretta in `6820439`).
 - 2/12, 15:45-16:00, tempi precisi: chat S25 → computer via internet 0,08-0,25 s; chat Poco → S25 sul Wi-Fi
@@ -60,8 +65,8 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 
 ## Che cosa manca
 
-- ***Fatto ma mai provato sui telefoni***: foto sul Wi-Fi a pezzi (mappa 5), in binario e con passaggio di mano
-  (3/12 notte); tempi di internet sul websocket della coppia (3/12 notte); strada internet con l'APK nuovo,
+- ***Fatto ma mai provato sui telefoni***: passaggio di mano delle foto tra più di due telefoni (3/12 notte; la foto
+  in binario tra due telefoni è provata il 4/12); strada internet con l'APK nuovo,
   raffica di modifiche dal computer, tempi da S25 a Poco (mappa 6, L2); più di 60 telefoni con i telefoni ponte.
 - ***Fatto in parte***: sotto i 100 ms anche nel caso peggiore (V2); invio veloce anche per posizioni, campi e
   modelli (oggi solo prodotti e Cronologia); prova con 3 o più telefoni veri e risposta a «quanti operatori» (L2);
@@ -76,8 +81,14 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 
 ## Difetti noti
 
+- Tra due telefoni sul Wi-Fi si va a 2-3 Mbit/s perché ogni busta da 45 KB costa circa 106 ms di calcolo in JS
+  (misurato sull'S25 il 4/12): cifratura `tweetnacl` e base64 della libreria del Wi-Fi. Rimedio: presa senza base64 e
+  cifratura nativa (non fatto).
+- Sul Poco (Android 12) «Galleria» nella modifica del prodotto dice «Permesso negato» anche con il permesso dato
+  (`pickPhotos` chiede a Expo anche la scrittura). Non è della rete, trovato il 4/12.
+
 - Sul telefono che salva passano 70-90 ms prima che il cambio parta (salvataggio della scheda). Su internet si manda
-  ora sul websocket della coppia (3/12 notte), ma i tempi non sono misurati.
+  ora sul websocket della coppia (3/12 notte): andata e ritorno S25 → Poco 329 ms contro 375 ms con HTTP (4/12).
 - Tra due telefoni l'app fa 22-35 ms andata e ritorno e circa 2,5 Mbit/s, contro 4 ms e centinaia di Mbit/s della
   radio (3/12 notte). Dove va il tempo non è misurato: cifratura JS, base64 della busta, JSON e la libreria delle prese
   TCP, che passa tutto in base64 tra JS e Android. Una galleria da 4 MB sul filo costa circa 13 s per collega da un

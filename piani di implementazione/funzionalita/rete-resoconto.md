@@ -415,3 +415,57 @@ collega se parte tutta da un telefono; con il passaggio di mano più colleghi la
 misurare sul telefono dove va il tempo per pacchetto (chiusura, scrittura sulla presa, attesa, apertura) con righe
 `[team]`; poi, secondo il risultato, presa senza base64 (modulo nativo o un'altra libreria), cifratura nativa
 (libsodium), cornici binarie.
+
+### Quinta prova, seconda parte (4/12, 0:00): foto vera, internet, dove va il tempo
+
+L'utente ha poi permesso una foto vera tra i telefoni e una prova su internet. Commit `c959407` (righe `[team]` per foto
+e prova; su internet confronto websocket e HTTP di prima, forzato con `http` nel messaggio) e `5f37160` (raffica di 50
+pacchetti con p95, misura sul telefono di chiusura, apertura, base64 e JSON di una busta da 45 KB, `utils/sync/bench.ts`).
+APK `5f37160` (`D:/tmp/SyncroFlow-3dic-u-rete6.apk`) su Poco e S25. jest 1045 + 3 nuovi, tsc 0 errori.
+
+**Foto vera.** Due prove sul Wi-Fi, letto nel registro `[team]` dei due telefoni:
+
+| Da | Foto | Dimensione sul filo | Pezzi | Tempo |
+|---|---|---|---|---|
+| Poco (fotocamera) | scatto vero, nero (telefono girato) | 7 KB in WebP | 1 in binario | chiesta e arrivata nello stesso istante, 12 ms dal primo pezzo |
+| S25 (galleria) | JPEG di prova da 2,3 MB, ricompresso dall'app | 664 KB in WebP | 15 in binario | 2,4 s dalla richiesta, 1,8 s dal primo pezzo (circa 2,2 Mbit/s) |
+
+L'altro telefono chiede la foto a chi gli ha mandato il prodotto, la riceve in binario e la mostra: la strada nuova
+funziona sui telefoni veri. Una modifica partita mentre passava la foto da 664 KB è arrivata con 820 ms di ritardo
+(le altre 60-220 ms): la foto occupa la presa e il telefono. Il Computer della squadra (app web, `qPu5Z3`) non ha questo
+codice: non è stato provato.
+
+**Dove va il tempo** (S25, la misura della prova, una busta da 45 KB, media di 5): chiusura `tweetnacl` 25-28 ms,
+apertura 34 ms, base64 della busta 6 + 15 ms, JSON 0,3 ms, base64 andata e ritorno della libreria del Wi-Fi
+(`react-native-tcp-socket`) 46 ms. **Circa 106-109 ms di calcolo in JavaScript per ogni busta da 45 KB**, prima della
+rete: 45 KB in 0,1 s fanno circa 3,5 Mbit/s, proprio il tetto misurato (2,3-2,7 Mbit/s). Il collo di bottiglia è
+questo, non il Wi-Fi: la base64 della libreria (43 %) e la cifratura in JS (55 %). Il Poco, più lento, non è misurato
+(da lui il pulsante «Rete del team» non c'è: lo vede solo il titolare).
+
+**Raffica** (50 pacchetti minuscoli insieme, S25 → Poco sul Wi-Fi, Poco con l'app davanti): mediana 205 ms, p95 220 ms,
+peggiore 221 ms (in fila: circa 4 ms per pacchetto). Con il Poco in secondo piano: mediana 282, p95 333 ms. Andata e
+ritorno di un pacchetto da solo in questa prova 51-52 ms (prima 29-35 ms): i telefoni erano appena stati usati per la
+foto, non è chiaro perché sia più alto.
+
+**Internet** (S25 → Poco, tutti e due sul Wi-Fi di casa, strada forzata su internet; il Wi-Fi non è stato spento: il
+Poco perderebbe adb e l'S25 è il telefono dell'utente):
+
+| Strada | Andata e ritorno (5 prove) | Mediana | Velocità |
+|---|---|---|---|
+| websocket nel canale della coppia | 399/329/363/269/232 ms | 329 ms | 0,9 Mbit/s |
+| richiesta HTTP come prima | 537/321/375/358/420 ms | 375 ms | 1,2 Mbit/s |
+
+Il websocket guadagna circa 50 ms a giro (12 %), meno dei 100-200 ms attesi: il grosso è il viaggio fino al servizio
+Supabase e ritorno, due volte per ogni andata e ritorno. Il registro non dice busta per busta quale strada ha preso
+(manca una riga): che i pacchetti «websocket» siano passati davvero dal canale della coppia è probabile (canali aperti
+da tutti e due), non dimostrato. La prima prova su internet è fallita: il Poco a batteria spegne lo schermo, l'app va
+in secondo piano e dopo un minuto il collegamento con Supabase cade (`CHANNEL_ERROR`); con l'app davanti ha risposto.
+
+**Difetto trovato (fuori dalla rete).** Sul Poco (Android 12) «Galleria» nella modifica del prodotto dice «Permesso
+negato» anche con il permesso dato: `pickPhotos` chiede il permesso della libreria a Expo, che su Android 12 vuole
+anche la scrittura, mentre la pagina dei permessi dice giustamente che per la galleria non serve. Sull'S25 (Android 17)
+funziona. Non corretto qui.
+
+**Prossimo passo, dai numeri.** Togliere i 106 ms per busta: presa senza base64 (modulo nativo per il Wi-Fi o un'altra
+libreria) e cifratura nativa (libsodium via JSI). Con tutti e due il calcolo per busta dovrebbe scendere sotto i 10 ms;
+da misurare con la stessa prova.

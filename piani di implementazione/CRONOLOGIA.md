@@ -3,6 +3,15 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 4 dicembre 2026, 0:00 — Foto vera tra i telefoni, internet, dove va il tempo (`claude/priceless-hertz-f98a58`, `c959407`, `5f37160`; non unito su `main`)
+
+- Con il sì dell'utente: foto vera sul Wi-Fi (S25 → Poco 664 KB in 15 pezzi binari in 2,4 s; Poco → S25 7 KB) e
+  prova su internet (S25 → Poco: websocket della coppia mediana 329 ms, HTTP 375 ms).
+- Prova di velocità ampliata: raffica di 50 pacchetti (p95 220 ms) e misura del calcolo per busta da 45 KB sull'S25
+  (106 ms: cifratura `tweetnacl` 60, base64 della libreria del Wi-Fi 46). È il tetto dei 2,5 Mbit/s.
+- Trovato fuori dalla rete: «Galleria» sul Poco (Android 12) dice «Permesso negato». Non corretto.
+- Dettaglio in `funzionalita/rete-resoconto.md`, «Quinta prova, seconda parte». jest 1048 (2 saltati), tsc 0.
+
 ## 3 dicembre 2026, notte (2) — Foto in binario, internet sul websocket, prova di velocità (`claude/priceless-hertz-f98a58`, `bf82d2f`…`1b8fd19`, da `df345c7`; non unito su `main`)
 
 - **Foto** (`bf82d2f`): pezzi chiusi come byte (una base64 sola) da 45.000 byte; chi ha la foto la dà a due colleghi insieme, gli altri vanno da chi l'ha già (`fok`/`fgo`). Galleria di 10 WebP da 300 KB a 14 colleghi (jest): 5,4 → 4,0 MB e 180 → 124 buste per collega; dal telefono della foto 75,6 → 12,1 MB. Mai provato sui telefoni.

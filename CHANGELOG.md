@@ -4,6 +4,12 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-04 (00:00) — Foto vera tra i telefoni, internet misurato, dove va il tempo (ramo `claude/priceless-hertz-f98a58`, non unito su `main`)
+
+- Foto vera sul Wi-Fi provata (S25 → Poco 664 KB in 2,4 s, in binario). Internet S25 → Poco: websocket 329 ms, HTTP 375 ms.
+- Prova di velocità con raffica di 50 pacchetti e misura del calcolo: 106 ms di JS per busta da 45 KB (cifratura e base64 della libreria del Wi-Fi), il vero limite.
+- Verifiche: jest 1048 passati (2 saltati), tsc 0 errori, APK `5f37160` su Poco e S25. Trovato: «Galleria» negata sul Poco (Android 12), non corretto.
+
 ## 2026-12-03 (notte, tardi) — Foto più leggere, internet sul websocket, prova di velocità (ramo `claude/priceless-hertz-f98a58`, non unito su `main`)
 
 - Foto sul Wi-Fi in binario (una base64 sola) e chi ha già la foto la passa agli altri: 4,0 MB per collega invece di 5,4; il telefono che ha fatto la foto manda 12 MB invece di 75 (jest, galleria di 10 foto a 14 colleghi).

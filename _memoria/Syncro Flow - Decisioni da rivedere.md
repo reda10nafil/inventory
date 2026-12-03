@@ -54,7 +54,7 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | Aggiunta il 3/12 notte (Wi-Fi senza risparmio, `claude/amazing-wright-f46e22`): rete e telefoni 1 | 1 | 3/12 |
 | **Totale con questo branch** | **347** | |
 | Aggiunte il 3/12 notte (foto e internet sul websocket, `claude/priceless-hertz-f98a58`): rete e telefoni 2 | 2 | 3/12 |
-| **Totale con questo branch** | **349** | |
+| **Totale con questo branch** | **351** | |
 
 ## Le domande aperte per l'utente (36)
 
