@@ -99,6 +99,7 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
           setResults([...out]);
         }
       }
+      setResults([...out]);
       const answered = out.filter((r) => r.p50 !== null).length;
       if (answered) toast.success('Prova finita', `${answered} risposte su ${out.length}.`); else toast.warning('Nessuna risposta', 'Nessun collega o modem ha risposto.');
     } catch {
