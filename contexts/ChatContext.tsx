@@ -31,7 +31,7 @@ import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '.
 import { askNotificationPermission, onTeamLinkTick, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
 import { startTeamSync, type TeamSync } from '../src/services/sync/teamSync';
 import { chatAlert, popupOf } from '../utils/chat/notify';
-import { clearMessagePopup, showMessagePopup } from '../src/services/chat/notify';
+import { chatFront, clearMessagePopup, showMessagePopup } from '../src/services/chat/notify';
 import { soundService } from '../services/SoundService';
 
 export type Route = 'lan' | 'net' | null;
@@ -98,8 +98,8 @@ export interface ChatValue {
   /** cerca subito i colleghi sul Wi-Fi */
   findOnWifi: () => void;
   sendText: (convId: string, text: string, re?: string) => boolean;
-  /** la conversazione a video (null quando si esce) */
-  setOpen: (convId: string | null) => void;
+  /** la conversazione a video (null quando si esce); `inBubble`: aperta nella bolla, non nell'app */
+  setOpen: (convId: string | null, inBubble?: boolean) => void;
   createGroup: (name: string, members: PeerId[]) => Conversation | null;
   updateGroup: (gid: string, patch: { name?: string; members?: PeerId[] }) => boolean;
 }
@@ -143,7 +143,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const syncRef = useRef<TeamSync | null>(null);
   const saverRef = useRef<Saver | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // la conversazione a video. L'app e la bolla possono avere ognuna la sua aperta: conta quella davanti
+  // (3/12: con la sola ultima aperta, chiudere la bolla lasciava l'app «senza chat a video» e i pop-up arrivavano)
   const openRef = useRef<string | null>(null);
+  const openWhereRef = useRef<{ app: string | null; bubble: string | null; front: 'app' | 'bubble' }>({ app: null, bubble: null, front: 'app' });
+  const applyOpen = useCallback((): string | null => {
+    const o = openWhereRef.current;
+    const shown = o.front === 'bubble' ? o.bubble : o.app;
+    openRef.current = shown;
+    engineRef.current?.setOpen(AppState.currentState === 'active' ? shown : null);
+    return shown;
+  }, []);
   const netStartRef = useRef<(() => void) | null>(null);
   const nameRef = useRef(displayName);
   nameRef.current = displayName;
@@ -282,7 +292,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             if (stayWantedRef.current) void startTeamLink(stayTitleRef.current, stayTextRef.current);
             if (netEnabledRef.current) transport.wake();
             lan?.poke();
-            if (openRef.current) { engine.setOpen(openRef.current); clearMessagePopup(openRef.current); }
+            // chi è tornato davanti, l'app o la bolla? La sua conversazione è quella a video; se è l'app, la bolla
+            // della stessa chat si chiude (niente doppia chat)
+            void chatFront().then((front) => {
+              if (front !== 'none') openWhereRef.current.front = front;
+              const shown = applyOpen();
+              if (shown) clearMessagePopup(shown);
+            });
             void engine.tick().then(schedule, schedule);
           } else {
             // in secondo piano niente è «a video»: i messaggi che arrivano restano non letti
@@ -427,11 +443,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const findOnWifi = useCallback(() => lanRef.current?.poke(true), []);
   const canTalk = useCallback((peer: PeerId) => !!engineRef.current?.canTalk(peer), []);
   const sendText = useCallback((convId: string, text: string, re?: string) => !!engineRef.current?.sendText(convId, text, re), []);
-  const setOpen = useCallback((convId: string | null) => {
-    openRef.current = convId;
-    engineRef.current?.setOpen(AppState.currentState === 'active' ? convId : null);
+  const setOpen = useCallback((convId: string | null, inBubble = false) => {
+    const o = openWhereRef.current;
+    if (inBubble) o.bubble = convId; else o.app = convId;
+    if (convId) o.front = inBubble ? 'bubble' : 'app';
+    applyOpen();
     if (convId) clearMessagePopup(convId);
-  }, []);
+  }, [applyOpen]);
   const createGroup = useCallback((name: string, members: PeerId[]) => engineRef.current?.createGroup(name, members) ?? null, []);
   const updateGroup = useCallback((gid: string, patch: { name?: string; members?: PeerId[] }) => engineRef.current?.updateGroup(gid, patch) ?? false, []);
 

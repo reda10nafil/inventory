@@ -46,9 +46,9 @@ export default function ChatThreadScreen() {
   // A video: i messaggi si leggono da soli finché la conversazione è aperta
   useEffect(() => {
     if (!conv) return undefined;
-    setOpen(convId);
-    return () => setOpen(null);
-  }, [convId, !!conv, setOpen]);
+    setOpen(convId, inBubbleCtx);
+    return () => setOpen(null, inBubbleCtx);
+  }, [convId, !!conv, setOpen, inBubbleCtx]);
 
   const now = Date.now();
   const items = useMemo(() => (conv && chat.state ? threadItems(conv, list ?? [], chat.state, now).reverse() : []),

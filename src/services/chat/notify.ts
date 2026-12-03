@@ -11,6 +11,7 @@ const mod: {
   showInfo(tag: string, title: string, text: string): Promise<boolean>;
   bubble(p: ChatPopup): Promise<BubbleResult>;
   bubbleStatus(convId: string): Promise<BubbleResult>;
+  front?(): Promise<'app' | 'bubble' | 'none'>;
   /** false dove le bolle non funzionano davvero (MIUI: il Poco le accetta ma non le mostra) */
   bubbles?: boolean;
 } | undefined = Platform.OS === 'android' ? NativeModules.SyncroNotify : undefined;
@@ -34,6 +35,13 @@ export async function showMessagePopup(p: ChatPopup): Promise<boolean> {
   try { return !!(await mod.showMessage(p)); } catch { return false; }
 }
 
+/** Chi è davanti adesso: l'app o la bolla (fuori da Android, o con un APK vecchio: l'app). */
+export async function chatFront(): Promise<'app' | 'bubble' | 'none'> {
+  if (!mod?.front) return 'app';
+  try { return await mod.front(); } catch { return 'app'; }
+}
+
+/** Toglie il pop-up della conversazione aperta; se è aperta nell'app (non nella bolla) chiude anche la sua bolla. */
 export function clearMessagePopup(convId: string): void {
   try { mod?.clear(convId); } catch { /* niente da togliere */ }
 }

@@ -234,13 +234,25 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     }
   }
 
-  /** La conversazione è stata aperta: il pop-up e i suoi messaggi si tolgono. */
+  /** Chi è davanti: "app", "bubble" o "none". La chat sa così quale conversazione si sta guardando. */
+  @ReactMethod
+  fun front(promise: Promise) {
+    promise.resolve(when (com.redako35.syncroflow.frontReactActivity()) {
+      null -> "none"
+      is com.redako35.syncroflow.BubbleActivity -> "bubble"
+      else -> "app"
+    })
+  }
+
+  /** La conversazione è stata aperta: il pop-up e i suoi messaggi si tolgono. Se è aperta nell'app (non nella bolla)
+   *  si toglie anche la sua bolla, come WhatsApp: se no la stessa chat compare due volte, una sopra l'altra (S25, 3/12). */
   @ReactMethod
   fun clear(convId: String) {
     synchronized(history) { history.remove(convId) }
     try {
-      // se la conversazione è in una bolla la notifica resta: toglierla chiuderebbe anche la bolla
-      if (Build.VERSION.SDK_INT >= 30) {
+      // aperta nella bolla: la notifica resta, toglierla chiuderebbe la bolla che si sta usando
+      val inApp = com.redako35.syncroflow.frontReactActivity() is com.redako35.syncroflow.MainActivity
+      if (!inApp && Build.VERSION.SDK_INT >= 30) {
         val active = ctx.getSystemService(NotificationManager::class.java)?.activeNotifications.orEmpty()
         if (active.any { it.tag == convId && it.id == NOTIFICATION_ID && (it.notification.flags and android.app.Notification.FLAG_BUBBLE) != 0 }) return
       }

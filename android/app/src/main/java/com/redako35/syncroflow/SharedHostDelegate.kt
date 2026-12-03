@@ -19,6 +19,10 @@ private object HostShare {
   var current: ReactActivity? = null
 }
 
+/** L'attività che ha il motore adesso (l'app, la bolla o nessuna): serve a togliere la bolla quando la stessa chat
+ *  è aperta nell'app (3/12, «doppia chat» sull'S25). */
+internal fun frontReactActivity(): ReactActivity? = HostShare.current?.takeIf { it in HostShare.resumed }
+
 open class SharedHostDelegate(activity: ReactActivity, mainComponentName: String, fabricEnabled: Boolean) :
     DefaultReactActivityDelegate(activity, mainComponentName, fabricEnabled) {
 
