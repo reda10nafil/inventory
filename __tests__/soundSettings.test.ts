@@ -12,7 +12,7 @@ const beep = (id: string, name = 'Mio'): SoundDef => ({
 describe('soundSettings (Suoni e notifiche)', () => {
   it('predefiniti: OK, Anomalia, Errore come li ha chiesti l\'utente', () => {
     const s = defaultSettings();
-    expect(s.sounds.map((x) => x.id)).toEqual(['ok', 'anomaly', 'error']);
+    expect(s.sounds.map((x) => x.id)).toEqual(['ok', 'anomaly', 'error', 'message', 'call']);
     expect(soundDurationMs(s.sounds[0])).toBe(350);
     expect(soundDurationMs(s.sounds[1])).toBe(800);
     expect(soundDurationMs(s.sounds[2])).toBe(800);
@@ -86,7 +86,7 @@ describe('soundSettings (Suoni e notifiche)', () => {
     expect(s.volume).toBe(1);
     expect(s.channel).toBe('media');
     expect(s.enabled).toBe(false);
-    expect(s.sounds.map((x) => x.id)).toEqual(['ok', 'anomaly', 'error', 's1']);
+    expect(s.sounds.map((x) => x.id)).toEqual(['ok', 'anomaly', 'error', 'message', 'call', 's1']);
     expect(s.sounds[2].name).toBe('Err mio');
     expect(s.assign).toEqual({ 'scanner.camera': 's1', 'place.read': NONE });
     expect(assignedSoundId(s, 'scanner.nfc')).toBe('ok');
@@ -98,7 +98,7 @@ describe('soundSettings (Suoni e notifiche)', () => {
     expect(r.maxMs).toBe(30000);
     expect(soundDurationMs(r)).toBe(30000);
     expect(describeSound(r)).toBe('Suono del telefono: Over the Horizon · max 30 s · vibra');
-    expect(sanitizeSettings({ sounds: [{ id: 'f', source: { kind: 'file', uri: '' } }] }).sounds).toHaveLength(3);
+    expect(sanitizeSettings({ sounds: [{ id: 'f', source: { kind: 'file', uri: '' } }] }).sounds).toHaveLength(5);
   });
 
   it('pruneAutomationSounds: via le scelte dei passi cancellati', () => {
@@ -116,5 +116,17 @@ describe('soundSettings (Suoni e notifiche)', () => {
     const s = upsertSound(defaultSettings(), beep('s1'));
     expect(newSoundId(s, 1)).toBe('s11');
     expect(newSoundId(s, 2)).toBe('s2');
+  });
+});
+
+describe('suoni della chat e avvisi del telefono (3/12)', () => {
+  it('messaggi e chiamate hanno suoni propri, morbidi; la batteria resta il doppio beep e si vede tra gli avvisi', () => {
+    const s = defaultSettings();
+    expect(resolveSound(s, 'chat.message')?.id).toBe('message');
+    expect(resolveSound(s, 'chat.group')?.id).toBe('message');
+    expect(resolveSound(s, 'chat.call')?.id).toBe('call');
+    expect(resolveSound(s, 'notify.battery')?.id).toBe('anomaly');
+    const notify = EVENT_GROUPS.find((g) => g.id === 'notify');
+    expect(notify?.hint).toMatch(/Batteria bassa/);
   });
 });

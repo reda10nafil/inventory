@@ -1,0 +1,249 @@
+package com.redako35.syncroflow.notify
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Shader
+import android.net.Uri
+import android.os.Build
+import android.util.Base64
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.Person
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.ReadableMap
+import com.redako35.syncroflow.MainActivity
+
+/**
+ * Pop-up dei messaggi della chat (3 dicembre 2026, richiesta dell'utente): si vedono anche fuori dall'app, con la foto
+ * di chi scrive; toccandoli si apre la conversazione (`syncroflow://chat/thread?id=…`).
+ *
+ * - Canale «Messaggi della chat» ad alta importanza (compare in alto sullo schermo) ma muto: il suono lo fa l'app, quello
+ *   scelto in Suoni e notifiche › Chat, così suono e pop-up non si sovrappongono.
+ * - Stile «conversazione» di Android (MessagingStyle + scorciatoia della persona): una notifica per conversazione con
+ *   gli ultimi messaggi, la foto rotonda e il posto tra le conversazioni del telefono.
+ * - La foto arriva come `data:image/…` e si rimpicciolisce a 128 px: una foto grande nella notifica può superare il
+ *   limite di Android sui dati tra processi e la notifica non partirebbe.
+ */
+class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx) {
+  override fun getName() = "SyncroNotify"
+
+  @ReactMethod
+  fun showMessage(m: ReadableMap, promise: Promise) {
+    try {
+      val convId = m.getString("convId") ?: return promise.resolve(false)
+      val group = m.getString("group") ?: ""
+      val senderId = m.getString("senderId") ?: ""
+      val senderName = m.getString("senderName") ?: "Collega"
+      val photo = m.getString("senderPhoto") ?: ""
+      val text = m.getString("text") ?: ""
+      val at = if (m.hasKey("at")) m.getDouble("at").toLong() else System.currentTimeMillis()
+      ensureChannel(ctx)
+
+      val icon = avatar(photo)
+      val sender = Person.Builder().setName(senderName).setKey(senderId).also { b -> icon?.let { b.setIcon(it) } }.build()
+      val me = Person.Builder().setName("Tu").setKey("me").build()
+      val list = synchronized(history) {
+        val l = history.getOrPut(convId) { mutableListOf() }
+        l.add(Line(senderId, senderName, photo, text, at))
+        while (l.size > KEEP) l.removeAt(0)
+        l.toList()
+      }
+      val style = NotificationCompat.MessagingStyle(me)
+      if (group.isNotEmpty()) style.setConversationTitle(group).setGroupConversation(true)
+      for (line in list) {
+        val p = if (line.senderId == senderId) sender else Person.Builder().setName(line.name).setKey(line.senderId).build()
+        style.addMessage(NotificationCompat.MessagingStyle.Message(line.text, line.at, p))
+      }
+
+      val shortcutId = "conv-$convId"
+      val open = openIntent(ctx, convId)
+      try {
+        val shortcut = ShortcutInfoCompat.Builder(ctx, shortcutId)
+          .setShortLabel(group.ifEmpty { senderName })
+          .setLongLived(true)
+          .setPerson(sender)
+          .setIcon(icon ?: IconCompat.createWithResource(ctx, ctx.applicationInfo.icon))
+          .setIntent(Intent(Intent.ACTION_VIEW, threadUri(convId), ctx, MainActivity::class.java))
+          .build()
+        ShortcutManagerCompat.pushDynamicShortcut(ctx, shortcut)
+      } catch (e: Exception) {
+        Log.w(TAG, "scorciatoia della conversazione non creata", e)
+      }
+
+      val n = NotificationCompat.Builder(ctx, CHANNEL_ID)
+        .setSmallIcon(android.R.drawable.stat_notify_chat)
+        .setStyle(style)
+        .setShortcutId(shortcutId)
+        .setLargeIcon(null as Bitmap?)
+        .setContentTitle(group.ifEmpty { senderName })
+        .setContentText(text)
+        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setContentIntent(open)
+        .setAutoCancel(true)
+        .setSilent(true)
+        .setWhen(at)
+        .setNumber(list.size)
+        .build()
+      if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return promise.resolve(false)
+      NotificationManagerCompat.from(ctx).notify(convId, NOTIFICATION_ID, n)
+      promise.resolve(true)
+    } catch (e: SecurityException) {
+      Log.w(TAG, "permesso delle notifiche mancante", e)
+      promise.resolve(false)
+    } catch (e: Exception) {
+      Log.w(TAG, "pop-up del messaggio non riuscito", e)
+      promise.resolve(false)
+    }
+  }
+
+  /** Avviso del telefono (batteria bassa): canale «Avvisi dell'app», muto (il suono lo fa l'app). */
+  @ReactMethod
+  fun showInfo(tag: String, title: String, text: String, promise: Promise) {
+    try {
+      if (Build.VERSION.SDK_INT >= 26) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        if (nm?.getNotificationChannel(INFO_CHANNEL_ID) == null) {
+          val ch = NotificationChannel(INFO_CHANNEL_ID, "Avvisi dell'app", NotificationManager.IMPORTANCE_HIGH)
+          ch.description = "Batteria bassa e altri avvisi. Il suono si sceglie nell'app, in Suoni e notifiche › Avvisi del telefono."
+          ch.setSound(null, null)
+          ch.enableVibration(false)
+          nm?.createNotificationChannel(ch)
+        }
+      }
+      val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
+        PendingIntent.getActivity(ctx, tag.hashCode(), it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+      }
+      val n = NotificationCompat.Builder(ctx, INFO_CHANNEL_ID)
+        .setSmallIcon(android.R.drawable.stat_sys_warning)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_STATUS)
+        .setSilent(true)
+        .setAutoCancel(true)
+        .setContentIntent(open)
+        .build()
+      if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return promise.resolve(false)
+      NotificationManagerCompat.from(ctx).notify("info-$tag", NOTIFICATION_ID, n)
+      promise.resolve(true)
+    } catch (e: Exception) {
+      Log.w(TAG, "avviso non mostrato", e)
+      promise.resolve(false)
+    }
+  }
+
+  /** La conversazione è stata aperta: il pop-up e i suoi messaggi si tolgono. */
+  @ReactMethod
+  fun clear(convId: String) {
+    synchronized(history) { history.remove(convId) }
+    try { NotificationManagerCompat.from(ctx).cancel(convId, NOTIFICATION_ID) } catch (_: Exception) { }
+  }
+
+  /** true se i pop-up possono comparire (permesso delle notifiche dato e canale non spento dall'utente). */
+  @ReactMethod
+  fun status(promise: Promise) {
+    try {
+      ensureChannel(ctx)
+      val nm = NotificationManagerCompat.from(ctx)
+      var ok = nm.areNotificationsEnabled()
+      if (ok && Build.VERSION.SDK_INT >= 26) {
+        val ch = ctx.getSystemService(NotificationManager::class.java)?.getNotificationChannel(CHANNEL_ID)
+        ok = ch == null || ch.importance >= NotificationManager.IMPORTANCE_DEFAULT
+      }
+      promise.resolve(ok)
+    } catch (e: Exception) {
+      promise.resolve(false)
+    }
+  }
+
+  /** Impostazioni delle notifiche dell'app (per riaccenderle o scegliere come compaiono). */
+  @ReactMethod
+  fun openSettings() {
+    try {
+      val i = if (Build.VERSION.SDK_INT >= 26) {
+        Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+          .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+          .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
+      } else {
+        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+      }
+      ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+      Log.w(TAG, "impostazioni non aperte", e)
+    }
+  }
+
+  private fun avatar(dataUri: String): IconCompat? {
+    if (!dataUri.startsWith("data:image")) return null
+    return try {
+      val comma = dataUri.indexOf(',')
+      if (comma < 0) return null
+      val bytes = Base64.decode(dataUri.substring(comma + 1), Base64.DEFAULT)
+      val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+      IconCompat.createWithBitmap(round(raw, AVATAR_PX))
+    } catch (e: Exception) {
+      Log.w(TAG, "foto non letta", e)
+      null
+    }
+  }
+
+  private fun round(src: Bitmap, size: Int): Bitmap {
+    val side = minOf(src.width, src.height)
+    val square = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
+    val scaled = Bitmap.createScaledBitmap(square, size, size, true)
+    val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
+    Canvas(out).drawCircle(size / 2f, size / 2f, size / 2f, paint)
+    return out
+  }
+
+  private data class Line(val senderId: String, val name: String, val photo: String, val text: String, val at: Long)
+
+  companion object {
+    const val TAG = "SyncroNotify"
+    const val CHANNEL_ID = "chat-messages"
+    const val INFO_CHANNEL_ID = "app-alerts"
+    const val NOTIFICATION_ID = 4790
+    const val KEEP = 6
+    const val AVATAR_PX = 128
+    private val history = HashMap<String, MutableList<Line>>()
+
+    fun threadUri(convId: String): Uri = Uri.parse("syncroflow://chat/thread?id=${Uri.encode(convId)}")
+
+    fun openIntent(ctx: Context, convId: String): PendingIntent {
+      val i = Intent(Intent.ACTION_VIEW, threadUri(convId), ctx, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+      return PendingIntent.getActivity(ctx, convId.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    fun ensureChannel(ctx: Context) {
+      if (Build.VERSION.SDK_INT < 26) return
+      val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+      if (nm.getNotificationChannel(CHANNEL_ID) != null) return
+      val ch = NotificationChannel(CHANNEL_ID, "Messaggi della chat", NotificationManager.IMPORTANCE_HIGH)
+      ch.description = "Messaggi dei colleghi: compaiono in alto anche fuori dall'app. Il suono si sceglie nell'app, in Suoni e notifiche › Chat."
+      ch.setSound(null, null)
+      ch.enableVibration(false)
+      ch.setShowBadge(true)
+      if (Build.VERSION.SDK_INT >= 29) ch.setAllowBubbles(true)
+      nm.createNotificationChannel(ch)
+    }
+  }
+}

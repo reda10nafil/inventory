@@ -30,6 +30,9 @@ import { syncHub } from '../src/services/sync/hub';
 import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '../src/services/chat/lanTransport';
 import { askNotificationPermission, onTeamLinkTick, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
 import { startTeamSync, type TeamSync } from '../src/services/sync/teamSync';
+import { chatAlert, popupOf } from '../utils/chat/notify';
+import { clearMessagePopup, showMessagePopup } from '../src/services/chat/notify';
+import { soundService } from '../services/SoundService';
 
 export type Route = 'lan' | 'net' | null;
 const NET_KEY = 'device:v1:chat-internet';
@@ -212,6 +215,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             syncRef.current?.refresh();
             if (active) { setVersion((v) => v + 1); schedule(); }
           },
+          // 3/12: messaggio nuovo di un collega → suono scelto in Suoni e notifiche › Chat e pop-up con la foto,
+          // anche fuori dall'app (finché il motore è vivo: app aperta o «Raggiungibile con l'app chiusa»)
+          incoming: (conv, message) => {
+            const alert = chatAlert(conv, message, AppState.currentState === 'active', openRef.current);
+            if (alert.sound) void soundService.play(alert.sound);
+            if (alert.popup) void showMessagePopup(popupOf(engine.state, conv, message));
+          },
         }, loaded.snapshot, nameRef.current);
         saver = createSaver(AsyncStorage, space, identity.id, () => engine.snapshot(), (failing) => { if (active) setStorageError(failing); });
         if (nameRef.current) engine.setName(nameRef.current);
@@ -272,7 +282,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             if (stayWantedRef.current) void startTeamLink(stayTitleRef.current, stayTextRef.current);
             if (netEnabledRef.current) transport.wake();
             lan?.poke();
-            if (openRef.current) engine.setOpen(openRef.current);
+            if (openRef.current) { engine.setOpen(openRef.current); clearMessagePopup(openRef.current); }
             void engine.tick().then(schedule, schedule);
           } else {
             // in secondo piano niente è «a video»: i messaggi che arrivano restano non letti
@@ -420,6 +430,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const setOpen = useCallback((convId: string | null) => {
     openRef.current = convId;
     engineRef.current?.setOpen(AppState.currentState === 'active' ? convId : null);
+    if (convId) clearMessagePopup(convId);
   }, []);
   const createGroup = useCallback((name: string, members: PeerId[]) => engineRef.current?.createGroup(name, members) ?? null, []);
   const updateGroup = useCallback((gid: string, patch: { name?: string; members?: PeerId[] }) => engineRef.current?.updateGroup(gid, patch) ?? false, []);

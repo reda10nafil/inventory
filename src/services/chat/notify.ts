@@ -1,0 +1,39 @@
+// Pop-up dei messaggi (3/12): il modulo Android `SyncroNotify` (`android/.../notify/NotifyModule.kt`).
+// Senza il modulo (web, iOS, APK vecchio) non fa niente.
+import { NativeModules, Platform } from 'react-native';
+import type { ChatPopup } from '../../../utils/chat/notify';
+
+const mod: {
+  showMessage(p: ChatPopup): Promise<boolean>;
+  clear(convId: string): void;
+  status(): Promise<boolean>;
+  openSettings(): void;
+  showInfo(tag: string, title: string, text: string): Promise<boolean>;
+} | undefined = Platform.OS === 'android' ? NativeModules.SyncroNotify : undefined;
+
+export const popupsAvailable = !!mod;
+
+export async function showMessagePopup(p: ChatPopup): Promise<boolean> {
+  if (!mod) return false;
+  try { return !!(await mod.showMessage(p)); } catch { return false; }
+}
+
+export function clearMessagePopup(convId: string): void {
+  try { mod?.clear(convId); } catch { /* niente da togliere */ }
+}
+
+/** true se i pop-up possono comparire (permesso e canale accesi). */
+export async function popupsAllowed(): Promise<boolean> {
+  if (!mod) return false;
+  try { return !!(await mod.status()); } catch { return false; }
+}
+
+export function openPopupSettings(): void {
+  try { mod?.openSettings(); } catch { /* niente */ }
+}
+
+/** Avviso del telefono tra le notifiche (canale «Avvisi», muto: il suono lo fa l'app). Oggi: batteria bassa. */
+export async function showInfoNotice(tag: string, title: string, text: string): Promise<boolean> {
+  if (!mod?.showInfo) return false;
+  try { return !!(await mod.showInfo(tag, title, text)); } catch { return false; }
+}

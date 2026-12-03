@@ -35,8 +35,8 @@ export interface SoundSettings {
 }
 
 export const NONE = 'none';
-export type BaseSoundId = 'ok' | 'anomaly' | 'error';
-export const BASE_IDS: BaseSoundId[] = ['ok', 'anomaly', 'error'];
+export type BaseSoundId = 'ok' | 'anomaly' | 'error' | 'message' | 'call';
+export const BASE_IDS: BaseSoundId[] = ['ok', 'anomaly', 'error', 'message', 'call'];
 
 export const CHANNELS: { id: Channel; label: string; hint: string }[] = [
   { id: 'media', label: 'Media', hint: 'Si regola coi tasti del volume' },
@@ -70,6 +70,22 @@ export const BASE_SOUNDS: SoundDef[] = [
     vibrate: true,
     maxMs: MAX_PLAY_MS.default,
   },
+  // 3/12, richiesta dell'utente: la chat ha i suoi suoni, morbidi e diversi dai beep del lavoro (3000 Hz), così si
+  // capisce subito che è un collega e non lo scanner.
+  {
+    id: 'message',
+    name: 'Messaggio',
+    source: { kind: 'tone', tone: { waveform: 'sine', notes: [{ hz: [1320], ms: 90, gapMs: 40 }, { hz: [1760], ms: 160, gapMs: 100 }], repeat: 1 } },
+    vibrate: true,
+    maxMs: MAX_PLAY_MS.default,
+  },
+  {
+    id: 'call',
+    name: 'Chiamata',
+    source: { kind: 'tone', tone: { waveform: 'sine', notes: [{ hz: [880, 1320], ms: 400, gapMs: 200 }, { hz: [880, 1320], ms: 400, gapMs: 1200 }], repeat: 3 } },
+    vibrate: true,
+    maxMs: MAX_PLAY_MS.default,
+  },
 ];
 
 export const isBaseSound = (id: string): id is BaseSoundId => (BASE_IDS as string[]).includes(id);
@@ -85,6 +101,8 @@ export interface SoundEvent {
 export interface SoundEventGroup {
   id: string;
   title: string;
+  /** riga sotto il titolo, anche a gruppo chiuso: dice cosa c'è dentro */
+  hint?: string;
   events: SoundEvent[];
 }
 
@@ -132,9 +150,22 @@ export const EVENT_GROUPS: SoundEventGroup[] = [
       { key: 'place.unknown', label: 'Posizione non trovata', def: 'error' },
     ],
   },
+  // 3/12: prima c'era solo «Notifiche» con la batteria, chiuso: l'utente sentiva il doppio beep e non sapeva da dove
+  // venisse. Ora i gruppi dicono cosa c'è dentro anche da chiusi.
+  {
+    id: 'chat',
+    title: 'Chat',
+    hint: 'Messaggi dei colleghi e chiamate',
+    events: [
+      { key: 'chat.message', label: 'Messaggio da un collega', def: 'message' },
+      { key: 'chat.group', label: 'Messaggio in un gruppo', def: 'message' },
+      { key: 'chat.call', label: 'Chiamata in arrivo (quando ci saranno le chiamate)', def: 'call' },
+    ],
+  },
   {
     id: 'notify',
-    title: 'Notifiche',
+    title: 'Avvisi del telefono',
+    hint: 'Batteria bassa (sotto il 15%, senza caricatore)',
     events: [{ key: 'notify.battery', label: 'Batteria bassa', def: 'anomaly' }],
   },
   ...TEMPLATES.map((tpl) => ({

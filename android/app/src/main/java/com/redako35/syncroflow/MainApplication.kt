@@ -22,6 +22,8 @@ class MainApplication : Application(), ReactApplication {
           add(com.redako35.syncroflow.sound.SyncroSoundPackage())
           // Collegamento col team con l'app in secondo piano (2/12): servizio in primo piano
           add(com.redako35.syncroflow.teamlink.TeamLinkPackage())
+          // Pop-up dei messaggi della chat con la foto (3/12)
+          add(com.redako35.syncroflow.notify.NotifyPackage())
         }
 
     override fun getJSMainModuleName(): String = "index"

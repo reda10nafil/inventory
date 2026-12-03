@@ -262,7 +262,7 @@ export default function SoundsScreen() {
         <Text style={styles.sectionTitle}>Quando suonano</Text>
         {appGroups.map((g) => (
           <View key={g.id} style={styles.card}>
-            {groupHeader(g.id, g.title)}
+            {groupHeader(g.id, g.title, g.hint ?? g.events.map((e) => e.label).join(', '))}
             {open[g.id] ? g.events.map((e) => eventRow(e.key, e.label)) : null}
           </View>
         ))}

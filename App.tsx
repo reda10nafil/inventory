@@ -1,6 +1,6 @@
 // FurInventory Pro - Root App (ejected from expo-router)
 // Estratto da app/_layout.tsx:1 — mantiene identici provider + BatteryMonitor + theme
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -27,6 +27,7 @@ import { AuthProvider, LOGIN_ENABLED, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import AuthScreen from './src/screens/AuthScreen';
 import { markTouch } from './src/services/sync/hub';
+import { showInfoNotice } from './src/services/chat/notify';
 
 // BatteryMonitor — Fase 4: expo-battery -> react-native-device-info
 import * as Battery from './src/lib/battery';
@@ -35,31 +36,32 @@ import { makeStyles, useTheme } from './contexts/ThemeContext';
 import type { AppTheme } from './constants/themes';
 
 function BatteryMonitor() {
-  const [lastAlertTime, setLastAlertTime] = useState(0);
+  // 3/12: prima suonava ogni minuto finché la batteria restava sotto il 15%, senza dire perché (l'utente sentiva il
+  // doppio beep a 3000 Hz e non sapeva da dove venisse). Ora suona una volta sotto il 15%, poi al 10% e al 5%, e
+  // insieme compare l'avviso «Batteria bassa» tra le notifiche. Il suono si sceglie in Suoni e notifiche › Avvisi del
+  // telefono. Col caricatore attaccato o sopra il 15% si riparte da capo.
+  const lastStep = useRef<number | null>(null);
 
   useEffect(() => {
-    let interval: number;
-
     const checkBattery = async () => {
       try {
         if (!Battery) return;
         const level = await Battery.getBatteryLevelAsync();
         const state = await Battery.getBatteryStateAsync();
-        if (level > 0 && level < 0.15 && state !== Battery.BatteryState.CHARGING) {
-          const now = Date.now();
-          if (now - lastAlertTime > 60000) {
-            soundService.playBatteryLow();
-            setLastAlertTime(now);
-          }
-        }
+        const charging = state === Battery.BatteryState.CHARGING || state === Battery.BatteryState.FULL;
+        if (level <= 0 || level >= 0.15 || charging) { lastStep.current = null; return; }
+        const step = level < 0.05 ? 5 : level < 0.1 ? 10 : 15;
+        if (lastStep.current !== null && step >= lastStep.current) return;
+        lastStep.current = step;
+        void soundService.playBatteryLow();
+        void showInfoNotice('battery', 'Batteria bassa', `Batteria al ${Math.round(level * 100)}%: attacca il caricatore.`);
       } catch (err) {}
     };
 
-    checkBattery();
-    // @ts-ignore setInterval returns NodeJS.Timeout in TS but number in RN
-    interval = setInterval(checkBattery, 15000) as unknown as number;
+    void checkBattery();
+    const interval = setInterval(checkBattery, 15000);
     return () => clearInterval(interval);
-  }, [lastAlertTime]);
+  }, []);
 
   return null;
 }
