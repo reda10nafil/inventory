@@ -4,14 +4,13 @@
 // apertura dopo l'installazione o un aggiornamento, se manca qualcosa di importante (`PermissionsPrompt` in App.tsx), e
 // resta in Impostazioni › Permessi e autorizzazioni. Tornando nell'app le righe si aggiornano da sole.
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, BackHandler, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { AppState, BackHandler, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
 import { cardSurface } from '../../../components/ui/surfaces';
 import { Text } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
-import { useHardwareConfig } from '../../../contexts/HardwareConfigContext';
 import { withAlpha } from '../../../utils/color';
 import {
   askPermission,
@@ -62,7 +61,6 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
   const insets = useSafeAreaInsets();
   const [state, setState] = useState<PermState | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const { hwConfig, updateHwConfig } = useHardwareConfig();
 
   const refresh = useCallback(() => { void readPermissions().then((s) => { setState(s); setLoaded(true); }); }, []);
   useEffect(() => {
@@ -104,7 +102,6 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
     if (!state) return null;
     if (r.key === 'autostart' && !state.autostart) return null;
     const st = statusOf(state, r.key);
-    const action = st === 'off' ? (r.key === 'nfc' ? 'Attiva' : 'Consenti') : st === 'on' ? 'Modifica' : st === 'check' ? 'Apri' : null;
     return (
       <View key={r.key} style={styles.row}>
         <View style={[styles.icon, { backgroundColor: r.color }, st === 'none' && styles.iconOff]}>
@@ -122,15 +119,22 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
           </View>
           <Text style={styles.why}>{r.why}</Text>
         </View>
-        {action && (
-          <Pressable
-            style={st === 'off' ? styles.button : styles.buttonGhost}
-            onPress={() => press(r, st)}
-            accessibilityRole="button"
-            accessibilityLabel={`${action} ${r.title}`}
-          >
-            <Text style={st === 'off' ? styles.buttonText : styles.buttonGhostText}>{action}</Text>
+        {/* 3/12 (utente): l'interruttore a pallino come in Scanner e NFC. Acceso = attivo; toccarlo apre la pagina del
+            telefono per accenderlo o spegnerlo (l'app non può farlo da sola), al ritorno si rilegge. «Sempre
+            disponibile» acceso e fermo. L'avvio automatico resta un pulsante: il telefono non dice se è acceso */}
+        {st === 'check' ? (
+          <Pressable style={styles.buttonGhost} onPress={() => press(r, st)} accessibilityRole="button" accessibilityLabel={`Apri ${r.title}`}>
+            <Text style={styles.buttonGhostText}>Apri</Text>
           </Pressable>
+        ) : st === 'none' ? null : (
+          <Switch
+            value={st === 'on' || st === 'free'}
+            disabled={st === 'free'}
+            onValueChange={() => press(r, st)}
+            accessibilityLabel={r.title}
+            trackColor={{ false: t.colors.checkRing, true: withAlpha(t.colors.accent, 0.502) }}
+            thumbColor={st === 'on' || st === 'free' ? t.colors.accent : t.colors.textMuted}
+          />
         )}
       </View>
     );
@@ -142,8 +146,8 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
       <ScrollView contentContainerStyle={{ padding: t.spacing.screenPadding, paddingTop: first ? insets.top + 24 : t.spacing.screenPadding, paddingBottom: insets.bottom + 24 }}>
         {first && <Text style={styles.title}>Prima di iniziare</Text>}
         <Text style={styles.intro}>
-          Per funzionare al meglio Syncro Flow usa queste autorizzazioni del telefono. Tocca «Consenti»: si apre la pagina
-          giusta, accendi e torna qui. Con «Modifica» puoi cambiarle quando vuoi.
+          Per funzionare al meglio Syncro Flow usa queste autorizzazioni del telefono. Tocca l’interruttore: si apre la
+          pagina giusta del telefono, accendi o spegni e torna qui.
         </Text>
 
         {loaded && !state && <Text style={styles.note}>Su questo dispositivo non ci sono permessi da dare.</Text>}
@@ -161,29 +165,6 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
         {CHAT.map(renderRow)}
         {state && <Text style={styles.section}>Prodotti e magazzino</Text>}
         {STOCK.map(renderRow)}
-        {/* 3/12 (utente): lo stesso interruttore di Scanner e NFC › Avanzate, anche qui. Acceso di serie: con l'app
-            aperta un tag lo legge solo lo Scanner e lo scrive solo il campo che lo chiede, mai il telefono (MIUI) */}
-        {state && Platform.OS === 'android' && isOn(state, 'nfc') !== null ? (
-          <View style={styles.row}>
-            <View style={[styles.icon, { backgroundColor: '#0EA5E9' }]}>
-              <AppIcon name={'nfc' as never} size={22} color={t.colors.onData} />
-            </View>
-            <View style={styles.texts}>
-              <Text style={styles.name}>NFC solo dentro l’app</Text>
-              <Text style={styles.why}>
-                Con l’app aperta un tag lo legge solo lo Scanner e lo scrive solo il campo che lo chiede: il telefono non
-                apre finestre né fa il suo suono. Intanto il telefono non paga con l’NFC.
-              </Text>
-            </View>
-            <Switch
-              value={!!hwConfig.silenceAndroid}
-              onValueChange={(value) => updateHwConfig({ silenceAndroid: value })}
-              accessibilityLabel="NFC solo dentro l’app"
-              trackColor={{ false: t.colors.checkRing, true: withAlpha(t.colors.accent, 0.502) }}
-              thumbColor={hwConfig.silenceAndroid ? t.colors.accent : t.colors.textMuted}
-            />
-          </View>
-        ) : null}
 
         {first && (
           <Pressable style={styles.primary} onPress={finish} accessibilityRole="button">
