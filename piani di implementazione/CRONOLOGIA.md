@@ -3,6 +3,14 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 3 dicembre 2026, mattina (4) — Bolla tonda disegnata dall'app, più chat e «+» (`claude/upbeat-fermi-0b7836`)
+
+- `a0046c8`…`1ef9936`: la bolla la disegna l'app (`notify/ChatHeads.kt`, finestra sopra le altre app con il permesso «Mostra sopra le altre app») su tutti i telefoni, S25 compreso (scelta dell'utente). Più chat insieme (fino a 5): pila chiusa trascinabile che resta dove la si lascia, fila in alto quando è aperta, «+» che apre la lista dei colleghi, X in basso per chiuderle tutte. Le facce sono come gli avatar dell'app: foto, iniziali sul colore della persona, gruppo con le persone. La chat piccola è `HeadChatActivity` (stessa radice React `chatBubble`, eventi `syncroHeadOpen`/`syncroHeadList`).
+- Senza permesso: il tasto bolla spiega cosa accendere («Consenti») oppure usa la bolla del telefono; i messaggi in arrivo restano bolle di sistema.
+- **Prove (08:11-08:23, APK `1ef9936`, prima `0ca36ce`)**: Poco: bolla tonda con foto, apertura anche sopra un'altra app e dalla home dopo oltre 1 min; risposta dalla bolla consegnata all'S25 («ProvaTestaPoco»); «+» → seconda e terza chat; chiusura toccando la testa aperta o sotto la finestra (torna davanti l'app di prima); messaggio dall'S25 («ArrivoSuTesta»): testa in cima con «1», anteprima, nessuna bolla quadrata; aperta la chat nell'app sparisce solo quella testa; pila trascinata sulla X: sparisce. S25 senza permesso: dialogo e bolla di sistema funzionanti. jest 988 superati, tsc 0.
+- **Nota MIUI**: ogni aggiornamento dell'app (`install -r`) rimette il permesso a «ignora»; l'app ricade sulla bolla del telefono e lo richiede.
+- **Aperti**: bolla dell'app sull'S25 (serve accendere il permesso); merge su `main` solo con il sì dell'utente.
+
 ## 3 dicembre 2026, mattina (3) — Bolla: crash, lista colleghi, Poco (`claude/rete-fase2b`)
 
 - `b44f1b9`: l'app non si chiude più toccando «Apri nell'app» nella bolla (`SharedHostDelegate.kt`: app e bolla si passano il motore React). Provato sull'S25.
