@@ -4,6 +4,13 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-03 (notte, tardi) — Foto più leggere, internet sul websocket, prova di velocità (ramo `claude/priceless-hertz-f98a58`, non unito su `main`)
+
+- Foto sul Wi-Fi in binario (una base64 sola) e chi ha già la foto la passa agli altri: 4,0 MB per collega invece di 5,4; il telefono che ha fatto la foto manda 12 MB invece di 75 (jest, galleria di 10 foto a 14 colleghi).
+- Su internet si manda sul websocket aperto, in un canale per ogni coppia di telefoni; tempi non misurati (prove solo sulla rete locale, scelta dell'utente).
+- Prova di velocità in «Rete del team». Sui telefoni: modem 4 ms, tra Poco e S25 22-35 ms e circa 2,5 Mbit/s: il limite è la cifratura in JavaScript, non il Wi-Fi.
+- jest rete e chat 228 superati; APK `1b8fd19` su Poco e S25.
+
 ## 2026-12-03 (notte) — Wi-Fi senza risparmio e prove di carico (ramo `claude/amazing-wright-f46e22`, non unito su `main`)
 
 - Il servizio «Raggiungibile» toglie il risparmio energetico del Wi-Fi: ping al Poco da 63-109 ms a 4-5 ms di mediana.
