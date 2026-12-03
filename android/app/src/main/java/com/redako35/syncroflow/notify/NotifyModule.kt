@@ -144,9 +144,7 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
       if (list.isEmpty()) style.addMessage(NotificationCompat.MessagingStyle.Message("Chat a bolla", at, sender))
 
       val shortcutId = "conv-$convId"
-      // bolla e scorciatoia: icona «adattiva» (Android la ritaglia da sé). Una foto normale il Poco la metteva su un
-      // quadrato bianco (3/12)
-      val face = bubbleFace(photo) ?: IconCompat.createWithResource(ctx, ctx.applicationInfo.icon)
+      val face = icon ?: IconCompat.createWithResource(ctx, ctx.applicationInfo.icon)
       try {
         val shortcut = ShortcutInfoCompat.Builder(ctx, shortcutId)
           .setShortLabel(group.ifEmpty { senderName })
@@ -294,26 +292,6 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
       IconCompat.createWithBitmap(round(raw, AVATAR_PX))
     } catch (e: Exception) {
       Log.w(TAG, "foto non letta", e)
-      null
-    }
-  }
-
-  /** La foto per la bolla: icona adattiva di 108 parti, con la foto rotonda nelle 72 centrali (la zona che Android
-   *  mostra sempre) e il resto trasparente: tonda su ogni telefono, senza riquadro intorno. */
-  private fun bubbleFace(dataUri: String): IconCompat? {
-    if (!dataUri.startsWith("data:image")) return null
-    return try {
-      val comma = dataUri.indexOf(',')
-      if (comma < 0) return null
-      val bytes = Base64.decode(dataUri.substring(comma + 1), Base64.DEFAULT)
-      val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-      val full = AVATAR_PX * 108 / 72
-      val out = Bitmap.createBitmap(full, full, Bitmap.Config.ARGB_8888)
-      val inset = (full - AVATAR_PX) / 2f
-      Canvas(out).drawBitmap(round(raw, AVATAR_PX), inset, inset, null)
-      IconCompat.createWithAdaptiveBitmap(out)
-    } catch (e: Exception) {
-      Log.w(TAG, "foto della bolla non letta", e)
       null
     }
   }
