@@ -20,6 +20,10 @@ cifrato tra chi scrive e chi legge («busta chiusa»). Viaggia prima sul Wi-Fi, 
 permette, oppure tramite un collega che fa da ponte. All'arrivo: suono, pop-up con la foto e, a scelta, bolla tonda
 sopra le altre app.
 
+## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
+
+- Messaggio perso: confermato sul Poco che «SecondaProvaPoco» manca (tra 06:29 e 07:00). Causa possibile chiusa, non riprodotta: la conferma ora parte dopo il salvataggio in memoria (`EngineDeps.persist`, test in `chatEngine`).
+
 ## Fatto e verificato
 
 **Provato sui telefoni** (S25 Ultra, Android 17, One UI; Poco X3 Pro, Android 12, MIUI 13):

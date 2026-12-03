@@ -69,9 +69,9 @@ prodotto SaaS separato e non si tocca da qui.
 
 ## Prossimo passo
 
-1. **Difetti urgenti scelti dall'utente il 3/12**: import rotto; editor dei campi (pezzi che si scambiano, anteprima del campo Foto); codici sbagliati ed EAN; operatore assente nella Cronologia; foto del profilo; messaggio perso sul Poco. Ognuno è descritto nella nota della sua area (tabella nella Panoramica).
+1. **Difetti urgenti del 3/12** — mappa 7 (`piani di implementazione/funzionalita/map-7-urgenti.md`). Sul ramo `claude/admiring-murdock-622b10` (non su `main`): editor dei campi in ordine fisso, campo Foto con fotocamera, autore nella Scheda e nel PDF, avatar in Home e Cronologia, due «Altezza», conferma della chat dopo il salvataggio (ticket 55); Tipo di pelle già a posto (56). **Da fare, in quest'ordine: backup completo con ripristino e intervalli (59), codici WMS standard e registrazione con lo Scanner (57), import rifatto (58).** Merge su `main` solo col sì dell'utente.
 2. Poi: resto della rete del team, backup automatico a programma (ticket 54, portato su `main` il 3/12), primo avvio (ACC3), e l'ordine di `map-4.md`.
-3. Tutto il lavoro aperto, riga per riga: `piani di implementazione/funzionalita/da-fare-3-dicembre.md`. Le 322 scelte da rivedere con l'utente, per area: `_memoria/Syncro Flow - Decisioni da rivedere.md`.
+3. Tutto il lavoro aperto, riga per riga: `piani di implementazione/funzionalita/da-fare-3-dicembre.md`. Le 329 scelte da rivedere con l'utente, per area: `_memoria/Syncro Flow - Decisioni da rivedere.md`.
 
 ## Regole che valgono sempre
 

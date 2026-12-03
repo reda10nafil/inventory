@@ -18,6 +18,13 @@ Chi usa l'app crea i suoi campi (testo, numero, prezzo, data, scelta, Sì/No, fo
 si compilano e come si vedono. Con il Layout Builder compone il modulo di Aggiungi: quali campi, in che ordine, quanto
 grandi, in quali sezioni. Un «modello» è un modulo intero già pronto. Modifica e Scheda seguono il modulo.
 
+## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
+
+- Editor del campo in ordine fisso (Nome sempre in cima → Che cosa contiene → Come si compila → Tipo di controllo → Funzioni → Anteprima), esempio del nome secondo il tipo: *fatto*, provato sul web; sul Poco da provare con l'APK nuovo.
+- Anteprima del campo Foto: sul Poco con l'APK `06f41ac` la foto scelta compariva (difetto **non riprodotto**). Aggiunti Fotocamera, permesso ed errori detti (`pickPhotos`).
+- Due «Altezza»: *fatto* (`hideBaseTwins`, l'Altezza Base si legge nascosta finché il costruttore non salva una scelta).
+- Tipo di pelle (ticket 21): i campi collegati salvano già l'id dal 23/11; il nome del prodotto resta un campo dell'utente. Aperto: Posizioni e Categorie collegate salvano il nome.
+
 ## Fatto e verificato
 
 **Provato sul telefono** (30/11; la fonte dice solo «sul telefono», il modello non è scritto; nessun dato salvato):

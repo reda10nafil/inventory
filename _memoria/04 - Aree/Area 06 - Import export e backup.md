@@ -18,6 +18,11 @@ Porta i dati fuori e dentro l'app. Fuori: CSV dei prodotti (anche in uno ZIP con
 movimenti, backup su Google Drive. Dentro: import dei prodotti da un CSV, anche di un altro gestionale, abbinando le
 colonne ai campi. Le voci stanno in Impostazioni › «Dati e backup».
 
+## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
+
+- Risposta all'utente letta dal codice: un telefono nuovo con «Accedi con Google» riprende dal cloud prodotti, Cronologia, avvisi e categorie (mai provato su due telefoni); Drive ha solo il CSV dei prodotti, una volta al giorno all'apertura, senza ripristino.
+- Decisioni dell'utente: backup di **tutto il setup** (anche le funzioni future), import che **chiede ogni volta** per i prodotti già presenti, ripristino provato **solo sul web**. Piano nei ticket 58 e 59 di `funzionalita/map-7-urgenti.md`.
+
 ## Fatto e verificato
 
 **Provato sui telefoni**: nessuna prova scritta. Il passo CF-T7 del collaudo (CSV aperto in Excel o Fogli e

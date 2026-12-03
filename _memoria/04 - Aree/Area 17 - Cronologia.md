@@ -19,6 +19,10 @@ Se questa nota e una fonte dicono cose diverse, vale la fonte. Panoramica: [[Syn
 Ogni riga dice che cosa, chi e quando. Si filtra per tipo di evento e per periodo (oggi, settimana, mese).
 La Scheda di un prodotto mostra solo i suoi eventi. Con la rete del team la Cronologia è la stessa su tutti i telefoni.
 
+## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
+
+- «Il nome non si vede»: la lista lo mostrava già (anche sul Poco); mancava nella «Cronologia dettagliata» della Scheda e nel PDF. *Fatto*, provato sul web. Avatar con la foto in ogni riga; gli eventi nuovi portano l'id di chat (`author.peer`).
+
 ## Fatto e verificato
 
 **Provato sui telefoni**

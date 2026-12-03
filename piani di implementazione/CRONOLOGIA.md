@@ -3,6 +3,19 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 3 dicembre 2026, pomeriggio — Difetti urgenti, mappa 7 (`claude/admiring-murdock-622b10`, `8f13cc1`, `23a34e1`)
+
+- **Mappa 7** (`funzionalita/map-7-urgenti.md`, ticket 55-59): risposte dell'utente del 3/12 — backup con «l'intero setup dell'applicazione» (anche le funzioni future), import che chiede ogni volta se aggiornare o saltare i prodotti già presenti, codici WMS standard, ripristino provato solo sul web.
+- **Backup, risposta all'utente letta dal codice**: con «Accedi con Google» un telefono nuovo riprende dal cloud prodotti, Cronologia, avvisi e categorie (mai provato su due telefoni); il backup su Drive è solo il CSV dei prodotti, una volta al giorno all'apertura, e non si ripristina (passa da Importa). Mancano chat, modelli, campi, posizioni, scaffali, contatti, automazioni, impostazioni.
+- **Editor del campo** (`FieldsScreen.tsx`): ordine fisso 1 Nome → 2 Che cosa contiene → 3 Come si compila → 4 Tipo di controllo (solo per le scelte) → Funzioni → Anteprima in fondo; il nome sta in cima anche prima di scegliere il tipo; esempio del nome secondo il tipo. Provato sul web (campo Foto).
+- **Campo Foto** (`FieldInput.tsx`, `src/lib/imagePicker.ts` `pickPhotos`): permesso chiesto, errore detto, Galleria e Fotocamera. Sul Poco con l'APK di stamattina (`06f41ac`) la foto scelta compariva già nell'anteprima: il difetto **non si è riprodotto**.
+- **Cronologia** (CRO1): sul Poco la lista mostrava già il nome; mancava nella «Cronologia dettagliata» della Scheda, che si apre toccando un evento. Ora la Scheda e il PDF dicono chi (provato sul web: «03 dic 2026, 05:26 · Mario»). Avatar con la foto in ogni riga della Cronologia; gli eventi nuovi portano `author.peer` (id di chat), i vecchi trovano la foto per nome. Avatar proprio in Home (tocco → Accesso); pulsanti della Home 40 px perché il titolo resti intero.
+- **Due «Altezza»** (Arredamento di prima del 24/11): `hideBaseTwins` legge nascosta l'Altezza Base se c'è un campo visibile con lo stesso nome, finché il costruttore non salva una scelta (`twins@5`). Test `baseTwins`.
+- **Messaggio perso sul Poco**: confermato che manca «SecondaProvaPoco» (tra «ProvaPopupPoco» 06:29 e «Terzaprovapoco» 07:00). Causa possibile chiusa, **non riprodotta**: chi riceve confermava prima di salvare (scrittura 250 ms dopo); ora la conferma parte dopo `saver.flush()` (`EngineDeps.persist`). Test in `chatEngine`.
+- **Tipo di pelle (ticket 21)**: nel codice i campi collegati salvano già l'id (`savesLabel` è falso per `furType`, dal 23/11); l'import mette nel Tipo di pelle solo le colonne con quel nome. Nessun codice cambiato. Simile e aperto: i campi collegati a Posizioni e Categorie salvano il nome (scelta voluta, con test).
+- Verifiche: tsc 0; jest 992 superati (67 file).
+- **Aperti**: prova sul Poco con l'APK nuovo; fette 57 (codici), 58 (import), 59 (backup) per la prossima sessione.
+
 ## 3 dicembre 2026, mattina (6) — Vault per area e grafo del codice (`claude/keen-tesla-1d0958`, solo documenti)
 
 - **Vault** `_memoria/`: `Syncro Flow - Panoramica.md` (che cos'è l'app, com'è fatta, stato di ogni area, i sei difetti urgenti scelti dall'utente); 23 note in `04 - Aree/`, una per sezione dell'elenco `funzionalita/da-fare-3-dicembre.md` (21-25 e 29 insieme, 27 e 28 insieme), scritte leggendo ticket, mappe, resoconti e questa cronologia; `Ticket e mappe.md` (54 ticket con la loro area); `Syncro Flow - Decisioni da rivedere.md` (le 322 righe di `DECISIONI_DA_RIVEDERE.md` raggruppate per area, contate con uno script; nessuna mai rivista dall'utente; mancano le scelte del 26/11-1/12 e del 3/12); `03 - Resources/Grafo del codice.md`.

@@ -28,8 +28,8 @@ Tra parentesi ci sono il ticket o la sigla della fetta, solo come riferimento.
 
 ## 1. Campi e moduli
 
-- [ ] **Editor del campo in ordine fisso** (Nome → Che cos'è → Controllo → Funzioni → Anteprima): oggi i pezzi «si
-  scambiano di posto». — *Non iniziato* — (consegna 2 del 30/11)
+- [x] **Editor del campo in ordine fisso** (Nome → Che cos'è → Controllo → Funzioni → Anteprima): oggi i pezzi «si
+  scambiano di posto». — *Non iniziato* — (consegna 2 del 30/11) — **3/12 fatto** (`8f13cc1`, provato sul web; Poco da provare con l'APK nuovo)
 - [ ] **Controlli con un disegnino** nell'editor, per capire subito se è uno scorrimento, una tendina o una rotella.
   — *Non iniziato*: il disegnino c'è solo nel Layout Builder — (consegna 2)
 - [ ] **«Codice» come tipo a sé** nell'elenco dei tipi. — *Fatto in parte*: c'è «Codice QR o a barre» dentro Testo
@@ -72,13 +72,13 @@ Tra parentesi ci sono il ticket o la sigla della fetta, solo come riferimento.
 - [ ] **La Scheda ordina i campi col modulo attivo, non con quello salvato col prodotto** (Modifica invece usa quello
   salvato). — *Stato da verificare* — (consegna 1h)
 - [ ] **Campi personalizzati nel testo di «Condividi prodotto».** — *Non iniziato* — (ticket 23)
-- [ ] **Campi collegati al Tipo di pelle**: salvano il nome invece del codice interno. — *Difetto noto* — (ticket 21
-  e 23)
+- [x] **Campi collegati al Tipo di pelle**: salvano il nome invece del codice interno. — *Difetto noto* — (ticket 21
+  e 23) — **3/12: già corretto** dal 23/11 (VAL: i campi collegati salvano l'id); simile e aperto: Posizioni e Categorie collegate salvano il nome
 - [ ] **Ruota a tutta larghezza**: cambia valore mentre si scorre la pagina (visto sul web). — *Difetto noto*, mai
   provato sui telefoni — (CF-T9)
 - [ ] **«Imposta campo» nelle automazioni**: salva il nome del campo, quindi dopo un cambio di nome il passo va
   corretto a mano; non gestisce scelte multiple e date. — *Non iniziato* — (FLU2, decisioni)
-- [ ] **Due campi «Altezza»** per chi aveva già il modello Arredamento. — *Difetto noto* — (decisioni)
+- [x] **Due campi «Altezza»** per chi aveva già il modello Arredamento. — *Difetto noto* — (decisioni) — **3/12 fatto** (`hideBaseTwins`, test)
 - [ ] **Colore dei valori del Tipo di pelle** non si sceglie nell'editor. — *Non iniziato* — (decisioni)
 
 ## 2. Inventario e magazzino
@@ -354,7 +354,7 @@ Tutto *Non iniziato* (ticket 50):
 ## 11. Chat
 
 - [ ] **Messaggio perso**: «SecondaProvaPoco» del 3/12 non è arrivato sul Poco. — *Difetto noto*, da riprodurre —
-  (cronologia 3/12)
+  (cronologia 3/12) — **3/12**: confermato che manca; causa possibile chiusa (conferma dopo il salvataggio), non riprodotto
 - [ ] **Intestazione sbagliata**: dice «da remoto, via internet» anche quando il messaggio passa da un collega che fa
   da ponte. — *Difetto noto* — (rete-resoconto)
 - [ ] **Messaggi a un telefono spento**, consegnati quando si riaccende (serve il sì per una tabella su Supabase con
@@ -402,7 +402,7 @@ microfono e una corsia riservata nella rete.
 ## 13. Team, operatori e profilo
 
 - [ ] **Avatar dell'operatore in Home** (tocco = profilo), **in Cronologia, nella Scheda e nella Rete.** — *Fatto in
-  parte*: c'è solo in Chat e Team — (OP1)
+  parte*: c'è solo in Chat e Team — (OP1) — **3/12**: avatar in Home e in Cronologia fatti; mancano Scheda e Rete
 - [ ] **Nome chiesto al primo avvio dell'app** (oggi solo aprendo la Chat). — *Fatto in parte*: c'è «Come ti chiami?» nella Chat; manca al primo avvio — (OP1)
 - [ ] **Schermata Profilo rifatta** (foto grande, ruolo, telefono, «Le mie attività di oggi»). — *Non iniziato* —
   (OP1)
@@ -509,11 +509,11 @@ Tutto *Non iniziato* (ticket 53). La proposta (schermata «Compiti» a sé e car
 
 ## 17. Cronologia
 
-- [ ] **Il nome di chi ha fatto la cosa non si vede**: riprodurre sul telefono e correggere. — *Difetto noto*: il
-  nome è nel codice, l'utente non lo vede — (CRO1, ticket 39)
+- [x] **Il nome di chi ha fatto la cosa non si vede**: riprodurre sul telefono e correggere. — *Difetto noto*: il
+  nome è nel codice, l'utente non lo vede — (CRO1, ticket 39) — **3/12 fatto**: mancava nella Cronologia della Scheda (la lista lo mostrava)
 - [ ] **Avatar e nome in ogni riga**; nessun evento senza autore; eventi vecchi con «autore non registrato». — *Non
   iniziato* — (CRO1)
-- [ ] **Autore anche nella cronologia della Scheda e nel PDF.** — *Non iniziato* — (CRO1)
+- [x] **Autore anche nella cronologia della Scheda e nel PDF.** — *Non iniziato* — (CRO1) — **3/12 fatto** (Scheda e PDF)
 - [ ] **Nome della categoria e della posizione** invece del codice interno. — *Non iniziato* — (ticket 33)
 - [ ] **Filtri** per operatore, prodotto, posizione e date; filtri per eliminati, ripristinati, scansionati. — *Non
   iniziato* — (CRO2)

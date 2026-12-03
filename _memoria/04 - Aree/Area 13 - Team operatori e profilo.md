@@ -18,6 +18,10 @@ Dice chi lavora nell'app. Ogni telefono ha un profilo: nome, foto, telefono, ruo
 le persone con un QR, un codice o un link (senza account né password), dà ruoli e permessi e decide chi può collegarsi
 da fuori. Tutti vedono chi è in linea. Sta in Impostazioni › Persone e telefoni: «Accesso» e «Team e collegamento».
 
+## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
+
+- Avatar con la foto del profilo in Home (tocco → Accesso) e in ogni riga della Cronologia: *fatto*, provato sul web. Mancano Scheda e Rete.
+
 ## Fatto e verificato
 
 **Provato sui telefoni, 2/12** (S25 Ultra del titolare, «Sara»; Poco X3 Pro, «Mario», operatore la mattina e poi
