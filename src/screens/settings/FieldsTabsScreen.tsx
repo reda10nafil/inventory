@@ -9,7 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 import { useNavigation, usePreventRemove, useRoute } from '@react-navigation/native';
 import { useFormModels } from '../../../hooks/useFormModels';
-import { useLayout, type LayoutConfig } from '../../../contexts/LayoutContext';
+import { TWINS_DECIDED, useLayout, type LayoutConfig } from '../../../contexts/LayoutContext';
 import { sameLayout } from '../../../utils/layoutOrder';
 import { Segmented } from '../../../components/ui/Segmented';
 import { makeStyles } from '../../../contexts/ThemeContext';
@@ -53,7 +53,8 @@ export default function FieldsTabsScreen() {
   const save = async () => {
     if (!draft) return;
     try {
-      await saveLayoutConfig(draft);
+      // 3/12: dal costruttore la scelta è dell'utente, anche se rimostra l'«Altezza» Base (`hideBaseTwins`)
+      await saveLayoutConfig({ ...draft, lateFields: [...new Set([...(draft.lateFields ?? []), TWINS_DECIDED])] });
       await formModels.syncActive(draft.fields).catch(() => undefined);
       setDraft(null);
       Alert.alert('Salvato', 'Il modulo vale ora per Aggiungi, Modifica e Scheda.');

@@ -716,9 +716,10 @@ const useStyles = makeStyles((t) => ({
     fontSize: 13,
     color: t.colors.textSecondary,
   },
+  // 3/12: 40 invece di 44 e spazio 6, così con l'avatar in più «Syncro Flow» resta intero su un telefono stretto
   iconButton: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     ...cardSurface(t),
@@ -971,7 +972,7 @@ const useStyles = makeStyles((t) => ({
   chatBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: '700', color: t.colors.onAccent },
   headerActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
   },
   iconButtonActive: {
     backgroundColor: t.colors.surfaceElevated,

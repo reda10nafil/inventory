@@ -17,7 +17,7 @@ export type { FieldSize, LayoutConfig, LayoutField } from '../constants/layout';
 
 const STORAGE_KEY = 'furinventory_layout_config';
 /** 3/12: il layout è stato salvato dal costruttore dopo la regola dei «doppioni» (vedi `hideBaseTwins`) */
-const TWINS_DECIDED = 'twins@5';
+export const TWINS_DECIDED = 'twins@5';
 
 // Context Interface
 interface LayoutContextType {
@@ -76,8 +76,7 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
     };
 
     const saveLayoutConfig = async (next: LayoutConfig) => {
-        const lateFields = [...new Set([...(next.lateFields ?? []), TWINS_DECIDED])];
-        const shown = { ...next, lateFields, fields: withRequiredVisible(next.fields) };
+        const shown = { ...next, fields: withRequiredVisible(next.fields) };
         layoutRef.current = shown;
         setLayout(shown);
         if (organizationId) await AsyncStorage.setItem(`${STORAGE_KEY}:${organizationId}`, JSON.stringify(shown));
@@ -96,7 +95,7 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
     // 3/12: due «Altezza» (Arredamento di prima + Altezza Base): quella Base si legge nascosta (`hideBaseTwins`)
     const { customFields } = useCustomFields();
     const shownLayout = useMemo(() => {
-        // dopo un «Salva» del costruttore vale la scelta dell'utente (chiave `twins@5` in `lateFields`)
+        // dopo un «Salva» del costruttore (FieldsTabsScreen) vale la scelta dell'utente (chiave `twins@5` in `lateFields`)
         if (layout.lateFields?.includes(TWINS_DECIDED)) return layout;
         const fields = hideBaseTwins(layout.fields, customFields);
         return fields === layout.fields ? layout : { ...layout, fields };
