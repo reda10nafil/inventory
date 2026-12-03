@@ -141,7 +141,11 @@ const k = (space: string) => ({
   coll: (c: string) => `sync:v1:${space}:c:${c}`,
   choice: `sync:v1:${space}:choice`,
   backups: `sync:backups:${space}`,
+  restored: `sync:v1:${space}:restored`,
 });
+
+/** Ticket 59: chiave scritta dal ripristino di un backup completo (id dei prodotti del backup). */
+export const restoredProductsKey = (space: string) => k(space).restored;
 
 /** Base delle righe di prima dell'unione: «porta» vince su «prendi» (D8). */
 const RANK: Record<Choice, number> = { porta: 1, prendi: 0 };
@@ -158,6 +162,8 @@ export class Hub {
   engine: SyncEngine | null = null;
   choice: Choice | null = null;
   private backups: BackupInfo[] = [];
+  /** ticket 59: prodotti appena rimessi da un backup completo: al primo confronto non tornano tra gli eliminati */
+  private restoredIds = new Set<string>();
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private lastIn = 0;
   private lastOut = 0;
@@ -255,7 +261,14 @@ export class Hub {
     this.reconciled.add(name);
     if (e.spec.shape === 'doc') return;
     const have = new Set(toRows(e.spec.shape, e.value).map(rowId));
-    const missing = replica.rows(name).filter((r) => !have.has(rowId(r)));
+    let missing = replica.rows(name).filter((r) => !have.has(rowId(r)));
+    // ticket 59: dopo il ripristino di un backup completo i prodotti del backup escono dagli «eliminati per sempre»
+    // (come fa `restore`): la differenza li toglie anche ai colleghi, invece di rimetterli qui dalla copia
+    if (name === 'deleted' && this.restoredIds.size) {
+      missing = missing.filter((r) => !this.restoredIds.has(rowId(r) ?? ''));
+      this.restoredIds.clear();
+      void this.store?.removeItem?.(k(this.space).restored).catch(() => undefined);
+    }
     if (!missing.length) return;
     this.log(`${name}: ${missing.length} righe della copia rimesse nell'elenco`);
     this.applyRemote(e, missing.map((r) => rowPatch(name, r)));
@@ -369,6 +382,11 @@ export class Hub {
       const b = await store.getItem(keys.backups);
       this.backups = b ? JSON.parse(b) : [];
     } catch { this.choice = null; this.backups = []; }
+    try {
+      const r = await store.getItem(keys.restored);
+      const ids = r ? JSON.parse(r) : [];
+      this.restoredIds = new Set(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []);
+    } catch { this.restoredIds = new Set(); }
     this.emit();
     return this.replica;
   }

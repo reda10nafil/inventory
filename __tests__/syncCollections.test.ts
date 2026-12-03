@@ -292,3 +292,52 @@ describe('punto d\'incontro', () => {
     expect(sent).toHaveLength(0);
   });
 });
+
+describe('ripristino di un backup completo (ticket 59)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('i prodotti del backup non tornano tra gli «eliminati per sempre» e tornano anche ai colleghi', async () => {
+    const store = new MemStore();
+    const hub = new Hub();
+    await hub.load(store, 'local', 'nodoS250001', () => 1_764_662_400_000);
+    const ctx = contexts(hub, { products: [{ id: 'a' }, { id: 'b' }] });
+    hub.attach(fakeEngine().engine);
+    await hub.choose('porta');
+    // come nell'app: l'elenco torna dal contesto subito dopo l'unione (primo confronto), poi «b» eliminato per sempre
+    ctx.edit('products', [{ id: 'a' }, { id: 'b' }]);
+    ctx.edit('deleted', []);
+    ctx.edit('products', [{ id: 'a' }]);
+    ctx.edit('deleted', ['b']);
+    await hub.flush();
+    // il ripristino (all'avvio, prima della rete) rimette «b» e l'elenco degli eliminati del backup, e lascia il segno
+    await store.setItem('sync:v1:local:restored', JSON.stringify(['a', 'b']));
+    const again = new Hub();
+    await again.load(store, 'local', 'nodoS250001', () => 1_764_662_401_000);
+    const after = contexts(again, { products: [{ id: 'a' }, { id: 'b' }], deleted: [] });
+    const { engine, sent } = fakeEngine();
+    again.attach(engine);
+    expect(after.values.deleted).toEqual([]);
+    expect((after.values.products as { id: string }[]).map((p) => p.id)).toEqual(['a', 'b']);
+    expect(sent.some((o) => o.c === 'products' && o.r === 'b' && o.f._del === false)).toBe(true);
+    expect(sent.some((o) => o.c === 'deleted' && o.r === 'b' && o.f._del === true)).toBe(true);
+    expect(store.data.has('sync:v1:local:restored')).toBe(false);
+  });
+
+  it('senza il segno, la copia rimette gli eliminati (come dopo un riavvio)', async () => {
+    const store = new MemStore();
+    const hub = new Hub();
+    await hub.load(store, 'local', 'nodoS250001', () => 1_764_662_400_000);
+    const ctx = contexts(hub, { products: [{ id: 'a' }] });
+    hub.attach(fakeEngine().engine);
+    await hub.choose('porta');
+    ctx.edit('deleted', []);
+    ctx.edit('deleted', ['b']);
+    await hub.flush();
+    const again = new Hub();
+    await again.load(store, 'local', 'nodoS250001', () => 1_764_662_401_000);
+    const after = contexts(again, { products: [{ id: 'a' }], deleted: [] });
+    again.attach(fakeEngine().engine);
+    expect(after.values.deleted).toEqual(['b']);
+  });
+});

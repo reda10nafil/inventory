@@ -9,13 +9,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import {
-  BackupError, backupDue, backupFileName, buildBackup, parseBackup, restorePlan, summarize,
+  BackupError, SPACE_TOKEN, backupDue, backupFileName, buildBackup, parseBackup, restorePlan, summarize,
   type BackupEvery, type BackupFile, type BackupSummary,
 } from './fullBackup';
 import * as Copies from './backupCopies';
 import { googleAccessToken } from './googleAccount';
 import { downloadDriveText, ensureOrganizationDriveFolder, listDriveFiles, uploadDriveFile, type DriveFileInfo } from '../backend-auth/google/driveApi';
 import { restartApp } from './appRestart';
+import { restoredProductsKey } from '../src/services/sync/hub';
 
 const SETTINGS_KEY = 'backup:v1:settings';
 const RESTORED_KEY = 'backup:v1:restored';
@@ -147,6 +148,13 @@ export async function applyPendingRestore(): Promise<RestoredInfo | null> {
     const plan = restorePlan(backup, await AsyncStorage.getAllKeys(), env.space);
     for (const key of plan.remove) await AsyncStorage.removeItem(key);
     for (const [key, value] of plan.set) await AsyncStorage.setItem(key, value);
+    // nel team: i prodotti del backup non devono tornare tra gli «eliminati per sempre» dalla copia della rete
+    if (await AsyncStorage.getItem(`sync:v1:${env.space}:meta`)) {
+      const products = backup.keys[`inventory:v1:${SPACE_TOKEN}:products`];
+      let ids: string[] = [];
+      try { ids = (JSON.parse(products ?? '[]') as { id?: unknown }[]).map((p) => p?.id).filter((id): id is string => typeof id === 'string'); } catch { /* nessun prodotto */ }
+      await AsyncStorage.setItem(restoredProductsKey(env.space), JSON.stringify(ids));
+    }
     info = { at: new Date().toISOString(), from: backup.createdAt, summary: summarize(backup), written: plan.set.length, removed: plan.remove.length };
   } catch (e) {
     info = { at: new Date().toISOString(), error: e instanceof Error ? e.message : String(e) };
