@@ -57,6 +57,7 @@ function parseHref(href: Href): { name: string; params?: any } {
         '/settings/access': 'SettingsAccess', // ACC1
         '/settings/import': 'SettingsImport', // IMP (DATI)
         '/settings/appearance': 'SettingsAppearance',
+        '/settings/permissions': 'SettingsPermissions',
         '/settings/automation-builder': 'SettingsAutomationBuilder',
       };
       return { name: map[href.split('?')[0]] || href };

@@ -78,6 +78,7 @@ const config = {
     SettingsTrash: 'settings/trash',
     SettingsShare: 'settings/share',
     SettingsAppearance: 'settings/appearance',
+    SettingsPermissions: 'settings/permissions',
     SettingsSector: 'settings/sector-templates',
     SettingsNetwork: 'settings/network',
     SettingsTeam: 'settings/team',

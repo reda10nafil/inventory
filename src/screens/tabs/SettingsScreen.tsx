@@ -33,6 +33,7 @@ import { usePermission, useProfile } from '../../../contexts/ProfileContext';
 import { profileSubtitle } from '../../../utils/profile';
 import { useChat } from '../../../contexts/ChatContext';
 import { roleLabel } from '../../../utils/chat/team';
+import { permissionsAvailable } from '../../services/permissions';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 
 export default function SettingsScreen() {
@@ -270,6 +271,27 @@ export default function SettingsScreen() {
           </View>
           <AppIcon name="chevron-right" size={24} color={t.colors.textSecondary} />
         </Pressable>
+
+        {/* 3/12: i permessi del telefono, con un tasto per riga che apre la pagina giusta (vale per ogni telefono) */}
+        {permissionsAvailable && (
+        <Pressable
+          style={styles.settingRow}
+          onPress={() => router.push('/settings/permissions')}
+        >
+          <View style={styles.settingLeft}>
+            <View style={[styles.iconContainer, { backgroundColor: '#10B981' }]}>
+              <AppIcon name="verified-user" size={24} color={t.colors.onData} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingTitle}>Permessi del telefono</Text>
+              <Text style={styles.settingDescription}>
+                Notifiche, chat a bolla, batteria, fotocamera
+              </Text>
+            </View>
+          </View>
+          <AppIcon name="chevron-right" size={24} color={t.colors.textSecondary} />
+        </Pressable>
+        )}
 
         {/* CONFIGURAZIONE HARDWARE E GS1 - NEW */}
         <Text style={styles.sectionTitle}>Configurazione hardware</Text>

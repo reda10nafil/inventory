@@ -103,6 +103,66 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     }
   }
 
+  /**
+   * La schermata Permessi (3/12): cosa è acceso adesso. `notifApp`: notifiche dell'app; `overlay`: sopra le altre app
+   * (bolla tonda); `battery`: fuori dal risparmio batteria; `miui`: telefono Xiaomi (c'è anche l'avvio automatico);
+   * `updated`: quando l'app è stata installata o aggiornata (MIUI spegne il permesso della bolla a ogni aggiornamento,
+   * così la schermata si ripropone).
+   */
+  @ReactMethod
+  fun permissions(promise: Promise) {
+    try {
+      val m = com.facebook.react.bridge.Arguments.createMap()
+      m.putBoolean("notifApp", NotificationManagerCompat.from(ctx).areNotificationsEnabled())
+      m.putBoolean("overlay", ChatHeads.canDraw(ctx))
+      val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+      m.putBoolean("battery", Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(ctx.packageName))
+      m.putBoolean("miui", Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true) ||
+        Build.BRAND.lowercase().let { it == "xiaomi" || it == "redmi" || it == "poco" })
+      @Suppress("DEPRECATION")
+      m.putDouble("updated", ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime.toDouble())
+      promise.resolve(m)
+    } catch (e: Exception) {
+      promise.reject("perm", e)
+    }
+  }
+
+  /** Il riquadro del telefono «Consenti a Syncro Flow di restare attiva in background?»; altrimenti la lista. */
+  @ReactMethod
+  fun openBatterySettings() {
+    try {
+      ctx.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+      Log.w(TAG, "richiesta batteria non aperta", e)
+      openFirst(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+    }
+  }
+
+  /** La pagina delle notifiche dell'app (interruttore generale). */
+  @ReactMethod
+  fun openAppNotificationSettings() {
+    openFirst(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+  }
+
+  /** Xiaomi: la lista «Avvio automatico» della Sicurezza; se manca, le informazioni dell'app. */
+  @ReactMethod
+  fun openAutostartSettings() {
+    openFirst(Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))
+  }
+
+  private fun openFirst(i: Intent) {
+    try {
+      ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+      Log.w(TAG, "pagina non aperta: ${i.action ?: i.component}", e)
+      try {
+        ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      } catch (_: Exception) { }
+    }
+  }
+
   @ReactMethod
   fun bubbleStatus(convId: String, promise: Promise) {
     promise.resolve(bubbleState(convId))

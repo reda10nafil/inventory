@@ -13,6 +13,8 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- 3/12: la bolla tonda disegnata dall'app dove quella del telefono è quadrata (notify/ChatHeads.kt) -->
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+  <!-- 3/12: dalla schermata Permessi l'app chiede con un tocco di non essere fermata dal risparmio batteria -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
   <queries>
     <intent>
       <action android:name="android.intent.action.VIEW" />

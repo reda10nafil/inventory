@@ -26,6 +26,7 @@ import AutomationBuilderScreen from '../screens/settings/AutomationBuilderScreen
 import StoreNetworkScreen from '../screens/settings/StoreNetworkScreen';
 import AccessScreen from '../screens/settings/AccessScreen';
 import AppearanceScreen from '../screens/settings/AppearanceScreen';
+import PermissionsScreen from '../screens/settings/PermissionsScreen';
 import ImportScreen from '../screens/settings/ImportScreen'; // IMP (DATI)
 // CHAT2 (ticket 37): la chat vera, al posto della demo di prima (ChatScreen)
 import ChatListScreen from '../screens/chat/ChatListScreen';
@@ -66,6 +67,7 @@ export type RootStackParamList = {
   SettingsNetwork: undefined;
   SettingsAccess: undefined;
   SettingsAppearance: undefined;
+  SettingsPermissions: undefined;
   SettingsImport: undefined; // IMP (DATI)
   Chat: undefined;
   ChatThread: { id: string };
@@ -130,6 +132,7 @@ export default function RootNavigator() {
       <Stack.Screen name="SettingsHardware" component={HardwareScreen} options={{ headerShown: true, headerTitle: 'Scanner e NFC' }} />
       <Stack.Screen name="SettingsSounds" component={SoundsScreen} options={{ headerShown: true, headerTitle: 'Suoni e notifiche' }} />
       <Stack.Screen name="SettingsAppearance" component={AppearanceScreen} options={{ headerShown: true, headerTitle: 'Aspetto' }} />
+      <Stack.Screen name="SettingsPermissions" component={PermissionsScreen} options={{ headerShown: true, headerTitle: 'Permessi del telefono' }} />
       <Stack.Screen name="SettingsTrash" component={TrashScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsShare" component={ShareScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsSector" component={SectorTemplatesScreen} options={{ headerShown: false }} />

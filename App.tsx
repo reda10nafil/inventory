@@ -28,6 +28,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import AuthScreen from './src/screens/AuthScreen';
 import { markTouch } from './src/services/sync/hub';
 import { showInfoNotice } from './src/services/chat/notify';
+import { PermissionsPrompt } from './src/screens/settings/PermissionsScreen';
 
 // BatteryMonitor — Fase 4: expo-battery -> react-native-device-info
 import * as Battery from './src/lib/battery';
@@ -143,6 +144,8 @@ function SignedInApp() {
                   <NavigationContainer linking={linking as any} fallback={null} theme={navTheme}>
                     <RootNavigator />
                   </NavigationContainer>
+                  {/* 3/12: alla prima apertura dopo installazione o aggiornamento, i permessi che mancano */}
+                  <PermissionsPrompt />
                   </ChatProvider>
                   </StoreNetworkProvider>
                 </InventoryProvider>

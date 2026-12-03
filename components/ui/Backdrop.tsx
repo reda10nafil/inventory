@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { LinearGradient } from '../../src/lib/LinearGradient';
@@ -20,14 +20,25 @@ export function gradientPoints(g: Gradient) {
 
 export function Backdrop() {
   const t = useTheme();
-  const { width, height } = useWindowDimensions();
+  const win = useWindowDimensions();
+  // 3/12: la misura è quella della schermata, non della finestra: con la bolla della chat app e bolla condividono il
+  // motore React e la «finestra» può essere quella della bolla (sull'S25 restava un rettangolo nello sfondo dell'app)
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const { width, height } = box ?? win;
   // id unico per ogni sfondo montato: sul web più sfondi convivono (schede nascoste sotto la pila) e un id ripetuto
   // farebbe puntare `url(#…)` alla definizione di uno sfondo nascosto, che non disegna nulla
   const uid = `bagliore${useId().replace(/[^A-Za-z0-9_-]/g, '')}_`;
   const { glows, gradient } = t.backdrop;
   if (!glows.length && !gradient) return null;
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      onLayout={(e) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        if (w > 0 && h > 0 && (w !== box?.width || h !== box?.height)) setBox({ width: w, height: h });
+      }}
+    >
       {gradient && (
         <LinearGradient
           colors={gradient.colors}
