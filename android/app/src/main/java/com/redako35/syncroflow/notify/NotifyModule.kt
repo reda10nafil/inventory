@@ -318,8 +318,32 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     const val BUBBLE_HEIGHT_DP = 560
     private val history = HashMap<String, MutableList<Line>>()
 
-    /** Bolle da Android 11. Su MIUI 13 (Poco X3 Pro, 3/12) funzionano anche loro: il problema era setSilent. */
-    val BUBBLES_WORK: Boolean = Build.VERSION.SDK_INT >= 30
+    /** Bolle da Android 11, solo dove il telefono le disegna rotonde (vedi sotto). */
+    val BUBBLES_WORK: Boolean by lazy { Build.VERSION.SDK_INT >= 30 && systemShapeIsRound() }
+
+    /**
+     * La bolla di sistema la disegna il telefono, con la forma delle sue icone: rotonda sull'S25, quadrata sul Poco
+     * (MIUI, 3/12). L'utente la vuole solo rotonda, come sull'S25: dove la forma non è rotonda niente bolla, arriva
+     * il pop-up normale con la foto. Si guarda la forma, non la marca: nell'angolo un cerchio è vuoto, un quadrato
+     * (anche arrotondato) è pieno.
+     */
+    private fun systemShapeIsRound(): Boolean {
+      return try {
+        val mask = android.graphics.drawable.AdaptiveIconDrawable(
+          android.graphics.drawable.ColorDrawable(0), android.graphics.drawable.ColorDrawable(0)).iconMask
+        val b = android.graphics.RectF()
+        mask.computeBounds(b, true)
+        val clip = android.graphics.Region(0, 0, b.right.toInt() + 2, b.bottom.toInt() + 2)
+        val region = android.graphics.Region().apply { setPath(mask, clip) }
+        val c = (b.width() * 0.1f).toInt()
+        val round = !region.contains(b.left.toInt() + c, b.top.toInt() + c)
+        Log.i(TAG, "forma delle icone: ${b.width()}x${b.height()}, angolo pieno=${!round} -> bolla ${if (round) "sì" else "no"}")
+        round
+      } catch (e: Exception) {
+        Log.w(TAG, "forma delle icone non letta", e)
+        true
+      }
+    }
 
     fun threadUri(convId: String): Uri = Uri.parse("syncroflow://chat/thread?id=${Uri.encode(convId)}")
 
