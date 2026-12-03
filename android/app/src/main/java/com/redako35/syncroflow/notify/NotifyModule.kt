@@ -78,6 +78,16 @@ class NotifyModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     promise.resolve("ok")
   }
 
+  /** Nella chat piccola della bolla tonda dell'app si è aperta una conversazione (anche dalla lista del «+»): diventa
+   *  una testa della fila. Fuori dalla bolla tonda (S25, bolla di sistema) non fa niente. */
+  @ReactMethod
+  fun headOpened(m: ReadableMap) {
+    if (!ChatHeads.expanded) return
+    val convId = m.getString("convId") ?: return
+    val name = m.getString("group")?.ifEmpty { null } ?: m.getString("senderName") ?: "Collega"
+    ChatHeads.opened(ctx, convId, headPhoto(m.getString("senderPhoto") ?: ""), name)
+  }
+
   /** La pagina «Mostra sopra le altre app» di Syncro Flow: serve alla bolla tonda dell'app (ChatHeads). */
   @ReactMethod
   fun openOverlaySettings() {

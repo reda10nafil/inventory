@@ -11,6 +11,7 @@ const mod: {
   showInfo(tag: string, title: string, text: string): Promise<boolean>;
   bubble(p: ChatPopup & { square?: boolean }): Promise<BubbleResult>;
   openOverlaySettings?(): void;
+  headOpened?(p: ChatPopup): void;
   bubbleStatus(convId: string): Promise<BubbleResult>;
   front?(): Promise<'app' | 'bubble' | 'none'>;
   /** false sotto Android 11 (niente bolle) */
@@ -30,6 +31,11 @@ export const bubblesAvailable = !!mod && Platform.OS === 'android' && (Platform.
 export async function openChatBubble(p: ChatPopup, square = false): Promise<BubbleResult> {
   if (!mod?.bubble || !bubblesAvailable) return 'unsupported';
   try { return await mod.bubble(square ? { ...p, square } : p); } catch { return 'error'; }
+}
+
+/** Bolla tonda dell'app (Poco): la chat aperta nella chat piccola diventa una testa della fila. Altrove non fa niente. */
+export function chatHeadOpened(p: ChatPopup): void {
+  try { mod?.headOpened?.(p); } catch { /* niente */ }
 }
 
 /** La pagina del telefono dove si permette a Syncro Flow di comparire sopra le altre app (bolla tonda). */

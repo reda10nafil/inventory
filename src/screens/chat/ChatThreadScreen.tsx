@@ -21,7 +21,7 @@ import { clock, contactName, presenceLabel, statusLabel, threadItems, threadSubt
 import { LIMITS } from '../../../utils/chat/wire';
 import type { Message } from '../../../utils/chat/types';
 import { StatusTicks } from './StatusTicks';
-import { bubblesAvailable, openChatBubble, openOverlaySettings, type BubbleResult } from '../../services/chat/notify';
+import { bubblesAvailable, chatHeadOpened, openChatBubble, openOverlaySettings, type BubbleResult } from '../../services/chat/notify';
 import { popupOf } from '../../../utils/chat/notify';
 import { useInBubble } from './bubbleMode';
 
@@ -49,6 +49,21 @@ export default function ChatThreadScreen() {
     setOpen(convId, inBubbleCtx);
     return () => setOpen(null, inBubbleCtx);
   }, [convId, !!conv, setOpen, inBubbleCtx]);
+
+  // nella bolla tonda dell'app (Poco) una chat aperta dalla lista del «+» diventa una testa della fila
+  useEffect(() => {
+    if (inBubbleCtx && conv) { const p = facePopup(); if (p) chatHeadOpened(p); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [convId, !!conv, inBubbleCtx]);
+
+  /** La bolla mostra la faccia dell'altra persona (o del gruppo): la notifica la prende dall'ultimo che ha scritto. */
+  function facePopup() {
+    const st = chat.state;
+    if (!st || !conv) return null;
+    const last = [...(list ?? [])].reverse().find((m) => m.kind === 'text' && m.from !== st.me.id);
+    const from = conv.kind === 'direct' ? conv.id : last?.from ?? '';
+    return popupOf(st, conv, { id: '', conv: conv.id, from, kind: 'text', text: '', at: Date.now(), arrivedAt: Date.now() });
+  }
 
   const now = Date.now();
   const items = useMemo(() => (conv && chat.state ? threadItems(conv, list ?? [], chat.state, now).reverse() : []),
@@ -133,13 +148,8 @@ export default function ChatThreadScreen() {
   };
 
   const toBubble = async () => {
-    const st = chat.state;
-    if (!st) return;
-    // la bolla mostra la faccia dell'altra persona (o del gruppo): la notifica la prende dall'ultimo che ha scritto
-    const last = [...(list ?? [])].reverse().find((m) => m.kind === 'text' && m.from !== st.me.id);
-    const from = conv.kind === 'direct' ? conv.id : last?.from ?? '';
-    const base = popupOf(st, conv, { id: '', conv: conv.id, from, kind: 'text', text: '', at: Date.now(), arrivedAt: Date.now() });
-    bubbleDone(await openChatBubble(base), base);
+    const base = facePopup();
+    if (base) bubbleDone(await openChatBubble(base), base);
   };
 
   const bubbleDone = (r: BubbleResult, base: Parameters<typeof openChatBubble>[0]) => {

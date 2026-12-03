@@ -17,16 +17,31 @@ import com.redako35.syncroflow.notify.ChatHeads
  * è quadrata (Poco, MIUI). È la stessa chat della bolla di sistema (`BubbleActivity`, radice React `chatBubble`), in
  * una finestra sotto la testa invece che dentro la bolla del telefono.
  *
- * Una sola, riusata: una conversazione nuova arriva con `onNewIntent` e la chat ci passa (evento `syncroHeadOpen`).
+ * Una sola, riusata: un'altra conversazione (dalla fila delle teste o con `onNewIntent`) arriva alla chat come evento
+ * `syncroHeadOpen`; il «+» della fila manda `syncroHeadList` (la lista dei colleghi).
  */
 class HeadChatActivity : BubbleActivity() {
-  private var convId = ""
+  private var resumed = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     current = this
-    convId = intent?.data?.getQueryParameter("id") ?: ""
     place()
+  }
+
+  fun isResumedNow(): Boolean = resumed
+
+  /** Passa a un'altra conversazione senza riaprire la finestra. */
+  fun openConversation(convId: String) = emit("syncroHeadOpen", convId)
+
+  /** Il «+» della fila: la lista dei colleghi, per aprire un'altra chat. */
+  fun showList() = emit("syncroHeadList", "")
+
+  private fun emit(event: String, value: String) {
+    try {
+      val rc: ReactContext? = (application as ReactApplication).reactHost?.currentReactContext
+      rc?.emitDeviceEvent(event, value)
+    } catch (_: Exception) { }
   }
 
   /** La finestra: larga quanto lo schermo meno i margini, sotto la testa, alta come la bolla di sistema. */
@@ -51,9 +66,13 @@ class HeadChatActivity : BubbleActivity() {
     window.decorView.clipToOutline = true
   }
 
-  // un tocco fuori dalla chat la chiude, come la bolla di sistema
+  // un tocco fuori dalla chat la chiude, come la bolla di sistema; sopra la finestra c'è la fila delle teste, che
+  // gestisce da sé i suoi tocchi
   override fun onTouchEvent(event: MotionEvent): Boolean {
-    if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) { moveTaskToBack(true); return true }
+    if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+      if (event.y >= 0) moveTaskToBack(true)
+      return true
+    }
     return super.onTouchEvent(event)
   }
 
@@ -61,16 +80,17 @@ class HeadChatActivity : BubbleActivity() {
     super.onNewIntent(intent)
     setIntent(intent)
     val id = intent.data?.getQueryParameter("id") ?: return
-    if (id == convId) return
-    convId = id
-    try {
-      val rc: ReactContext? = (application as ReactApplication).reactHost?.currentReactContext
-      rc?.emitDeviceEvent("syncroHeadOpen", id)
-    } catch (_: Exception) { }
+    openConversation(id)
+  }
+
+  override fun onResume() {
+    super.onResume()
+    resumed = true
   }
 
   override fun onPause() {
     super.onPause()
+    resumed = false
     ChatHeads.expandedGone()
   }
 

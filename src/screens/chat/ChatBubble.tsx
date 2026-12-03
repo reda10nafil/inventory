@@ -49,7 +49,11 @@ function Inner({ convId }: { convId: string }) {
     const sub = DeviceEventEmitter.addListener('syncroHeadOpen', (id: string) => {
       if (nav.isReady()) nav.reset(startAt(id) as any);
     });
-    return () => sub.remove();
+    // il «+» della fila delle teste: la lista dei colleghi, per aprire un'altra chat
+    const list = DeviceEventEmitter.addListener('syncroHeadList', () => {
+      if (nav.isReady()) nav.reset(startAt('') as any);
+    });
+    return () => { sub.remove(); list.remove(); };
   }, []);
   const navTheme = { ...base, colors: { ...base.colors, background: t.colors.background, card: t.colors.background, text: t.colors.textPrimary, primary: t.colors.accent } };
   return (
