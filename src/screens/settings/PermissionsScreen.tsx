@@ -4,13 +4,15 @@
 // apertura dopo l'installazione o un aggiornamento, se manca qualcosa di importante (`PermissionsPrompt` in App.tsx), e
 // resta in Impostazioni › Permessi e autorizzazioni. Tornando nell'app le righe si aggiornano da sole.
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, BackHandler, Pressable, ScrollView, View } from 'react-native';
+import { AppState, BackHandler, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
 import { cardSurface } from '../../../components/ui/surfaces';
 import { Text } from '../../../components/ui/Text';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
+import { useHardwareConfig } from '../../../contexts/HardwareConfigContext';
+import { withAlpha } from '../../../utils/color';
 import {
   askPermission,
   changePermission,
@@ -60,6 +62,7 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
   const insets = useSafeAreaInsets();
   const [state, setState] = useState<PermState | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const { hwConfig, updateHwConfig } = useHardwareConfig();
 
   const refresh = useCallback(() => { void readPermissions().then((s) => { setState(s); setLoaded(true); }); }, []);
   useEffect(() => {
@@ -158,6 +161,29 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
         {CHAT.map(renderRow)}
         {state && <Text style={styles.section}>Prodotti e magazzino</Text>}
         {STOCK.map(renderRow)}
+        {/* 3/12 (utente): lo stesso interruttore di Scanner e NFC › Avanzate, anche qui. Acceso di serie: con l'app
+            aperta un tag lo legge solo lo Scanner e lo scrive solo il campo che lo chiede, mai il telefono (MIUI) */}
+        {state && Platform.OS === 'android' && isOn(state, 'nfc') !== null ? (
+          <View style={styles.row}>
+            <View style={[styles.icon, { backgroundColor: '#0EA5E9' }]}>
+              <AppIcon name={'nfc' as never} size={22} color={t.colors.onData} />
+            </View>
+            <View style={styles.texts}>
+              <Text style={styles.name}>NFC solo dentro l’app</Text>
+              <Text style={styles.why}>
+                Con l’app aperta un tag lo legge solo lo Scanner e lo scrive solo il campo che lo chiede: il telefono non
+                apre finestre né fa il suo suono. Intanto il telefono non paga con l’NFC.
+              </Text>
+            </View>
+            <Switch
+              value={!!hwConfig.silenceAndroid}
+              onValueChange={(value) => updateHwConfig({ silenceAndroid: value })}
+              accessibilityLabel="NFC solo dentro l’app"
+              trackColor={{ false: t.colors.checkRing, true: withAlpha(t.colors.accent, 0.502) }}
+              thumbColor={hwConfig.silenceAndroid ? t.colors.accent : t.colors.textMuted}
+            />
+          </View>
+        ) : null}
 
         {first && (
           <Pressable style={styles.primary} onPress={finish} accessibilityRole="button">
