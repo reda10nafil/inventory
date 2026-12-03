@@ -4,6 +4,13 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-03 (sera, tardi) — Rete del team misurata su tre dispositivi (ramo `claude/amazing-wright-f46e22`, non unito su `main`)
+
+- Il registro attività scrive ogni cambio del team in partenza e in arrivo: dispositivo, strada, ritardo.
+- Misurato su Poco, S25 e computer: Wi-Fi tra telefoni circa 0,1 s dal tocco, internet 0,2-0,3 s.
+- Corretto: con il Poco in secondo piano il cambio del computer arrivava dopo 20,5 s, ora in 0,5 s tramite l'S25; dopo la riapertura la strada tornava in 25 s, ora 0,44 s.
+- jest 32 test della rete superati, tsc 0; APK su Poco e S25.
+
 ## 2026-12-03 (sera) — Avvisi moderni, ticket 34 (ramo `claude/adoring-dijkstra-345d95`, non unito su `main`)
 
 - Gli avvisi di sistema di Android sono sostituiti da toast in alto (con «Annulla» dove si può), conferme in una finestra dal basso (rossa per eliminare) ed errori scritti sopra il pulsante che salva; librerie sonner-native, @gorhom/bottom-sheet 5, pressto.
