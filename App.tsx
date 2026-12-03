@@ -2,7 +2,7 @@
 // Estratto da app/_layout.tsx:1 — mantiene identici provider + BatteryMonitor + theme
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import * as NavigationBar from 'expo-navigation-bar';
@@ -191,7 +191,9 @@ function RestoreGate({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   // l'ultimo tocco sullo schermo: da lì parte la misura «dal tocco allo schermo» della rete del team (mappa 6)
-  return <GestureHandlerRootView style={{ flex: 1 }} onTouchEndCapture={markTouch}><SafeAreaProvider><RestoreGate><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider><FeedbackHost /></ThemeProvider></RestoreGate></SafeAreaProvider></GestureHandlerRootView>;
+  // 3/12: SafeAreaProvider senza `initialMetrics` non mostra niente finché il telefono non gli manda i margini dello
+  // schermo. Riaperta l'app dopo averla chiusa dalle recenti (processo ancora vivo) restava bianca (Poco).
+  return <GestureHandlerRootView style={{ flex: 1 }} onTouchEndCapture={markTouch}><SafeAreaProvider initialMetrics={initialWindowMetrics}><RestoreGate><ThemeProvider><SystemBars /><AuthProvider><SignedInApp /></AuthProvider><FeedbackHost /></ThemeProvider></RestoreGate></SafeAreaProvider></GestureHandlerRootView>;
 }
 
 const useStyles = makeStyles((t) => ({
