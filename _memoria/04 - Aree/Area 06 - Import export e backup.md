@@ -21,6 +21,7 @@ colonne ai campi. Le voci stanno in Impostazioni › «Dati e backup».
 ## Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`)
 
 - Risposta all'utente letta dal codice: un telefono nuovo con «Accedi con Google» riprende dal cloud prodotti, Cronologia, avvisi e categorie (mai provato su due telefoni); Drive ha solo il CSV dei prodotti, una volta al giorno all'apertura, senza ripristino.
+- **Sera del 3/12**: l'utente dice che anche l'export non basta e che non tocca a lui mandare un CSV. Piano completo di import, export, arrivi dai fornitori e automazioni nella [mappa 8](../../piani%20di%20implementazione/funzionalita/map-8-import-export.md) (ticket 60-68, sostituisce il 58 e le fette IMX del 52). D2 superata: i file di prova li costruiamo noi.
 - Decisioni dell'utente: backup di **tutto il setup** (anche le funzioni future), import che **chiede ogni volta** per i prodotti già presenti, ripristino provato **solo sul web**. Piano nei ticket 58 e 59 di `funzionalita/map-7-urgenti.md`.
 
 ## Fatto e verificato
