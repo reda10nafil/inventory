@@ -3,6 +3,16 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 3 dicembre 2026, sera — NFC: i tag fuori dallo Scanner andavano a MIUI (`claude/sleepy-mclaren-b01733`, `19f3f90`; non unito su `main`)
+
+- **Difetto** (utente, Poco X3 Pro): su quasi ogni pagina un tag apriva la finestra «Completa l'azione con», con il suono di sistema. Nello Scanner, dopo la lettura, l'app finiva in secondo piano. Sul Samsung no.
+- **Causa provata con logcat** (Poco, 17:23-17:44): fuori dallo Scanner l'app non aveva il reader mode (`mReaderModeParams is null`) e il tag `text/plain` andava a `MiuiResolverActivity`. Nello Scanner il tag veniva letto (`readerMode onTagDiscovered`), ma 17 ms dopo il reader mode era tolto (`disableReaderMode`), il tag ancora appoggiato era riletto dal sistema e MIUI apriva la sua finestra. Succede perché «Zittisci Android con l'app aperta» partiva spento (decisione del 24/11).
+- **Non era il pulsante delle automazioni**: il codice NFC è identico sui due telefoni. Verificato sugli APK installati (bundle JS estratti in sola lettura) e con `git diff` fra l'APK del Samsung (3/12 9:55, `06f41ac`) e il ramo: cambia solo una riga di `NfcSheet` (`canLink`). L'APK del Poco reinstallato alle 17:25 da un'altra sessione non ha nemmeno il pulsante, eppure il difetto c'era. Sul Samsung l'app tiene il reader mode 271 anche a riposo (`dumpsys nfc`, sola lettura): l'interruttore lì è acceso.
+- **Prova sul Poco con l'interruttore acceso** (APK 17:25, l'utente avvicina il tag, io ascolto i log): Home, Aggiungi, Scanner NFC e Scanner Fotocamera tutti giusti. Ogni tag è andato al reader mode dell'app (271, senza suoni di sistema), MIUI mai. L'unica finestra MIUI (17:43:38) è comparsa con l'app in secondo piano, sulla schermata principale del telefono.
+- **Correzione** (`utils/nfcTag.ts`): silenziatore acceso di serie. `silenceVersion: 2` distingue uno spento scelto dall'interruttore da uno spento salvato prima del 3/12, quando ogni salvataggio scriveva il predefinito: lo spento vecchio non conta. Test in `__tests__/nfcTag.test.ts` (24 superati).
+- **Verifiche**: jest 891 superati. 7 file falliscono per `tweetnacl` assente nei `node_modules` di questa copia (chat e rete, non toccati). tsc: nessun errore nei file NFC, gli altri sono moduli mancanti.
+- **Limite noto**: con l'interruttore spento (scelto dall'utente) lo Scanner restituisce ancora il tag a MIUI dopo ogni lettura (ticket 17 e 18). Acceso, con l'app aperta il telefono non paga con Wallet.
+
 ## 3 dicembre 2026, sera — Avvisi moderni al posto degli Alert nativi, ticket 34 (`claude/adoring-dijkstra-345d95`, `7f4e71a`, `d2a8542`, `3905130`, `7385913`; non unito su `main`)
 
 - **Sistema comune** (`utils/feedback.ts`, 21 test): `confirm`, `choose`, `inform`, `toast.success/error/warning/info` (con «Annulla» o un'altra azione, chiave per non ripetere lo stesso avviso dello scanner), errori mostrati dentro la finestra se l'azione fallisce.

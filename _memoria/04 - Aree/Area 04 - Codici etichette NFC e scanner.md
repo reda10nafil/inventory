@@ -29,6 +29,10 @@ l'NFC o scritto a mano, e apre la cosa giusta. Gli stessi lettori servono dentro
 - Scanner, 30/11 (APK `fdf6367`), telefono dell'utente, modello non scritto nella fonte: due pulsanti Fotocamera | NFC
   in Home e in Spostamento rapido › Scansiona Posizione, con l'NFC in ascolto; un QR e un Code 128 di prodotti aperti
   subito; un EAN-13 non in inventario dà subito l'avviso. Fonte: richieste del 30/11, «Scanner, 30/11».
+- NFC sul Poco X3 Pro, 3/12 sera (APK delle 17:25, logcat): con «Zittisci Android» spento MIUI prendeva i tag su
+  ogni pagina («Completa l'azione con») e subito dopo ogni lettura dello Scanner, mandando l'app in secondo piano.
+  Acceso: Home, Aggiungi, Scanner NFC e Scanner Fotocamera giusti, ogni tag all'app e mai a MIUI. Il codice NFC è lo
+  stesso del Samsung, dove l'interruttore è acceso. Da `19f3f90` parte acceso di serie. Fonte: `CRONOLOGIA.md`, 3/12 sera.
 - Scanner sul Poco X3 Pro, 2/12: i pulsanti in fondo stanno sopra i tasti di navigazione (solo l'aspetto). Fonte:
   `invito-e-collegamento.md`, «Correzioni del 2 dicembre».
 
@@ -67,7 +71,9 @@ l'NFC o scritto a mano, e apre la cosa giusta. Gli stessi lettori servono dentro
 
 - Il seriale GS1 può ripetersi dopo un'eliminazione definitiva; l'anteprima GS1 mostra un lotto che il link non avrà
   (prova del 22/11).
-- A fine lettura, col silenziatore spento, Android può riaprire il tag nel browser (limite, ticket 17 e 18).
+- A fine lettura, col silenziatore spento, Android riapre il tag: sul Poco MIUI apre «Completa l'azione con» e
+  l'app va in secondo piano (limite, ticket 17 e 18). Dal 3/12 (`19f3f90`) il silenziatore parte acceso; resta
+  solo per chi lo spegne apposta. APK con la correzione da provare sul Poco.
 - «Importa da galleria» dello Scanner manda la foto a un servizio esterno (`api.qrserver.com`); lo Scanner web scarica
   un pezzo da internet (riservatezza, ticket 22).
 - Nelle automazioni l'avviso di un codice sconosciuto si ripete finché resta inquadrato: vedi [[Area 07 - Automazioni]].
@@ -107,7 +113,8 @@ risposta del 22/11 non coincide del tutto: da chiarire con lui.
 
 **Scelte dell'agente, mai riviste dall'utente** (altre in [[Syncro Flow - Decisioni da rivedere]])
 
-- Le quattro scelte NFC: silenziatore spento in partenza, scrittura in un tocco, pausa e minuto della serie (D10).
+- Le scelte NFC: scrittura in un tocco, pausa e minuto della serie (D10). Il silenziatore spento in partenza è
+  superato il 3/12: acceso di serie per la regola dell'utente, e lo spento salvato prima torna acceso (riga del 3/12).
 - Il link GS1 salvato non si riscrive mai, nemmeno se cambia lo SKU (COD).
 - Ordine del lettore unico: prima i prodotti, poi i posti; con più cose uguali chiede quale (COD).
 - Misure delle etichette segnaposto: A4 3 × 8 da 70 × 37 mm, rotolo 62 × 29 mm, singola 100 × 60 mm (ETI).
