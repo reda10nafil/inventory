@@ -2,7 +2,7 @@
 // Senza il modulo (web, iOS, APK vecchio) non fa niente e lo dice con `teamLinkAvailable`.
 import { DeviceEventEmitter, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 
-const mod: { start(title: string, text: string): Promise<boolean>; stop(): Promise<boolean>; gateway?(): Promise<string | null>; pingHost?(host: string, count: number): Promise<number[]> } | undefined =
+const mod: { start(title: string, text: string): Promise<boolean>; stop(): Promise<boolean>; gateway?(): Promise<string | null>; pingHost?(host: string, count: number): Promise<number[]>; resetHttp?(why: string): void } | undefined =
   Platform.OS === 'android' ? NativeModules.SyncroTeamLink : undefined;
 
 export const teamLinkAvailable = !!mod;
@@ -19,6 +19,12 @@ export function onTeamLinkTick(cb: () => void): () => void {
   if (!mod) return () => {};
   const sub = DeviceEventEmitter.addListener('SyncroTeamLinkTick', cb);
   return () => sub.remove();
+}
+
+/** Internet (4/12, ottava prova): butta le connessioni HTTP ferme (una connessione morta dopo un guasto di rete
+ *  teneva bloccati gli invii a Supabase per 16 minuti). Senza il modulo (web, APK di prima) non fa niente. */
+export function resetHttp(why: string): void {
+  try { mod?.resetHttp?.(why); } catch { /* APK di prima */ }
 }
 
 export async function stopTeamLink(): Promise<void> {

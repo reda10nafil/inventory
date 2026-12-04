@@ -30,7 +30,7 @@ import { DEFAULT_NET_RATE, createBroadcastTransport, type ChatTransport, type Tr
 import { syncHub } from '../src/services/sync/hub';
 import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '../src/services/chat/lanTransport';
 import { enableNativeCrypto } from '../src/services/chat/nativeCrypto';
-import { askNotificationPermission, onTeamLinkTick, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
+import { askNotificationPermission, onTeamLinkTick, resetHttp, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
 import { startTeamSync, type TeamSync } from '../src/services/sync/teamSync';
 import { chatAlert, popupOf } from '../utils/chat/notify';
 import { chatFront, clearMessagePopup, onChatFront, showMessagePopup } from '../src/services/chat/notify';
@@ -207,6 +207,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           rate: () => syncRef.current?.netRate() ?? DEFAULT_NET_RATE,
           onPosted: (_n, ms, waited, lanes) => { for (const l of lanes) syncHub.metrics.addWrite(l, waited, ms, 'net'); },
           log: (m) => logEvent('team', m),
+          resetHttp,
         });
         let lan: LanTransport | null = null;
         let saver: Saver | null = null;
@@ -341,6 +342,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           const key = `${info.type}|${(info.details as { ipAddress?: string } | null)?.ipAddress ?? ''}`;
           const changed = lastNet !== null && key !== lastNet;
           lastNet = key;
+          if (connected && changed) transport.netChanged();
           if (connected && changed && netEnabledRef.current) { transport.stop(); startNet(); }
           if (connected && (wasConnected === false || changed)) { if (netEnabledRef.current) transport.wake(); lan?.poke(true); engine.online(); schedule(); }
           wasConnected = connected;

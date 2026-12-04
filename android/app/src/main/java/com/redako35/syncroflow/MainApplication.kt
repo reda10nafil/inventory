@@ -47,6 +47,8 @@ class MainApplication : Application(), ReactApplication {
     // Registro attività (3/12): ogni passaggio di ogni attività (app, bolla, chat), con il suo numero per distinguerle
     SyncroLog.init(this)
     SyncroLog.log("app", "processo avviato")
+    // Connessioni HTTP morte dopo un guasto di rete (4/12): ping HTTP/2 e connessioni rifatte a richiesta
+    com.redako35.syncroflow.net.HttpHealth.install(this)
     registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
       private fun name(a: Activity) = "${a.javaClass.simpleName}@${Integer.toHexString(System.identityHashCode(a))}"
       override fun onActivityCreated(a: Activity, b: Bundle?) = SyncroLog.log("attivita", "${name(a)} onCreate${if (b != null) " (ripristinata)" else ""}")

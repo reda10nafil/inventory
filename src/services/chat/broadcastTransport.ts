@@ -28,6 +28,8 @@ export interface ChatTransport {
   readonly queue: NetQueue;
   /** L'app torna in primo piano o torna la rete: ricollega se serve. */
   wake(): void;
+  /** La rete del telefono è cambiata: le connessioni HTTP di prima non valgono più (4/12). */
+  netChanged(): void;
   stop(): void;
 }
 
@@ -44,6 +46,8 @@ export interface BroadcastConfig {
   onPosted?: (n: number, ms: number, waited: number, lanes: Lane[]) => void;
   /** registro: canali di coppia aperti, chiusi, sentiti */
   log?: (msg: string) => void;
+  /** butta le connessioni HTTP ferme del telefono (4/12): chiamata dopo invii HTTP senza risposta di fila */
+  resetHttp?: (why: string) => void;
 }
 
 /** Buste al secondo di un telefono se non si sa altro: metà dei 100 del piano Free (mappa 6). */
@@ -54,6 +58,10 @@ const EVENT = 'env';
 const SYNC_EVENT = 'sync';
 /** «ci sono» sul canale di una coppia */
 const PAIR_HELLO = 'hi';
+/** invii HTTP senza risposta di fila prima di rifare le connessioni (4/12) */
+export const HTTP_FAILS_RESET = 2;
+/** non più di una volta ogni tanto */
+export const HTTP_RESET_MS = 15_000;
 
 export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
   const base = cfg.url.replace(/\/+$/, '');
@@ -105,6 +113,18 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
     try { return (await ch.send({ type: 'broadcast', event: m.event, payload: m.payload }, { timeout: timeoutMs })) === 'ok'; } catch { return false; }
   };
 
+  // Connessioni HTTP morte (4/12, ottava prova): dopo un guasto della rete del negozio l'S25 ha rimesso ogni invio
+  // sulla stessa connessione morta per 16 minuti (tutti «Aborted» dopo 10 s, websocket a posto). Due invii di fila
+  // senza risposta (annullati o falliti, non una risposta d'errore del servizio) → si buttano le connessioni ferme e
+  // il prossimo invio ne apre una nuova. Su Android c'è anche il ping HTTP/2 (`HttpHealth.kt`).
+  let httpFails = 0;
+  let resetAt = -Infinity;
+  const resetHttp = (why: string): void => {
+    if (!cfg.resetHttp || Date.now() - resetAt < HTTP_RESET_MS) return;
+    resetAt = Date.now();
+    log(`internet: connessioni HTTP rifatte (${why})`);
+    try { cfg.resetHttp(why); } catch { /* niente */ }
+  };
   const postHttp = async (messages: NetMessage[]): Promise<boolean> => {
     const abort = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = setTimeout(() => abort?.abort(), timeoutMs);
@@ -115,8 +135,11 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
         body: JSON.stringify({ messages }),
         ...(abort && { signal: abort.signal }),
       });
+      httpFails = 0;
       return res.status >= 200 && res.status < 300;
     } catch {
+      httpFails += 1;
+      if (httpFails >= HTTP_FAILS_RESET) resetHttp(`${httpFails} invii senza risposta di fila`);
       return false;
     } finally {
       clearTimeout(timer);
@@ -197,6 +220,11 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
     wake() {
       if (stopped || !client) return;
       try { if (!client.isConnected()) client.connect(); } catch { /* riprova da solo */ }
+    },
+
+    netChanged() {
+      httpFails = 0;
+      resetHttp('rete cambiata');
     },
 
     stop() {

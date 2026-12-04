@@ -51,6 +51,12 @@ class TeamLinkModule(private val ctx: ReactApplicationContext) : ReactContextBas
     if (behind) TeamLinkService.instance?.kickFast()
   }
 
+  /** Internet (4/12): butta le connessioni HTTP ferme, la prossima richiesta ne apre una nuova. */
+  @ReactMethod
+  fun resetHttp(why: String) {
+    try { com.redako35.syncroflow.net.HttpHealth.reset(why) } catch (e: Exception) { Log.w(TeamLinkService.TAG, "reset HTTP", e) }
+  }
+
   /** Prova di velocità (3/12): l'indirizzo del modem (la strada predefinita della rete Wi-Fi), o null. */
   @ReactMethod
   fun gateway(promise: Promise) {
