@@ -111,7 +111,7 @@ Sono il prossimo lavoro dopo questo riordino. Ognuno è descritto, con quello ch
 
 - **Prese dall'utente**: stanno in [[Syncro Flow - Continuità]] (regole che valgono sempre) e, per argomento, nella
   sezione «Decisioni prese» di ogni area.
-- **Prese dagli agenti senza l'utente**: 401 scelte (al 4/12 sera) in
+- **Prese dagli agenti senza l'utente**: 404 scelte (al 4/12 sera) in
   [DECISIONI_DA_RIVEDERE.md](../piani%20di%20implementazione/DECISIONI_DA_RIVEDERE.md), **nessuna mai rivista
   dall'utente**. Raggruppate per area in [[Syncro Flow - Decisioni da rivedere]].
 - **Domande aperte per l'utente**: 36, numerate nell'elenco del 3/12. La tabella che dice in quale area sta ogni

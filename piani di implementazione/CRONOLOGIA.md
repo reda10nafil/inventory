@@ -3,6 +3,21 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 4 dicembre 2026, sera — Video più veloci sul Wi-Fi (`claude/video-prodotti-c0fd08`, `a368c24`; unito su `main` il 4/12 sera tardi)
+
+- **Richiesta dell'utente** (4/12): abbassare i tempi dei video sul Wi-Fi.
+- **Codice** (`utils/sync/engine.ts`, `src/lib/videoPicker.ts`): chi manda lavora 12 ms di fila invece di fermarsi
+  ogni 4 pezzi, coda di 48 pezzi (prima 24), attesa di 4 ms a coda piena; tempi per fase nelle righe `[team]` e
+  tempo di compressione nella riga `[video]`. jest 1.109 passati.
+- **Provato** (S25 Ultra e Poco X3 Pro, APK `SyncroFlow-4dic-video2.apk`, 18:43-19:08): 10 s Poco → S25 da 308 a
+  **214 ms**; 30 s Poco → S25 da 698 a **464 ms**; 30 s S25 → Poco da 747 a **308-395 ms**. Compressione: Poco
+  2,4 s (10 s) e 6,0 s (30 s), S25 2,0-2,1 s (30 s). Chat mandata durante il passaggio: circa 100 ms di attesa e
+  conferma in 208 ms (82-124 ms senza video). Dettagli nella sezione «Video più veloci» di `rete-resoconto.md`.
+- **Non fatto**: pezzi più grandi (nuovo livello del protocollo), riproduzione prima della fine (indice del video
+  in fondo al file), invio durante la compressione e compressione più leggera: 3 decisioni, totale 383.
+- **Non provato**: 10 s S25 → Poco dopo la correzione. Sull'S25 due volte il modulo si è chiuso dopo il selettore,
+  causa non chiarita.
+
 ## 4 dicembre 2026, sera tardi — Permessi con l'interruttore e galleria col permesso vero, provati sui telefoni (`claude/rete-internet-grafici-00f966`)
 
 - Unito `47e93d2` di `claude/rete-versioni-schermo` (Permessi: niente pulsante «Prova», ogni voce con l'interruttore, galleria col

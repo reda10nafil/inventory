@@ -67,7 +67,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **391** | |
 | Aggiunte il 4/12 sera (video nei prodotti, `claude/video-prodotti-c0fd08`, da `claude/rete-versioni-schermo`): foto 6, rete e telefoni 3 | 9 | 4/12 |
 | Aggiunta il 4/12 sera tardi (prova dei Permessi sull'S25, `claude/rete-internet-grafici`): interfaccia 1 | 1 | 4/12 |
-| **Totale dopo l'unione su `main` (rete, grafici, internet, video, permessi)** | **401** | |
+| Aggiunte il 4/12 sera (video più veloci sul Wi-Fi, `claude/video-prodotti-c0fd08`, `a368c24`): rete e telefoni 3 | 3 | 4/12 |
+| **Totale dopo l'unione su `main` (rete, grafici, internet, video, permessi, video più veloci)** | **404** | |
 
 ## Le domande aperte per l'utente (36)
 
