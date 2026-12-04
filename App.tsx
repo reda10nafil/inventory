@@ -31,6 +31,7 @@ import { markTouch } from './src/services/sync/hub';
 import { showInfoNotice } from './src/services/chat/notify';
 import { PermissionsPrompt } from './src/screens/settings/PermissionsScreen';
 import { AutoBackup } from './src/services/autoBackup';
+import { NetHistoryRecorder } from './src/services/sync/netHistory';
 import { applyPendingRestore } from './utils/backupService';
 import { setRestartHandler } from './utils/appRestart';
 import { logPage, logTouch } from './utils/activityLog';
@@ -149,6 +150,8 @@ function SignedInApp() {
                   <BatteryMonitor />
                   {/* ticket 59: backup completo da solo all'apertura e al ritorno in primo piano, se è il momento */}
                   <AutoBackup space={organizationId} />
+                  {/* rete del team: picchi del carico per ora, per lo storico di «Rete del team» (4/12) */}
+                  <NetHistoryRecorder />
                   {/* RETE0: la connessione della Rete del negozio vive sopra la navigazione (nome del telefono dal profilo) */}
                   <StoreNetworkProvider>
                   {/* CHAT2 (ticket 37): la chat cifrata vive sopra la navigazione (messaggi anche a Chat chiusa, non letti in Home) */}

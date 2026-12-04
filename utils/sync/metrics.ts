@@ -5,7 +5,7 @@
 // modifica misura dal tocco a quando la busta parte (`d`, viaggia nella busta) e quanto aspetta in coda e a scriversi;
 // chi la riceve misura dall'arrivo dei byte a quando l'elenco a video la mostra; il tratto di rete è metà
 // dell'andata e ritorno misurata sullo stesso collegamento. Niente orologi di due telefoni sottratti tra loro.
-import { LANE_CAP, type Lane } from './lanes';
+import { LANE_CAP, LANE_NAMES, type Lane } from './lanes';
 
 export type Via = 'lan' | 'net';
 
@@ -174,6 +174,14 @@ export class NetMetrics {
     return { points, totals };
   }
 
+  /** Quanto è passato per tipo negli ultimi `sec` secondi (mandato + arrivato), per spiegare un momento. */
+  recentTraffic(sec = 5): Partial<Record<Traffic, number>> {
+    const pts = this.trafficSeries('minute').points.slice(-Math.max(1, sec));
+    const out: Partial<Record<Traffic, number>> = {};
+    for (const k of TRAFFIC) { const n = pts.reduce((a, p) => a + p[k], 0); if (n) out[k] = n; }
+    return out;
+  }
+
   countOut(n: number): void { if (n > 0) this.bucket().out += n; }
   countIn(n: number, peer?: string): void {
     if (n <= 0) return;
@@ -284,23 +292,79 @@ export function laneLoad(lane: Lane, queue: number): number {
   return Math.max(0, queue) / cap;
 }
 
-export interface LoadSample { at: number; total: number; lanes: number[] }
+/** Carico di ogni corsia per il grafico. Con il freno acceso le foto non entrano nella loro corsia (il motore non le
+ *  chiede: `busy` in `engine.ts`), quindi la corsia delle foto si mette sopra la linea rossa: «aspettano». */
+export function laneLoads(v: { queues: readonly number[]; saturated: boolean }): number[] {
+  return [0, 1, 2, 3, 4, 5].map((i) => {
+    const l = laneLoad(i as Lane, v.queues[i] ?? 0);
+    return i === 5 && v.saturated ? Math.max(1, l) : l;
+  });
+}
+
+/** Perché la rete era carica in un momento: code per corsia, attesa del più vecchio, freno, foto ferme, cosa passava. */
+export interface LoadDetail {
+  /** pacchetti in coda per corsia */
+  q: number[];
+  /** attesa del più vecchio (ms) */
+  w: number;
+  /** freno delle foto acceso e perché */
+  sat: boolean;
+  r: string;
+  /** foto in attesa */
+  f: number;
+  /** cosa passava negli ultimi secondi, per tipo */
+  k?: Partial<Record<Traffic, number>>;
+}
+
+export const detailOf = (v: { queues: readonly number[]; oldest: number; saturated: boolean; reason: string; photosWaiting: number }, k?: Partial<Record<Traffic, number>>): LoadDetail =>
+  ({ q: [...v.queues], w: Math.round(v.oldest), sat: v.saturated, r: v.reason, f: v.photosWaiting, k });
+
+const secText = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1).replace('.', ',')} s`);
+
+/** Le cause di un momento, in frasi brevi, dalla più importante. */
+export function causeLines(d: LoadDetail): string[] {
+  const out: string[] = [];
+  const urgent = [0, 1, 2, 3, 4].reduce((n, i) => n + (d.q[i] ?? 0), 0);
+  const qPct = Math.round((urgent / NET_BRAKE_QUEUE) * 100);
+  const wPct = Math.round((d.w / NET_BRAKE_WAIT_MS) * 100);
+  if (d.sat) out.push(`Freno delle foto acceso${d.r ? `: ${d.r}` : ''}.`);
+  if (urgent > 0) {
+    const lanes = [0, 1, 2, 3, 4, 5]
+      .map((i) => ({ i, n: d.q[i] ?? 0 })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3)
+      .map((x) => `${LANE_NAMES[x.i as Lane]} ${x.n}`);
+    out.push(`In coda ${urgent} pacchetti (${qPct}% del freno): ${lanes.join(', ')}.`);
+  } else out.push('Code vuote: tutto partiva subito.');
+  if (d.w > 0) out.push(`Il più vecchio aspettava da ${secText(d.w)} (${wPct}% del freno, che scatta a 1 s).`);
+  if (d.f > 0) out.push(`Foto in attesa: ${d.f}.`);
+  const k = d.k ? TRAFFIC.filter((t) => (d.k?.[t] ?? 0) > 0).sort((a, b) => (d.k?.[b] ?? 0) - (d.k?.[a] ?? 0)) : [];
+  if (d.k) {
+    out.push(k.length
+      ? `Passavano: ${k.slice(0, 4).map((t) => `${TRAFFIC_NAMES[t].name.toLowerCase()} ${d.k?.[t]}`).join(', ')}.`
+      : 'Sulla rete non passava niente.');
+  }
+  return out;
+}
+
+export interface LoadSample { at: number; total: number; lanes: number[]; detail?: LoadDetail }
 
 /** Gli ultimi campioni del carico, uno al secondo, per il grafico che scorre. */
 export class LoadHistory {
   private readonly list: LoadSample[] = [];
   constructor(private readonly keep = NET_SAMPLES) {}
 
-  push(s: LoadSample): void {
+  /** Aggiunge un campione; `false` se era dello stesso secondo dell'ultimo (lo sostituisce, il grafico non scorre). */
+  push(s: LoadSample): boolean {
     const last = this.list[this.list.length - 1];
-    // stesso secondo: si tiene l'ultimo valore
-    if (last && Math.floor(last.at / 1000) === Math.floor(s.at / 1000)) this.list[this.list.length - 1] = s;
-    else this.list.push(s);
+    if (last && Math.floor(last.at / 1000) === Math.floor(s.at / 1000)) { this.list[this.list.length - 1] = s; return false; }
+    this.list.push(s);
     if (this.list.length > this.keep) this.list.splice(0, this.list.length - this.keep);
+    return true;
   }
 
   get size(): number { return this.list.length; }
   last(): LoadSample | undefined { return this.list[this.list.length - 1]; }
+  /** Il campione dietro il punto `i` di `points()` (undefined dove non c'è). */
+  sampleAt(i: number): LoadSample | undefined { return this.list[i - (this.keep - this.list.length)]; }
 
   /** `keep` punti, il più vecchio per primo; `x` va da -(keep-1) a 0 (secondi fa). Dove manca il dato: null. */
   points(): { x: number; total: number | null; l0: number | null; l1: number | null; l2: number | null; l3: number | null; l4: number | null; l5: number | null }[] {
@@ -354,4 +418,110 @@ export function peerHealth(p: PeerHealthInput, now: number): { state: PeerState;
     if (urgent > NET_BRAKE_QUEUE || st.w > NET_BRAKE_WAIT_MS) return { state: 'slow', why: 'il suo telefono ha la coda lunga', rtt };
   }
   return { state: 'ok', why: '', rtt };
+}
+
+// ── Storico dei picchi (4/12/2026, richiesta dell'utente: «vedere i maggiori picchi della giornata, della settimana,
+// del mese», con l'ora) ──
+// Un secchio per ora: picco del carico con il suo momento, media, secondi sopra la linea rossa. 31 giorni = 744
+// secchi, pochi KB salvati sul telefono. Si misura solo mentre l'app è aperta (o tenuta sveglia dal servizio).
+
+export interface HourBucket {
+  /** ora (ms dell'inizio dell'ora) */
+  h: number;
+  /** carico più alto e quando */
+  peak: number;
+  at: number;
+  /** somma e numero dei campioni, per la media */
+  sum: number;
+  n: number;
+  /** secondi con il freno delle foto acceso */
+  jam: number;
+  /** perché, al momento del picco */
+  c?: LoadDetail;
+}
+export const PEAK_KEEP_MS = 31 * 24 * 3_600_000;
+export type PeakSpan = 'day' | 'week' | 'month';
+export interface PeakBar { key: number; start: number; peak: number; at: number; avg: number; jam: number; has: boolean; c?: LoadDetail }
+
+const HOUR = 3_600_000;
+const startOfDay = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const addDays = (t: number, n: number) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+
+export class PeakHistory {
+  private list: HourBucket[] = [];
+
+  /** Un campione del carico; `seconds`: quanto tempo rappresenta (per i secondi sopra la linea rossa). */
+  add(at: number, load: number, jam: boolean, seconds: number, detail?: LoadDetail): void {
+    const h = Math.floor(at / HOUR) * HOUR;
+    let b = this.list[this.list.length - 1];
+    if (!b || b.h !== h) {
+      if (b && b.h > h) return; // l'orologio è tornato indietro: si ignora
+      b = { h, peak: 0, at, sum: 0, n: 0, jam: 0 };
+      this.list.push(b);
+      const from = at - PEAK_KEEP_MS;
+      while (this.list.length && this.list[0].h < from) this.list.shift();
+    }
+    if (load > b.peak || b.n === 0) { b.peak = load; b.at = at; b.c = detail; }
+    b.sum += load;
+    b.n += 1;
+    if (jam) b.jam += seconds;
+  }
+
+  get size(): number { return this.list.length; }
+  toJSON(): HourBucket[] { return this.list; }
+
+  /** Riprende i secchi salvati, unendoli a quelli di adesso. Scarta quelli rotti. */
+  restore(saved: unknown, now: number): void {
+    if (!Array.isArray(saved)) return;
+    const ok = (b: any): b is HourBucket => b && [b.h, b.peak, b.at, b.sum, b.n, b.jam].every((x) => typeof x === 'number' && Number.isFinite(x));
+    const map = new Map<number, HourBucket>();
+    for (const b of saved) if (ok(b) && b.h >= now - PEAK_KEEP_MS && b.h <= now) map.set(b.h, { ...b });
+    for (const b of this.list) {
+      const o = map.get(b.h);
+      if (!o) { map.set(b.h, b); continue; }
+      const top = b.peak >= o.peak ? b : o;
+      map.set(b.h, { h: b.h, peak: top.peak, at: top.at, sum: o.sum + b.sum, n: o.n + b.n, jam: o.jam + b.jam, c: top.c });
+    }
+    this.list = [...map.values()].sort((a, b) => a.h - b.h);
+  }
+
+  /** Barre: «day» le 24 ore di oggi, «week» gli ultimi 7 giorni, «month» gli ultimi 30 giorni (un giorno per barra). */
+  bars(span: PeakSpan, now: number): PeakBar[] {
+    const today = startOfDay(now);
+    const slots: { start: number; end: number }[] = span === 'day'
+      ? Array.from({ length: 24 }, (_, i) => ({ start: today + i * HOUR, end: today + (i + 1) * HOUR }))
+      : Array.from({ length: span === 'week' ? 7 : 30 }, (_, i) => {
+        const start = addDays(today, i - ((span === 'week' ? 7 : 30) - 1));
+        return { start, end: addDays(start, 1) };
+      });
+    return slots.map((sl, key) => {
+      const inside = this.list.filter((b) => b.h >= sl.start && b.h < sl.end);
+      if (!inside.length) return { key, start: sl.start, peak: 0, at: 0, avg: 0, jam: 0, has: false };
+      const top = inside.reduce((m, b) => (b.peak > m.peak ? b : m));
+      const n = inside.reduce((a, b) => a + b.n, 0);
+      return {
+        key, start: sl.start, peak: top.peak, at: top.at, has: true, c: top.c,
+        avg: n ? inside.reduce((a, b) => a + b.sum, 0) / n : 0,
+        jam: inside.reduce((a, b) => a + b.jam, 0),
+      };
+    });
+  }
+
+  /** I picchi più alti nel periodo, ognuno con il suo momento: oggi al massimo uno per ora, nella settimana e nel
+   *  mese al massimo uno per giorno (così si vedono giorni diversi). */
+  top(span: PeakSpan, now: number, n = 3): HourBucket[] {
+    const from = span === 'day' ? startOfDay(now) : addDays(startOfDay(now), span === 'week' ? -6 : -29);
+    const sorted = this.list.filter((b) => b.h >= from && b.n > 0 && b.peak > 0).sort((a, b) => b.peak - a.peak || b.at - a.at);
+    if (span === 'day') return sorted.slice(0, n);
+    const days = new Set<number>();
+    const out: HourBucket[] = [];
+    for (const b of sorted) {
+      const d = startOfDay(b.at);
+      if (days.has(d)) continue;
+      days.add(d);
+      out.push(b);
+      if (out.length === n) break;
+    }
+    return out;
+  }
 }

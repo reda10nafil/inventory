@@ -23,7 +23,10 @@ Wi-Fi, da internet solo col permesso del titolare, o tramite un collega ponte. I
 **Provato solo sul computer** (4/12, `claude/grafici-rete-moderni`, non unito): «Rete del team» con il grafico del
 carico dal vivo e tre fasce scritte (traffico leggero sotto 30%, medio, collo di bottiglia da 100% = linea rossa
 del freno delle foto), un grafico per corsia, colleghi Bene / Lento / Fermo. Dati simulati, stile chiaro e scuro,
-60 disegni al secondo. Mai visto sui telefoni con dati veri. Fonte: CRONOLOGIA «4 dicembre 2026, mezzogiorno».
+60 disegni al secondo. Pomeriggio: scheda «Picchi» (oggi per ora, settimana e mese per giorno, i 3 più alti con
+l'ora, storico di 31 giorni sul telefono) e grafici toccabili: un tocco o un trascinamento sceglie un momento o una
+barra e sotto si apre il perché (freno, code per corsia, attesa, foto ferme, cosa passava). Mai visto sui telefoni
+con dati veri. Fonte: CRONOLOGIA «4 dicembre 2026, mezzogiorno» e «pomeriggio».
 
 **Provato sui telefoni** (S25 Ultra del titolare; Poco X3 Pro del responsabile; computer con l'app web, operatore
 «da remoto»). Fonte: `rete-resoconto.md`, dove non è scritto altro.
@@ -154,8 +157,9 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
   `TeamLinkModule.kt` (`gateway`, `pingHost`).
   Schermate: `src/screens/team/TeamNetworkScreen.tsx` e `TeamDataCard.tsx`. Grafici rifatti il 4/12 su
   `claude/grafici-rete-moderni` (non unito): `NetLoadChart.tsx` (Victory Native XL 41.26 su Skia),
-  `NetLoadChartHost(.web).tsx`, `netDemo.ts`; carico e stato dei colleghi in `utils/sync/metrics.ts`
-  (`netLoad`, `LoadHistory`, `peerHealth`).
+  `PeakChart.tsx`, `skiaGuard.tsx`, `NetLoadChartHost(.web).tsx`, `netDemo.ts`; carico, picchi, cause e stato dei
+  colleghi in `utils/sync/metrics.ts` (`netLoad`, `LoadHistory`, `PeakHistory`, `causeLines`, `peerHealth`); storico
+  dei picchi `src/services/sync/netHistory.tsx` (montato in `App.tsx`).
 - **Vecchio centro, non riusato** (mappa 5, decisione D1): `src/services/meshServer.ts`, `meshSync.ts`,
   `src/db/sync.ts`. La vecchia «Rete del negozio» (RETE0, 24/11) è `src/screens/settings/StoreNetworkScreen.tsx`,
   `contexts/StoreNetworkContext.tsx`, `utils/storeNetwork.ts`: tolta dalle Impostazioni il 2/12, si apre ancora da

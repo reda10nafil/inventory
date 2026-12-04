@@ -3,6 +3,25 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 4 dicembre 2026, pomeriggio — Picchi della rete e grafici toccabili (`claude/grafici-rete-moderni`; non unito su `main`)
+
+- **Richieste dell'utente** (4/12): vedere gli orari dei picchi del giorno, della settimana e del mese; grafici
+  «vivi», da toccare e selezionare, con più informazioni sulle cause.
+- **Picchi** (`PeakHistory` in `utils/sync/metrics.ts`, `src/services/sync/netHistory.tsx`, montato in `App.tsx`):
+  ogni 5 s il carico va nel secchio dell'ora (picco con il momento e il perché, media, secondi sopra la linea rossa);
+  31 giorni in AsyncStorage `@syncro/rete-picchi`, salvati ogni minuto; si misura solo con l'app viva. Scheda
+  «Picchi» (`PeakChart.tsx`): Oggi / Settimana / Mese, barre colorate per fascia, i 3 momenti più alti con l'ora.
+- **Grafici toccabili** (`NetLoadChart.tsx`, `PeakChart.tsx`): un tocco (`Gesture.Tap` passato a Victory con
+  `customGestures`: sul web il suo gestore bloccava i tocchi normali) o tenere premuto e scorrere sceglie un momento
+  o una barra; mirino, punto che pulsa sull'«adesso». Scelto un momento i grafici dal vivo si fermano su quella
+  fotografia; sotto si apre il riquadro animato con ora, % e fascia e il **perché** (`causeLines`: freno, code con le
+  3 corsie più piene, attesa del più vecchio, foto ferme, cosa passava), con «Torna al vivo» / «Chiudi».
+- **Prove**: solo sul computer (`npm run web`, porta 8095) con dati simulati: tocco sul grafico grande e su una barra
+  di oggi e della settimana, riquadro del perché, «Torna al vivo», stile scuro e chiaro. Jest: 7 nuovi in
+  `__tests__/netLoad.test.ts` (corsie, cause, picchi: secchi, barre, top, salvataggio); jest 1074 passati (2 saltati), tsc 0 errori. **Non provato
+  sui telefoni**, né il trascinamento lungo con il dito vero.
+- 5 decisioni in `DECISIONI_DA_RIVEDERE.md` (371 con questo ramo).
+
 ## 4 dicembre 2026, mezzogiorno — Grafici di «Rete del team» con le fasce (`claude/grafici-rete-moderni`, da `claude/rete-senza-base64` `2dcd471`; non unito su `main`)
 
 - **Richiesta dell'utente** (4/12): grafici incomprensibili e datati; vuole vedere traffico leggero, traffico medio e
@@ -25,7 +44,7 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
   colleghi; giro di 48 s fra le tre fasce col freno acceso.
 - **Prove**: solo sul computer (`npm run web`, porta 8095, `/team/rete`), con dati simulati: stile scuro (attuale)
   e chiaro (minimal), larghezza telefono e computer, testo non tagliato; 6 grafici a 60 disegni al secondo ciascuno
-  (720 in 2 s contati sul canvas). Jest: `__tests__/netLoad.test.ts` 11 nuovi; suite intera e `tsc` sotto. **Non
+  (720 in 2 s contati sul canvas). Jest: `__tests__/netLoad.test.ts` 11 nuovi; suite intera 1067 passati (2 saltati), `tsc` 0 errori. **Non
   provato sui telefoni** (Skia nativo c'è già nell'APK: da guardare con dati veri).
 - 8 decisioni in `DECISIONI_DA_RIVEDERE.md` (366 con questo ramo).
 

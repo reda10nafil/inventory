@@ -1,6 +1,7 @@
 // Carico della rete e stato dei colleghi per la schermata «Rete del team» (4/12/2026).
 import {
-  LoadHistory, NET_BRAKE_QUEUE, NET_MEDIUM, NET_SAMPLES, NET_TOP, PEER_SILENT_MS, bandOf, laneLoad, netLoad, peerHealth,
+  LoadHistory, NET_BRAKE_QUEUE, NET_MEDIUM, NET_SAMPLES, NET_TOP, PEAK_KEEP_MS, PEER_SILENT_MS, PeakHistory, bandOf, causeLines,
+  detailOf, laneLoad, laneLoads, netLoad, peerHealth,
 } from '../utils/sync/metrics';
 import { DEMO_CYCLE_S, demoView } from '../src/screens/team/netDemo';
 
@@ -97,5 +98,79 @@ describe('dati simulati', () => {
       if (v.saturated) expect(v.photosWaiting).toBeGreaterThan(0);
     }
     expect([...seen].sort()).toEqual(['jam', 'light', 'medium']);
+  });
+});
+
+describe('corsie e cause', () => {
+  it('con il freno acceso la corsia delle foto sta sopra la linea rossa', () => {
+    expect(laneLoads({ queues: [0, 0, 0, 0, 0, 2], saturated: true })[5]).toBe(1);
+    expect(laneLoads({ queues: [0, 0, 0, 0, 0, 2], saturated: false })[5]).toBeLessThan(1);
+  });
+
+  it('le cause dicono freno, code, attesa, foto e cosa passava', () => {
+    const d = detailOf({ queues: [0, 0, 150, 60, 0, 2], oldest: 1200, saturated: true, reason: '210 pacchetti in coda', photosWaiting: 12 },
+      { products: 40, chat: 3 });
+    const l = causeLines(d);
+    expect(l[0]).toBe('Freno delle foto acceso: 210 pacchetti in coda.');
+    expect(l[1]).toMatch(/^In coda 210 pacchetti \(105% del freno\)/);
+    expect(l.join(' ')).toMatch(/1,2 s/);
+    expect(l).toContain('Foto in attesa: 12.');
+    expect(l[l.length - 1]).toMatch(/^Passavano: /);
+  });
+
+  it('rete ferma: code vuote', () => {
+    expect(causeLines(detailOf({ queues: [0, 0, 0, 0, 0, 0], oldest: 0, saturated: false, reason: '', photosWaiting: 0 }, {})))
+      .toEqual(['Code vuote: tutto partiva subito.', 'Sulla rete non passava niente.']);
+  });
+});
+
+describe('storico dei picchi', () => {
+  const day = new Date(2026, 11, 4, 0, 0, 0).getTime();
+  const at = (d: number, h: number, m = 0) => day + d * 86_400_000 + h * 3_600_000 + m * 60_000;
+  const det = (n: number) => detailOf({ queues: [0, 0, n, 0, 0, 0], oldest: 0, saturated: false, reason: '', photosWaiting: 0 });
+
+  it('un secchio per ora: picco con il suo momento e il perché, media e secondi sopra la linea rossa', () => {
+    const p = new PeakHistory();
+    p.add(at(0, 10, 5), 0.2, false, 5, det(40));
+    p.add(at(0, 10, 25), 1.2, true, 5, det(240));
+    p.add(at(0, 10, 40), 0.4, false, 5);
+    const b = p.bars('day', at(0, 18))[10];
+    expect(b).toMatchObject({ has: true, peak: 1.2, at: at(0, 10, 25), jam: 5 });
+    expect(b.avg).toBeCloseTo(0.6);
+    expect(b.c?.q[2]).toBe(240);
+    expect(p.bars('day', at(0, 18))[9].has).toBe(false);
+  });
+
+  it('barre: 24 ore, 7 giorni, 30 giorni', () => {
+    const p = new PeakHistory();
+    const now = at(0, 18);
+    expect(p.bars('day', now)).toHaveLength(24);
+    expect(p.bars('week', now)).toHaveLength(7);
+    expect(p.bars('month', now)).toHaveLength(30);
+  });
+
+  it('i picchi più alti: nella settimana uno per giorno', () => {
+    const p = new PeakHistory();
+    p.add(at(-2, 9), 0.9, false, 5);
+    p.add(at(-2, 15), 0.8, false, 5);
+    p.add(at(-1, 11), 0.5, false, 5);
+    p.add(at(0, 10), 0.7, false, 5);
+    const now = at(0, 18);
+    expect(p.top('week', now).map((b) => b.peak)).toEqual([0.9, 0.7, 0.5]);
+    expect(p.top('day', now).map((b) => b.peak)).toEqual([0.7]);
+  });
+
+  it('salvato e ripreso: unisce i secchi, scarta i rotti e quelli troppo vecchi', () => {
+    const a = new PeakHistory();
+    a.add(at(0, 10), 0.9, false, 5, det(180));
+    const saved = JSON.parse(JSON.stringify(a.toJSON()));
+    const b = new PeakHistory();
+    b.add(at(0, 10, 30), 0.3, false, 5);
+    b.restore([...saved, { h: 'rotto' }, { h: at(0, 10) - PEAK_KEEP_MS - 3_600_000, peak: 1, at: 0, sum: 1, n: 1, jam: 0 }], at(0, 18));
+    expect(b.size).toBe(1);
+    const bar = b.bars('day', at(0, 18))[10];
+    expect(bar).toMatchObject({ peak: 0.9, at: at(0, 10) });
+    expect(bar.avg).toBeCloseTo(0.6);
+    expect(bar.c?.q[2]).toBe(180);
   });
 });

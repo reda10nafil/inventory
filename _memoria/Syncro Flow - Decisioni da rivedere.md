@@ -59,6 +59,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **358** (il file ha 367 righe contate il 4/12: 9 in più di questa tabella, aggiunte da altri rami e non riportate qui, non controllate) | |
 | Aggiunte il 4/12 (grafici della rete con le fasce, `claude/grafici-rete-moderni`, da `claude/rete-senza-base64`): rete e telefoni 6, interfaccia 2 | 8 | 4/12 |
 | **Totale con questo branch** | **366** | |
+| Aggiunte il 4/12 pomeriggio (picchi e grafici toccabili, `claude/grafici-rete-moderni`): rete e telefoni 3, interfaccia 2 | 5 | 4/12 |
+| **Totale con questo branch** | **371** | |
 
 ## Le domande aperte per l'utente (36)
 

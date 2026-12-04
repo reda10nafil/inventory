@@ -8,9 +8,11 @@
 // - «Colleghi»: Bene / Lento / Fermo, la strada usata e l'andata e ritorno in parole; i numeri sotto «Dettagli».
 // - Prova di velocità (`SpeedTestCard`), poi i numeri per chi vuole capire di più, chiusi.
 // Si aggiorna una volta al secondo; con la schermata aperta l'andata e ritorno si misura ogni 3 s.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import SegmentedControl from '@react-native-segmented-control/segmented-control';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useRouter } from '../../navigation/compat';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -21,12 +23,13 @@ import { useChat } from '../../../contexts/ChatContext';
 import { syncHub, type NetPeerView, type NetView } from '../../services/sync/hub';
 import { LANE_NAMES, type Lane } from '../../../utils/sync/lanes';
 import {
-  LoadHistory, NET_BAND_NAMES, PEER_STATE_NAMES, TRAFFIC, TRAFFIC_NAMES, bandOf, laneLoad, netLoad, peerHealth,
-  type NetBand, type PeerState,
+  LoadHistory, NET_BAND_NAMES, PEER_STATE_NAMES, PeakHistory, TRAFFIC, TRAFFIC_NAMES, bandOf, laneLoad, laneLoads, netLoad,
+  causeLines, detailOf, peerHealth, type LoadDetail, type LoadSample, type NetBand, type PeakBar, type PeakSpan, type PeerState,
 } from '../../../utils/sync/metrics';
-import { NetLoadChartHost, type LoadKey } from './NetLoadChartHost';
+import { NetLoadChartHost, PeakChartHost, type LoadKey, type LoadPoint } from './NetLoadChartHost';
+import { loadPeakHistory, peakHistory } from '../../services/sync/netHistory';
 import { SpeedTestCard } from './SpeedTestCard';
-import { DEMO_NAMES, demoView } from './netDemo';
+import { DEMO_NAMES, demoPeaks, demoTraffic, demoView } from './netDemo';
 
 const ms = (x: number | null | undefined): string => (x === null || x === undefined ? '—' : x < 10 ? `${x.toFixed(1)} ms` : `${Math.round(x)} ms`);
 
@@ -75,6 +78,24 @@ export default function TeamNetworkScreen() {
   const [tick, setTick] = useState(0);
   const [openPeer, setOpenPeer] = useState<string | null>(null);
   const [details, setDetails] = useState(false);
+  const [span, setSpan] = useState<PeakSpan>('day');
+  // momento scelto toccando un grafico dal vivo: i grafici si fermano su quella fotografia finché non si chiude
+  const [pick, setPick] = useState<{ key: LoadKey; index: number; points: LoadPoint[]; sample?: LoadSample } | null>(null);
+  const frozen = useRef<(LoadSample | undefined)[] | null>(null);
+  const choose = (key: LoadKey) => (index: number) => setPick((old) => {
+    if (!old) frozen.current = history.current.points().map((_, i) => history.current.sampleAt(i));
+    const points = old?.points ?? history.current.points();
+    return { key, index, points, sample: frozen.current?.[index] };
+  });
+  const [peaksReady, setPeaksReady] = useState(false);
+  useEffect(() => { void loadPeakHistory().then(() => setPeaksReady(true)); }, []);
+  // con i dati simulati, uno storico finto di 30 giorni
+  const demoPeakHistory = useMemo(() => {
+    if (!demo) return null;
+    const h = new PeakHistory();
+    demoPeaks((at, l, j, sec, d) => h.add(at, l, j, sec, d), Date.now());
+    return h;
+  }, [demo]);
   const history = useRef(new LoadHistory());
 
   useEffect(() => {
@@ -84,8 +105,10 @@ export default function TeamNetworkScreen() {
       const v = demo ? demoView(Date.now()) : syncHub.view?.() ?? null;
       const at = Date.now();
       if (v) {
-        history.current.push({ at, total: netLoad(v), lanes: v.queues.map((q, i) => laneLoad(i as Lane, q)) });
-        setTick((n) => n + 1);
+        // il grafico scorre solo con un campione nuovo (non con uno dello stesso secondo)
+        const total = netLoad(v);
+        const k = demo ? demoTraffic(total, Math.floor(at / 1000)) : syncHub.metrics.recentTraffic(2);
+        if (history.current.push({ at, total, lanes: laneLoads(v), detail: detailOf(v, k) })) setTick((n) => n + 1);
       }
       setView(v);
       setNow(at);
@@ -132,7 +155,7 @@ export default function TeamNetworkScreen() {
     );
   }
 
-  const points = history.current.points();
+  const points = pick?.points ?? history.current.points();
   const load = history.current.last()?.total ?? netLoad(view);
   const band: NetBand = view.saturated ? 'jam' : bandOf(load);
   const pct = Math.round(load * 100);
@@ -173,6 +196,7 @@ export default function TeamNetworkScreen() {
             </View>
           )}
 
+          <Text style={styles.hint}>Tocca il grafico, o tieni premuto e scorri, per vedere un momento e il suo perché.</Text>
           <NetLoadChartHost
             points={points}
             yKey="total"
@@ -180,11 +204,16 @@ export default function TeamNetworkScreen() {
             height={200}
             colors={chartColors}
             label={`Carico della rete: ${pct}% del punto in cui le foto aspettano. ${NET_BAND_NAMES[band]}.`}
+            selected={pick?.index ?? null}
+            onSelect={choose('total')}
           />
           <View style={styles.rowBetween}>
             <Text style={styles.axis}>1 minuto fa</Text>
-            <Text style={styles.axis}>{`adesso · ${pct}%`}</Text>
+            <Text style={styles.axis}>{pick ? 'fermo sul momento scelto' : `adesso · ${pct}%`}</Text>
           </View>
+          {pick?.key === 'total' && pick.sample && (
+            <MomentPanel sample={pick.sample} lane={null} now={now} colors={bandColor} styles={styles} onClose={() => setPick(null)} />
+          )}
           <Text style={styles.hint}>
             La linea è il carico della rete su questo telefono. 100% è la linea rossa: lì l'app fa aspettare le foto perché
             prodotti, Cronologia e chat passino prima.
@@ -201,7 +230,7 @@ export default function TeamNetworkScreen() {
           <Text style={styles.hint}>Ogni tipo di dato ha la sua corsia; passa prima quella più in alto. Stesse fasce del grafico grande.</Text>
           {LANES_SHOWN.map((lane) => {
             const q = view.queues[lane] ?? 0;
-            const l = laneLoad(lane, q);
+            const l = history.current.last()?.lanes[lane] ?? laneLoad(lane, q);
             const b = bandOf(l);
             const photosHeld = lane === 5 && view.saturated;
             const word = lane === 1 ? 'non ancora in uso' : photosHeld ? 'aspettano' : q === 0 ? 'libera' : `${q} in coda`;
@@ -224,7 +253,12 @@ export default function TeamNetworkScreen() {
                     compact
                     colors={chartColors}
                     label={`${LANE_NAMES[lane]}: ${word}`}
+                    selected={pick?.index ?? null}
+                    onSelect={choose(`l${lane}` as LoadKey)}
                   />
+                )}
+                {pick?.key === `l${lane}` && pick.sample && (
+                  <MomentPanel sample={pick.sample} lane={lane} now={now} colors={bandColor} styles={styles} onClose={() => setPick(null)} />
                 )}
               </View>
             );
@@ -278,6 +312,9 @@ export default function TeamNetworkScreen() {
           })}
         </View>
 
+        <PeaksCard history={demoPeakHistory ?? peakHistory} ready={peaksReady || demo} span={span} setSpan={setSpan} now={now}
+          colors={{ ...chartColors, empty: t.colors.borderLight }} styles={styles} demo={demo} />
+
         <SpeedTestCard peers={view.peers} nameOf={nameOf} />
 
         <View style={styles.card} testID="rete-dettagli">
@@ -307,6 +344,159 @@ export default function TeamNetworkScreen() {
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+const DAYS = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+const DAYS_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const hhmm = (t: number) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const dayText = (t: number, now: number) => {
+  const d = new Date(t);
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((today.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
+  if (diff === 0) return 'oggi';
+  if (diff === 1) return 'ieri';
+  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+};
+const SPANS: { id: PeakSpan; label: string }[] = [{ id: 'day', label: 'Oggi' }, { id: 'week', label: 'Settimana' }, { id: 'month', label: 'Mese' }];
+
+/** Picchi della rete: un'ora (oggi) o un giorno (settimana, mese) per barra, e i tre più alti con giorno e ora. */
+function PeaksCard({ history, ready, span, setSpan, now, colors, styles, demo }: {
+  history: PeakHistory; ready: boolean; span: PeakSpan; setSpan: (s: PeakSpan) => void; now: number; demo: boolean;
+  colors: { light: string; medium: string; jam: string; text: string; labelBg: string; empty: string };
+  styles: ReturnType<typeof useStyles>;
+}) {
+  const bars = history.bars(span, now);
+  const top = history.top(span, now, 3);
+  const [chosen, setChosen] = useState<number | null>(null);
+  useEffect(() => setChosen(null), [span]);
+  const chosenBar = chosen !== null && bars[chosen]?.has ? bars[chosen] : null;
+  const jamMin = Math.round(bars.reduce((a, b) => a + b.jam, 0) / 60);
+  const n = bars.length;
+  const ticks = span === 'day'
+    ? [0, 6, 12, 18, 23].map((h) => ({ at: h / (n - 1), text: `${h}:00` }))
+    : span === 'week'
+      ? bars.map((b, i) => ({ at: i / (n - 1), text: i === n - 1 ? 'oggi' : DAYS_SHORT[new Date(b.start).getDay()] }))
+      : [0, 10, 20, 29].map((i) => { const d = new Date(bars[i].start); return { at: i / (n - 1), text: i === n - 1 ? 'oggi' : `${d.getDate()} ${MONTHS[d.getMonth()]}` }; });
+  const empty = !bars.some((b) => b.has) || top.length === 0;
+  const unit = span === 'day' ? "ogni barra è un'ora di oggi" : 'ogni barra è un giorno';
+  return (
+    <View style={styles.card} testID="rete-picchi">
+      <Text style={styles.cardTitle}>Picchi</Text>
+      <SegmentedControl
+        values={SPANS.map((x) => x.label)}
+        selectedIndex={SPANS.findIndex((x) => x.id === span)}
+        onChange={(e) => setSpan(SPANS[e.nativeEvent.selectedSegmentIndex]?.id ?? 'day')}
+      />
+      <Text style={styles.hint}>{`Il carico più alto, ${unit}. Sopra la linea rossa le foto hanno aspettato. Tocca una barra per sapere quando e perché.`}</Text>
+      {!ready ? <View style={{ height: 150 }} /> : (
+        <PeakChartHost
+          bars={bars.map((b) => ({ x: b.key, peak: b.peak }))}
+          height={150}
+          colors={colors}
+          ticks={ticks}
+          label={empty ? 'Nessun dato nel periodo' : `Picco più alto ${Math.round((top[0]?.peak ?? 0) * 100)}%`}
+          selected={chosen}
+          onSelect={setChosen}
+        />
+      )}
+      {chosenBar && <PeakPanel bar={chosenBar} span={span} now={now} colors={colors} styles={styles} onClose={() => setChosen(null)} />}
+      {chosen !== null && !chosenBar && <Text style={styles.hint}>Nessuna misura in quel momento: l'app era chiusa o la rete del team spenta.</Text>}
+      {empty ? (
+        <Text style={styles.note}>{bars.some((b) => b.has) ? 'Nessun picco: la rete è rimasta ferma in questo periodo.' : "Ancora nessun dato: lo storico si riempie da solo mentre l'app è aperta e la rete del team è accesa."}</Text>
+      ) : (
+        <View style={{ gap: 6 }}>
+          <Text style={styles.rowTitle}>{span === 'day' ? 'I momenti più carichi di oggi' : span === 'week' ? 'I momenti più carichi della settimana' : 'I momenti più carichi del mese'}</Text>
+          {top.map((b, i) => {
+            const band = bandOf(b.peak);
+            return (
+              <View key={b.h} style={styles.peakRow}>
+                <View style={[styles.peakRank, { backgroundColor: colors[band] + '26' }]}>
+                  <Text style={[styles.peakRankText, { color: colors[band] }]}>{i + 1}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>{`${dayText(b.at, now)}, alle ${hhmm(b.at)}`}</Text>
+                  <Text style={[styles.note, band !== 'light' && { color: colors[band] }]}>{`${Math.round(b.peak * 100)}% · ${NET_BAND_NAMES[band].toLowerCase()}`}</Text>
+                </View>
+              </View>
+            );
+          })}
+          <Text style={styles.hint}>{jamMin > 0 ? `In tutto ${jamMin} minuti sopra la linea rossa in questo periodo.` : 'Mai sopra la linea rossa in questo periodo.'}</Text>
+        </View>
+      )}
+      <Text style={styles.hint}>Si misura su questo telefono mentre l'app è aperta; si tengono 31 giorni.</Text>
+    </View>
+  );
+}
+
+const hhmmss = (t: number) => { const d = new Date(t); return `${hhmm(t)}:${String(d.getSeconds()).padStart(2, '0')}`; };
+
+/** Riquadro del momento scelto in un grafico dal vivo: quanto, quando, perché. */
+function MomentPanel({ sample, lane, now, colors, styles, onClose }: {
+  sample: LoadSample; lane: Lane | null; now: number; colors: Record<NetBand, string>; styles: ReturnType<typeof useStyles>; onClose: () => void;
+}) {
+  const v = lane === null ? sample.total : sample.lanes[lane] ?? 0;
+  const band = bandOf(v);
+  const ago = Math.max(0, Math.round((now - sample.at) / 1000));
+  const lines = sample.detail ? causeLines(sample.detail) : [];
+  const laneLine = lane !== null && sample.detail ? `${LANE_NAMES[lane]}: ${sample.detail.q[lane] ?? 0} in coda in quel momento.` : null;
+  return (
+    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} layout={LinearTransition}
+      style={[styles.panel, { borderColor: colors[band] }]} accessibilityLiveRegion="polite">
+      <View style={styles.rowBetween}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.kicker}>{`alle ${hhmmss(sample.at)} · ${ago} s fa`}</Text>
+          <Text style={[styles.panelValue, { color: band === 'light' ? undefined : colors[band] }]}>{`${Math.round(v * 100)}% · ${NET_BAND_NAMES[band]}`}</Text>
+        </View>
+        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" style={styles.closeBtn}>
+          <Text style={styles.link}>Torna al vivo</Text>
+        </Pressable>
+      </View>
+      {laneLine && <Text style={styles.note}>{laneLine}</Text>}
+      <Text style={styles.rowTitle}>Perché</Text>
+      {lines.map((l) => (
+        <View key={l} style={styles.causeRow}>
+          <View style={[styles.causeDot, { backgroundColor: colors[band] }]} />
+          <Text style={[styles.note, { flex: 1 }]}>{l}</Text>
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
+
+/** Riquadro della barra scelta tra i picchi: il momento del picco, la media, i minuti sopra la linea rossa, il perché. */
+function PeakPanel({ bar, span, now, colors, styles, onClose }: {
+  bar: PeakBar; span: PeakSpan; now: number; styles: ReturnType<typeof useStyles>; onClose: () => void;
+  colors: { light: string; medium: string; jam: string };
+}) {
+  const band = bandOf(bar.peak);
+  const when = span === 'day'
+    ? `dalle ${hhmm(bar.start)} alle ${hhmm(bar.start + 3_600_000)}`
+    : dayText(bar.start, now);
+  const jamMin = Math.round(bar.jam / 60);
+  const lines = bar.c ? causeLines(bar.c as LoadDetail) : ['Il perché di questo picco non è stato salvato.'];
+  return (
+    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} layout={LinearTransition}
+      style={[styles.panel, { borderColor: colors[band] }]} accessibilityLiveRegion="polite">
+      <View style={styles.rowBetween}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.kicker}>{when}</Text>
+          <Text style={[styles.panelValue, { color: band === 'light' ? undefined : colors[band] }]}>{`Picco ${Math.round(bar.peak * 100)}% alle ${hhmm(bar.at)}`}</Text>
+        </View>
+        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" style={styles.closeBtn}>
+          <Text style={styles.link}>Chiudi</Text>
+        </Pressable>
+      </View>
+      <Text style={styles.note}>{`Media ${Math.round(bar.avg * 100)}% · ${jamMin > 0 ? `${jamMin} minuti sopra la linea rossa` : 'mai sopra la linea rossa'}`}</Text>
+      <Text style={styles.rowTitle}>Perché, nel momento del picco</Text>
+      {lines.map((l) => (
+        <View key={l} style={styles.causeRow}>
+          <View style={[styles.causeDot, { backgroundColor: colors[band] }]} />
+          <Text style={[styles.note, { flex: 1 }]}>{l}</Text>
+        </View>
+      ))}
+    </Animated.View>
   );
 }
 
@@ -354,6 +544,14 @@ const useStyles = makeStyles((t) => ({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   pillText: { fontSize: 13, fontWeight: t.weights.strong },
   detail: { gap: 2, paddingLeft: 40 },
+  panel: { gap: 6, padding: 12, borderRadius: 14, borderWidth: 1, backgroundColor: t.colors.borderLight },
+  panelValue: { fontSize: 18, lineHeight: 24, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  closeBtn: { minHeight: 32, justifyContent: 'center' },
+  causeRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  causeDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
+  peakRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  peakRank: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  peakRankText: { fontSize: 13, fontWeight: t.weights.strong },
   rowTitle: { fontSize: 15, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
   rowSub: { fontSize: 13, color: t.colors.textSecondary },
   demoBtn: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 12, backgroundColor: t.colors.borderLight },

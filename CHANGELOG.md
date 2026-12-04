@@ -4,6 +4,12 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-04 (pomeriggio) — Picchi della rete e grafici toccabili (ramo `claude/grafici-rete-moderni`, non unito su `main`)
+
+- Scheda «Picchi»: oggi per ora, settimana e mese per giorno, i 3 momenti più carichi con l'ora; storico di 31 giorni sul telefono.
+- Grafici toccabili: un tocco o un trascinamento sceglie un momento o una barra, sotto si apre il perché (freno, code, attesa, foto ferme, cosa passava). Richiesta dell'utente: grafici vivi e selezionabili.
+- Verifiche: solo sul computer con dati simulati, scuro e chiaro; jest 1074 passati (2 saltati), tsc 0 errori. Non visto sui telefoni.
+
 ## 2026-12-04 (mezzogiorno) — Grafici di «Rete del team» con le fasce (ramo `claude/grafici-rete-moderni`, non unito su `main`)
 
 - Grafico del carico dal vivo (Victory Native XL 41.26 su Skia): traffico leggero, medio e collo di bottiglia con la linea rossa del freno delle foto; un grafico per corsia; colleghi Bene / Lento / Fermo. Richiesta dell'utente: i grafici di prima erano incomprensibili e datati.
