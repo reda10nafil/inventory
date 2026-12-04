@@ -5,6 +5,7 @@
   "scripts": {
     "start": "react-native start",
     "reset-project": "node ./scripts/reset-project.js",
+    "postinstall": "node ./scripts/fix-libsodium-cmake.js",
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "web": "expo start --web",
