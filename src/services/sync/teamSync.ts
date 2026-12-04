@@ -378,7 +378,7 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
         return {
           id, route: r, bridge: r ? null : engine.viaBridge(id),
           rttLan: m.rtt(id, 'lan'), rttNet: m.rtt(id, 'net'),
-          net: d.netUsable() && chat.netOk(id, 'msg') && netAlive(id),
+          net: d.netUsable() && chat.netOk(id, 'msg'),
           lastHeard: m.lastHeard.get(id) ?? 0, lastData: m.lastData.get(id) ?? 0,
           stats: ps ? { ...ps.st, at: ps.at } : null,
         };

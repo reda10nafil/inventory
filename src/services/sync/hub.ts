@@ -98,7 +98,7 @@ export interface NetPeerView {
   bridge: string | null;
   rttLan: number | null;
   rttNet: number | null;
-  /** raggiungibile anche dal cloud adesso (internet acceso da tutti e due), anche se è sul Wi-Fi del negozio */
+  /** si può provare dal cloud: internet acceso qui e il collega lo accetta, anche se adesso è sulla rete locale */
   net?: boolean;
   lastHeard: number;
   lastData: number;
