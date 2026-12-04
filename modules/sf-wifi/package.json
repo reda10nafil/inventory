@@ -1,0 +1,7 @@
+{
+  "name": "sf-wifi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Collegamento Wi-Fi di questo dispositivo: standard, banda, velocità, segnale e che cosa sa fare (Syncro Flow, 4/12/2026)",
+  "main": "index.js"
+}

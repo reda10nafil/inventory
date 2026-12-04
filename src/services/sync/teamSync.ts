@@ -27,6 +27,8 @@ import type { LanTransport } from '../chat/lanTransport';
 import { syncHub, type NetView } from './hub';
 import { logEvent } from '../../../utils/activityLogCore';
 import { phoneBench } from './phoneBench';
+import { wifiLink } from './wifiInfo';
+import { wireLinkOf } from '../../../utils/sync/speedReport';
 import { shortId, viaText } from '../../../utils/sync/trace';
 
 export interface TeamSyncDeps {
@@ -261,7 +263,9 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
       const lanQ = d.lan()?.queues();
       const netQ = d.transport.queue.sizes();
       const q = [0, 1, 2, 3, 4, 5].map((i) => (lanQ?.out[i] ?? 0) + (lanQ?.in[i] ?? 0) + (netQ[i] ?? 0));
-      return { q, w: Math.round(Math.max(lanQ?.oldest ?? 0, d.transport.queue.oldest())) };
+      // il mio collegamento Wi-Fi, per la prova di velocità dei colleghi (4/12 notte; le app di prima lo ignorano)
+      const wl = wireLinkOf(wifiLink());
+      return { q, w: Math.round(Math.max(lanQ?.oldest ?? 0, d.transport.queue.oldest())), ...(wl && { wl }) };
     },
     // rete carica: le foto aspettano (alleggerimento automatico, mappa 6)
     busy: () => busy().on,

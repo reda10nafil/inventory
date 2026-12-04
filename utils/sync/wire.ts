@@ -21,7 +21,10 @@ export interface Reach { p: PeerId; n?: 1 }
  * corsia, attesa della più vecchia, modifiche al minuto mandate e arrivate, andata e ritorno verso chi raggiunge
  * (`[primi 11 caratteri del collega, ms, 1 se da internet]`).
  */
-export interface PeerStats { q: number[]; w: number; o: number; i: number; rt: [string, number, 0 | 1][] }
+/** `wl` (4/12 notte): il collegamento Wi-Fi di chi manda, per la prova di velocità: [standard, Mbit/s del collegamento,
+ *  massimo del collegamento, MHz, segnale 0-100, standard migliore che il dispositivo sa fare]; -1 dove non si sa. */
+export type WireLink = [number, number, number, number, number, number];
+export interface PeerStats { q: number[]; w: number; o: number; i: number; rt: [string, number, 0 | 1][]; wl?: WireLink }
 
 interface Base { s: PeerId; r: PeerId }
 export type SyncPayload = Base & (
@@ -53,9 +56,10 @@ export type SyncPayload = Base & (
   /** foto: sono occupato a darla, chiedila a `to`, che ce l'ha già */
   | { t: 'fgo'; u: string; to: PeerId }
   /** prova di velocità (3/12): `a` numero della prova, `k` strada su cui rispondere, `z` riempitivo (per la velocità) */
-  | { t: 'sp'; a: number; k: 'lan' | 'net'; z?: string; h?: 1 }
-  /** risposta alla prova: stessa `a`, byte del riempitivo arrivati */
-  | { t: 'sq'; a: number; b: number }
+  /** `w` (4/12 notte): rispondimi con un riempitivo di `w` caratteri (velocità in arrivo; le app di prima non lo fanno) */
+  | { t: 'sp'; a: number; k: 'lan' | 'net'; z?: string; h?: 1; w?: number }
+  /** risposta alla prova: stessa `a`, byte del riempitivo arrivati; `z`: il riempitivo chiesto con `w` */
+  | { t: 'sq'; a: number; b: number; z?: string }
   /** prova di velocità (4/12): misura sul tuo telefono quanto costa una busta (`utils/sync/bench.ts`) e dimmelo */
   | { t: 'bq'; a: number }
   /** risposta: i numeri della misura (le app di prima non rispondono) */
@@ -133,7 +137,9 @@ export function parseStats(v: unknown): PeerStats | undefined {
       if (ms !== null) rt.push([x[0], Math.round(ms), x[2] === 1 ? 1 : 0]);
     }
   }
-  return { q, w: Math.round(num(o.w, 1e9) ?? 0), o: Math.round(num(o.o, 1e9) ?? 0), i: Math.round(num(o.i, 1e9) ?? 0), rt };
+  const wl = Array.isArray(o.wl) && o.wl.length === 6 && o.wl.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= -1 && x <= 100_000)
+    ? o.wl.map((x) => Math.round(x as number)) as WireLink : undefined;
+  return { q, w: Math.round(num(o.w, 1e9) ?? 0), o: Math.round(num(o.o, 1e9) ?? 0), i: Math.round(num(o.i, 1e9) ?? 0), rt, ...(wl && { wl }) };
 }
 
 function parseReach(v: unknown): Reach[] {
@@ -204,7 +210,8 @@ export function parseSyncPayload(json: string): SyncPayload | null {
     case 'sp': {
       const a = num(r.a, Number.MAX_SAFE_INTEGER);
       if (a === null || (r.k !== 'lan' && r.k !== 'net') || (r.z !== undefined && (typeof r.z !== 'string' || r.z.length > SYNC_LIMITS.payload))) return null;
-      return { ...base, t: 'sp', a, k: r.k, ...(typeof r.z === 'string' && { z: r.z }), ...(r.h === 1 && { h: 1 as const }) };
+      const w = num(r.w, SYNC_LIMITS.payload - 1_000);
+      return { ...base, t: 'sp', a, k: r.k, ...(typeof r.z === 'string' && { z: r.z }), ...(r.h === 1 && { h: 1 as const }), ...(w !== null && w > 0 && { w: Math.round(w) }) };
     }
     case 'bq': {
       const a = num(r.a, Number.MAX_SAFE_INTEGER);
@@ -218,7 +225,8 @@ export function parseSyncPayload(json: string): SyncPayload | null {
     case 'sq': {
       const a = num(r.a, Number.MAX_SAFE_INTEGER);
       const b = num(r.b, 1e7);
-      return a === null || b === null ? null : { ...base, t: 'sq', a, b };
+      if (r.z !== undefined && (typeof r.z !== 'string' || r.z.length > SYNC_LIMITS.payload)) return null;
+      return a === null || b === null ? null : { ...base, t: 'sq', a, b, ...(typeof r.z === 'string' && { z: r.z }) };
     }
     case 'fpart': {
       const { i, n, d } = r;

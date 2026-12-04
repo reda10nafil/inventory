@@ -394,8 +394,9 @@ export class SyncEngine {
       case 'fok': this.onFileOk(from, p.u); break;
       case 'fgo': this.onFileGo(from, p.u, p.to); break;
       // prova di velocità: risposta subito, sulla stessa strada chiesta
-      case 'sp': void this.post(from, { t: 'sq', a: p.a, b: p.z?.length ?? 0 }, LANE.control, p.k, !!p.h); break;
-      case 'sq': this.probes.get(p.a)?.(mono()); break;
+      // `w` (4/12 notte): chi prova la velocità in arrivo vuole un riempitivo indietro, sulla corsia dei pacchetti grossi
+      case 'sp': void this.post(from, { t: 'sq', a: p.a, b: p.z?.length ?? 0, ...(p.w && { z: 'x'.repeat(Math.min(p.w, SYNC_LIMITS.payload - 1_000)) }) }, p.w ? LANE.bulk : LANE.control, p.k, !!p.h); break;
+      case 'sq': this.probes.get(p.a)?.(mono(), p.z?.length ?? 0); break;
       // misura di una busta sul mio telefono, chiesta dalla prova di velocità di un collega (4/12)
       case 'bq': {
         const m = this.d.bench?.();
@@ -974,7 +975,7 @@ export class SyncEngine {
   // -------------------------------------------------------------------------
   // Prova di velocità (3/12, schermata «Rete del team»)
   // -------------------------------------------------------------------------
-  private readonly probes = new Map<number, (at: number) => void>();
+  private readonly probes = new Map<number, (at: number, got: number) => void>();
   private probeSeq = 0;
   private readonly benchWait = new Map<number, (m: BenchResult) => void>();
 
@@ -990,14 +991,50 @@ export class SyncEngine {
     });
   }
 
+  /** Un pacchetto piccolo di prova (pubblico per la prova di velocità 13: le risposte «sotto carico»). */
+  probe(peer: PeerId, via: Via, timeoutMs = 3_000): Promise<number | null> { return this.probeOnce(peer, via, '', timeoutMs); }
+
+  /**
+   * Flusso per la prova di velocità 13 (4/12 notte): per `ms` millisecondi tiene `inflight` pacchetti da `size`
+   * caratteri in viaggio verso il collega (`up`, in partenza) o chiede che sia lui a mandarli (`down`, in arrivo, campo
+   * `w`: le app di prima rispondono senza riempitivo e la prova in arrivo vale null). Ogni risposta è un campione: ms
+   * dall'inizio e byte passati (busta chiusa, circa 4/3 del testo). `max`: pacchetti al massimo (da fuori, il costo).
+   */
+  async flow(peer: PeerId, via: Via, dir: 'up' | 'down', o: { ms: number; size: number; inflight: number; max?: number; timeoutMs?: number }): Promise<{ samples: { at: number; bytes: number }[]; lost: number; unsupported: boolean }> {
+    const size = Math.min(o.size, SYNC_LIMITS.payload - 1_000);
+    const pad = dir === 'up' ? 'x'.repeat(size) : '';
+    const wire = Math.ceil((size + 200) * 4 / 3);
+    const t0 = mono();
+    const samples: { at: number; bytes: number }[] = [];
+    let lost = 0;
+    let sent = 0;
+    let unsupported = false;
+    const one = async (): Promise<void> => {
+      while (mono() - t0 < o.ms && sent < (o.max ?? Infinity) && !unsupported) {
+        sent += 1;
+        const r = await this.probeRaw(peer, via, pad, o.timeoutMs ?? 4_000, false, dir === 'down' ? size : 0);
+        if (!r) { lost += 1; continue; }
+        if (dir === 'down' && r.got < size) { unsupported = true; return; }
+        samples.push({ at: r.at - t0, bytes: wire });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.max(1, o.inflight) }, one));
+    samples.sort((a, b) => a.at - b.at);
+    return { samples, lost, unsupported };
+  }
+
   /** Un pacchetto di prova verso un collega su quella strada; ms fino alla risposta, o null se non torna in tempo. */
   private probeOnce(peer: PeerId, via: Via, pad: string, timeoutMs: number, http = false): Promise<number | null> {
+    return this.probeRaw(peer, via, pad, timeoutMs, http, 0).then((r) => (r ? r.ms : null));
+  }
+
+  private probeRaw(peer: PeerId, via: Via, pad: string, timeoutMs: number, http: boolean, want: number): Promise<{ ms: number; at: number; got: number } | null> {
     const a = ++this.probeSeq;
     const t0 = mono();
     return new Promise((resolve) => {
       const timer = setTimeout(() => { this.probes.delete(a); resolve(null); }, timeoutMs);
-      this.probes.set(a, (at) => { clearTimeout(timer); this.probes.delete(a); resolve(at - t0); });
-      void this.post(peer, { t: 'sp', a, k: via, ...(pad && { z: pad }), ...(http && { h: 1 as const }) }, pad ? LANE.bulk : LANE.control, via, http).then((ok) => {
+      this.probes.set(a, (at, got) => { clearTimeout(timer); this.probes.delete(a); resolve({ ms: at - t0, at, got }); });
+      void this.post(peer, { t: 'sp', a, k: via, ...(pad && { z: pad }), ...(http && { h: 1 as const }), ...(want > 0 && { w: want }) }, pad ? LANE.bulk : LANE.control, via, http).then((ok) => {
         if (!ok) { clearTimeout(timer); this.probes.delete(a); resolve(null); }
       });
     });
