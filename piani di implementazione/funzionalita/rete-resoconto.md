@@ -560,3 +560,62 @@ arrivano solo quando il telefono si accende. Da trattare a parte.
 **Rimasto sui telefoni.** I due telefoni hanno `rete7`. La foto di prova è nel prodotto PROVA-RETE-1 (sesta foto);
 il file è stato cancellato dalla galleria dell'S25. `svc power stayon` rimesso a false sui due telefoni
 (`stay_on_while_plugged_in` = 0 su tutti e due, file assente dalla galleria: controllato).
+
+## Settima prova (4/12 pomeriggio): versioni diverse nello stesso team, telefono a schermo spento (`claude/rete-versioni-schermo`, da `2dcd471`)
+
+Commit `8c85c21` (lettore del Wi-Fi, livello del protocollo nel saluto, riga «versione precedente» per il
+titolare), `e33f042` (timer a schermo spento, frasi della prova di velocità), `ab1e33c` (arrivo e conferma dei
+messaggi di chat nel registro). APK `D:/tmp/SyncroFlow-4dic-rete8.apk` (commit `ab1e33c`, stessa chiave di firma,
+`install -r`). Telefoni: S25 Ultra (titolare, «Sara») e Poco X3 Pro («Mario», a batteria), stesso Wi-Fi a 5,5 GHz
+(modem a 5 ms, collegamento 780 Mbit/s).
+
+### Punto 1: app nuova e app di prima nello stesso team
+
+**Causa vera degli 0,2 Mbit/s (misurata, non era la versione).** Il lettore del Wi-Fi (`FrameReader.push` in
+`utils/chat/lan.ts`) cercava l'a-capo con `indexOf` su tutto il buffer riusato, anche oltre i byte validi: quando una
+riga JSON arrivava spezzata in due letture TCP trovava un a-capo vecchio, consegnava una riga fantasma, perdeva quella
+vera e da lì ogni lettura dava errore (ingoiato): collegamento aperto ma sordo, mentre l'altro telefono continuava a
+sentire i ping. Nella prova una risposta `sr` andava persa e il conto aspettava i 12 s di tempo scaduto:
+7 × 40 KB × 8 / 12 s ≈ 0,19 Mbit/s. Riprodotto sui telefoni (ore 12:18: un giro a 0,2 Mbit/s, il successivo 10 su 10
+senza risposta) e con una prova jest che fallisce sul codice di prima (`__tests__/lanReaderSplit.test.ts`). Il difetto
+c'era anche tra due app uguali (chat, ping e stretta di mano sono righe JSON): con l'app di prima capitava di più
+perché lì **tutto** passa in righe JSON lunghe.
+
+**Correzione.** L'a-capo si cerca solo nei byte validi; se la lettura dà comunque errore il collegamento si chiude e
+si richiama (riga `lettura rotta` nel registro) invece di restare sordo. Il saluto `hi` dichiara il livello
+(`p`, oggi 2; `b:1` senza `p` = livello 1 di `rete7`; niente = livello 0, app fino al 3/12): i due telefoni usano il
+livello più basso dei due, un `p` illeggibile vale come assente, `v` resta 1 (le app di prima rifiutano un `v`
+diverso). Il livello viaggia anche nel «ci sono» della chat (`pv`), così vale pure per chi sta solo su internet.
+Prove jest per ogni coppia di livelli 0, 1, 2, 3 e «rotto» (`__tests__/netProto.test.ts`).
+
+| S25 → Poco sul Wi-Fi | Prima (S25 `rete7`, Poco `rete6`) | Adesso (S25 `rete8`, Poco `rete6`) | Adesso (tutti e due `rete8`) |
+|---|---|---|---|
+| Velocità, pacchetti da 30.000 caratteri | 2,6-3,4 Mbit/s in 4 giri riusciti; **0,2 Mbit/s** e poi 10 su 10 senza risposta quando scattava il difetto | **3,1-4,0 Mbit/s in 15 giri su 15** (3,5/3,8/3,7/3,7/3,7 e 3,1/3,5/3,9/3,8/3,6/3,8/4,0/3,8/3,5/3,4) | **10,4-14,8 Mbit/s in 12 giri su 12** (sesta prova: 9,7) |
+| Pacchetti senza risposta | fino a 10 su 10 | 0 | 0 |
+| Andata e ritorno, mediana | 37-44 ms | 21-44 ms | 15-27 ms |
+| Raffica di 50 | mediana 262-308, p95 330-366 ms | mediana 191-273, p95 214-321 ms | mediana 124-233, p95 146-244 ms |
+| Righe `lettura rotta` | — | nessuna | nessuna |
+
+**Foto vera** (JPEG di prova da 830 KB aggiunto da Galleria sull'S25, ricompresso dall'app in WebP da 497 KB, 12 pezzi):
+
+| Verso | Tempo dal primo pezzo |
+|---|---|
+| S25 `rete8` → Poco `rete6` (righe JSON e base64, la strada «di prima») | 1.202 ms (circa 3,3 Mbit/s) |
+| S25 `rete8` → Poco `rete8` (cornici binarie) | **174 ms** (circa 23 Mbit/s) |
+| Poco `rete6` → S25 `rete8` (foto della fotocamera, 33 KB, 1 pezzo) | 15 ms |
+
+La foto dal Poco è piccola perché su questo ramo «Galleria» sull'Android 12 del Poco dà ancora «Permesso negato»
+(corretto nel ramo della Galleria, non in questo): si è usata la fotocamera, che inquadrava il soffitto. Un messaggio
+di chat da 2.305 caratteri tra due `rete8` è stato confermato in 188 ms.
+
+**Che cosa vede il titolare.** In «Team e collegamento», scheda «Persone del team», sotto il collega: «Mario ha una
+versione precedente dell'app: funziona, ma più lenta.» (livello 0; per il livello 1 «funziona, ma conviene
+aggiornarla»). Visto sull'S25 con il Poco su `rete6`. Nel registro: «Wi-Fi con FUHjux: la sua app è al livello 0, la
+mia al 2: ci parliamo al livello 0 (righe JSON, come prima)».
+
+**Perché 3-4 Mbit/s con l'app di prima e 10-23 con la nuova, su un Wi-Fi da 780 Mbit/s.** Il limite non è il Wi-Fi
+(il modem risponde in 5 ms): è il lavoro dell'app per ogni pezzo. Con l'app di prima ogni pezzo da 45 KB costa
+circa 110 ms sull'S25 e 190-220 ms sul Poco (cifratura in JavaScript, base64 due volte); con la nuova circa 2 ms. Il
+resto del tempo non è stato scomposto in questa prova (filo unico di JavaScript, attese tra un pezzo e l'altro: da
+misurare). La prova di velocità manda solo 3 pacchetti grossi e conta anche un'andata e ritorno: sottostima; la foto
+vera dà il numero più onesto (23 Mbit/s).

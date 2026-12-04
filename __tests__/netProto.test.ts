@@ -41,7 +41,7 @@ function hiOf(level: number | 'rotto', k: string, n: string): Record<string, unk
 }
 
 /** Apre un collegamento col trasporto vero e fa la stretta di mano come un'app di quel livello. */
-function link(level: number | 'rotto') {
+function link(level: number | 'rotto', slow = false) {
   const peer = newKeyPair(random);
   const got: { env: AnyEnvelope; from: string }[] = [];
   const events: string[] = [];
@@ -52,11 +52,12 @@ function link(level: number | 'rotto') {
     onLink: () => {}, event: (m) => events.push(m),
   }) as LanTransport;
   lan.start();
-  const sock: Sock = { data: () => {}, close: () => {}, sent: [] };
+  const sock: Sock & { pending: ((e?: Error) => void)[] } = { data: () => {}, close: () => {}, sent: [], pending: [] };
   mockSocks.onSocket!({
     onData(fn: (b: Uint8Array) => void) { sock.data = fn; },
     onClose(fn: () => void) { sock.close = fn; },
-    write(d: Uint8Array | string, done?: (e?: Error) => void) { sock.sent.push(d); done?.(); },
+    // `slow`: la scrittura dice «partita» solo quando la prova chiama `pending` (come Android, che risponde dopo)
+    write(d: Uint8Array | string, done?: (e?: Error) => void) { sock.sent.push(d); if (slow && done) sock.pending.push(done); else done?.(); },
     destroy() {},
   }, '192.168.1.50');
   // il trasporto saluta per primo: prendo il suo numero
@@ -207,5 +208,64 @@ describe('«ci sono» della chat: il livello dell\'app arriva anche a chi è sol
     expect(noAnswerNote('Mario', 'lan', 2)).toBe("Mario non ha risposto sul Wi-Fi a 3 pacchetti di fila: il suo telefono non è su questa rete o l'app è chiusa.");
     expect(noAnswerNote('Mario', 'net', 2)).toContain('su internet a 3 pacchetti di fila');
     expect(noAnswerNote('Mario', 'net', 0)).toContain('versione precedente');
+  });
+});
+
+describe('raffica: più cornici in una scrittura sola (punto 3)', () => {
+  /** Legge tutte le cornici binarie scritte e ne restituisce i testi, nell'ordine. */
+  function readBin(l: ReturnType<typeof link>, writes: (Uint8Array | string)[]): string[] {
+    const r = new FrameReader();
+    const texts: string[] = [];
+    for (const w of writes) {
+      expect(w).toBeInstanceOf(Uint8Array);
+      for (const item of r.push(w as Uint8Array)) {
+        if (!('bin' in item)) continue;
+        const p = parseBinSync((item as { bin: Uint8Array }).bin, me.publicKey, peerKeyBytes(me.publicKey)!)!;
+        texts.push(Buffer.from(openBytes(p.env.n, p.env.c, l.key)!).toString('utf8'));
+      }
+    }
+    return texts;
+  }
+
+  it("al livello 2: mentre una scrittura parte, le altre aspettano e poi partono insieme, nell'ordine delle corsie", () => {
+    const l = link(2, true);
+    while (l.sock.pending.length) l.sock.pending.shift()!();
+    const before = l.sock.sent.length;
+    // la prima parte subito; mentre è in volo arrivano 49 cambi e 3 pezzi di foto (corsia più bassa)
+    l.lan.sendSync(l.peer.publicKey, sealFor(l.key, me.publicKey, 'c0'), LANE.data);
+    for (let i = 0; i < 3; i++) l.lan.sendSync(l.peer.publicKey, sealFor(l.key, me.publicKey, `foto${i}`), LANE.files);
+    for (let i = 1; i < 50; i++) l.lan.sendSync(l.peer.publicKey, sealFor(l.key, me.publicKey, `c${i}`), LANE.data);
+    expect(l.sock.sent.length - before).toBe(1);
+    while (l.sock.pending.length) l.sock.pending.shift()!();
+    const writes = l.sock.sent.slice(before);
+    // 1 + 52 cornici in poche scritture (al massimo 32 per volta), non 53
+    expect(writes.length).toBeLessThanOrEqual(3);
+    const texts = readBin(l, writes);
+    expect(texts).toEqual(['c0', ...Array.from({ length: 49 }, (_, i) => `c${i + 1}`), 'foto0', 'foto1', 'foto2']);
+    l.stop();
+  });
+
+  it('un blocco non supera 64 KB (salvo una cornice sola più grande) e tutto arriva', () => {
+    const l = link(2, true);
+    while (l.sock.pending.length) l.sock.pending.shift()!();
+    const before = l.sock.sent.length;
+    const big = Array.from({ length: 8 }, (_, i) => `${i}`.repeat(30_000));
+    for (const t of big) l.lan.sendSync(l.peer.publicKey, sealFor(l.key, me.publicKey, t), LANE.files);
+    while (l.sock.pending.length) l.sock.pending.shift()!();
+    const writes = l.sock.sent.slice(before);
+    for (const w of writes.slice(1)) expect((w as Uint8Array).length).toBeLessThanOrEqual(64 * 1024);
+    expect(writes.length).toBeGreaterThan(2);
+    expect(readBin(l, writes)).toEqual(big);
+    l.stop();
+  });
+
+  it.each([0, 1] as const)("verso un'app di livello %s: una cornice per scrittura, come prima", (level) => {
+    const l = link(level, true);
+    while (l.sock.pending.length) l.sock.pending.shift()!();
+    const before = l.sock.sent.length;
+    for (let i = 0; i < 10; i++) l.lan.sendSync(l.peer.publicKey, sealFor(l.key, me.publicKey, `c${i}`), LANE.data);
+    while (l.sock.pending.length) l.sock.pending.shift()!();
+    expect(l.sock.sent.length - before).toBe(10);
+    l.stop();
   });
 });

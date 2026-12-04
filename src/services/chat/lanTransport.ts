@@ -8,7 +8,7 @@
 // - Passano solo buste già chiuse dalla chat; la stretta di mano dimostra chi c'è dall'altra parte.
 // - Non usa il vecchio centro (`src/services/meshServer.ts`, WebSocket fatto a mano con `require('crypto')`).
 // Non va su web (lì non ci sono prese TCP): `createLanTransport` restituisce null.
-import type { RandomBytes } from '../../../utils/chat/crypto';
+import { utf8Bytes, type RandomBytes } from '../../../utils/chat/crypto';
 import { FrameReader, binSyncFrame, checkProof, frameLine, hiFrame, isPrivateIp, makeHi, makeProof, parseBinSync, parseFrame, peerKeyBytes, splitAddr, subnetCandidates, type LanFrame } from '../../../utils/chat/lan';
 import { NET_PROTO, commonProto, hiProto, protoForms } from '../../../utils/chat/proto';
 import { isBinEnvelope, wireEnvelope } from '../../../utils/chat/wire';
@@ -87,6 +87,13 @@ const SCAN_CONNECT_MS = 900;
 const SCAN_PARALLEL = 24;
 const MAX_CONNS = 60;
 const WRITE_STUCK_MS = 10_000;
+/**
+ * Punto 3 della settima prova: verso un telefono al livello 2 (lettore corretto) le cornici in attesa partono insieme
+ * in una scrittura sola, nell'ordine delle corsie, fino a `BATCH_BYTES` e `BATCH_MAX` cornici. Prima ogni cornice
+ * aspettava il «partita» della precedente: in una raffica di 50 era un giro JS-Android per cornice.
+ */
+export const BATCH_BYTES = 64 * 1024;
+export const BATCH_MAX = 32;
 /** lavoro di fila sulle buste arrivate prima di lasciar respirare lo schermo (ms) */
 const SLICE_MS = 8;
 
@@ -113,6 +120,18 @@ interface Conn {
   queue: LaneQueue<string | Uint8Array>;
   /** una cornice sta partendo (da quando) */
   writing: number;
+}
+
+/** Byte di una cornice in coda (le righe JSON di solito sono ASCII: la lunghezza basta come stima). */
+const itemBytes = (item: string | Uint8Array): number => item.length;
+
+/** Più cornici (righe JSON e cornici binarie) in un solo blocco di byte, nello stesso ordine. */
+export function joinItems(items: (string | Uint8Array)[]): Uint8Array {
+  const parts = items.map((it) => (typeof it === 'string' ? utf8Bytes(it) : it));
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
 }
 
 export function createLanTransport(cfg: LanConfig): LanTransport | null {
@@ -171,8 +190,20 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     if (c.closed) return;
     // una scrittura che non dice mai «partita» (timer fermi, presa strana) non blocca la coda per sempre
     if (c.writing && Date.now() - c.writing < WRITE_STUCK_MS) return;
-    const next = c.queue.shift();
-    if (!next) { c.writing = 0; return; }
+    const first = c.queue.shift();
+    if (!first) { c.writing = 0; return; }
+    const batch = [first];
+    // solo verso chi legge bene più cornici in un pezzo solo (livello 2): le app di prima ricevono una cornice per volta
+    if (c.proto >= 2) {
+      let bytes = itemBytes(first.item);
+      while (batch.length < BATCH_MAX && bytes < BATCH_BYTES && c.queue.size()) {
+        const more = c.queue.shift()!;
+        const n = itemBytes(more.item);
+        if (bytes + n > BATCH_BYTES) { c.queue.unshift(more.lane, more.item, more.waited); break; }
+        batch.push(more);
+        bytes += n;
+      }
+    }
     c.writing = Date.now();
     const t0 = mono();
     let done = false;
@@ -181,11 +212,12 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       done = true;
       c.writing = 0;
       if (err) { close(c); return; }
-      try { cfg.onWrite?.(next.lane, next.waited, mono() - t0); } catch { /* solo una misura */ }
+      const ms = mono() - t0;
+      for (const b of batch) { try { cfg.onWrite?.(b.lane, b.waited, ms); } catch { /* solo una misura */ } }
       pump(c);
     };
     try {
-      c.socket.write(next.item, after);
+      c.socket.write(batch.length === 1 ? first.item : joinItems(batch.map((b) => b.item)), after);
     } catch { close(c); }
   }
 
