@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/DECISIONI_DA_RIVEDERE.md": {
-    "mtime": 1796394098.8011453,
-    "seen": 1796394758.6650803,
-    "ast_hash": "05c1cc3e4e66ed4bd61ae2bbc8ed2d7a",
+    "mtime": 1796395953.1072588,
+    "seen": 1796396138.7660263,
+    "ast_hash": "d64c1d93c526d37d4d711a04e0bd3d1a",
     "semantic_hash": ""
   },
   "piani di implementazione/NOTTE_22_23.md": {
@@ -4692,15 +4692,15 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796392274.5201626,
-    "seen": 1796394758.6650803,
-    "ast_hash": "176ab48934c193feb13f99799154693b",
+    "mtime": 1796395914.579479,
+    "seen": 1796396138.7380383,
+    "ast_hash": "8703385f8917f69ddcce6ddc81a32e3d",
     "semantic_hash": ""
   },
   "PROJECT.md": {
-    "mtime": 1796392274.521672,
-    "seen": 1796394758.6650803,
-    "ast_hash": "9e0542cb249619d8c877215e7d8c6e6c",
+    "mtime": 1796395926.279359,
+    "seen": 1796396138.7380383,
+    "ast_hash": "b71e2446469f95c2e61c22d13eab7ffd",
     "semantic_hash": ""
   },
   "_memoria/00 - Inbox/00 - Inbox.md": {
@@ -4794,9 +4794,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/rete-resoconto.md": {
-    "mtime": 1796393990.9353113,
-    "seen": 1796394758.6650803,
-    "ast_hash": "f23ea4ed8bb00c193ffcb9be34093a28",
+    "mtime": 1796395991.5311773,
+    "seen": 1796396138.8737082,
+    "ast_hash": "dcef45497b55fec1413219475eae9002",
     "semantic_hash": ""
   },
   "_memoria/03 - Resources/Grafo del codice.md": {
@@ -4896,9 +4896,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 15 - Rete e telefoni.md": {
-    "mtime": 1796394057.6954577,
-    "seen": 1796394758.6650803,
-    "ast_hash": "f7cc0d74a1fd680bddc682c93c8bc61a",
+    "mtime": 1796395961.9474666,
+    "seen": 1796396138.7411096,
+    "ast_hash": "86367c39265c393baa3f64b2ce63628b",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 16 - Accesso cloud e primo avvio.md": {
@@ -4956,9 +4956,9 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Decisioni da rivedere.md": {
-    "mtime": 1796394122.6583204,
-    "seen": 1796394758.6650803,
-    "ast_hash": "e5044a050cb50d618bb41798494d0b94",
+    "mtime": 1796395961.9474666,
+    "seen": 1796396138.744937,
+    "ast_hash": "9a5760465e0a548875189ed4c2ae3344",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Panoramica.md": {
@@ -5160,9 +5160,9 @@
     "semantic_hash": ""
   },
   "src/screens/team/SpeedTestCard.tsx": {
-    "mtime": 1796385094.3073924,
-    "seen": 1796394758.664576,
-    "ast_hash": "78df96409e89d9d43ea16b03823be21d",
+    "mtime": 1796395836.9184153,
+    "seen": 1796396138.7215981,
+    "ast_hash": "a5833359acd9716dce62cea7887c996d",
     "semantic_hash": ""
   },
   "utils/sync/pairs.ts": {
