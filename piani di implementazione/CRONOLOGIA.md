@@ -3,6 +3,32 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 4 dicembre 2026, mezzogiorno — Grafici di «Rete del team» con le fasce (`claude/grafici-rete-moderni`, da `claude/rete-senza-base64` `2dcd471`; non unito su `main`)
+
+- **Richiesta dell'utente** (4/12): grafici incomprensibili e datati; vuole vedere traffico leggero, traffico medio e
+  la linea rossa del collo di bottiglia, dal vivo, con una libreria moderna.
+- **Libreria**: Victory Native XL `victory-native` **41.26.0** (su Skia 2.2.12 e Reanimated 4.1.6 già nell'app,
+  solo JavaScript: niente APK nuovo). La 42-44 chiede Skia, Reanimated e worklets più nuovi; react-native-graph fa
+  solo la linea; react-native-livechart ha gli stessi limiti di versione. Sul web Skia si carica solo in questa
+  schermata (`NetLoadChartHost.web.tsx`, `WithSkiaWeb`, `/canvaskit.wasm` copiato da `npm run web` in `public/`).
+- **Carico della rete** (`utils/sync/metrics.ts`): il più alto tra pacchetti in coda nelle corsie 0-4 ÷ 200 e
+  attesa del più vecchio ÷ 1 s (le soglie di `busy()` in `teamSync.ts`, copiate). Fasce: **leggero** sotto 30%
+  (300 ms, quando la chat comincia a scavalcare), **medio** 30-100%, **collo di bottiglia** da 100% (linea rossa: le
+  foto aspettano). Con il freno acceso la linea sta sopra, spento sotto: la frase «Le foto aspettano: rete carica»
+  e il grafico dicono la stessa cosa. `LoadHistory`: un campione al secondo, ultimo minuto.
+- **Schermata** (`TeamNetworkScreen.tsx`, `NetLoadChart.tsx`): parola e colore in alto, grafico grande che scorre
+  (la linea scivola di un passo al secondo con un valore di Reanimated; colore della linea per fascia), un
+  grafico piccolo per corsia, colleghi **Bene / Lento / Fermo** con strada (Wi-Fi, internet, ponte) e andata e
+  ritorno in parole, numeri sotto «Dettagli». Tolti il grafico a barre per tipo e la barra a tappe: i numeri sono
+  in «Numeri per chi vuole capire di più». `SpeedTestCard.tsx` invariata.
+- **Dati simulati** (`netDemo.ts`, solo versione di sviluppo): tasto «Mostra un esempio» quando non ci sono
+  colleghi; giro di 48 s fra le tre fasce col freno acceso.
+- **Prove**: solo sul computer (`npm run web`, porta 8095, `/team/rete`), con dati simulati: stile scuro (attuale)
+  e chiaro (minimal), larghezza telefono e computer, testo non tagliato; 6 grafici a 60 disegni al secondo ciascuno
+  (720 in 2 s contati sul canvas). Jest: `__tests__/netLoad.test.ts` 11 nuovi; suite intera e `tsc` sotto. **Non
+  provato sui telefoni** (Skia nativo c'è già nell'APK: da guardare con dati veri).
+- 8 decisioni in `DECISIONI_DA_RIVEDERE.md` (366 con questo ramo).
+
 ## 4 dicembre 2026, mattina — Wi-Fi senza base64 e cifratura nativa (`claude/rete-senza-base64`, `4c3b8e3`, `d7b4d86`, da `claude/priceless-hertz-f98a58`; non unito su `main`)
 
 - **Presa del Wi-Fi nostra** (`modules/sf-socket`, Kotlin, Expo Modules; `src/services/chat/sfSocket.ts`): byte tra

@@ -5,7 +5,7 @@
 // modifica misura dal tocco a quando la busta parte (`d`, viaggia nella busta) e quanto aspetta in coda e a scriversi;
 // chi la riceve misura dall'arrivo dei byte a quando l'elenco a video la mostra; il tratto di rete è metà
 // dell'andata e ritorno misurata sullo stesso collegamento. Niente orologi di due telefoni sottratti tra loro.
-import type { Lane } from './lanes';
+import { LANE_CAP, type Lane } from './lanes';
 
 export type Via = 'lan' | 'net';
 
@@ -238,4 +238,120 @@ export class NetMetrics {
     }
     return out;
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Carico della rete per la schermata del titolare (4/12/2026, grafici con le fasce). Funzioni pure.
+//
+// Il carico è un numero: 1 (100%) è il punto in cui l'app frena le foto (`busy()` in `src/services/sync/teamSync.ts`):
+// più di BUSY_QUEUE pacchetti in coda sulle corsie 0-4, oppure il più vecchio che aspetta più di BUSY_WAIT_MS, oppure
+// il freno di internet che trattiene le buste. Il carico è il più alto dei due rapporti; con il freno acceso è almeno 1.
+// Fasce:
+//   traffico leggero   sotto 0,3: in coda meno di 60 pacchetti e nessuno aspetta più di 300 ms. A 300 ms la chat
+//                      comincia a passare davanti alle schede (`LANE_MAX_WAIT[3]` in `lanes.ts`): fin lì le corsie
+//                      vanno nel loro ordine e nessuno se ne accorge.
+//   traffico medio     da 0,3 a 1: le code si allungano, la chat scavalca, ma le foto passano ancora.
+//   collo di bottiglia da 1 in su (linea rossa): le foto aspettano.
+// La corsia delle foto (5) non entra nel freno: per lei il 100% è `LANE_CAP[5]`, oltre il quale le foto più vecchie
+// vengono lasciate e richieste dopo.
+
+/** Copia di `BUSY_QUEUE` e `BUSY_WAIT_MS` di `teamSync.ts` (non esportati): se cambiano là, cambiarli anche qui. */
+export const NET_BRAKE_QUEUE = 200;
+export const NET_BRAKE_WAIT_MS = 1_000;
+/** Confine tra traffico leggero e medio (frazione del freno): 300 ms di attesa, 60 pacchetti in coda. */
+export const NET_MEDIUM = 0.3;
+/** Tetto del grafico (150%): sopra si disegna sul bordo. */
+export const NET_TOP = 1.5;
+/** Campioni tenuti per il grafico dal vivo (uno al secondo, più quello che entra da destra). */
+export const NET_SAMPLES = 61;
+
+export type NetBand = 'light' | 'medium' | 'jam';
+export const NET_BAND_NAMES: Record<NetBand, string> = { light: 'Traffico leggero', medium: 'Traffico medio', jam: 'Collo di bottiglia' };
+
+export const bandOf = (load: number): NetBand => (load >= 1 ? 'jam' : load >= NET_MEDIUM ? 'medium' : 'light');
+
+/** Carico di tutta la rete da quello che dice `syncHub.view()`. `saturated` è la verità del freno: decide la fascia
+ *  rossa (sopra o sotto 1), così grafico e frase non si contraddicono. */
+export function netLoad(v: { queues: readonly number[]; oldest: number; saturated: boolean }): number {
+  const urgent = [0, 1, 2, 3, 4].reduce((n, i) => n + (v.queues[i] ?? 0), 0);
+  const x = Math.max(urgent / NET_BRAKE_QUEUE, Math.max(0, v.oldest) / NET_BRAKE_WAIT_MS);
+  return v.saturated ? Math.max(1, x) : Math.min(0.98, x);
+}
+
+/** Carico di una corsia: i pacchetti in coda rispetto al freno (corsie 0-4) o al tetto delle foto (corsia 5). */
+export function laneLoad(lane: Lane, queue: number): number {
+  const cap = lane === 5 ? LANE_CAP[5] : NET_BRAKE_QUEUE;
+  return Math.max(0, queue) / cap;
+}
+
+export interface LoadSample { at: number; total: number; lanes: number[] }
+
+/** Gli ultimi campioni del carico, uno al secondo, per il grafico che scorre. */
+export class LoadHistory {
+  private readonly list: LoadSample[] = [];
+  constructor(private readonly keep = NET_SAMPLES) {}
+
+  push(s: LoadSample): void {
+    const last = this.list[this.list.length - 1];
+    // stesso secondo: si tiene l'ultimo valore
+    if (last && Math.floor(last.at / 1000) === Math.floor(s.at / 1000)) this.list[this.list.length - 1] = s;
+    else this.list.push(s);
+    if (this.list.length > this.keep) this.list.splice(0, this.list.length - this.keep);
+  }
+
+  get size(): number { return this.list.length; }
+  last(): LoadSample | undefined { return this.list[this.list.length - 1]; }
+
+  /** `keep` punti, il più vecchio per primo; `x` va da -(keep-1) a 0 (secondi fa). Dove manca il dato: null. */
+  points(): { x: number; total: number | null; l0: number | null; l1: number | null; l2: number | null; l3: number | null; l4: number | null; l5: number | null }[] {
+    const pad = this.keep - this.list.length;
+    return Array.from({ length: this.keep }, (_, i) => {
+      const s = i >= pad ? this.list[i - pad] : undefined;
+      const c = (v: number | undefined) => (v === undefined ? null : Math.min(NET_TOP, v));
+      return { x: i - (this.keep - 1), total: c(s?.total), l0: c(s?.lanes[0]), l1: c(s?.lanes[1]), l2: c(s?.lanes[2]), l3: c(s?.lanes[3]), l4: c(s?.lanes[4]), l5: c(s?.lanes[5]) };
+    });
+  }
+
+  /** Il punto più alto degli ultimi `n` campioni (0 se non ce ne sono). */
+  peak(n = this.keep): number { return this.list.slice(-n).reduce((m, s) => Math.max(m, s.total), 0); }
+}
+
+// ── Come sta un collega, in una parola ──
+
+/** Andata e ritorno oltre la quale un collega è «lento», per strada. Normali misurate (Area 15, 2-4/12): Wi-Fi tra
+ *  telefoni 22-35 ms, internet 210-330 ms. Il limite è circa cinque volte il normale del Wi-Fi e poco più del doppio
+ *  di internet (che varia di più). Il ponte somma due tratti. */
+export const PEER_SLOW_MS = { lan: 150, net: 800, bridge: 1_200 } as const;
+/** Senza notizie da così tanto un collega è «fermo» (con la schermata aperta si misura ogni 3 s). */
+export const PEER_SILENT_MS = 15_000;
+/** Il conto che manda ogni collega arriva ogni 30 s: più vecchio di così non vale. */
+const PEER_STATS_FRESH_MS = 75_000;
+
+export type PeerState = 'ok' | 'slow' | 'down';
+export const PEER_STATE_NAMES: Record<PeerState, string> = { ok: 'Bene', slow: 'Lento', down: 'Fermo' };
+
+export interface PeerHealthInput {
+  route: 'lan' | 'net' | null;
+  bridge: string | null;
+  rttLan: number | null;
+  rttNet: number | null;
+  lastHeard: number;
+  stats: { q: number[]; w: number; at: number } | null;
+}
+
+/** Stato di un collega, la ragione in parole e l'andata e ritorno usata. */
+export function peerHealth(p: PeerHealthInput, now: number): { state: PeerState; why: string; rtt: number | null } {
+  const rtt = p.route === 'lan' ? p.rttLan ?? p.rttNet : p.route === 'net' ? p.rttNet : p.rttNet ?? p.rttLan;
+  if (!p.route && !p.bridge) return { state: 'down', why: 'non collegato', rtt: null };
+  if (p.lastHeard && now - p.lastHeard > PEER_SILENT_MS) {
+    return { state: 'down', why: `non risponde da ${Math.round((now - p.lastHeard) / 1000)} s`, rtt };
+  }
+  const limit = p.route ? PEER_SLOW_MS[p.route] : PEER_SLOW_MS.bridge;
+  if (rtt !== null && rtt > limit) return { state: 'slow', why: 'risponde piano', rtt };
+  const st = p.stats && now - p.stats.at < PEER_STATS_FRESH_MS ? p.stats : null;
+  if (st) {
+    const urgent = st.q.slice(0, 5).reduce((a, b) => a + b, 0);
+    if (urgent > NET_BRAKE_QUEUE || st.w > NET_BRAKE_WAIT_MS) return { state: 'slow', why: 'il suo telefono ha la coda lunga', rtt };
+  }
+  return { state: 'ok', why: '', rtt };
 }

@@ -61,3 +61,6 @@ syncro_flow_flutter/.dart_tool/
 
 # registro attività scaricato dal telefono (scripts/registro-poco.ps1)
 /registro-prove/
+
+# Skia sul web: copiato da `setup-skia-web public` (npm run web)
+public/canvaskit.wasm
