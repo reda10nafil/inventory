@@ -187,7 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
     });
     if (error) throw error;
-    if (!data.url) throw new Error('Supabase non ha restituito l’URL di accesso Google.');
+    if (!data.url) throw new Error('Il cloud non ha restituito l’URL di accesso Google.');
     if (Platform.OS === 'web') {
       window.location.assign(data.url);
       return;

@@ -773,7 +773,7 @@ export default function SettingsScreen() {
           <Text style={styles.infoLabel}>{LOGIN_ENABLED ? 'Spazio di lavoro sicuro' : 'Dove stanno i dati'}</Text>
           <Text style={styles.infoText}>
             {LOGIN_ENABLED
-              ? 'Prodotti e impostazioni inventario sono separati per organizzazione. La cache locale permette di continuare offline; la sincronizzazione avviene con Supabase.'
+              ? 'Prodotti e impostazioni inventario sono separati per organizzazione. La cache locale permette di continuare offline; la sincronizzazione passa dal cloud.'
               : 'Prodotti e impostazioni restano su questo telefono (o in questo browser). La copia nel cloud arriverà con gli account.'}
           </Text>
         </View>
