@@ -46,6 +46,8 @@ degli avvisi della chat (`chatNotify.test.ts`); jest 988 superati il 3/12. Senza
 «Messaggio» ascoltato a orecchio («mattina (3)» scrive «con suono» ma non dice come è stato sentito). Il suono
 «Chiamata» non suona mai: le chiamate non esistono ([[Area 12 - Chiamate]]).
 
+- **Permessi con l'interruttore** (4/12 sera tardi, su `main`): niente pulsante «Prova»; «Foto e video della galleria» chiede il permesso vero (READ_MEDIA_IMAGES e READ_MEDIA_VIDEO da Android 13, archivio fino ad Android 12). Provato con l'APK `finale2`: S25 «Consenti tutto» e interruttore che resta acceso, Poco già attivo; su tutti e due la galleria si apre per foto e video. Corretto il permesso delle foto che spariva da Android 14 (expo-screencapture lo limitava con `maxSdkVersion` 33). Non rivisto il riquadro sul Poco.
+
 ## Che cosa manca
 
 - **Elenco «Avvisi» dentro l'app** e avvisi che restano dopo il riavvio del telefono (NOT1). *Fatto in parte*: ci
