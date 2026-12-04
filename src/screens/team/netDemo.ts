@@ -74,15 +74,18 @@ export function demoDetail(load: number, s: number): LoadDetail {
   };
 }
 
-export function demoPeaks(add: (at: number, load: number, jam: boolean, seconds: number, detail?: LoadDetail) => void, now: number): void {
-  const step = 10 * 60_000;
-  for (let at = now - 30 * 86_400_000; at <= now; at += step) {
+export function demoPeaks(add: (at: number, load: number, jam: boolean, seconds: number, detail?: LoadDetail, work?: number) => void, now: number): void {
+  // 8ª prova (4/12): un anno intero, così si vede anche la vista «Anno»; prima del mese un campione all'ora
+  for (let at = now - 365 * 86_400_000, step = 60 * 60_000; at <= now; at += step) {
+    step = at < now - 30 * 86_400_000 ? 60 * 60_000 : 10 * 60_000;
     const d = new Date(at);
     const h = d.getHours() + d.getMinutes() / 60;
     if (h < 8 || h > 20) continue; // negozio chiuso
     const busyHours = Math.exp(-((h - 10.5) ** 2) / 1.5) * 0.9 + Math.exp(-((h - 16.5) ** 2) / 2) * 0.7;
     const day = d.getDay() === 6 ? 1.5 : d.getDay() === 0 ? 0.3 : 1;
     const load = Math.max(0.02, (0.08 + busyHours) * day * (0.85 + 0.3 * wave(Math.floor(at / step), 2.3)));
-    add(at, load, load >= 1, step / 1000, demoDetail(load, Math.floor(at / step)));
+    // stagione: più lavoro a dicembre e a settembre, meno ad agosto
+    const season = [0.9, 0.8, 0.9, 1, 1, 0.9, 0.8, 0.5, 1.2, 1, 1.1, 1.4][d.getMonth()];
+    add(at, load * season, load * season >= 1, step / 1000, demoDetail(load * season, Math.floor(at / step)), Math.round(load * season * 40 * (step / 60_000)));
   }
 }

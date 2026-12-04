@@ -93,7 +93,7 @@ export default function TeamNetworkScreen() {
   const demoPeakHistory = useMemo(() => {
     if (!demo) return null;
     const h = new PeakHistory();
-    demoPeaks((at, l, j, sec, d) => h.add(at, l, j, sec, d), Date.now());
+    demoPeaks((at, l, j, sec, d, w) => h.add(at, l, j, sec, d, w), Date.now());
     return h;
   }, [demo]);
   const history = useRef(new LoadHistory());
@@ -359,9 +359,16 @@ const dayText = (t: number, now: number) => {
   if (diff === 1) return 'ieri';
   return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
 };
-const SPANS: { id: PeakSpan; label: string }[] = [{ id: 'day', label: 'Oggi' }, { id: 'week', label: 'Settimana' }, { id: 'month', label: 'Mese' }];
+const SPANS: { id: PeakSpan; label: string }[] = [{ id: 'day', label: 'Oggi' }, { id: 'week', label: 'Settimana' }, { id: 'month', label: 'Mese' }, { id: 'year', label: 'Anno' }];
+const MONTHS_FULL = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const SPAN_TITLE: Record<PeakSpan, string> = { day: 'di oggi', week: 'della settimana', month: 'del mese', year: "dell'anno" };
+const SPAN_UNIT: Record<PeakSpan, string> = { day: "ogni barra è un'ora di oggi", week: 'ogni barra è un giorno', month: 'ogni barra è un giorno', year: 'ogni barra è un mese' };
+const monthText = (t: number) => { const d = new Date(t); return `${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}`; };
+/** buste di lavoro (modifiche, chat, foto) in parole */
+const workText = (w: number) => (w >= 1 ? `${Math.round(w).toLocaleString('it-IT')} buste di lavoro` : 'nessuna busta di lavoro');
 
-/** Picchi della rete: un'ora (oggi) o un giorno (settimana, mese) per barra, e i tre più alti con giorno e ora. */
+/** Picchi della rete: un'ora (oggi), un giorno (settimana, mese) o un mese (anno) per barra, e i tre più alti con
+ *  giorno e ora. Nel mese e nell'anno anche il giorno della settimana con più lavoro (8ª prova, 4/12). */
 function PeaksCard({ history, ready, span, setSpan, now, colors, styles, demo }: {
   history: PeakHistory; ready: boolean; span: PeakSpan; setSpan: (s: PeakSpan) => void; now: number; demo: boolean;
   colors: { light: string; medium: string; jam: string; text: string; labelBg: string; empty: string };
@@ -378,9 +385,14 @@ function PeaksCard({ history, ready, span, setSpan, now, colors, styles, demo }:
     ? [0, 6, 12, 18, 23].map((h) => ({ at: h / (n - 1), text: `${h}:00` }))
     : span === 'week'
       ? bars.map((b, i) => ({ at: i / (n - 1), text: i === n - 1 ? 'oggi' : DAYS_SHORT[new Date(b.start).getDay()] }))
-      : [0, 10, 20, 29].map((i) => { const d = new Date(bars[i].start); return { at: i / (n - 1), text: i === n - 1 ? 'oggi' : `${d.getDate()} ${MONTHS[d.getMonth()]}` }; });
+      : span === 'month'
+        ? [0, 10, 20, 29].map((i) => { const d = new Date(bars[i].start); return { at: i / (n - 1), text: i === n - 1 ? 'oggi' : `${d.getDate()} ${MONTHS[d.getMonth()]}` }; })
+        : [0, 3, 6, 9, 11].map((i) => { const d = new Date(bars[i].start); return { at: i / (n - 1), text: MONTHS[d.getMonth()] }; });
   const empty = !bars.some((b) => b.has) || top.length === 0;
-  const unit = span === 'day' ? "ogni barra è un'ora di oggi" : 'ogni barra è un giorno';
+  const unit = SPAN_UNIT[span];
+  const workTotal = bars.reduce((a, b) => a + b.w, 0);
+  const week = span === 'month' || span === 'year' ? history.weekdays(span, now) : null;
+  const busiest = week ? week.avg.reduce((m, v, i) => (v > week.avg[m] ? i : m), 0) : -1;
   return (
     <View style={styles.card} testID="rete-picchi">
       <Text style={styles.cardTitle}>Picchi</Text>
@@ -407,7 +419,7 @@ function PeaksCard({ history, ready, span, setSpan, now, colors, styles, demo }:
         <Text style={styles.note}>{bars.some((b) => b.has) ? 'Nessun picco: la rete è rimasta ferma in questo periodo.' : "Ancora nessun dato: lo storico si riempie da solo mentre l'app è aperta e la rete del team è accesa."}</Text>
       ) : (
         <View style={{ gap: 6 }}>
-          <Text style={styles.rowTitle}>{span === 'day' ? 'I momenti più carichi di oggi' : span === 'week' ? 'I momenti più carichi della settimana' : 'I momenti più carichi del mese'}</Text>
+          <Text style={styles.rowTitle}>{`I momenti più carichi ${SPAN_TITLE[span]}`}</Text>
           {top.map((b, i) => {
             const band = bandOf(b.peak);
             return (
@@ -423,12 +435,19 @@ function PeaksCard({ history, ready, span, setSpan, now, colors, styles, demo }:
             );
           })}
           <Text style={styles.hint}>{jamMin > 0 ? `In tutto ${jamMin} minuti sopra la linea rossa in questo periodo.` : 'Mai sopra la linea rossa in questo periodo.'}</Text>
+          {workTotal >= 1 && <Text style={styles.hint}>{`Lavoro passato dalla rete del team: ${workTotal >= 1 ? workText(workTotal) : ''}.`}</Text>}
+          {week && busiest >= 0 && week.avg[busiest] >= 1 && (
+            <Text style={styles.hint}>{`Giorno con più lavoro: ${DAYS[busiest]} (in media ${workText(week.avg[busiest])}, su ${week.days[busiest]} ${week.days[busiest] === 1 ? 'giorno misurato' : 'giorni misurati'}).`}</Text>
+          )}
         </View>
       )}
-      <Text style={styles.hint}>Si misura su questo telefono mentre l'app è aperta; si tengono 31 giorni.</Text>
+      <Text style={styles.hint}>Si misura su questo telefono mentre l'app è aperta; si tengono 31 giorni ora per ora e 3 anni giorno per giorno.</Text>
     </View>
   );
 }
+
+/** tempo misurato da `n` campioni di 5 s */
+const measured = (n: number) => { const min = Math.round((n * 5) / 60); return min >= 90 ? `${Math.round(min / 6) / 10} ore`.replace('.', ',') : `${min} minuti`; };
 
 const hhmmss = (t: number) => { const d = new Date(t); return `${hhmm(t)}:${String(d.getSeconds()).padStart(2, '0')}`; };
 
@@ -473,7 +492,7 @@ function PeakPanel({ bar, span, now, colors, styles, onClose }: {
   const band = bandOf(bar.peak);
   const when = span === 'day'
     ? `dalle ${hhmm(bar.start)} alle ${hhmm(bar.start + 3_600_000)}`
-    : dayText(bar.start, now);
+    : span === 'year' ? monthText(bar.start) : dayText(bar.start, now);
   const jamMin = Math.round(bar.jam / 60);
   const lines = bar.c ? causeLines(bar.c as LoadDetail) : ['Il perché di questo picco non è stato salvato.'];
   return (
@@ -489,6 +508,7 @@ function PeakPanel({ bar, span, now, colors, styles, onClose }: {
         </Pressable>
       </View>
       <Text style={styles.note}>{`Media ${Math.round(bar.avg * 100)}% · ${jamMin > 0 ? `${jamMin} minuti sopra la linea rossa` : 'mai sopra la linea rossa'}`}</Text>
+      <Text style={styles.note}>{`${workText(bar.w)} · misurato per ${measured(bar.n)}`}</Text>
       <Text style={styles.rowTitle}>Perché, nel momento del picco</Text>
       {lines.map((l) => (
         <View key={l} style={styles.causeRow}>

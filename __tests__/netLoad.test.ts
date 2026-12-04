@@ -1,6 +1,6 @@
 // Carico della rete e stato dei colleghi per la schermata «Rete del team» (4/12/2026).
 import {
-  LoadHistory, NET_BRAKE_QUEUE, NET_MEDIUM, NET_SAMPLES, NET_TOP, PEAK_KEEP_MS, PEER_SILENT_MS, PeakHistory, bandOf, causeLines,
+  LoadHistory, NET_BRAKE_QUEUE, NET_MEDIUM, NET_SAMPLES, NET_TOP, PEAK_DAYS_KEEP_MS, PEAK_KEEP_MS, PEER_SILENT_MS, PeakHistory, bandOf, causeLines, chartTop,
   detailOf, laneLoad, laneLoads, netLoad, peerHealth,
 } from '../utils/sync/metrics';
 import { DEMO_CYCLE_S, demoView } from '../src/screens/team/netDemo';
@@ -160,17 +160,98 @@ describe('storico dei picchi', () => {
     expect(p.top('day', now).map((b) => b.peak)).toEqual([0.7]);
   });
 
-  it('salvato e ripreso: unisce i secchi, scarta i rotti e quelli troppo vecchi', () => {
+  it('salvato e ripreso: unisce i secchi, scarta i rotti, le ore troppo vecchie diventano giorni', () => {
     const a = new PeakHistory();
     a.add(at(0, 10), 0.9, false, 5, det(180));
     const saved = JSON.parse(JSON.stringify(a.toJSON()));
     const b = new PeakHistory();
     b.add(at(0, 10, 30), 0.3, false, 5);
-    b.restore([...saved, { h: 'rotto' }, { h: at(0, 10) - PEAK_KEEP_MS - 3_600_000, peak: 1, at: 0, sum: 1, n: 1, jam: 0 }], at(0, 18));
+    b.restore([...saved.hours, { h: 'rotto' }, { h: at(0, 10) - PEAK_KEEP_MS - 3_600_000, peak: 1, at: 0, sum: 1, n: 1, jam: 0 }], at(0, 18));
     expect(b.size).toBe(1);
+    expect(b.daySize).toBe(1);
     const bar = b.bars('day', at(0, 18))[10];
     expect(bar).toMatchObject({ peak: 0.9, at: at(0, 10) });
     expect(bar.avg).toBeCloseTo(0.6);
     expect(bar.c?.q[2]).toBe(180);
+  });
+
+  // 8ª prova (4/12): «mesi e oltre» — le ore più vecchie di 31 giorni diventano giorni, tenuti 3 anni; vista «Anno»
+  it('le ore più vecchie di 31 giorni diventano un secchio per giorno, con picco, media e lavoro', () => {
+    const p = new PeakHistory();
+    p.add(at(-40, 9), 0.2, false, 5, det(10), 7);
+    p.add(at(-40, 15), 0.9, true, 5, det(90), 3);
+    p.add(at(-40, 15, 10), 0.1, false, 5, undefined, 2);
+    expect(p.size).toBe(2);
+    p.add(at(0, 10), 0.3, false, 5, undefined, 1);
+    expect(p.size).toBe(1);
+    expect(p.daySize).toBe(1);
+    const bars = p.bars('year', at(0, 18));
+    expect(bars).toHaveLength(12);
+    const nov = bars[9];
+    expect(new Date(nov.start).getMonth()).toBe(9); // ottobre: 40 giorni prima del 4 dicembre
+    expect(nov).toMatchObject({ has: true, peak: 0.9, at: at(-40, 15), w: 12, n: 3, jam: 5 });
+    expect(nov.avg).toBeCloseTo(0.4);
+    expect(nov.c?.q[2]).toBe(90);
+    expect(bars[11]).toMatchObject({ has: true, peak: 0.3, w: 1 });
+  });
+
+  it('i giorni più vecchi di 3 anni se ne vanno', () => {
+    const p = new PeakHistory();
+    p.add(at(-1200, 10), 0.5, false, 5);
+    p.add(at(-1000, 10), 0.5, false, 5);
+    p.add(at(0, 10), 0.5, false, 5);
+    expect(p.daySize).toBe(1);
+    expect(PEAK_DAYS_KEEP_MS).toBeGreaterThan(1000 * 86_400_000);
+  });
+
+  it("nell'anno i picchi più alti sono al massimo uno per mese", () => {
+    const p = new PeakHistory();
+    p.add(at(-100, 10), 0.8, false, 5);
+    p.add(at(-99, 10), 0.7, false, 5);
+    p.add(at(-40, 10), 0.6, false, 5);
+    p.add(at(0, 10), 0.5, false, 5);
+    const top = p.top('year', at(0, 18)).map((b) => b.peak);
+    expect(top).toEqual([0.8, 0.6, 0.5]);
+  });
+
+  it('salvato e ripreso nel formato nuovo; il formato di prima (solo ore) si legge ancora', () => {
+    const a = new PeakHistory();
+    a.add(at(-50, 10), 0.4, false, 5, undefined, 20);
+    a.add(at(0, 10), 0.6, false, 5, undefined, 5);
+    const saved = JSON.parse(JSON.stringify(a.toJSON()));
+    expect(saved.v).toBe(2);
+    const b = new PeakHistory();
+    b.restore(saved, at(0, 18));
+    expect(b.size).toBe(1);
+    expect(b.daySize).toBe(1);
+    expect(b.bars('year', at(0, 18)).reduce((s, x) => s + x.w, 0)).toBe(25);
+    // formato di prima: un array di ore; un'ora di 40 giorni fa diventa un giorno invece di sparire
+    const c = new PeakHistory();
+    c.restore([{ h: at(-40, 10), peak: 0.5, at: at(-40, 10), sum: 0.5, n: 1, jam: 0 }, { h: at(0, 9), peak: 0.2, at: at(0, 9), sum: 0.2, n: 1, jam: 0 }], at(0, 18));
+    expect(c.size).toBe(1);
+    expect(c.daySize).toBe(1);
+    expect(c.bars("year", at(0, 18))[9]).toMatchObject({ has: true, peak: 0.5, w: 0 });
+  });
+
+  it('il giorno della settimana con più lavoro, in media sui giorni misurati', () => {
+    const p = new PeakHistory();
+    // tre settimane: il giorno «day+0» (venerdì 4/12) con più lavoro
+    for (let wk = 2; wk >= 0; wk -= 1) {
+      p.add(at(-7 * wk - 1, 10), 0.1, false, 5, undefined, 10);
+      p.add(at(-7 * wk, 10), 0.1, false, 5, undefined, 50);
+    }
+    const w = p.weekdays('month', at(0, 18));
+    const fri = new Date(at(0, 10)).getDay();
+    expect(w.avg[fri]).toBe(50);
+    expect(w.days[fri]).toBe(3);
+    expect(w.avg.indexOf(Math.max(...w.avg))).toBe(fri);
+  });
+
+  it('la scala del grafico si adatta: picchi piccoli si vedono, vicino alla linea rossa la comprende', () => {
+    expect(chartTop([])).toBe(NET_TOP);
+    expect(chartTop([0.01, 0.07])).toBeCloseTo(0.1);
+    expect(chartTop([0.2])).toBeCloseTo(0.26);
+    expect(chartTop([0.85])).toBeGreaterThan(1);
+    expect(chartTop([3])).toBe(NET_TOP);
   });
 });

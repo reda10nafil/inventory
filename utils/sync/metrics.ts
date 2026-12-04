@@ -422,106 +422,197 @@ export function peerHealth(p: PeerHealthInput, now: number): { state: PeerState;
 
 // ── Storico dei picchi (4/12/2026, richiesta dell'utente: «vedere i maggiori picchi della giornata, della settimana,
 // del mese», con l'ora) ──
-// Un secchio per ora: picco del carico con il suo momento, media, secondi sopra la linea rossa. 31 giorni = 744
-// secchi, pochi KB salvati sul telefono. Si misura solo mentre l'app è aperta (o tenuta sveglia dal servizio).
+// Un secchio per ora: picco del carico con il suo momento, media, secondi sopra la linea rossa, lavoro passato. Le
+// ore degli ultimi 31 giorni restano una per una (744 secchi); quelle più vecchie si riassumono in un secchio per
+// giorno, tenuto 3 anni (ottava prova, 4/12: «mesi e oltre», per vedere in quali giorni, settimane e mesi si lavora
+// di più e meglio). Pochi KB salvati sul telefono. Si misura solo mentre l'app è aperta (o tenuta sveglia dal servizio).
 
 export interface HourBucket {
-  /** ora (ms dell'inizio dell'ora) */
+  /** ora (ms dell'inizio dell'ora); nei secchi di un giorno, l'inizio del giorno */
   h: number;
   /** carico più alto e quando */
   peak: number;
   at: number;
-  /** somma e numero dei campioni, per la media */
+  /** somma e numero dei campioni, per la media (un campione ogni 5 s: n × 5 s = tempo misurato) */
   sum: number;
   n: number;
   /** secondi con il freno delle foto acceso */
   jam: number;
+  /** lavoro: buste di modifiche, chat e foto passate dalla rete del team (non i controlli). Assente prima dell'8ª prova. */
+  w?: number;
   /** perché, al momento del picco */
   c?: LoadDetail;
 }
 export const PEAK_KEEP_MS = 31 * 24 * 3_600_000;
-export type PeakSpan = 'day' | 'week' | 'month';
-export interface PeakBar { key: number; start: number; peak: number; at: number; avg: number; jam: number; has: boolean; c?: LoadDetail }
+/** i secchi di un giorno: 3 anni */
+export const PEAK_DAYS_KEEP_MS = 3 * 366 * 24 * 3_600_000;
+export type PeakSpan = 'day' | 'week' | 'month' | 'year';
+export interface PeakBar { key: number; start: number; peak: number; at: number; avg: number; jam: number; w: number; n: number; has: boolean; c?: LoadDetail }
 
 const HOUR = 3_600_000;
 const startOfDay = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const addDays = (t: number, n: number) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+const startOfMonth = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(1); return d.getTime(); };
+const addMonths = (t: number, n: number) => { const d = new Date(t); d.setMonth(d.getMonth() + n); return d.getTime(); };
+
+/** Unisce due secchi dello stesso periodo: il picco più alto col suo momento, somme e lavoro insieme. */
+function mergeBucket(h: number, a: HourBucket, b: HourBucket): HourBucket {
+  const top = b.peak > a.peak ? b : a;
+  const w = (a.w ?? 0) + (b.w ?? 0);
+  return { h, peak: top.peak, at: top.at, sum: a.sum + b.sum, n: a.n + b.n, jam: a.jam + b.jam, ...(w || a.w !== undefined || b.w !== undefined ? { w } : {}), ...(top.c ? { c: top.c } : {}) };
+}
 
 export class PeakHistory {
   private list: HourBucket[] = [];
+  /** giorni più vecchi di 31 giorni, uno per giorno */
+  private days: HourBucket[] = [];
 
-  /** Un campione del carico; `seconds`: quanto tempo rappresenta (per i secondi sopra la linea rossa). */
-  add(at: number, load: number, jam: boolean, seconds: number, detail?: LoadDetail): void {
+  /** Un campione del carico; `seconds`: quanto tempo rappresenta (per i secondi sopra la linea rossa); `work`: buste
+   *  di lavoro passate in quel tempo. */
+  add(at: number, load: number, jam: boolean, seconds: number, detail?: LoadDetail, work = 0): void {
     const h = Math.floor(at / HOUR) * HOUR;
     let b = this.list[this.list.length - 1];
     if (!b || b.h !== h) {
       if (b && b.h > h) return; // l'orologio è tornato indietro: si ignora
-      b = { h, peak: 0, at, sum: 0, n: 0, jam: 0 };
+      b = { h, peak: 0, at, sum: 0, n: 0, jam: 0, w: 0 };
       this.list.push(b);
-      const from = at - PEAK_KEEP_MS;
-      while (this.list.length && this.list[0].h < from) this.list.shift();
+      this.age(at);
     }
     if (load > b.peak || b.n === 0) { b.peak = load; b.at = at; b.c = detail; }
     b.sum += load;
     b.n += 1;
+    b.w = (b.w ?? 0) + Math.max(0, work);
     if (jam) b.jam += seconds;
   }
 
-  get size(): number { return this.list.length; }
-  toJSON(): HourBucket[] { return this.list; }
-
-  /** Riprende i secchi salvati, unendoli a quelli di adesso. Scarta quelli rotti. */
-  restore(saved: unknown, now: number): void {
-    if (!Array.isArray(saved)) return;
-    const ok = (b: any): b is HourBucket => b && [b.h, b.peak, b.at, b.sum, b.n, b.jam].every((x) => typeof x === 'number' && Number.isFinite(x));
-    const map = new Map<number, HourBucket>();
-    for (const b of saved) if (ok(b) && b.h >= now - PEAK_KEEP_MS && b.h <= now) map.set(b.h, { ...b });
-    for (const b of this.list) {
-      const o = map.get(b.h);
-      if (!o) { map.set(b.h, b); continue; }
-      const top = b.peak >= o.peak ? b : o;
-      map.set(b.h, { h: b.h, peak: top.peak, at: top.at, sum: o.sum + b.sum, n: o.n + b.n, jam: o.jam + b.jam, c: top.c });
-    }
-    this.list = [...map.values()].sort((a, b) => a.h - b.h);
+  /** Le ore più vecchie di 31 giorni diventano giorni; i giorni più vecchi di 3 anni se ne vanno. */
+  private age(now: number): void {
+    const from = now - PEAK_KEEP_MS;
+    while (this.list.length && this.list[0].h < from) this.fold(this.list.shift()!);
+    const fromDays = now - PEAK_DAYS_KEEP_MS;
+    while (this.days.length && this.days[0].h < fromDays) this.days.shift();
   }
 
-  /** Barre: «day» le 24 ore di oggi, «week» gli ultimi 7 giorni, «month» gli ultimi 30 giorni (un giorno per barra). */
+  private fold(b: HourBucket): void {
+    const d = startOfDay(b.h);
+    const i = this.days.findIndex((x) => x.h === d);
+    const day = { ...b, h: d };
+    if (i >= 0) this.days[i] = mergeBucket(d, this.days[i], day);
+    else { this.days.push(day); this.days.sort((x, y) => x.h - y.h); }
+  }
+
+  /** secchi delle ore (ultimi 31 giorni) */
+  get size(): number { return this.list.length; }
+  /** secchi dei giorni (più vecchi di 31 giorni) */
+  get daySize(): number { return this.days.length; }
+  toJSON(): { v: 2; hours: HourBucket[]; days: HourBucket[] } { return { v: 2, hours: this.list, days: this.days }; }
+
+  /** Riprende i secchi salvati (formato di prima: solo le ore; adesso ore e giorni), unendoli a quelli di adesso.
+   *  Scarta quelli rotti; le ore troppo vecchie diventano giorni. */
+  restore(saved: unknown, now: number): void {
+    const raw = saved as { hours?: unknown; days?: unknown } | null;
+    const hours = Array.isArray(saved) ? saved : Array.isArray(raw?.hours) ? raw!.hours as unknown[] : null;
+    if (!hours) return;
+    const savedDays = !Array.isArray(saved) && Array.isArray(raw?.days) ? raw!.days as unknown[] : [];
+    const ok = (b: any): b is HourBucket => b && [b.h, b.peak, b.at, b.sum, b.n, b.jam].every((x) => typeof x === 'number' && Number.isFinite(x))
+      && (b.w === undefined || (typeof b.w === 'number' && Number.isFinite(b.w)));
+    const map = new Map<number, HourBucket>();
+    const old: HourBucket[] = [];
+    for (const b of hours) {
+      if (!ok(b) || b.h > now || b.h < now - PEAK_DAYS_KEEP_MS) continue;
+      if (b.h < now - PEAK_KEEP_MS) old.push({ ...b }); else map.set(b.h, { ...b });
+    }
+    for (const b of this.list) {
+      const o = map.get(b.h);
+      map.set(b.h, o ? mergeBucket(b.h, o, b) : b);
+    }
+    this.list = [...map.values()].sort((a, b) => a.h - b.h);
+    const dayMap = new Map<number, HourBucket>();
+    for (const b of [...savedDays, ...this.days]) {
+      if (!ok(b) || b.h < now - PEAK_DAYS_KEEP_MS || b.h > now) continue;
+      const d = startOfDay(b.h);
+      const o = dayMap.get(d);
+      dayMap.set(d, o ? mergeBucket(d, o, { ...b, h: d }) : { ...b, h: d });
+    }
+    this.days = [...dayMap.values()].sort((a, b) => a.h - b.h);
+    for (const b of old) this.fold(b);
+    this.age(now);
+  }
+
+  /** tutti i secchi (giorni vecchi e ore) tra `from` e `to` */
+  private between(from: number, to: number): HourBucket[] {
+    return [...this.days, ...this.list].filter((b) => b.h >= from && b.h < to);
+  }
+
+  /** Barre: «day» le 24 ore di oggi, «week» gli ultimi 7 giorni, «month» gli ultimi 30 giorni (un giorno per barra),
+   *  «year» gli ultimi 12 mesi (un mese per barra). */
   bars(span: PeakSpan, now: number): PeakBar[] {
     const today = startOfDay(now);
+    const month = startOfMonth(now);
     const slots: { start: number; end: number }[] = span === 'day'
       ? Array.from({ length: 24 }, (_, i) => ({ start: today + i * HOUR, end: today + (i + 1) * HOUR }))
-      : Array.from({ length: span === 'week' ? 7 : 30 }, (_, i) => {
-        const start = addDays(today, i - ((span === 'week' ? 7 : 30) - 1));
-        return { start, end: addDays(start, 1) };
-      });
+      : span === 'year'
+        ? Array.from({ length: 12 }, (_, i) => { const start = addMonths(month, i - 11); return { start, end: addMonths(start, 1) }; })
+        : Array.from({ length: span === 'week' ? 7 : 30 }, (_, i) => {
+          const start = addDays(today, i - ((span === 'week' ? 7 : 30) - 1));
+          return { start, end: addDays(start, 1) };
+        });
     return slots.map((sl, key) => {
-      const inside = this.list.filter((b) => b.h >= sl.start && b.h < sl.end);
-      if (!inside.length) return { key, start: sl.start, peak: 0, at: 0, avg: 0, jam: 0, has: false };
+      const inside = this.between(sl.start, sl.end);
+      if (!inside.length) return { key, start: sl.start, peak: 0, at: 0, avg: 0, jam: 0, w: 0, n: 0, has: false };
       const top = inside.reduce((m, b) => (b.peak > m.peak ? b : m));
       const n = inside.reduce((a, b) => a + b.n, 0);
       return {
-        key, start: sl.start, peak: top.peak, at: top.at, has: true, c: top.c,
+        key, start: sl.start, peak: top.peak, at: top.at, has: true, c: top.c, n,
         avg: n ? inside.reduce((a, b) => a + b.sum, 0) / n : 0,
         jam: inside.reduce((a, b) => a + b.jam, 0),
+        w: inside.reduce((a, b) => a + (b.w ?? 0), 0),
       };
     });
   }
 
   /** I picchi più alti nel periodo, ognuno con il suo momento: oggi al massimo uno per ora, nella settimana e nel
-   *  mese al massimo uno per giorno (così si vedono giorni diversi). */
+   *  mese al massimo uno per giorno, nell'anno al massimo uno per mese (così si vedono giorni e mesi diversi). */
   top(span: PeakSpan, now: number, n = 3): HourBucket[] {
-    const from = span === 'day' ? startOfDay(now) : addDays(startOfDay(now), span === 'week' ? -6 : -29);
-    const sorted = this.list.filter((b) => b.h >= from && b.n > 0 && b.peak > 0).sort((a, b) => b.peak - a.peak || b.at - a.at);
+    const from = span === 'day' ? startOfDay(now)
+      : span === 'year' ? addMonths(startOfMonth(now), -11)
+        : addDays(startOfDay(now), span === 'week' ? -6 : -29);
+    const sorted = this.between(from, Infinity).filter((b) => b.n > 0 && b.peak > 0).sort((a, b) => b.peak - a.peak || b.at - a.at);
     if (span === 'day') return sorted.slice(0, n);
-    const days = new Set<number>();
+    const seen = new Set<number>();
     const out: HourBucket[] = [];
     for (const b of sorted) {
-      const d = startOfDay(b.at);
-      if (days.has(d)) continue;
-      days.add(d);
+      const k = span === 'year' ? startOfMonth(b.at) : startOfDay(b.at);
+      if (seen.has(k)) continue;
+      seen.add(k);
       out.push(b);
       if (out.length === n) break;
     }
     return out;
   }
+
+  /** Lavoro medio per giorno della settimana (0 = domenica) nel periodo, contando solo i giorni con misure; e quanti
+   *  giorni misurati. Per «in quali giorni si lavora di più». */
+  weekdays(span: PeakSpan, now: number): { avg: number[]; days: number[] } {
+    const from = span === 'year' ? addMonths(startOfMonth(now), -11) : addDays(startOfDay(now), span === 'month' ? -29 : span === 'week' ? -6 : 0);
+    const perDay = new Map<number, number>();
+    for (const b of this.between(from, Infinity)) {
+      if (!b.n) continue;
+      const d = startOfDay(b.h);
+      perDay.set(d, (perDay.get(d) ?? 0) + (b.w ?? 0));
+    }
+    const sum = Array(7).fill(0);
+    const days = Array(7).fill(0);
+    for (const [d, w] of perDay) { const k = new Date(d).getDay(); sum[k] += w; days[k] += 1; }
+    return { avg: sum.map((s, i) => (days[i] ? s / days[i] : 0)), days };
+  }
+}
+
+/** Grafico dei picchi (8ª prova, 4/12): fin dove arriva la scala. Il picco più alto con un po' di spazio sopra, tra il
+ *  10% e il 150%; se il picco è vicino alla linea rossa (100%) la scala la comprende. Senza dati: 150%. */
+export function chartTop(peaks: readonly number[]): number {
+  const max = Math.max(0, ...peaks);
+  if (max <= 0) return NET_TOP;
+  const want = max >= 0.8 ? Math.max(max * 1.3, 1.15) : max * 1.3;
+  return Math.min(NET_TOP, Math.max(0.1, want));
 }

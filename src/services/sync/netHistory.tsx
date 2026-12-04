@@ -1,7 +1,7 @@
 // Storico dei picchi della rete del team (4/12/2026): ogni 5 s, se la rete del team è accesa, si prende il carico
-// (`netLoad` di `utils/sync/metrics.ts`) e lo si mette nel secchio dell'ora; ogni minuto lo storico si salva sul
-// telefono (31 giorni, pochi KB). La schermata «Rete del team» ne mostra i picchi del giorno, della settimana e del
-// mese con l'ora. Si misura solo mentre l'app è aperta o tenuta sveglia dal servizio «Raggiungibile».
+// (`netLoad` di `utils/sync/metrics.ts`) e lo si mette nel secchio dell'ora, con il lavoro passato in quei 5 s; ogni
+// minuto lo storico si salva sul telefono (31 giorni ora per ora, poi 3 anni giorno per giorno; pochi KB). La
+// schermata «Rete del team» ne mostra i picchi del giorno, della settimana, del mese e dell'anno con l'ora. Si misura solo mentre l'app è aperta o tenuta sveglia dal servizio «Raggiungibile».
 import { useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PeakHistory, detailOf, netLoad } from '../../../utils/sync/metrics';
@@ -30,7 +30,10 @@ export function NetHistoryRecorder() {
     const probe = setInterval(() => {
       const v = syncHub.view?.();
       if (!v) return;
-      peakHistory.add(Date.now(), netLoad(v), v.saturated, STEP_MS / 1000, detailOf(v, syncHub.metrics.recentTraffic(STEP_MS / 1000)));
+      const traffic = syncHub.metrics.recentTraffic(STEP_MS / 1000);
+      // lavoro: modifiche, chat e foto (i controlli no)
+      const work = Object.entries(traffic).reduce((a, [k, n]) => (k === 'control' ? a : a + (n ?? 0)), 0);
+      peakHistory.add(Date.now(), netLoad(v), v.saturated, STEP_MS / 1000, detailOf(v, traffic), work);
       dirty = true;
     }, STEP_MS);
     const save = () => {
