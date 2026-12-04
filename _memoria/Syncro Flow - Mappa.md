@@ -4,8 +4,8 @@ kind: "panoramica"
 status: "active"
 project: "syncro-flow"
 type: "index"
-updated: "2026-12-03T15:52:01.808292+01:00"
-sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b966af7b7", "CHANGELOG.md": "3f44dd5d76524bcfa295796614fb901c359c3ec40bb59bf33eb7f8c80cba81a6", "CLAUDE.md": "2235e48521dfa56ae761155190cad4f0a2277137dc95e26acdd052b055e859bc", "PROJECT.md": "4dcfaa9d7aa73e5c1822b6255c3a1b447f7ad9d12fc8ebf77c6ce5412072c62e", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
+updated: "2026-12-04T18:15:26.166669+01:00"
+sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b966af7b7", "CHANGELOG.md": "15568bdd9741d0c6a4d875524ba2f30bd3ac3ed28188a958224695f6302a7dff", "CLAUDE.md": "2235e48521dfa56ae761155190cad4f0a2277137dc95e26acdd052b055e859bc", "PROJECT.md": "e4aef0179a16ce47abb7c0331b6673eb2ab5435a38af109a06c94dfbd110ef4f", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
 ---
 # Syncro Flow - Mappa
 
@@ -13,7 +13,9 @@ Gestionale di magazzino in React Native 0.81 + React 19 (versione web con Expo),
 
 Il quadro completo, area per area, è in [[Syncro Flow - Panoramica]]. Questa nota dice solo dove stanno le cose.
 
-## Stato (3 dicembre 2026)
+## Stato (4 dicembre 2026, sera)
+
+- Su `main` e GitHub dal 4/12 sera: rete del team più veloce (Wi-Fi senza base64, versioni diverse, schermo spento), internet che riparte dopo un guasto di rete, grafici di «Rete del team» con picchi per giorno, settimana, mese e anno, video nei prodotti. Provati su S25 e Poco con l'APK finale.
 
 - In uso: inventario e magazzino, campi e moduli, scaffali, codici e NFC, foto, export, automazioni, Cronologia, interfaccia in 5 stili.
 - Fatte il 2-3/12 e provate su S25 Ultra, Poco X3 Pro e computer: team e invito, chat cifrata, rete del team (inventario, Cronologia e impostazioni tra i telefoni), bolla della chat, schermata dei permessi.
