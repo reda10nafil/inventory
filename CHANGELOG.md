@@ -4,6 +4,11 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-04 (mezzogiorno) — Grafici di «Rete del team» con le fasce (ramo `claude/grafici-rete-moderni`, non unito su `main`)
+
+- Grafico del carico dal vivo (Victory Native XL 41.26 su Skia): traffico leggero, medio e collo di bottiglia con la linea rossa del freno delle foto; un grafico per corsia; colleghi Bene / Lento / Fermo. Richiesta dell'utente: i grafici di prima erano incomprensibili e datati.
+- Verifiche: solo sul computer con dati simulati (chiaro e scuro, telefono e computer, 60 fps); jest 1067 passati (2 saltati), tsc 0 errori. Non visto sui telefoni.
+
 ## 2026-12-04 (mattina) — Wi-Fi senza base64 e cifratura nativa (ramo `claude/rete-senza-base64`, non unito su `main`)
 
 - Presa del Wi-Fi nostra senza base64 (`sf-socket`), cornici binarie, libsodium nativa; l'app di prima continua a parlare con quella nuova.
