@@ -20,7 +20,7 @@ Wi-Fi, da internet solo col permesso del titolare, o tramite un collega ponte. I
 
 ## Fatto e verificato
 
-**Provato solo sul computer** (4/12, `claude/grafici-rete-moderni`, non unito): «Rete del team» con il grafico del
+**Provato solo sul computer** (4/12, `claude/grafici-rete-moderni`, unito su `main` il 4/12 sera, inviato a GitHub): «Rete del team» con il grafico del
 carico dal vivo e tre fasce scritte (traffico leggero sotto 30%, medio, collo di bottiglia da 100% = linea rossa
 del freno delle foto), un grafico per corsia, colleghi Bene / Lento / Fermo. Dati simulati, stile chiaro e scuro,
 60 disegni al secondo. Pomeriggio: scheda «Picchi» (oggi per ora, settimana e mese per giorno, i 3 più alti con
@@ -78,7 +78,7 @@ del progetto: 200 collegamenti insieme, 100 messaggi al secondo, busta fino a 25
 (Pro: 500, 500, 3.000 KB, 5 milioni). Ogni busta conta 2. Stima: via internet 10 operatori reggono circa 4,4
 modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa 110.000 modifiche al mese.
 
-## Settima prova (4/12 pomeriggio, `claude/rete-versioni-schermo`, non unito su `main`)
+## Settima prova (4/12 pomeriggio, `claude/rete-versioni-schermo`, unito su `main` il 4/12 sera, inviato a GitHub)
 
 APK `SyncroFlow-4dic-rete9` su S25 e Poco (contiene anche i grafici di `claude/grafici-rete-moderni`). Provato su S25 e
 Poco: app nuova con app di prima 15 giri su 15 a 3,1-4,0 Mbit/s (prima 0,2 e poi collegamento sordo); tra app nuove
@@ -188,7 +188,7 @@ sull'S25 (Oggi, Anno). Passaggio da ore a giorni provato solo in jest. Dettaglio
   Internet sul websocket: `utils/sync/pairs.ts`. Prova di velocità: `src/screens/team/SpeedTestCard.tsx`,
   `TeamLinkModule.kt` (`gateway`, `pingHost`).
   Schermate: `src/screens/team/TeamNetworkScreen.tsx` e `TeamDataCard.tsx`. Grafici rifatti il 4/12 su
-  `claude/grafici-rete-moderni` (non unito): `NetLoadChart.tsx` (Victory Native XL 41.26 su Skia),
+  `claude/grafici-rete-moderni` (unito su `main` il 4/12 sera, inviato a GitHub): `NetLoadChart.tsx` (Victory Native XL 41.26 su Skia),
   `PeakChart.tsx`, `skiaGuard.tsx`, `NetLoadChartHost(.web).tsx`, `netDemo.ts`; carico, picchi, cause e stato dei
   colleghi in `utils/sync/metrics.ts` (`netLoad`, `LoadHistory`, `PeakHistory`, `causeLines`, `peerHealth`); storico
   dei picchi `src/services/sync/netHistory.tsx` (montato in `App.tsx`).

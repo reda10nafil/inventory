@@ -4,13 +4,13 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
-## 2026-12-04 (sera tardi) — Ottava prova della rete: internet dopo un guasto, picchi per mesi e anni (ramo `claude/rete-internet-grafici-00f966`)
+## 2026-12-04 (sera tardi) — Ottava prova della rete: internet dopo un guasto, picchi per mesi e anni (ramo `claude/rete-internet-grafici-00f966`, unito su `main` il 4/12 sera, inviato a GitHub con i video)
 
 - Internet: spiegato il buco delle 15:07: dopo un guasto della rete l'S25 restava su una connessione HTTP/2 morta (16 minuti senza invii). Ora ping ogni 30 s e connessioni rifatte dopo 2 invii senza risposta o al cambio di rete; misurato col blocco di rete per app sull'S25 (connessione nuova e risposta 4 s dopo il ritorno).
 - Grafici: i picchi si registrano (provato sull'S25), la scala si adatta; storico 31 giorni ora per ora e 3 anni giorno per giorno, vista «Anno», lavoro e giorno della settimana più carico.
-- jest 1.116 passati, tsc 0 errori; 9 scelte nuove da rivedere (389). Dettagli in `rete-resoconto.md`, «Ottava prova».
+- Unione su `main`: jest 1.120 passati, tsc 0 errori; APK finale su S25 e Poco: internet 2 su 2 subito dopo l'aggiornamento, Wi-Fi 35 ms, video del prodotto di prova aperto. Scelte da rivedere: 398 in tutto. Dettagli in `rete-resoconto.md`, «Ottava prova».
 
-## 2026-12-04 (sera) — Settima prova della rete: versioni diverse, schermo spento, raffica (ramo `claude/rete-versioni-schermo`, non unito su `main`)
+## 2026-12-04 (sera) — Settima prova della rete: versioni diverse, schermo spento, raffica (ramo `claude/rete-versioni-schermo`, unito su `main` il 4/12 sera, inviato a GitHub)
 
 - Versioni diverse nello stesso team: il saluto porta il livello del protocollo (0 app vecchia, 1 rete7, 2 questa); trovato e corretto il guasto che lasciava il collegamento aperto ma sordo (riga spezzata tra due letture). App nuova con app di prima 3,1-4,0 Mbit/s in 15 giri su 15 (prima 0,2); nuova con nuova 10,4-14,8 Mbit/s; foto 137-174 ms tra app nuove. Il titolare vede «X ha una versione precedente…».
 - Schermo spento: i timer di JavaScript si fermavano; ora un battito nativo dal servizio li tiene vivi. Poco a schermo spento 15 minuti, nella lista bianca della batteria: modifica in 239-350 ms, messaggio in 153-185 ms. Senza lista bianca non provato.
@@ -19,18 +19,18 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 - Batteria del Poco, un'ora a schermo spento senza prove: app 38 mAh/h (stima), telefono circa 153 mAh.
 - Aperto: dopo l'aggiornamento le prove su internet non hanno avuto risposta dalle 15:07 alle 15:11:49 (misurato; prima non provato), non spiegato. Dettagli in `rete-resoconto.md`, «Settima prova».
 
-## 2026-12-04 (pomeriggio) — Picchi della rete e grafici toccabili (ramo `claude/grafici-rete-moderni`, non unito su `main`)
+## 2026-12-04 (pomeriggio) — Picchi della rete e grafici toccabili (ramo `claude/grafici-rete-moderni`, unito su `main` il 4/12 sera, inviato a GitHub)
 
 - Scheda «Picchi»: oggi per ora, settimana e mese per giorno, i 3 momenti più carichi con l'ora; storico di 31 giorni sul telefono.
 - Grafici toccabili: un tocco o un trascinamento sceglie un momento o una barra, sotto si apre il perché (freno, code, attesa, foto ferme, cosa passava). Richiesta dell'utente: grafici vivi e selezionabili.
 - Verifiche: solo sul computer con dati simulati, scuro e chiaro; jest 1074 passati (2 saltati), tsc 0 errori. Non visto sui telefoni.
 
-## 2026-12-04 (mezzogiorno) — Grafici di «Rete del team» con le fasce (ramo `claude/grafici-rete-moderni`, non unito su `main`)
+## 2026-12-04 (mezzogiorno) — Grafici di «Rete del team» con le fasce (ramo `claude/grafici-rete-moderni`, unito su `main` il 4/12 sera, inviato a GitHub)
 
 - Grafico del carico dal vivo (Victory Native XL 41.26 su Skia): traffico leggero, medio e collo di bottiglia con la linea rossa del freno delle foto; un grafico per corsia; colleghi Bene / Lento / Fermo. Richiesta dell'utente: i grafici di prima erano incomprensibili e datati.
 - Verifiche: solo sul computer con dati simulati (chiaro e scuro, telefono e computer, 60 fps); jest 1067 passati (2 saltati), tsc 0 errori. Non visto sui telefoni.
 
-## 2026-12-04 (mattina) — Wi-Fi senza base64 e cifratura nativa (ramo `claude/rete-senza-base64`, non unito su `main`)
+## 2026-12-04 (mattina) — Wi-Fi senza base64 e cifratura nativa (ramo `claude/rete-senza-base64`, unito su `main` il 4/12 sera, inviato a GitHub)
 
 - Presa del Wi-Fi nostra senza base64 (`sf-socket`), cornici binarie, libsodium nativa; l'app di prima continua a parlare con quella nuova.
 - Sui telefoni: calcolo per busta da 45 KB 108 → 1,7 ms (S25) e 188 → 1,4 ms (Poco); Wi-Fi 2,0-2,7 → 9,7 Mbit/s; foto vera 287 KB in 131 ms. Internet, 20 pacchetti per strada: websocket 209 ms, HTTP 287 ms.

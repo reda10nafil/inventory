@@ -19,6 +19,11 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
 - jest 79 file, 1.116 passati, 2 saltati, 0 falliti; tsc 0 errori. Decisioni nuove: 9 (totale 389 col ramo della rete).
 - Ancora da fare: un guasto vero del modem con l'app nuova; il passaggio da ore a giorni sul telefono (31 giorni).
   Lasciato fuori dall'unione: `a368c24` del ramo dei video (senza misure sui telefoni).
+- Unione e consegna: `965e95a` (video fino a `559676e`), `966775f` (`main` 04464e6), `b90055b` (grafo); `main` portato
+  avanti e inviato a GitHub. jest 79 file, 1.120 passati, 2 saltati; tsc 0 errori. APK finale
+  `D:/tmp/SyncroFlow-4dic-finale.apk` (da `966775f`) con `install -r` su S25 e Poco: internet 2 su 2 subito dopo
+  l'aggiornamento (websocket 226 ms, HTTP 250 ms), Wi-Fi 35 ms e 15,4 Mbit/s (raffica di 50: p95 227 ms), PROVA-RETE-1
+  col video aperto sull'S25. Sul Poco solo avvio e connessione h2 nel registro.
 
 ## 4 dicembre 2026, pomeriggio (2) — Versioni diverse nello stesso team, schermo spento, raffica, galleria (`claude/rete-versioni-schermo`, da `2dcd471`; non unito su `main`)
 
