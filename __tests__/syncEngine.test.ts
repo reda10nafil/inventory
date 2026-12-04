@@ -231,6 +231,12 @@ describe('motore della rete del team', () => {
       expect(net.lanes.filter((l) => l.lane === 5 && l.from === 'S')).toHaveLength(3);
       expect(P.engine.filesIn).toBe(1);
       expect(P.engine.filesWanted).toBe(0);
+      // grafici in tempo reale (4/12): la foto è un evento finito da tutte e due le parti, con il suo peso
+      const got = P.metrics.net.events().find((e) => e.kind === 'foto');
+      expect(got).toMatchObject({ dir: 'in', state: 'done', peer: S.id, parts: 3, of: 3, uri });
+      expect(got!.bytes).toBeGreaterThan(100_000);
+      expect(S.metrics.net.events().find((e) => e.kind === 'foto')).toMatchObject({ dir: 'out', state: 'done', total: 100_000, bytes: 100_000 });
+      expect(P.metrics.net.recent(5).k.foto).toBeGreaterThan(100_000);
     });
 
     it('un video oltre i 6 MB delle foto arriva intero, letto e scritto a pezzi, con la coda dei pezzi limitata', async () => {
@@ -246,6 +252,9 @@ describe('motore della rete del team', () => {
       expect(net.lanes.filter((l) => l.lane === 5 && l.from === 'S')).toHaveLength(Math.ceil(7_000_000 / 45_000));
       expect(net.mediaMax).toBeLessThanOrEqual(48 + 4);
       expect(P.engine.filesIn).toBe(1);
+      expect(P.metrics.net.events().find((e) => e.kind === 'video')).toMatchObject({ dir: 'in', state: 'done', parts: 156, of: 156 });
+      for (let k = 0; k < 5; k += 1) { net.flush(); await new Promise((r) => setTimeout(r, 1)); } // torna il `fok`
+      expect(S.metrics.net.events().find((e) => e.kind === 'video')).toMatchObject({ dir: 'out', state: 'done', total: 7_000_000 });
     }, 120_000); // 156 pezzi chiusi e aperti in JS: lento in jest
 
     it('un video non va alle app di prima (né in base64 né in binario senza `v`)', async () => {
@@ -433,5 +442,6 @@ describe('rete del team, seconda parte (mappa 6)', () => {
     net.flush();
     expect(B.replica.rows('timeline')).toEqual([{ id: 'e1' }]);
     expect(B.metrics.perMinute().in).toBe(2);
+    expect(B.metrics.net.events().filter((e) => e.kind === 'mod' && e.dir === 'in').reduce((n, e) => n + e.count, 0)).toBe(2);
   });
 });

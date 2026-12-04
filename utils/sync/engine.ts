@@ -23,6 +23,7 @@ import { nodeOfHlc, type Op, type Patch, type Replica, type Vec } from './replic
 import { BIN_MAGIC, SYNC_LIMITS, batches, fileBinBytes, parseFileBin, parseSyncPayload, type PeerStats, type Reach, type SyncPayload } from './wire';
 import { LANE, type Lane } from './lanes';
 import { mono, trafficOf, type NetMetrics, type Traffic } from './metrics';
+import { netKindOfPacket } from './netTraffic';
 import { lagText, msText, opsText, shortId, viaText } from './trace';
 import type { BenchResult } from './bench';
 import { isVideoUri } from '../photos';
@@ -371,6 +372,7 @@ export class SyncEngine {
     info.heardAt = this.d.now();
     this.d.metrics?.heard(from);
     if (p.t !== 'ops') this.d.metrics?.traffic(packetKind(p.t), 'in');
+    this.netIn(from, p, plain.length, via);
     switch (p.t) {
       case 'have': this.onHave(from, p); break;
       case 'ops': this.onOps(from, p, { via, arrived: t0, started, opened: mono() }); break;
@@ -667,6 +669,7 @@ export class SyncEngine {
       if (!data || data.length > size * SYNC_LIMITS.binParts) { void this.post(peer, { t: 'fno', u: uri }, LANE.data); return; }
       const n = Math.max(1, Math.ceil(data.length / size));
       this.filesOut += 1;
+      this.d.metrics?.net.begin(`out:${uri}:${peer}`, { kind: 'foto', dir: 'out', peer, via: 'lan', total: data.length, uri });
       this.d.trace?.(`foto ${uri.slice(-24)} → ${shortId(peer)}: ${Math.round(data.length / 1000)} KB in ${n} pezzi in binario`);
       for (let i = 0; i < n; i += 1) {
         if (i && i % 4 === 0) await new Promise((r) => setTimeout(r, 0));
@@ -694,6 +697,7 @@ export class SyncEngine {
     try {
       const n = Math.max(1, Math.ceil(r.size / size));
       this.filesOut += 1;
+      this.d.metrics?.net.begin(`out:${uri}:${peer}`, { kind: 'video', dir: 'out', peer, via: 'lan', total: r.size, uri });
       const t0 = mono();
       // dove va il tempo (5/12): coda piena, pause per il resto dell'app, lettura dal disco, chiusura e consegna
       let waited = 0;
@@ -780,6 +784,7 @@ export class SyncEngine {
     if (!ok) { this.d.log?.(`video non scritto: ${uri.slice(-40)}`); return; }
     this.wants.delete(uri);
     this.filesIn += 1;
+    this.d.metrics?.net.finish(`in:${uri}`);
     this.d.trace?.(`video arrivato: ${uri.slice(-24)} da ${shortId(s.from)}, ${Math.round(s.bytes / 1000)} KB in ${s.n} pezzi in binario, ${msText(mono() - s.t0)} dal primo pezzo (scrittura sul disco ${msText(s.writeMs)}, chiusura del file ${msText(s.finishMs)})`);
     this.d.onFile?.(uri);
     void this.post(s.from, { t: 'fok', u: uri }, LANE.data);
@@ -805,8 +810,9 @@ export class SyncEngine {
     this.wants.delete(p.u);
     const data = bin ? Buffer.concat((inc.parts as Uint8Array[]).map((x) => Buffer.from(x))).toString('base64') : (inc.parts as string[]).join('');
     void this.d.files.write(p.u, data).then((ok) => {
-      if (!ok) { this.d.log?.(`foto non scritta: ${p.u.slice(-40)}`); return; }
+      if (!ok) { this.d.log?.(`foto non scritta: ${p.u.slice(-40)}`); this.d.metrics?.net.finish(`in:${p.u}`, false); return; }
       this.filesIn += 1;
+      this.d.metrics?.net.finish(`in:${p.u}`);
       this.d.trace?.(`foto arrivata: ${p.u.slice(-24)} da ${shortId(from)}, ${Math.round((data.length * 3) / 4000)} KB in ${inc.n} pezzi ${bin ? 'in binario' : 'in base64'}, ${msText(mono() - inc.t0)} dal primo pezzo`);
       this.d.onFile?.(p.u);
       // ora ce l'ho anch'io: chi me l'ha data può mandare altri da me
@@ -816,6 +822,7 @@ export class SyncEngine {
 
   /** Un collega ha preso tutta la foto da me: chi aspetta può andare anche da lui. */
   private onFileOk(from: PeerId, uri: string): void {
+    this.d.metrics?.net.finish(`out:${uri}:${from}`);
     const s = this.serving.get(uri);
     if (!s) return;
     s.active.delete(from);
@@ -863,6 +870,8 @@ export class SyncEngine {
     const key = this.key(peer);
     if (!key) return false;
     this.d.metrics?.traffic('photos', 'out');
+    this.d.metrics?.net.bytes(isVideoUri(header.u) ? 'video' : 'foto', 'out', data.length);
+    this.d.metrics?.net.progress(`out:${header.u}:${peer}`, data.length);
     try {
       const { n, c } = sealRaw(fileBinBytes({ ...header, s: this.d.myId, r: peer }, data, utf8Bytes), key, this.d.random);
       return (await this.d.send(peer, { v: 1, f: this.d.myId, n, c }, LANE.media)) === true;
@@ -923,6 +932,30 @@ export class SyncEngine {
     for (const [k, n] of by) m.traffic(k, dir, n);
   }
 
+  /** Byte ed eventi per i grafici in tempo reale (4/12): una busta mandata. */
+  private netOut(peer: PeerId, body: Body<SyncPayload>, bytes: number, via?: Via): void {
+    const m = this.d.metrics?.net;
+    if (!m) return;
+    const kind = netKindOfPacket(body.t, 'u' in body ? String(body.u) : undefined, isVideoUri);
+    m.bytes(kind, 'out', bytes);
+    if (body.t === 'ops') m.packet('mod', 'out', peer, via ?? this.d.route(peer), bytes, body.ops.length);
+  }
+
+  /** Byte ed eventi per i grafici in tempo reale (4/12): una busta arrivata (aperta). */
+  private netIn(from: PeerId, p: SyncPayload, bytes: number, via: Via): void {
+    const m = this.d.metrics?.net;
+    if (!m) return;
+    const uri = 'u' in p ? String(p.u) : undefined;
+    const kind = netKindOfPacket(p.t, uri, isVideoUri);
+    m.bytes(kind, 'in', bytes);
+    if (p.t === 'ops') m.packet('mod', 'in', from, via, bytes, p.ops.length);
+    else if ((p.t === 'fbin' || p.t === 'fpart') && uri && this.wants.has(uri)) {
+      const key = `in:${uri}`;
+      if (!m.has(key)) m.begin(key, { kind, dir: 'in', peer: from, via, of: p.n, uri });
+      m.progress(key, bytes, 1);
+    }
+  }
+
   private async post(peer: PeerId, body: Body<SyncPayload>, lane: Lane, via?: Via, http?: boolean): Promise<boolean> {
     const key = this.key(peer);
     if (!key) return false;
@@ -931,6 +964,7 @@ export class SyncEngine {
     try {
       const bytes = utf8Bytes(JSON.stringify({ ...body, s: this.d.myId, r: peer }));
       if (bytes.length > SYNC_LIMITS.payload + 2_000) return false;
+      this.netOut(peer, body, bytes.length, via);
       const { n, c } = sealRaw(bytes, key, this.d.random);
       const env = { v: 1 as const, f: this.d.myId, n, c };
       return (await (via ? this.d.sendVia!(peer, env, lane, via, http) : this.d.send(peer, env, lane))) === true;

@@ -6,6 +6,7 @@
 // chi la riceve misura dall'arrivo dei byte a quando l'elenco a video la mostra; il tratto di rete è metà
 // dell'andata e ritorno misurata sullo stesso collegamento. Niente orologi di due telefoni sottratti tra loro.
 import { LANE_CAP, LANE_NAMES, type Lane } from './lanes';
+import { NetTraffic } from './netTraffic';
 
 export type Via = 'lan' | 'net';
 
@@ -97,7 +98,10 @@ export class NetMetrics {
   /** dal tocco a quando la busta parte, qui (ms) */
   readonly sends: { at: number; d: number }[] = [];
 
-  constructor(private readonly now: () => number = Date.now) {}
+  /** byte al secondo per tipo ed eventi (foto, video, modifiche, chat), per i grafici in tempo reale (4/12) */
+  readonly net: NetTraffic;
+
+  constructor(private readonly now: () => number = Date.now) { this.net = new NetTraffic(now); }
 
   addRtt(peer: string, via: Via, ms: number): void {
     let r = this.rtts.get(peer);
