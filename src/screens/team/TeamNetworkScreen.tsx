@@ -29,7 +29,9 @@ import {
 import { NetLoadChartHost, PeakChartHost, type LoadKey, type LoadPoint } from './NetLoadChartHost';
 import { loadPeakHistory, peakHistory } from '../../services/sync/netHistory';
 import { SpeedTestCard } from './SpeedTestCard';
-import { DEMO_NAMES, demoPeaks, demoTraffic, demoView } from './netDemo';
+import { DEMO_NAMES, demoLoad, demoNet, demoNetSecond, demoPeaks, demoTraffic, demoView } from './netDemo';
+import { LayersCard, TrafficFlowCard, TransfersCard } from './TrafficCards';
+import type { NetTraffic } from '../../../utils/sync/netTraffic';
 
 const ms = (x: number | null | undefined): string => (x === null || x === undefined ? '—' : x < 10 ? `${x.toFixed(1)} ms` : `${Math.round(x)} ms`);
 
@@ -93,10 +95,14 @@ export default function TeamNetworkScreen() {
   const demoPeakHistory = useMemo(() => {
     if (!demo) return null;
     const h = new PeakHistory();
-    demoPeaks((at, l, j, sec, d, w) => h.add(at, l, j, sec, d, w), Date.now());
+    demoPeaks((at, l, j, sec, d, w, b) => h.add(at, l, j, sec, d, w, b), Date.now());
     return h;
   }, [demo]);
   const history = useRef(new LoadHistory());
+  // con i dati simulati, anche il traffico in byte: l'ultima ora piena e un secondo nuovo a ogni giro
+  const demoNetRef = useRef<{ net: NetTraffic; s: number } | null>(null);
+  if (demo && !demoNetRef.current) demoNetRef.current = { net: demoNet(Date.now()), s: Math.floor(Date.now() / 1000) };
+  if (!demo) demoNetRef.current = null;
 
   useEffect(() => {
     history.current = new LoadHistory();
@@ -104,6 +110,8 @@ export default function TeamNetworkScreen() {
     const step = () => {
       const v = demo ? demoView(Date.now()) : syncHub.view?.() ?? null;
       const at = Date.now();
+      const dn = demoNetRef.current;
+      if (dn) for (let s = dn.s + 1; s <= Math.floor(at / 1000); s += 1) { demoNetSecond(dn.net, s, demoLoad(s)); dn.s = s; }
       if (v) {
         // il grafico scorre solo con un campione nuovo (non con uno dello stesso secondo)
         const total = netLoad(v);
@@ -224,6 +232,10 @@ export default function TeamNetworkScreen() {
             <Tile value={stages.total.n ? ms(stages.total.p50) : '—'} label="per arrivare qui" styles={styles} />
           </View>
         </View>
+
+        <TrafficFlowCard net={demoNetRef.current?.net ?? m.net} peaks={demoPeakHistory ?? peakHistory} now={now} nameOf={nameOf} />
+        <TransfersCard net={demoNetRef.current?.net ?? m.net} now={now} nameOf={nameOf} />
+        <LayersCard net={demoNetRef.current?.net ?? m.net} now={now} />
 
         <View style={styles.card} testID="rete-corsie">
           <Text style={styles.cardTitle}>Corsie</Text>

@@ -3,6 +3,7 @@
 // bottiglia con il freno delle foto acceso, poi di nuovo leggero. Funzione pura: il tempo arriva da fuori.
 import type { NetView } from '../../services/sync/hub';
 import type { LoadDetail, Traffic } from '../../../utils/sync/metrics';
+import { NetTraffic, type KindBytes, type NetKind } from '../../../utils/sync/netTraffic';
 
 export const DEMO_NAMES: Record<string, string> = { 'demo-a': 'Marco', 'demo-b': 'Sara', 'demo-c': 'Luca', 'demo-d': 'Giulia' };
 export const DEMO_CYCLE_S = 48;
@@ -74,7 +75,7 @@ export function demoDetail(load: number, s: number): LoadDetail {
   };
 }
 
-export function demoPeaks(add: (at: number, load: number, jam: boolean, seconds: number, detail?: LoadDetail, work?: number) => void, now: number): void {
+export function demoPeaks(add: (at: number, load: number, jam: boolean, seconds: number, detail?: LoadDetail, work?: number, bytes?: { bytes: number; peak: number; k: KindBytes }) => void, now: number): void {
   // 8ª prova (4/12): un anno intero, così si vede anche la vista «Anno»; prima del mese un campione all'ora
   for (let at = now - 365 * 86_400_000, step = 60 * 60_000; at <= now; at += step) {
     step = at < now - 30 * 86_400_000 ? 60 * 60_000 : 10 * 60_000;
@@ -86,6 +87,69 @@ export function demoPeaks(add: (at: number, load: number, jam: boolean, seconds:
     const load = Math.max(0.02, (0.08 + busyHours) * day * (0.85 + 0.3 * wave(Math.floor(at / step), 2.3)));
     // stagione: più lavoro a dicembre e a settembre, meno ad agosto
     const season = [0.9, 0.8, 0.9, 1, 1, 0.9, 0.8, 0.5, 1.2, 1, 1.1, 1.4][d.getMonth()];
-    add(at, load * season, load * season >= 1, step / 1000, demoDetail(load * season, Math.floor(at / step)), Math.round(load * season * 40 * (step / 60_000)));
+    const l = load * season;
+    const bps = demoBps(l);
+    add(at, l, l >= 1, step / 1000, demoDetail(l, Math.floor(at / step)), Math.round(l * 40 * (step / 60_000)),
+      { bytes: bps * (step / 1000), peak: bps * 3, k: demoKinds(bps * (step / 1000), Math.floor(at / step)) });
   }
 }
+
+/** Byte al secondo per un carico simulato: da qualche KB/s a rete ferma fino a 6-8 MB/s al collo di bottiglia. */
+export const demoBps = (load: number): number => Math.round(2_000 * Math.pow(10, Math.min(1.3, load) * 2.8));
+
+/** Come si dividono i byte tra i tipi: soprattutto foto e video, poi modifiche e chat. */
+export function demoKinds(total: number, s: number): KindBytes {
+  const v = wave(s, 0.37) > 0.6 ? 0.45 : 0.05;
+  const f = 0.3 + 0.2 * wave(s, 0.71);
+  const m = 0.12 + 0.08 * wave(s, 1.3);
+  const c = 0.04 + 0.03 * wave(s, 2.1);
+  const sum = v + f + m + c + 0.02;
+  return { video: (total * v) / sum, foto: (total * f) / sum, mod: (total * m) / sum, chat: (total * c) / sum, ctrl: (total * 0.02) / sum };
+}
+
+const DEMO_PEERS = ['demo-a', 'demo-b', 'demo-c'];
+
+/** Un secondo simulato di traffico: i byte per tipo e, ogni tanto, una foto o un video che parte o arriva. */
+export function demoNetSecond(net: NetTraffic, s: number, load: number): void {
+  const k = demoKinds(demoBps(load), s);
+  for (const kind of ['video', 'foto', 'mod', 'chat', 'ctrl'] as NetKind[]) {
+    const n = Math.round(k[kind]);
+    if (n > 0) net.bytes(kind, s % 2 ? 'in' : 'out', n);
+  }
+  const peer = DEMO_PEERS[s % DEMO_PEERS.length];
+  if (s % 4 === 0) net.packet('mod', 'out', peer, 'lan', 420 + (s % 5) * 300, 1 + (s % 3));
+  if (s % 7 === 0) net.packet('chat', 'in', peer, 'lan', 380);
+  const big = s % 24;
+  const who = DEMO_PEERS[Math.floor(s / 24) % DEMO_PEERS.length];
+  const key = `demo-${Math.floor(s / 24)}`;
+  const kind: NetKind = Math.floor(s / 24) % 3 === 0 ? 'video' : 'foto';
+  const total = kind === 'video' ? 38_000_000 : 2_400_000;
+  if (big === 0) net.begin(key, { kind, dir: Math.floor(s / 24) % 2 ? 'in' : 'out', peer: who, via: 'lan', total });
+  else if (big < 14) net.progress(key, Math.round(total / 13));
+  else if (big === 14) net.finish(key);
+}
+
+/** Traffico simulato già pieno: l'ultima ora secondo per secondo, i due giorni prima minuto per minuto. */
+export function demoNet(now: number): NetTraffic {
+  let clock = now - 2 * 86_400_000;
+  let live = false;
+  const net = new NetTraffic(() => (live ? Date.now() : clock));
+  const start = Math.floor(now / 1000);
+  // prima dell'ultima ora: un secondo ogni 5 (il picco del minuto resta realistico, la media è più bassa)
+  for (; clock < now - 3_600_000; clock += 5_000) {
+    const s = Math.floor(clock / 1000);
+    const h = new Date(clock).getHours();
+    const k = demoKinds(demoBps(h < 8 || h > 20 ? 0.03 : demoLoad(s) * 0.7), s);
+    for (const kind of ['video', 'foto', 'mod', 'chat', 'ctrl'] as NetKind[]) if (k[kind] > 0) net.bytes(kind, 'out', Math.round(k[kind]));
+  }
+  for (let s = start - 3_600; s <= start; s += 1) { clock = s * 1000; demoNetSecond(net, s, demoLoad(s)); }
+  live = true;
+  return net;
+}
+
+/** Il carico simulato di un secondo: lo stesso giro di 48 s della schermata. */
+export const demoLoad = (s: number): number => {
+  const p = ((s % DEMO_CYCLE_S) + DEMO_CYCLE_S) % DEMO_CYCLE_S;
+  const base = p < 14 ? 0.25 : p < 26 ? 0.7 : p < 38 ? 1.15 : 0.3;
+  return Math.max(0.02, base * (0.85 + 0.3 * wave(s, 1.7)));
+};

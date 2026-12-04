@@ -4,8 +4,21 @@
     {
       "name": "web-rete",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "cd /d D:\\tmp\\sf-apk && set BROWSER=none&& npx expo start --web --port 8093"],
+      "runtimeArgs": [
+        "/c",
+        "cd /d D:\\tmp\\sf-apk && set BROWSER=none&& npx expo start --web --port 8093"
+      ],
       "port": 8093
+    },
+    {
+      "name": "web-grafici",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Set-Location -LiteralPath 'D:/FurInventory Pro/inventory/.claude/worktrees/epic-thompson-3972ac'; npx setup-skia-web public; $env:BROWSER='none'; npx expo start --web --port 8096"
+      ],
+      "port": 8096
     }
   ]
 }

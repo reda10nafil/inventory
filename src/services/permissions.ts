@@ -55,7 +55,8 @@ const LOCAL_NETWORK_SDK = 37;
 
 /** Foto e video: da Android 13 (API 33) due permessi separati, prima l'archivio. */
 const MEDIA_SDK = 33;
-const P = PermissionsAndroid.PERMISSIONS;
+// sul web `PermissionsAndroid` non ha le costanti: oggetto vuoto, le funzioni sotto escono prima su web
+const P = (PermissionsAndroid?.PERMISSIONS ?? {}) as typeof PermissionsAndroid.PERMISSIONS;
 const mediaPerms = () => ((Platform.Version as number) >= MEDIA_SDK
   ? [P.READ_MEDIA_IMAGES, P.READ_MEDIA_VIDEO]
   : [P.READ_EXTERNAL_STORAGE]).filter(Boolean);

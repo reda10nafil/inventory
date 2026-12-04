@@ -6,11 +6,12 @@ import { createBgTimers, type BgTimers } from './bgTimers';
 
 const g = globalThis as any;
 
+// legati a `globalThis`: sul web il browser rifiuta `setInterval` chiamato fuori da `window` («Illegal invocation»)
 export const realTimers = {
-  setTimeout: g.setTimeout as (fn: () => void, ms?: number) => unknown,
-  clearTimeout: g.clearTimeout as (h: unknown) => void,
-  setInterval: g.setInterval as (fn: () => void, ms?: number) => unknown,
-  clearInterval: g.clearInterval as (h: unknown) => void,
+  setTimeout: g.setTimeout.bind(g) as (fn: () => void, ms?: number) => unknown,
+  clearTimeout: g.clearTimeout.bind(g) as (h: unknown) => void,
+  setInterval: g.setInterval.bind(g) as (fn: () => void, ms?: number) => unknown,
+  clearInterval: g.clearInterval.bind(g) as (h: unknown) => void,
 };
 
 /** i nostri timer, o null dove non servono (web, iOS) */
