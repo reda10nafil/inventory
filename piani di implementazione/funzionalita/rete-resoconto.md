@@ -667,14 +667,15 @@ schermo spento, MIUI dopo il riavvio, l'S25 a schermo spento (lì «Batteria sen
 |---|---|
 | Contatore di carica, tutto il telefono | 2.441.046 → 2.287.568 µAh: **circa 153 mAh in un'ora** (livello 60 → 56 %) |
 | Scarica a schermo spento (batterystats) | 144 mAh in 58 min; schermo acceso 2 min all'inizio |
-| Riposo del telefono (Doze) | solo leggero, 54 min in 2 volte; mai riposo profondo |
+| Riposo del telefono (Doze) | solo leggero, 54 min in 2 volte; mai riposo profondo (con ADB collegato via Tailscale) |
 | App (`u0a514`, stima di batterystats) | **38 mAh/h**: calcolo 13,9, Wi-Fi 18,3, wakelock 5,7 |
 
 Lettura: l'app pesa circa un quarto della scarica del telefono a schermo spento, soprattutto per il Wi-Fi tenuto
 sveglio (servizio «Raggiungibile» con il Wi-Fi senza risparmio energetico) e il «ci sono» ogni 30 s. **Il costo del
 battito dei timer da solo non è isolato**: manca la stessa ora con `rete7` (da fare). Il telefono non entra mai nel
-riposo profondo: con l'app nella lista bianca e il wakelock del servizio è atteso, ma è un costo da far vedere
-all'utente. Per un turno di 8 ore a schermo spento la stima dell'app è circa 300 mAh, il 7 % della batteria del
+riposo profondo, ma durante la misura erano accesi anche ADB via Tailscale e il suo keepalive: non si può dare la
+colpa all'app; la scarica di tutto il telefono (153 mAh) vale solo per questo banco di prova. Il numero dell'app è
+la stima di batterystats (38 mAh/h). Per un turno di 8 ore a schermo spento la stima dell'app è circa 300 mAh, il 7 % della batteria del
 Poco (4.198 mAh): da confermare con una misura lunga.
 
 **Prova a 60 minuti non fatta**: alla fine dell'ora l'S25 era bloccato e chiedeva il segno di sblocco (lo Sblocco
@@ -710,14 +711,23 @@ PROVA-RETE-1, arrivata sull'S25 (497 KB in 12 pezzi, **137 ms** dal primo pezzo)
 **Grafici.** Nel ramo è unito anche `claude/grafici-rete-moderni` (grafici toccabili e picchi, `a1e7700`, senza
 conflitti) per provarli insieme sui telefoni: l'APK `SyncroFlow-4dic-rete9` li contiene.
 
-**Internet sordo per un quarto d'ora dopo l'aggiornamento (non spiegato).** Dopo aver installato `rete9` sui due
+**Internet senza risposte dopo l'aggiornamento: misurate dalle 15:07 alle 15:11:49 (non spiegato).** Dopo aver installato `rete9` sui due
 telefoni (14:55) la rete del negozio ha avuto un momento storto: sul Poco invii a Supabase interrotti dopo 10 s
 (14:56-14:57), sull'S25 due `CHANNEL_ERROR` (14:55:20 e 14:56:14), poi tutti e due «in ascolto». Dalle 15:07 alle
 15:11:49 sette prove su internet dall'S25 non hanno avuto risposta (1 pacchetto senza risposta e la prova si ferma),
 mentre il Poco era acceso, «in ascolto» e mandava il suo «ci sono» ogni 30 s; nel suo registro nessuna riga di
 pacchetti arrivati. Alle 15:11:55 il Poco apre il canale della coppia con l'S25 e da lì 7 prove su 7 rispondono
-(200-234 ms websocket, 245-306 ms HTTP, 0 persi). Il Wi-Fi non c'entra (stesse ore, 10 prove su 10). Ipotesi da
-verificare, non provata: dopo la riconnessione l'abbonamento a Supabase del Poco risultava aperto ma non consegnava.
+(200-234 ms websocket, 245-306 ms HTTP, 0 persi). Il Wi-Fi non c'entra (stesse ore, 10 prove su 10). Prima delle
+15:07 non ho fatto prove su internet, quindi la durata vera è tra 5 e 17 minuti.
+
+Che cosa dice il registro del Poco (letto alle 16:30; quello dell'S25 è stato cancellato alle 16:19 da uno script di
+prova): dalle 14:56:46 la sua casella è «in ascolto»; dalle 15:04 alle 15:11:49 nessuna busta arrivata da internet,
+solo i suoi invii HTTP ogni 30 s (tutti 202, websocket 0 dall'avvio). Il Poco non manda mai niente all'S25 su
+internet finché il Wi-Fi con lui è su, quindi il canale della coppia con l'S25 si apre solo quando risponde per la
+prima volta: le 15:11:55 sono l'effetto, non la causa. Restano due spiegazioni, non distinte: (a) l'S25 dopo i suoi
+`CHANNEL_ERROR` mandava ma Supabase non consegnava alla casella del Poco (abbonamento dato per aperto ma sordo);
+(b) l'S25 non mandava davvero o mandava a un indirizzo vecchio. Per distinguerle serve il registro dell'S25 nello
+stesso momento.
 Va ripetuto (aggiornare l'app con internet instabile) prima di dire che internet è a posto dopo un aggiornamento.
 La frase della prova in quel caso dice ancora «Nessun collega o modem ha risposto» anche in modalità Internet, dove il
 modem non si prova: corretto in `SpeedTestCard.tsx` («Nessun collega ha risposto da internet»), non ancora in un APK.

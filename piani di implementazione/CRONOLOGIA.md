@@ -11,15 +11,15 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
   galleria nei Permessi), `a1e7700` (unito `claude/grafici-rete-moderni`). APK `D:/tmp/SyncroFlow-4dic-rete9.apk` su S25 e Poco.
 - Fatto e provato sui due telefoni: causa degli 0,2 Mbit/s trovata (lettore che perdeva le righe spezzate) e
   corretta, 15 giri su 15 a 3,1-4,0 Mbit/s con l'app di prima e 10-15 Mbit/s tra app nuove; foto vera nei due sensi;
-  Poco a schermo spento 1/5/15 min con modifica, chat e prova Wi-Fi + internet (prima e dopo); raffica p95 da circa
-  176 a 152 ms; galleria sul Poco. Tabelle in `funzionalita/rete-resoconto.md`, «Settima prova».
+  Poco a schermo spento 1/5/15 min con modifica, chat e prova Wi-Fi + internet (prima e dopo); raffica in una
+  scrittura senza differenza misurabile (p95 circa 150-175 ms); galleria sul Poco. Tabelle in `funzionalita/rete-resoconto.md`, «Settima prova».
 - Test: jest con le prove nuove (`lanReaderSplit`, `netProto`, `bgTimers`, `imagePicker`), `npx tsc --noEmit` 0 errori.
 - Sera: batteria del Poco, un'ora a schermo spento senza prove: telefono circa 153 mAh, app 38 mAh/h (stima di
   batterystats), mai riposo profondo; prova a 60 min non fatta (S25 bloccato col segno). Resoconto corretto
-  (raffica senza differenza misurabile, risultato valido con la lista bianca, internet sordo 15:07-15:11 aperto e
-  non spiegato); frase della prova su internet senza il modem (`f5527c3`, non in un APK); jest 1105 passati, 0 falliti.
+  (raffica senza differenza misurabile, risultato valido con la lista bianca, prove su internet senza risposta dalle
+  15:07 alle 15:11:49, aperto e non spiegato); frase della prova su internet senza il modem (`f5527c3`, non in un APK); jest 1105 passati, 0 falliti.
 - Ancora da fare: telefono fuori dalla lista bianca della batteria, la stessa ora con `rete7` per isolare il battito,
-  il quarto d'ora sordo di internet, tre telefoni; video nei prodotti (sessione a parte `video-prodotti`).
+  le prove su internet senza risposta dopo l'aggiornamento (serve il registro dell'S25), tre telefoni; video nei prodotti (sessione a parte `video-prodotti`).
 
 ## 4 dicembre 2026, pomeriggio — Picchi della rete e grafici toccabili (`claude/grafici-rete-moderni`; non unito su `main`)
 
