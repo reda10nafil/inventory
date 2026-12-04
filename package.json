@@ -5,7 +5,7 @@
   "scripts": {
     "start": "react-native start",
     "reset-project": "node ./scripts/reset-project.js",
-    "postinstall": "node ./scripts/fix-libsodium-cmake.js",
+    "postinstall": "node ./scripts/fix-libsodium-cmake.js && node ./scripts/fix-compressor-kotlin.js",
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "web": "setup-skia-web public && expo start --web",

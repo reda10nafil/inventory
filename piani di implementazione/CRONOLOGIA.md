@@ -37,6 +37,29 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
   15:07 alle 15:11:49, aperto e non spiegato); frase della prova su internet senza il modem (`f5527c3`, non in un APK); jest 1105 passati, 0 falliti.
 - Ancora da fare: telefono fuori dalla lista bianca della batteria, la stessa ora con `rete7` per isolare il battito,
   le prove su internet senza risposta dopo l'aggiornamento (serve il registro dell'S25), tre telefoni; video nei prodotti (sessione a parte `video-prodotti`).
+## 4 dicembre 2026, sera — Video nei prodotti (`claude/video-prodotti-c0fd08`, da `claude/rete-versioni-schermo` `a1e7700`; non unito su `main`)
+
+- **Richiesta dell'utente** (4/12): caricare e vedere video nei prodotti, per misurare quanto impiegano sulla rete.
+- **Editor** (`PhotoField.tsx`, `src/lib/videoPicker.ts`): riquadri «Video» (selettore di Android, senza permessi) e
+  «Gira video»; al massimo 60 s e 40 MB, compressione `auto` di react-native-compressor (riacceso con
+  `scripts/fix-compressor-kotlin.js` nel postinstall), file in `<documenti>/video/`. Il video entra in fondo e non
+  può essere la principale; le card mostrano la prima foto (`coverPhoto`).
+- **Vista** (`PhotoGallery.tsx`, `components/VideoMedia.tsx`): fotogramma col play nelle miniature e nella Scheda,
+  `VideoView` di expo-video coi comandi nativi nel modulo e nel visore.
+- **Rete** (`utils/sync/engine.ts`, `wire.ts`, `teamSync.ts`): video letti e scritti a pezzi sul disco, al massimo
+  24 pezzi in coda, fino a 1.000 pezzi; righe `[team]` «video … dal primo pezzo». Non vanno online.
+- **Prove**: jest 1.109 passati (2 saltati), tsc 0 errori. Telefoni (S25 e Poco, APK `SyncroFlow-4dic-video1.apk`):
+  10 s 20,2 → 2,3 MB e 30 s 60,5 → 6,8 MB; sul Wi-Fi 271-308 ms e 698-747 ms dal primo pezzo nei due versi, meno
+  di un secondo dal salvataggio; chat confermata in 136 ms durante il passaggio (139-161 ms senza). Riprodotti su
+  tutti e due. Numeri in `funzionalita/rete-resoconto.md`, sezione «Video».
+- **Non provato**: «Gira video» (fotocamera) e gli avvisi di troppo lungo / troppo pesante, sui telefoni; la
+  versione web; una modifica a un altro prodotto durante il passaggio; il tempo di compressione sul Poco. La chat
+  invariata vale per passaggi sotto il secondo (coda 0-26 ms).
+- **Versioni miste**: chi chiede un video manda `v: 1` nel `fget`; senza, si risponde «no» (l'app di prima scarterebbe
+  i pezzi oltre il 140° e lo richiederebbe ogni minuto, rimandando tutto il file).
+- **Build**: con il compressore il D8 resta senza memoria a 2 GB; l'APK si è costruito con
+  `-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m` (`gradle.properties` lasciato a 2048m).
+- 9 decisioni in `DECISIONI_DA_RIVEDERE.md` (380 con questo ramo). Domanda aperta: aprire l'archivio online ai video.
 
 ## 4 dicembre 2026, pomeriggio — Picchi della rete e grafici toccabili (`claude/grafici-rete-moderni`; non unito su `main`)
 

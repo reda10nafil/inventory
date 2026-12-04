@@ -16,7 +16,8 @@ import { PhotoPlaceholder } from './ui/PhotoPlaceholder';
 import { Text } from './ui/Text';
 import { makeStyles, useTheme } from '../contexts/ThemeContext';
 import { withAlpha } from '../utils/color';
-import { clampPhotoIndex, indexAfterRemove, makeMainPhoto, movePhoto, removePhoto, type Photos } from '../utils/photos';
+import { clampPhotoIndex, indexAfterRemove, isVideoUri, makeMainPhoto, movePhoto, removePhoto, type Photos } from '../utils/photos';
+import { VideoPlayerView, VideoPoster } from './VideoMedia';
 
 import { confirm } from '../utils/feedback';
 type Variant = 'scheda' | 'modulo' | 'visore';
@@ -87,7 +88,10 @@ export function PhotoGallery({ images, index, onIndexChange, variant, width, hei
   const arrowSize = visore ? 44 : 36;
 
   // `style` vale per l'immagine e per il riquadro che la sostituisce
-  const photo = (uri: string, style: any, iconSize: number, withText: boolean) => (failed.has(uri) ? (
+  // 4/12: un video si mostra col suo fotogramma e il play sopra (miniature, Scheda); si riproduce dove `play`
+  const photo = (uri: string, style: any, iconSize: number, withText: boolean, play = false) => (isVideoUri(uri) ? (
+    play ? <VideoPlayerView uri={uri} style={style} fit="contain" /> : <VideoPoster uri={uri} style={style} fit={fit} iconSize={iconSize} />
+  ) : failed.has(uri) ? (
     <View accessibilityLabel="Foto non disponibile" style={[style, styles.broken, visore && styles.viewerBroken]}>
       <AppIcon name="broken-image" size={iconSize} color={t.colors.textMuted} />
       {withText && <Text style={styles.brokenText}>Foto non disponibile</Text>}
@@ -100,7 +104,9 @@ export function PhotoGallery({ images, index, onIndexChange, variant, width, hei
     const frame = { width, height };
     // Nel visore nessun fondo: resta il nero del visore (con il fondo del tema, negli stili chiari X e contatore bianchi
     // non si vedevano)
-    const content = photo(uri, [frame, modulo ? styles.moduloPhoto : !visore && styles.wholePhoto], visore ? 56 : 40, true);
+    // il video si riproduce nel visore e nel modulo, solo sulla pagina scelta (un lettore alla volta); nella Scheda il
+    // tocco apre il visore
+    const content = photo(uri, [frame, modulo ? styles.moduloPhoto : !visore && styles.wholePhoto], visore ? 56 : 40, true, !onOpen && i === current);
     // Sul web il visore (Modal di react-native-web), chiudendosi, rimette il fuoco sulla foto toccata e il browser fa
     // scorrere la galleria fino a lei: la Scheda tornava alla foto aperta invece che all'ultima vista nel visore. Senza
     // fuoco resta sull'ultima, come sul telefono.
@@ -121,7 +127,7 @@ export function PhotoGallery({ images, index, onIndexChange, variant, width, hei
   const set: Photos = { images: [...images], ...(edit?.paths && { storageImagePaths: edit.paths }) };
   const confirmRemove = () => {
     void confirm({
-      title: `Eliminare la foto ${current + 1}?`,
+      title: isVideoUri(images[current]) ? 'Eliminare il video?' : `Eliminare la foto ${current + 1}?`,
       confirmLabel: 'Elimina',
       destructive: true,
       onConfirm: () => apply(removePhoto(set, current), indexAfterRemove(current, current, n - 1)),
@@ -214,7 +220,12 @@ export function PhotoGallery({ images, index, onIndexChange, variant, width, hei
         </View>
       )}
       <View style={styles.toolRow}>
-        {current === 0 ? (
+        {isVideoUri(images[current]) ? (
+          <View style={[styles.tool, styles.toolOff]} accessibilityLabel="Un video non può essere la foto principale">
+            <AppIcon name="videocam" size={18} color={t.colors.onButtonSecondary} />
+            <Text style={styles.toolText}>Video</Text>
+          </View>
+        ) : current === 0 ? (
           <View style={[styles.tool, styles.mainBadge]} accessibilityLabel="La prima foto è la principale">
             <AppIcon name="star" size={18} color={t.colors.accentInk} />
             <Text style={styles.mainBadgeText}>Foto principale</Text>

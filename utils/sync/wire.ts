@@ -9,6 +9,7 @@ import { isHlc } from './hlc';
 import type { Op, Vec } from './replica';
 import { LANE, type Lane } from './lanes';
 import { parseBench, type BenchResult } from './bench';
+import { isVideoUri } from '../photos';
 
 export type { Lane };
 
@@ -40,7 +41,7 @@ export type SyncPayload = Base & (
   | { t: 'fwd'; e: Envelope; net?: 1 }
   /** foto (T9, solo Wi-Fi): mi manca il file `u` (stesso percorso nell'app dei due telefoni). `b`: so leggere i pezzi in
    *  binario (`fbin`, 3/12); `h`: quante volte mi hanno già mandato da un altro collega (`fgo`) */
-  | { t: 'fget'; u: string; b?: 1; h?: number }
+  | { t: 'fget'; u: string; b?: 1; h?: number; v?: 1 }
   /** foto: pezzo `i` di `n` del file `u`, in base64 (corsia 3) */
   | { t: 'fpart'; u: string; i: number; n: number; d: string }
   /** foto: non ce l'ho */
@@ -77,6 +78,8 @@ export const SYNC_LIMITS = {
   binChunk: 45_000,
   /** pezzi in binario al massimo (circa 6 MB) */
   binParts: 140,
+  /** pezzi in binario al massimo per un video (4/12, circa 45 MB): letti e scritti a pezzi sul disco (`engine.ts`) */
+  videoParts: 1_000,
   /** quante volte una richiesta di foto si manda avanti (`fgo`) */
   hops: 3,
   uri: 400,
@@ -191,7 +194,7 @@ export function parseSyncPayload(json: string): SyncPayload | null {
     case 'fget': {
       if (!isAppFileUri(r.u)) return null;
       const h = typeof r.h === 'number' && Number.isInteger(r.h) && r.h > 0 && r.h <= SYNC_LIMITS.hops ? r.h : undefined;
-      return { ...base, t: 'fget', u: r.u, ...(r.b === 1 && { b: 1 as const }), ...(h !== undefined && { h }) };
+      return { ...base, t: 'fget', u: r.u, ...(r.b === 1 && { b: 1 as const }), ...(h !== undefined && { h }), ...(r.v === 1 && { v: 1 as const }) };
     }
     case 'fno':
     case 'fok':
@@ -261,7 +264,8 @@ export function parseFileBin(raw: Uint8Array): Extract<SyncPayload, { t: 'fbin' 
   const d = raw.subarray(3 + len);
   const { i, n } = r;
   if (r.t !== 'fbin' || !isPeerId(r.s) || !isPeerId(r.r) || !isAppFileUri(r.u) || d.length > SYNC_LIMITS.binChunk) return null;
-  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > SYNC_LIMITS.binParts) return null;
+  const most = isVideoUri(r.u) ? SYNC_LIMITS.videoParts : SYNC_LIMITS.binParts;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > most) return null;
   if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= n) return null;
   return { s: r.s, r: r.r, t: 'fbin', u: r.u, i, n, d };
 }

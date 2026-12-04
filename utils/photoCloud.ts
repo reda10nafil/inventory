@@ -9,6 +9,7 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
 import { supabase } from '../backend-auth/supabase/client';
 import * as FileSystem from '../src/lib/fileSystem';
+import { isVideoUri } from './photos';
 
 export const PHOTO_BUCKET = 'product-photos';
 const FOLDER_KEY = 'photoCloud:folder:v1';
@@ -113,7 +114,7 @@ export function photoCounts(products: readonly { images?: string[]; deletedAt?: 
   for (const product of products) {
     if (product.deletedAt) continue;
     for (const uri of product.images || []) {
-      if (!uri) continue;
+      if (!uri || isVideoUri(uri)) continue; // i video non vanno online (4/12)
       total += 1;
       if (isRemote(uri)) online += 1;
     }

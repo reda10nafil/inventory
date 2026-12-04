@@ -4,8 +4,8 @@ project: "syncro-flow"
 type: "reference"
 kind: "area"
 title: "Area 05 - Foto"
-stato: "Fatto in parte: galleria e foto online ci sono; mancano la copia sul telefono, lo zoom e le prove"
-fonti_lette: "2026-12-03"
+stato: "Fatto in parte: galleria, foto online e video (solo Wi-Fi, ramo non unito) ci sono; mancano la copia sul telefono, lo zoom e le prove"
+fonti_lette: "2026-12-04"
 ---
 # Area 05 - Foto
 
@@ -45,6 +45,29 @@ voce):
 - Foto in WebP, lato lungo al massimo 1600 px, qualità 0,8, subito quando si scattano o si scelgono (`ebb11ca`,
   `fe408f0`). Se la conversione non riesce resta l'originale.
 - Colonna «Link foto» nel CSV (su `main` dal 27/11): vedi [[Area 06 - Import export e backup]].
+
+## Video (4/12 sera, ramo `claude/video-prodotti-c0fd08`, non unito su `main`)
+
+Richiesta dell'utente del 4/12: video nei prodotti per misurare quanto impiegano sulla rete. Fonte:
+[resoconto della rete, sezione «Video»](../../piani%20di%20implementazione/funzionalita/rete-resoconto.md).
+
+- **Che cosa fa**: in Aggiungi e Modifica i riquadri «Video» (selettore di Android, senza permessi) e «Gira video».
+  Al massimo 60 s e 40 MB; il video si comprime (react-native-compressor, `auto`) e va in `<documenti>/video/`. Sta
+  nello stesso elenco delle foto (conta nelle 10), entra in fondo, non può essere la principale; le card mostrano la
+  prima foto. Scheda e miniature: fotogramma col play; modulo e visore: lettore expo-video coi comandi nativi.
+- **Provato sui telefoni** (S25 Ultra e Poco X3 Pro, APK `SyncroFlow-4dic-video1.apk`, video di prova sintetici
+  1080p): 10 s da 20,2 a 2,3 MB, 30 s da 60,5 a 6,8 MB (2,3 s di compressione sull'S25). Sul Wi-Fi del team
+  271-308 ms (10 s) e 698-747 ms (30 s) dal primo pezzo, nei due versi; meno di 1 s dal salvataggio. Chat confermata
+  in 136 ms durante il passaggio (139-161 ms senza). Riprodotti sull'altro telefono in tutti e due i versi.
+- **Non va online**: l'archivio `product-photos` accetta solo immagini; niente CSV, niente Drive, niente internet.
+  **Domanda aperta per l'utente**: aprire l'archivio ai video (tipo `video/mp4` e un limite di peso)?
+- **Non fatto**: video nei campi personalizzati «Immagini»; «Gira video» e gli avvisi di limite mai provati sui
+  telefoni (solo video sintetici dalla galleria); web non provato; tre telefoni. Un'app di prima non riceve video
+  (manca `v: 1` nel `fget`, si risponde «no»).
+- **Codice**: `src/lib/videoPicker.ts`, `components/VideoMedia.tsx`, `components/PhotoField.tsx`,
+  `components/PhotoGallery.tsx`, `utils/photos.ts` (`isVideoUri`, `coverPhoto`, limiti), `utils/sync/engine.ts`
+  (`sendStream`, `onStreamPart`), `src/services/sync/teamSync.ts` (`videoStream`), `scripts/fix-compressor-kotlin.js`.
+- 8 scelte dell'agente in `DECISIONI_DA_RIVEDERE.md` (righe del ramo `claude/video-prodotti-c0fd08`).
 
 ## Che cosa manca
 

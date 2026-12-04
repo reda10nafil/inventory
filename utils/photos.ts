@@ -6,6 +6,19 @@ import type { Product } from '../types';
 
 export const MAX_PHOTOS = 10;
 
+// 4/12 (richiesta dell'utente: «caricare e visualizzare anche i video», per misurare quanto ci mettono sul Wi-Fi): i
+// video stanno nello stesso elenco delle foto (`images`), riconosciuti dall'estensione. Così passano per la stessa
+// strada (galleria, ordine, rete del team) e contano nelle 10. Non vanno online: l'archivio `product-photos` accetta
+// solo immagini (DECISIONI_DA_RIVEDERE).
+const VIDEO_EXT = /\.(mp4|m4v|mov|3gp|webm|mkv)(?:[?#]|$)/i;
+export const isVideoUri = (uri: unknown): boolean => typeof uri === 'string' && VIDEO_EXT.test(uri);
+/** Durata massima di un video (secondi) e peso massimo del file, detti nell'avviso quando si supera. */
+export const MAX_VIDEO_SECONDS = 60;
+export const MAX_VIDEO_BYTES = 40_000_000;
+/** Immagine di copertina (card, elenchi): la prima foto, saltando i video. */
+export const coverPhoto = (images: readonly string[] | null | undefined): string | undefined =>
+  images?.find((u) => !!u && !isVideoUri(u));
+
 export interface Photos {
   images: string[];
   /** Assente se il prodotto non ha copie cloud: resta assente. */

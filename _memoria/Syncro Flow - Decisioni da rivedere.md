@@ -65,6 +65,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **380** | |
 | Aggiunte il 4/12 sera (internet dopo un guasto di rete, picchi per mesi e anni, `claude/rete-internet-grafici`): rete e telefoni 4, interfaccia 4, metodo di lavoro 1 | 9 | 4/12 |
 | **Totale con questo branch** | **389** | |
+| Aggiunte il 4/12 sera (video nei prodotti, `claude/video-prodotti-c0fd08`, da `claude/rete-versioni-schermo`): foto 6, rete e telefoni 3 | 9 | 4/12 |
+| **Totale dopo l'unione su `main` (rete, grafici, internet, video)** | **398** | |
 
 ## Le domande aperte per l'utente (36)
 

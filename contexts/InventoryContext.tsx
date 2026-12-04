@@ -10,6 +10,7 @@ import { useEventAuthor } from './ProfileContext';
 import { supabase } from '../backend-auth/supabase/client';
 import { ensureOrganizationDriveFolder, uploadDriveFile } from '../backend-auth/google/driveApi';
 import { isRemote, uploadPhoto } from '../utils/photoCloud';
+import { isVideoUri } from '../utils/photos';
 import { usage } from '../utils/productRules';
 import { childrenOf } from '../utils/categories';
 import { describeChanges } from '../utils/productChanges';
@@ -289,7 +290,8 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!organizationId || loadedOrganization.current !== organizationId) return;
     const pending = products.flatMap((product) => (product.images || []).map((uri, index) => ({ product, uri, index })))
-      .filter(({ uri }) => !!uri && !isRemote(uri) && !uploadingPhotos.current.has(uri) && !failedPhotos.current.has(uri));
+      // 4/12: i video restano sul telefono e passano agli altri sul Wi-Fi del team: l'archivio accetta solo immagini
+      .filter(({ uri }) => !!uri && !isRemote(uri) && !isVideoUri(uri) && !uploadingPhotos.current.has(uri) && !failedPhotos.current.has(uri));
     if (!pending.length) return;
     pending.forEach(({ uri }) => uploadingPhotos.current.add(uri));
     const folder = cloudEnabled ? cloudOrganizationId : null;

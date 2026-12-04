@@ -41,6 +41,7 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { useProfile } from '../../../contexts/ProfileContext';
 
 import { toast } from '../../../utils/feedback';
+import { coverPhoto } from '../../../utils/photos';
 type FilterType = 'all' | 'available' | 'sold' | 'alert' | 'trash';
 
 
@@ -239,9 +240,9 @@ export default function HomeScreen() {
         delayLongPress={300}
       >
         <View style={styles.photo}>
-          {product.images?.[0] ? (
+          {coverPhoto(product.images) ? (
             <Image
-              source={{ uri: product.images[0] }}
+              source={{ uri: coverPhoto(product.images) }}
               style={styles.productImage}
               contentFit="cover"
             />
