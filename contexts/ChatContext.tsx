@@ -215,6 +215,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           secretKey: identity.secretKey,
           now: Date.now,
           random: systemRandom,
+          log: (m) => logEvent('team', m),
           // prima il Wi-Fi del negozio; internet solo se il motore lo permette e se non è spento qui
           post: async (peer, envelope, net) => {
             syncHub.metrics.traffic('chat', 'out');

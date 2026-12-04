@@ -56,6 +56,8 @@ export interface EngineDeps {
    * quell'istante perdeva il messaggio che l'altro telefono credeva consegnato.
    */
   persist?: () => Promise<void>;
+  /** righe per il registro (mai il testo dei messaggi): arrivo di un messaggio, conferma con il tempo impiegato */
+  log?: (msg: string) => void;
 }
 
 const RETRY_MS = [4000, 12000, 30000];
@@ -87,6 +89,8 @@ export class ChatEngine {
   private readonly busy = new Set<PeerId>();
   private readonly running = new Set<Promise<void>>();
   private openConv: string | null = null;
+  /** da dove è arrivata l'ultima busta (per il registro) */
+  private lastVia: Via = 'net';
   /** la mia app è in secondo piano: lo dice ogni «ci sono» che mando, anche le risposte */
   private awayNow = false;
   private dirtyMeta = false;
@@ -530,6 +534,7 @@ export class ChatEngine {
   // -------------------------------------------------------------------------
   /** Una busta arrivata (dal Wi-Fi del negozio o da internet). Tutto ciò che non si apre o non torna si ignora in silenzio. */
   receive(raw: unknown, via: Via = 'net'): void {
+    this.lastVia = via;
     const env = parseEnvelope(raw);
     if (!env || env.f === this.id) return;
     const known = this.state.contacts[env.f];
@@ -976,6 +981,7 @@ export class ChatEngine {
     if ((this.messages[convId] ?? []).some((m) => m.id === p.id)) return; // già ricevuto: niente doppi
     const message: Message = { id: p.id, conv: convId, from, kind: 'text', text: p.text, at: p.at, arrivedAt: this.d.now(), ...(p.re && { re: p.re }) };
     this.append(convId, message);
+    this.d.log?.(`messaggio di ${this.nameOf(from)} arrivato ${this.lastVia === 'lan' ? 'dal Wi-Fi' : 'da internet'}`);
     if (this.openConv === convId) this.markRead(convId);
     else { conv.unread += 1; this.dirtyMeta = true; }
     this.d.incoming?.(conv, message);
@@ -1002,7 +1008,10 @@ export class ChatEngine {
       if (i < 0) continue;
       const [item] = this.state.outbox.splice(i, 1);
       this.dirtyMeta = true;
-      if (item.p.t === 'msg') this.setStatus(item.p.conv === '' ? from : item.p.conv, item.p.id, from, 'delivered');
+      if (item.p.t === 'msg') {
+        this.setStatus(item.p.conv === '' ? from : item.p.conv, item.p.id, from, 'delivered');
+        this.d.log?.(`messaggio a ${this.nameOf(from)} confermato ${this.lastVia === 'lan' ? 'dal Wi-Fi' : 'da internet'} dopo ${Math.max(0, this.d.now() - item.p.at)} ms (invii ${item.tries})`);
+      }
     }
   }
 
