@@ -2,7 +2,8 @@
 // - Ingresso automatico (decisione dell'utente del 2/12): nessuna scelta, niente conteggi tecnici. Chi entra prende i
 //   dati del team da solo; il titolare porta i suoi.
 // - Tutti: una riga sola, «I dati del team sono su questo telefono · ultimo aggiornamento …».
-// - Titolare: «Rete del team» (la schermata con latenze, code e grafico) e le copie di riserva («Ripristina» rimette
+// - Tutti (richiesta dell'utente del 4/12 notte): «Rete del team», con grafici, prova di velocità e «Come viaggia».
+// - Titolare: le copie di riserva («Ripristina» rimette
 //   prodotti e Cronologia di quella copia senza togliere niente; nel team diventano modifiche nuove).
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
@@ -85,12 +86,10 @@ export function TeamDataCard({ isOwner }: { isOwner: boolean }) {
           ? `I dati del team sono su questo telefono e si aggiornano da soli${last ? ` · ultimo aggiornamento ${when(last)}` : ''}.`
           : 'Sto preparando i dati del team su questo telefono…'}
       </Text>
-      {isOwner && (
-        <Pressable style={styles.secondaryBtn} onPress={() => router.push('/team/rete')} accessibilityRole="button" testID="team-rete">
-          <AppIcon name="insights" size={18} color={t.colors.onButtonSecondary} />
-          <Text style={styles.secondaryText}>Rete del team</Text>
-        </Pressable>
-      )}
+      <Pressable style={styles.secondaryBtn} onPress={() => router.push('/team/rete')} accessibilityRole="button" testID="team-rete">
+        <AppIcon name="insights" size={18} color={t.colors.onButtonSecondary} />
+        <Text style={styles.secondaryText}>Rete del team</Text>
+      </Pressable>
       {isOwner && st.backups.length > 0 && (
         <>
           <Text style={styles.label}>Copie di riserva</Text>

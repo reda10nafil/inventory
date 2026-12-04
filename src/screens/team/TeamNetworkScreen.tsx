@@ -1,4 +1,4 @@
-// Rete del team (mappa 6, S1): la schermata della rete per il titolare. Team › Dati del team › «Rete del team».
+// Rete del team (mappa 6, S1): la schermata della rete, per tutti i membri del team (dal 4/12 notte; prima solo il titolare). Team › Dati del team › «Rete del team».
 // Rifatta il 4/12/2026 su richiesta dell'utente («grafici incomprensibili e datati, voglio vedere la linea del
 // traffico leggero, quella del traffico medio e la linea rossa del collo di bottiglia, animati dal vivo»):
 // - «Come va la rete»: una parola e un colore, poi il grafico dal vivo del carico (Victory Native XL su Skia, vedi
