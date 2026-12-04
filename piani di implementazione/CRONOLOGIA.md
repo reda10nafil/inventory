@@ -3,6 +3,17 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 4 dicembre 2026, sera tardi — Permessi con l'interruttore e galleria col permesso vero, provati sui telefoni (`claude/rete-internet-grafici-00f966`)
+
+- Unito `47e93d2` di `claude/rete-versioni-schermo` (Permessi: niente pulsante «Prova», ogni voce con l'interruttore, galleria col
+  permesso vero). Trovato e corretto `d4ef2dd`: expo-screencapture dichiara READ_MEDIA_IMAGES con `maxSdkVersion` 33, quindi
+  da Android 14 in su il permesso delle foto spariva dall'APK; ora `tools:remove` lo tiene.
+- APK `D:/tmp/SyncroFlow-4dic-finale2.apk` con `install -r` su S25 e Poco. S25 (Android 17): l'interruttore apre il riquadro
+  di Android, «Consenti tutto», l'interruttore resta su «Attivo»; foto, video e accesso limitato concessi; «Galleria» e «Video»
+  in Aggiungi aprono la galleria di Android (chiusa senza scegliere). Poco (Android 12): già «Attivo» (archivio concesso
+  prima), galleria e video si aprono. Il riquadro sul Poco non l'ho rivisto, perché il permesso c'era già.
+- jest 79 file, 1.120 passati, 2 saltati; tsc 0 errori. Una scelta nuova da rivedere (401).
+
 ## 4 dicembre 2026, sera — Internet dopo un guasto di rete, picchi per mesi e anni (`claude/rete-internet-grafici-00f966`, da `3036b42`)
 
 - Commit: `348516b` (ping HTTP/2 ogni 30 s, connessioni HTTP buttate dopo 2 invii senza risposta o al cambio di rete,
