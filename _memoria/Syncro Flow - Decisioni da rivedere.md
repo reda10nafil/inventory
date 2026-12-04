@@ -63,6 +63,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **371** | |
 | Aggiunte il 4/12 sera (video nei prodotti, `claude/video-prodotti-c0fd08`, da `claude/rete-versioni-schermo`): foto 6, rete e telefoni 3 | 9 | 4/12 |
 | **Totale con questo branch** | **380** | |
+| Aggiunte il 4/12 sera (video più veloci sul Wi-Fi, `claude/video-prodotti-c0fd08`): rete e telefoni 3 | 3 | 4/12 |
+| **Totale con questo branch** | **383** | |
 
 ## Le domande aperte per l'utente (36)
 
