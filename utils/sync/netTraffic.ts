@@ -148,6 +148,26 @@ export class NetTraffic {
     return { bytes: pts.reduce((a, p) => a + p.bps, 0), peak: pts.reduce((m, p) => Math.max(m, p.bps), 0), k };
   }
 
+  /** Byte dei secondi finiti dopo il secondo `after` (escluso) fino a quello prima di adesso, il secondo più carico e
+   *  i byte per tipo; `upTo` è l'ultimo secondo contato, da ripassare la volta dopo. Così un registratore che gira ogni
+   *  5 s non perde né conta due volte i byte ai bordi, anche se il timer ritarda (4/12 notte). `after` 0: solo
+   *  l'ultimo secondo finito. */
+  completedSince(after: number): { bytes: number; peak: number; k: KindBytes; upTo: number } {
+    const upTo = Math.floor(this.now() / 1_000) - 1;
+    const from = after > 0 ? after : upTo - 1;
+    const k = zero();
+    let bytes = 0;
+    let peak = 0;
+    for (const s of this.secs) {
+      if (s.u <= from || s.u > upTo) continue;
+      const tot = sumOf(s.out) + sumOf(s.in);
+      for (const x of NET_KINDS) k[x] += s.out[x] + s.in[x];
+      bytes += tot;
+      if (tot > peak) peak = tot;
+    }
+    return { bytes, peak, k, upTo: Math.max(upTo, after) };
+  }
+
   // ── eventi ──
 
   private push(e: Omit<NetEvent, 'id'>): NetEvent {

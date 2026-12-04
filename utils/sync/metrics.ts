@@ -510,10 +510,15 @@ export class PeakHistory {
   /** Byte al secondo per tratti di `slot` ms a partire da `from` (`count` tratti): media sul tempo misurato (un campione
    *  ogni 5 s), il secondo più carico, i byte per tipo. Tratti senza misure dei byte: `has` falso. */
   traffic(from: number, slot: number, count: number): { t: number; bps: number; peak: number; k: KindBytes; has: boolean }[] {
-    const all = this.between(from, from + slot * count).filter((x) => x.b !== undefined);
-    return Array.from({ length: count }, (_, i) => {
-      const t = from + i * slot;
-      const inside = all.filter((x) => x.h >= t && x.h < t + slot);
+    return this.trafficSlots(Array.from({ length: count }, (_, i) => ({ start: from + i * slot, end: from + (i + 1) * slot })));
+  }
+
+  /** Come `traffic`, per tratti qualsiasi (giorni e settimane del calendario, che non durano sempre uguale). */
+  trafficSlots(slots: readonly { start: number; end: number }[]): { t: number; bps: number; peak: number; k: KindBytes; has: boolean }[] {
+    if (!slots.length) return [];
+    const all = this.between(slots[0].start, slots[slots.length - 1].end).filter((x) => x.b !== undefined);
+    return slots.map(({ start: t, end }) => {
+      const inside = all.filter((x) => x.h >= t && x.h < end);
       const sec = inside.reduce((a, x) => a + x.n * 5, 0);
       if (!inside.length || !sec) return { t, bps: 0, peak: 0, k: addKinds(), has: false };
       const k = inside.reduce((acc, x) => addKinds(acc, x.bk), addKinds());
