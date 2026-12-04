@@ -86,10 +86,25 @@ Poco: app nuova con app di prima 15 giri su 15 a 3,1-4,0 Mbit/s (prima 0,2 e poi
 sempre aperto (prima chiuso dopo 65 s), **con il Poco nella lista bianca della batteria** (senza, e sull'S25, non
 provato); raffica di 50 p95 circa 150-175 ms, nessuna differenza misurabile col raggruppamento. **Aperto**: dopo
 l'aggiornamento internet non ha risposto dalle 15:07 alle 15:11:49 mentre il Poco era «in ascolto», poi 7 prove su 7;
-non spiegato, da ripetere. Batteria del Poco, un'ora a schermo spento senza prove: telefono circa 153 mAh, app
+spiegato e corretto nell'ottava prova (sotto). Batteria del Poco, un'ora a schermo spento senza prove: telefono circa 153 mAh, app
 38 mAh/h (stima di batterystats, Wi-Fi 18,3), mai riposo profondo; costo del battito da solo non isolato; prova a
 60 min non fatta (S25 bloccato col segno). Dettaglio e tabelle in
 `piani di implementazione/funzionalita/rete-resoconto.md`, «Settima prova».
+
+## Ottava prova (4/12 sera, `claude/rete-internet-grafici-00f966`)
+
+APK `SyncroFlow-4dic-rete10` (solo arm64) su S25 e Poco. **Internet dopo l'aggiornamento**: il registro dell'S25 delle
+14:55 (copiato prima della cancellazione) mostra ogni invio HTTP a Supabase «Aborted» dopo 10 s dalle 14:55:51 alle
+15:11:55, col websocket a posto: dopo un guasto della rete del negozio la connessione HTTP/2 verso Supabase era morta e
+il telefono ci rimetteva sopra ogni invio, per circa 16 minuti (il tempo di Android per dichiararla persa). L'S25 non
+mandava; l'aggiornamento non c'entra. Corretto: ping HTTP/2 ogni 30 s (`HttpHealth.kt`) e connessioni buttate dopo 2
+invii senza risposta o al cambio di rete (`broadcastTransport.ts`, jest `broadcastHttpReset.test.ts`). Provato sull'S25
+col blocco di rete per app (90 s): con `rete10` dopo 2 invii la connessione si butta e al ritorno se ne apre una nuova
+(primo 202 dopo 4 s); con `rete9` restava sulla stessa. Il guasto vero del modem non si è potuto ricreare.
+**Grafici**: lo storico registrava (sull'S25 i momenti delle 14:58, 15:53, 17:03, salvati e rimasti dopo due
+aggiornamenti), ma la scala fino al 150% rendeva invisibili picchi dell'1-7%: ora si adatta. Storico di 31 giorni per
+ora e poi 3 anni per giorno, vista «Anno», lavoro (buste di modifiche, chat, foto) e «Giorno con più lavoro»; provato
+sull'S25 (Oggi, Anno). Passaggio da ore a giorni provato solo in jest. Dettaglio in `rete-resoconto.md`, «Ottava prova».
 
 ## Che cosa manca
 

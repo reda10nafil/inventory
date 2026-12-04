@@ -4,6 +4,12 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-04 (sera tardi) — Ottava prova della rete: internet dopo un guasto, picchi per mesi e anni (ramo `claude/rete-internet-grafici-00f966`)
+
+- Internet: spiegato il buco delle 15:07: dopo un guasto della rete l'S25 restava su una connessione HTTP/2 morta (16 minuti senza invii). Ora ping ogni 30 s e connessioni rifatte dopo 2 invii senza risposta o al cambio di rete; misurato col blocco di rete per app sull'S25 (connessione nuova e risposta 4 s dopo il ritorno).
+- Grafici: i picchi si registrano (provato sull'S25), la scala si adatta; storico 31 giorni ora per ora e 3 anni giorno per giorno, vista «Anno», lavoro e giorno della settimana più carico.
+- jest 1.116 passati, tsc 0 errori; 9 scelte nuove da rivedere (389). Dettagli in `rete-resoconto.md`, «Ottava prova».
+
 ## 2026-12-04 (sera) — Settima prova della rete: versioni diverse, schermo spento, raffica (ramo `claude/rete-versioni-schermo`, non unito su `main`)
 
 - Versioni diverse nello stesso team: il saluto porta il livello del protocollo (0 app vecchia, 1 rete7, 2 questa); trovato e corretto il guasto che lasciava il collegamento aperto ma sordo (riga spezzata tra due letture). App nuova con app di prima 3,1-4,0 Mbit/s in 15 giri su 15 (prima 0,2); nuova con nuova 10,4-14,8 Mbit/s; foto 137-174 ms tra app nuove. Il titolare vede «X ha una versione precedente…».

@@ -711,7 +711,7 @@ PROVA-RETE-1, arrivata sull'S25 (497 KB in 12 pezzi, **137 ms** dal primo pezzo)
 **Grafici.** Nel ramo è unito anche `claude/grafici-rete-moderni` (grafici toccabili e picchi, `a1e7700`, senza
 conflitti) per provarli insieme sui telefoni: l'APK `SyncroFlow-4dic-rete9` li contiene.
 
-**Internet senza risposte dopo l'aggiornamento: misurate dalle 15:07 alle 15:11:49 (non spiegato).** Dopo aver installato `rete9` sui due
+**Internet senza risposte dopo l'aggiornamento: misurate dalle 15:07 alle 15:11:49 (spiegato e corretto nell'ottava prova, più sotto: era la spiegazione (b)).** Dopo aver installato `rete9` sui due
 telefoni (14:55) la rete del negozio ha avuto un momento storto: sul Poco invii a Supabase interrotti dopo 10 s
 (14:56-14:57), sull'S25 due `CHANNEL_ERROR` (14:55:20 e 14:56:14), poi tutti e due «in ascolto». Dalle 15:07 alle
 15:11:49 sette prove su internet dall'S25 non hanno avuto risposta (1 pacchetto senza risposta e la prova si ferma),
@@ -720,8 +720,8 @@ pacchetti arrivati. Alle 15:11:55 il Poco apre il canale della coppia con l'S25 
 (200-234 ms websocket, 245-306 ms HTTP, 0 persi). Il Wi-Fi non c'entra (stesse ore, 10 prove su 10). Prima delle
 15:07 non ho fatto prove su internet, quindi la durata vera è tra 5 e 17 minuti.
 
-Che cosa dice il registro del Poco (letto alle 16:30; quello dell'S25 è stato cancellato alle 16:19 da uno script di
-prova): dalle 14:56:46 la sua casella è «in ascolto»; dalle 15:04 alle 15:11:49 nessuna busta arrivata da internet,
+Che cosa dice il registro del Poco (letto alle 16:30; quello dell'S25 era stato copiato alle 15:47 in
+`s25-registro.txt` prima che uno script di prova lo cancellasse alle 16:19, e l'ottava prova l'ha letto): dalle 14:56:46 la sua casella è «in ascolto»; dalle 15:04 alle 15:11:49 nessuna busta arrivata da internet,
 solo i suoi invii HTTP ogni 30 s (tutti 202, websocket 0 dall'avvio). Il Poco non manda mai niente all'S25 su
 internet finché il Wi-Fi con lui è su, quindi il canale della coppia con l'S25 si apre solo quando risponde per la
 prima volta: le 15:11:55 sono l'effetto, non la causa. Restano due spiegazioni, non distinte: (a) l'S25 dopo i suoi
@@ -738,3 +738,78 @@ per modifica contro il tetto di 29) mentre girava con tutti gli altri file in pa
 La prova dipende dal carico del computer; il conto delle buste non passa dal codice cambiato qui (lettore, saluto,
 scrittura raggruppata del Wi-Fi vero, timer di Android), ma non è dimostrato: da tenere d'occhio. Rifatto alle 15:50
 con il computer libero: **78 file su 78, 1.105 passati, 2 saltati, 0 falliti**.
+
+## Ottava prova (4/12 sera): internet dopo un guasto di rete, picchi per mesi e anni (`claude/rete-internet-grafici-00f966`, da `3036b42`)
+
+APK `D:/tmp/SyncroFlow-4dic-rete10.apk` (commit `0ac06a7`, solo arm64-v8a: con 4 architetture il computer finiva la
+memoria), installato su S25 e Poco alle 17:24-17:37. jest 79 file su 79, 1.116 passati, 2 saltati, 0 falliti; tsc 0
+errori.
+
+### Internet senza risposta dopo l'aggiornamento: la causa
+
+Il registro dell'S25 delle 14:55-15:12 non era perso: era stato copiato alle 15:47 (`s25-registro.txt` nello
+scratchpad della settima prova). Dice:
+
+| Ora | S25 |
+|---|---|
+| 14:55:20 | guasto della rete del negozio: «Network request failed», `CHANNEL_ERROR` sulla casella e sui canali di coppia |
+| 14:55:24 e 14:56:17 | websocket di nuovo «in ascolto», canali di coppia riaperti |
+| **14:55:51 → 15:11:55** | **ogni invio HTTP a Supabase finisce «Aborted» dopo 10 s** (il tempo massimo del trasporto): circa 60 di fila |
+| 15:07-15:11:49 | le 7 prove su internet senza risposta: il primo pacchetto va per HTTP (il Poco non era ancora nel canale della coppia) e non parte |
+| 15:11:55 | due invii HTTP finiscono insieme (202 dopo 4,7 e 9,2 s) con un rinnovo dell'accesso (5,6 s): connessione nuova |
+
+È la spiegazione **(b)**: l'S25 non mandava. Il websocket si era già ricollegato, ma la connessione **HTTP/2** già
+aperta verso Supabase era morta senza che il telefono lo sapesse: React Native crea il client HTTP (OkHttp) senza tempi
+massimi e senza ping, e annullare una richiesta da JavaScript non butta la connessione, quindi ogni invio veniva
+rimesso sulla stessa connessione morta. È finita dopo circa 16 minuti, il tempo che Android impiega a dichiarare persa
+una connessione TCP che non risponde. L'aggiornamento non c'entra: alle 17:00 lo stesso `rete9` installato di nuovo ha
+risposto 2 su 2 dopo 4 minuti (websocket 211 ms, HTTP 434 ms). Il guasto vero era il momento storto della rete del
+negozio alle 14:55, capitato subito dopo l'installazione.
+
+### Correzione
+
+- `android/.../net/HttpHealth.kt`: il client HTTP di React Native ha un **ping HTTP/2 ogni 30 s** (se il server non
+  risponde entro il ping dopo, la connessione si chiude e la richiesta seguente ne apre una nuova) e una riga nel
+  registro per ogni connessione nuova, col protocollo. Sui due telefoni: `connessione nuova h2 verso …supabase.co`.
+- `broadcastTransport.ts`: dopo **2 invii HTTP di fila senza risposta** (annullati o falliti; una risposta d'errore del
+  servizio non conta) il trasporto chiede al telefono di buttare le connessioni ferme (`SyncroTeamLink.resetHttp`),
+  al massimo una volta ogni 15 s; lo stesso quando cambia la rete (`ChatContext`, NetInfo).
+- Test: `__tests__/broadcastHttpReset.test.ts` (5 casi: uno non basta, al secondo sì, una risposta azzera il conto, non
+  più di una volta ogni 15 s, cambio di rete).
+
+### Misure prima e dopo
+
+La morte silenziosa di una connessione verso Supabase non si ricrea a comando: per farlo servirebbe il modem o i
+permessi di root. Sull'S25 (Android 17) c'è però un blocco di rete per una sola app (`cmd connectivity
+set-package-networking-enabled`): i pacchetti dell'app si perdono senza errori, come nel guasto. Prova: app bloccata
+90 s, poi sbloccata.
+
+| | `rete9` (prima, 17:10:37-17:12:07) | `rete10` (dopo, 17:52:37-17:54:07) |
+|---|---|---|
+| Invii durante il blocco | tutti appesi 10 s sulla stessa connessione e poi «Aborted» (7) | i primi 2 «Aborted»; poi **connessione buttata** (`prima 1 (1 ferme), dopo 0`) e gli invii dopo falliscono subito (14-60 ms) |
+| Al ritorno della rete | primo 202 dopo 2 s, **sulla connessione di prima** (era solo ferma) | **connessione nuova h2** e primo 202 dopo 4 s |
+| Websocket | `CHANNEL_ERROR`, di nuovo «in ascolto» dopo 5 s | uguale |
+
+Il blocco per app non ricrea la connessione morta per sempre (allo sblocco quella vecchia torna a funzionare), quindi
+la colonna «prima» non mostra i 16 minuti; mostra però il meccanismo: senza correzione l'app resta sulla connessione
+di prima, con la correzione dopo 2 invii la butta e ne apre una nuova. Nel guasto delle 14:55 questo vuol dire circa
+20 s (2 invii da 10 s) invece di 16 minuti, e in ogni caso non più di un minuto con il ping.
+
+Dopo l'aggiornamento a `rete10`: S25 2 risposte su 2 (websocket 219 ms, HTTP 259 ms, 0 persi), Poco «in ascolto» con
+connessione h2 nuova. Non provato: un vero guasto del modem o della linea con l'app nuova.
+
+### Grafici di «Rete del team»: registrano, ma non si vedevano
+
+Sull'S25 lo storico c'era: «Oggi» mostrava i momenti delle 14:58 (7%), 15:53 (6%) e 17:03 (1%), salvati da `rete9` e
+ancora lì dopo due aggiornamenti dell'app. Il problema era la scala: andava sempre fino al 150%, e con picchi
+dell'1-7% (una giornata normale) le barre erano alte un paio di pixel. Adesso la scala si adatta al picco più alto (tra
+10% e 150%), la linea rossa compare solo se il picco arriva all'80%, e una scritta dice fin dove arriva la scala. Con
+`rete10` sull'S25 alle 17:55: barre delle 14, 15 e 17 ben visibili, «Lavoro passato dalla rete del team: 90 buste»,
+95 un minuto dopo.
+
+**Storico lungo**: le ore restano 31 giorni, poi diventano un secchio per giorno (picco col suo momento e perché, media,
+minuti sopra la linea rossa, lavoro) tenuto 3 anni; il formato di prima si legge ancora. Vista **«Anno»** (12 mesi, una
+barra per mese, momenti più carichi uno per mese) e, nel Mese e nell'Anno, «Giorno con più lavoro». Ogni secchio conta
+il **lavoro** (buste di modifiche, chat e foto, non i controlli). Sull'S25: «Anno» con la barra di dicembre e «Giorno con
+più lavoro: venerdì (in media 95 buste, su 1 giorno misurato)». Test in `__tests__/netLoad.test.ts` (7 nuovi). Non
+provato sul telefono: il passaggio da ore a giorni (servono 31 giorni; provato in jest).

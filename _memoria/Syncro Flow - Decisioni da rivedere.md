@@ -63,6 +63,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **371** | |
 | Aggiunte il 4/12 pomeriggio (versioni diverse, schermo spento, raffica, galleria, `claude/rete-versioni-schermo`): rete e telefoni 6, interfaccia 3 | 9 | 4/12 |
 | **Totale con questo branch** | **380** | |
+| Aggiunte il 4/12 sera (internet dopo un guasto di rete, picchi per mesi e anni, `claude/rete-internet-grafici`): rete e telefoni 4, interfaccia 4, metodo di lavoro 1 | 9 | 4/12 |
+| **Totale con questo branch** | **389** | |
 
 ## Le domande aperte per l'utente (36)
 

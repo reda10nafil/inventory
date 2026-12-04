@@ -3,6 +3,23 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 4 dicembre 2026, sera — Internet dopo un guasto di rete, picchi per mesi e anni (`claude/rete-internet-grafici-00f966`, da `3036b42`)
+
+- Commit: `348516b` (ping HTTP/2 ogni 30 s, connessioni HTTP buttate dopo 2 invii senza risposta o al cambio di rete,
+  `HttpHealth.kt`), `0ac06a7` (storico dei picchi 31 giorni per ora e 3 anni per giorno, vista «Anno», lavoro, giorno
+  con più lavoro, scala del grafico che si adatta). APK `D:/tmp/SyncroFlow-4dic-rete10.apk` (arm64) su S25 e Poco.
+- Causa trovata nel registro dell'S25 delle 14:55 (copiato alle 15:47): dopo un guasto della rete del negozio ogni
+  invio HTTP a Supabase restava appeso 10 s sulla stessa connessione HTTP/2 morta, per 16 minuti; il websocket era a
+  posto. Spiegazione (b) della settima prova: l'S25 non mandava. L'aggiornamento non c'entra (`rete9` reinstallato alle
+  17:00: 2 su 2).
+- Provato sull'S25 col blocco di rete per app (90 s): `rete10` butta la connessione dopo 2 invii e al ritorno ne apre
+  una nuova h2 (primo 202 dopo 4 s); `rete9` resta sulla stessa. Dopo l'aggiornamento a `rete10`: 2 risposte su 2.
+- Grafici: registravano (momenti delle 14:58, 15:53, 17:03 sull'S25, rimasti dopo due aggiornamenti) ma la scala fino
+  al 150% nascondeva picchi dell'1-7%; ora si adatta. «Anno» e lavoro provati sull'S25.
+- jest 79 file, 1.116 passati, 2 saltati, 0 falliti; tsc 0 errori. Decisioni nuove: 9 (totale 389 col ramo della rete).
+- Ancora da fare: un guasto vero del modem con l'app nuova; il passaggio da ore a giorni sul telefono (31 giorni).
+  Lasciato fuori dall'unione: `a368c24` del ramo dei video (senza misure sui telefoni).
+
 ## 4 dicembre 2026, pomeriggio (2) — Versioni diverse nello stesso team, schermo spento, raffica, galleria (`claude/rete-versioni-schermo`, da `2dcd471`; non unito su `main`)
 
 - Commit: `8c85c21` (lettore del Wi-Fi, livello nel saluto, frase per il titolare), `e33f042` (timer a schermo spento,
