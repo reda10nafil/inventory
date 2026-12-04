@@ -6,7 +6,7 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 
 ## 2026-12-04 (notte) — Grafici della rete: scelte fatte, storico con i byte (ramo `claude/loving-greider-92dd76`, non su `main`)
 
-- Claude Design: nuove prove di velocità 13, 14, 15 e la 16 (la 11 allargata ad automazioni, chat, tag, prodotti nuovi e spostamenti; chiamate e videochiamate dichiarate assenti). L'utente ha scelto la 13 (tachimetro) e la 16 nell'app; «da fuori» = la strada del collega remoto verso il negozio via cloud, niente server pubblico. 13 e 16 rifatte dopo il suo parere (bottoni sistemati).
+- Claude Design: nuove prove di velocità 13, 14, 15 e la 16 (la 11 allargata ad automazioni, chat, tag, prodotti nuovi e spostamenti; chiamate e videochiamate dichiarate assenti). L'utente ha scelto la 13 (tachimetro) e la 16 nell'app; «da fuori» = la strada del collega remoto verso il negozio via cloud, niente server pubblico. 13 e 16 rifatte dopo il suo parere: animate, ogni numero e punto toccabile, simboli al posto delle parole nella 16, più dati insieme; approvate («vanno benissimo»).
 - Regola nuova dell'utente: nei testi dell'app mai Supabase, piani, abbonamenti o modelli dei telefoni; «il cloud», «dispositivo di X», «PC di X».
 - Codice: lo storico dei picchi tiene byte, secondo più carico e byte per tipo (`a3668e6`); jest 35 passati su `netLoad` e `netTraffic`, tsc pulito. Grafici nell'app non ancora fatti, niente APK nuovo.
 
