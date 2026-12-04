@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
   <uses-permission android:name="android.permission.CAMERA" />
   <!-- 3/12: chiamate audio e video e messaggi vocali della chat (schermata Permessi e autorizzazioni) -->
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -8,7 +8,8 @@
   <uses-permission android:name="android.permission.NFC" />
   <uses-permission android:name="android.permission.VIBRATE" />
   <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-  <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+  <!-- 4/12: expo-screencapture lo dichiara con maxSdkVersion 33 e senza questo tools:remove sparisce da Android 14 in su -->
+  <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:remove="android:maxSdkVersion" />
   <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
   <!-- 4/12 (utente): «Foto della galleria» nei Permessi chiede davvero l'accesso a foto e video (Android 13+) o
        all'archivio (fino ad Android 12), come le altre voci con l'interruttore -->
