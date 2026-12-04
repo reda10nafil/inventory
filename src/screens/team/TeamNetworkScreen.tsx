@@ -1,17 +1,18 @@
 // Rete del team (mappa 6, S1): la schermata della rete per il titolare. Team › Dati del team › «Rete del team».
-// Rifatta il 3/12 su richiesta dell'utente («grafici più chiari, una dashboard che posso capire, con i dati per quello
-// che si fa davvero: prodotti, foto, messaggi»):
-// - in alto tre numeri: quanto ci mette una modifica, colleghi collegati, modifiche dell'ultimo minuto;
-// - «Cosa passa sulla rete»: barre impilate per tipo (prodotti, Cronologia, impostazioni, chat, foto, controllo),
-//   ultimo minuto o ultima ora; un tocco su una barra dice i numeri di quel momento; sotto la tabella per tipo;
-// - «Quanto regge»: Wi-Fi e internet con il limite del piano Supabase;
-// - dispositivi, tempi di una modifica (barra a tappe) e corsie.
-// Colori: palette categoriale collaudata per daltonici (skill dataviz, `references/palette.md`), ordine fisso per tipo.
+// Rifatta il 4/12/2026 su richiesta dell'utente («grafici incomprensibili e datati, voglio vedere la linea del
+// traffico leggero, quella del traffico medio e la linea rossa del collo di bottiglia, animati dal vivo»):
+// - «Come va la rete»: una parola e un colore, poi il grafico dal vivo del carico (Victory Native XL su Skia, vedi
+//   `NetLoadChart.tsx`) con le tre fasce scritte e la linea rossa del freno delle foto. Le soglie e il perché sono in
+//   `utils/sync/metrics.ts` («Carico della rete»).
+// - «Corsie»: lo stesso grafico, piccolo, per ogni corsia.
+// - «Colleghi»: Bene / Lento / Fermo, la strada usata e l'andata e ritorno in parole; i numeri sotto «Dettagli».
+// - Prova di velocità (`SpeedTestCard`), poi i numeri per chi vuole capire di più, chiusi.
 // Si aggiorna una volta al secondo; con la schermata aperta l'andata e ritorno si misura ogni 3 s.
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Line, Rect } from 'react-native-svg';
+import SegmentedControl from '@react-native-segmented-control/segmented-control';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useRouter } from '../../navigation/compat';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -21,18 +22,14 @@ import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { useChat } from '../../../contexts/ChatContext';
 import { syncHub, type NetPeerView, type NetView } from '../../services/sync/hub';
 import { LANE_NAMES, type Lane } from '../../../utils/sync/lanes';
-import { TRAFFIC, TRAFFIC_NAMES, type Summary, type Traffic } from '../../../utils/sync/metrics';
+import {
+  LoadHistory, NET_BAND_NAMES, PEER_STATE_NAMES, PeakHistory, TRAFFIC, TRAFFIC_NAMES, bandOf, laneLoad, laneLoads, netLoad,
+  causeLines, detailOf, peerHealth, type LoadDetail, type LoadSample, type NetBand, type PeakBar, type PeakSpan, type PeerState,
+} from '../../../utils/sync/metrics';
+import { NetLoadChartHost, PeakChartHost, type LoadKey, type LoadPoint } from './NetLoadChartHost';
+import { loadPeakHistory, peakHistory } from '../../services/sync/netHistory';
 import { SpeedTestCard } from './SpeedTestCard';
-
-/** Palette categoriale (dataviz, slot 1-6), passi diversi per fondo chiaro e scuro. */
-const SERIES: Record<Traffic, [string, string]> = {
-  products: ['#257de0', '#338ced'],
-  timeline: ['#f47230', '#e76624'],
-  settings: ['#00b894', '#00a888'],
-  chat: ['#f2a600', '#d28e05'],
-  photos: ['#ee7fac', '#e24d8b'],
-  control: ['#008a17', '#0aac23'],
-};
+import { DEMO_NAMES, demoPeaks, demoTraffic, demoView } from './netDemo';
 
 const ms = (x: number | null | undefined): string => (x === null || x === undefined ? '—' : x < 10 ? `${x.toFixed(1)} ms` : `${Math.round(x)} ms`);
 
@@ -46,62 +43,98 @@ function ago(at: number, now: number): string {
 }
 
 function routeText(p: NetPeerView, nameOf: (id: string) => string): string {
-  if (p.route === 'lan') return 'Stessa rete Wi-Fi';
+  if (p.route === 'lan') return 'Wi-Fi del negozio';
   if (p.route === 'net') return 'Internet';
-  if (p.bridge) return `Tramite ${nameOf(p.bridge)}`;
-  return 'Non collegato';
+  if (p.bridge) return `Ponte: passa da ${nameOf(p.bridge)}`;
+  return 'Nessuna strada';
 }
 
-type StageKey = 'sender' | 'net' | 'wait' | 'open' | 'apply' | 'screen';
-const STAGES: { key: StageKey; label: string; where: string }[] = [
-  { key: 'sender', label: 'Partenza', where: 'sul telefono che fa la modifica, dal tocco a quando parte' },
-  { key: 'net', label: 'Viaggio', where: 'sul Wi-Fi o su internet' },
-  { key: 'wait', label: 'Attesa', where: 'in coda su questo telefono' },
-  { key: 'open', label: 'Apertura', where: 'la busta cifrata si apre' },
-  { key: 'apply', label: 'Scrittura', where: 'nei dati di questo telefono' },
-  { key: 'screen', label: 'Schermo', where: 'finché la schermata la mostra' },
-];
+/** Cosa vuol dire la fascia, in una frase. */
+const BAND_SENTENCE: Record<NetBand, string> = {
+  light: 'Le modifiche passano subito, foto comprese.',
+  medium: 'Le code si allungano: la chat passa davanti, le foto vanno ancora.',
+  jam: 'Le foto aspettano: rete carica. Prodotti e Cronologia passano per primi, poi la chat.',
+};
 
-/** Una scala «tonda» per l'asse: 1, 2, 5, 10, 20, 50... */
-function niceMax(v: number): number {
-  if (v <= 4) return 4;
-  const p = 10 ** Math.floor(Math.log10(v));
-  for (const m of [1, 2, 5, 10]) if (m * p >= v) return m * p;
-  return 10 * p;
-}
+/** Corsie mostrate, dalla più urgente. La corsia delle chiamate esiste ma le chiamate non ancora. */
+const LANES_SHOWN: Lane[] = [0, 2, 3, 4, 5, 1];
+const LANE_HELP: Record<Lane, string> = {
+  0: 'misure e segnali piccolissimi',
+  1: 'voce e video: le chiamate non ci sono ancora',
+  2: 'schede prodotto, Cronologia, impostazioni',
+  3: 'messaggi',
+  4: 'modifiche vecchie per chi era via, anteprime',
+  5: 'foto intere: aspettano tutto il resto',
+};
 
 export default function TeamNetworkScreen() {
   const t = useTheme();
   const styles = useStyles();
   const router = useRouter();
   const chat = useChat();
-  const { width } = useWindowDimensions();
+  const [demo, setDemo] = useState(false);
   const [view, setView] = useState<NetView | null>(() => syncHub.view?.() ?? null);
   const [now, setNow] = useState(Date.now());
-  const [span, setSpan] = useState<'minute' | 'hour'>('minute');
-  const [picked, setPicked] = useState<number | null>(null);
+  const [tick, setTick] = useState(0);
+  const [openPeer, setOpenPeer] = useState<string | null>(null);
+  const [details, setDetails] = useState(false);
+  const [span, setSpan] = useState<PeakSpan>('day');
+  // momento scelto toccando un grafico dal vivo: i grafici si fermano su quella fotografia finché non si chiude
+  const [pick, setPick] = useState<{ key: LoadKey; index: number; points: LoadPoint[]; sample?: LoadSample } | null>(null);
+  const frozen = useRef<(LoadSample | undefined)[] | null>(null);
+  const choose = (key: LoadKey) => (index: number) => setPick((old) => {
+    if (!old) frozen.current = history.current.points().map((_, i) => history.current.sampleAt(i));
+    const points = old?.points ?? history.current.points();
+    return { key, index, points, sample: frozen.current?.[index] };
+  });
+  const [peaksReady, setPeaksReady] = useState(false);
+  useEffect(() => { void loadPeakHistory().then(() => setPeaksReady(true)); }, []);
+  // con i dati simulati, uno storico finto di 30 giorni
+  const demoPeakHistory = useMemo(() => {
+    if (!demo) return null;
+    const h = new PeakHistory();
+    demoPeaks((at, l, j, sec, d) => h.add(at, l, j, sec, d), Date.now());
+    return h;
+  }, [demo]);
+  const history = useRef(new LoadHistory());
 
   useEffect(() => {
+    history.current = new LoadHistory();
     syncHub.monitor?.(true);
-    const i = setInterval(() => { setView(syncHub.view?.() ?? null); setNow(Date.now()); }, 1_000);
+    const step = () => {
+      const v = demo ? demoView(Date.now()) : syncHub.view?.() ?? null;
+      const at = Date.now();
+      if (v) {
+        // il grafico scorre solo con un campione nuovo (non con uno dello stesso secondo)
+        const total = netLoad(v);
+        const k = demo ? demoTraffic(total, Math.floor(at / 1000)) : syncHub.metrics.recentTraffic(2);
+        if (history.current.push({ at, total, lanes: laneLoads(v), detail: detailOf(v, k) })) setTick((n) => n + 1);
+      }
+      setView(v);
+      setNow(at);
+    };
+    step();
+    const i = setInterval(step, 1_000);
     return () => { clearInterval(i); syncHub.monitor?.(false); };
-  }, []);
+  }, [demo]);
 
-  const color = (k: Traffic) => SERIES[k][t.dark ? 1 : 0];
   const team = chat.state?.team;
-  const nameOf = (id: string) => team?.members[id]?.name || 'Collega';
-  const m = syncHub.metrics;
-  const perMin = m.perMinute();
-  const stages = m.stages();
-  const writes = m.writeStages();
-  const traffic = m.trafficSeries(span);
+  const nameOf = (id: string) => (demo ? DEMO_NAMES[id] : undefined) || team?.members[id]?.name || 'Collega';
+  const bandColor: Record<NetBand, string> = {
+    light: t.colors.success ?? '#10b981',
+    medium: t.colors.warning ?? '#f59e0b',
+    jam: t.colors.error ?? '#ef4444',
+  };
+  const stateColor: Record<PeerState, string> = { ok: bandColor.light, slow: bandColor.medium, down: bandColor.jam };
+  const chartColors = { light: bandColor.light, medium: bandColor.medium, jam: bandColor.jam, text: t.colors.textSecondary, grid: t.colors.borderLight,
+    labelBg: t.dark ? 'rgba(20,20,22,0.72)' : 'rgba(255,255,255,0.8)' };
 
   const header = (
     <View style={styles.header}>
       <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Indietro">
         <AppIcon name="arrow-back" size={24} color={t.colors.textPrimary} />
       </Pressable>
-      <Text style={styles.headerTitle} accessibilityRole="header">Rete del team</Text>
+      <Text style={styles.headerTitle} accessibilityRole="header" numberOfLines={1}>Rete del team</Text>
     </View>
   );
 
@@ -110,224 +143,369 @@ export default function TeamNetworkScreen() {
       <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
         <Backdrop />
         {header}
-        <View style={styles.center}><Text style={styles.note}>La rete del team parte quando ci sono colleghi nel team.</Text></View>
+        <View style={styles.center}>
+          <Text style={styles.note}>La rete del team parte quando ci sono colleghi nel team.</Text>
+          {__DEV__ && (
+            <Pressable onPress={() => setDemo(true)} style={styles.demoBtn} accessibilityRole="button" testID="rete-esempio">
+              <Text style={styles.demoText}>Mostra un esempio con dati simulati</Text>
+            </Pressable>
+          )}
+        </View>
       </SafeAreaView>
     );
   }
 
+  const points = pick?.points ?? history.current.points();
+  const load = history.current.last()?.total ?? netLoad(view);
+  const band: NetBand = view.saturated ? 'jam' : bandOf(load);
+  const pct = Math.round(load * 100);
+  const m = syncHub.metrics;
+  const perMin = m.perMinute();
+  const stages = m.stages();
+  const traffic = m.trafficSeries('minute');
   const linked = view.peers.filter((p) => p.route || p.bridge).length;
-  const peerRtt = (p: NetPeerView) => (p.route === 'net' ? p.rttNet : p.rttLan ?? p.rttNet);
-  const good = t.colors.success ?? '#16a34a';
-  const warn = t.colors.warning ?? '#d97706';
-
-  // ── grafico a barre impilate ──
-  const chartW = Math.max(200, width - 2 * (t.spacing.screenPadding + 16) - 32);
-  const chartH = 140;
-  const sums = traffic.points.map((p) => TRAFFIC.reduce((a, k) => a + p[k], 0));
-  const top = niceMax(Math.max(...sums, 1));
-  const slot = chartW / traffic.points.length;
-  const barW = Math.max(2, slot - 2);
-  const unit = span === 'minute' ? 's' : 'min';
-  const sel = picked !== null && picked < traffic.points.length ? picked : null;
-  const selText = sel === null
-    ? 'Tocca una barra per vedere i numeri di quel momento.'
-    : `${traffic.points.length - 1 - sel === 0 ? 'Adesso' : `${traffic.points.length - 1 - sel} ${unit} fa`}: ${
-      TRAFFIC.filter((k) => traffic.points[sel][k] > 0).map((k) => `${TRAFFIC_NAMES[k].name} ${traffic.points[sel][k]}`).join(' · ') || 'niente'}`;
-  const totalOf = (k: Traffic) => traffic.totals[k].out + traffic.totals[k].in;
-  const biggest = Math.max(1, ...TRAFFIC.map(totalOf));
-
-  // ── barra a tappe ──
-  const stageVals = STAGES.map((s) => ({ ...s, v: stages[s.key].n ? stages[s.key].p50 : 0 }));
-  const stageSum = stageVals.reduce((a, s) => a + s.v, 0);
-  const stageColors = [SERIES.products, SERIES.timeline, SERIES.settings, SERIES.chat, SERIES.photos, SERIES.control].map((c) => c[t.dark ? 1 : 0]);
-  const total: Summary = stages.total;
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
       <Backdrop />
       {header}
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={[styles.card, view.saturated && styles.warn]} testID="rete-stato">
+        {demo && (
+          <View style={styles.demoBar}>
+            <Text style={styles.hint}>Dati simulati: un giro di 48 secondi tra traffico leggero, medio e collo di bottiglia.</Text>
+            <Pressable onPress={() => setDemo(false)} hitSlop={8} accessibilityRole="button"><Text style={styles.link}>Chiudi</Text></Pressable>
+          </View>
+        )}
+
+        <View style={[styles.card, band === 'jam' && { borderWidth: 1, borderColor: bandColor.jam }]} testID="rete-stato">
+          <Text style={styles.kicker}>Come va la rete adesso</Text>
           <View style={styles.row}>
-            <View style={[styles.dot, { backgroundColor: view.saturated ? warn : good }]} />
-            <Text style={styles.cardTitle}>{view.saturated ? 'Rete carica' : 'Rete libera'}</Text>
+            <View style={[styles.dot, { backgroundColor: bandColor[band] }]} />
+            <Text style={[styles.big, { color: band === 'light' ? t.colors.textPrimary : bandColor[band] }]} numberOfLines={1} adjustsFontSizeToFit>
+              {NET_BAND_NAMES[band]}
+            </Text>
           </View>
-          <Text style={styles.note}>
-            {view.saturated
-              ? `${view.reason}. Prodotti e Cronologia passano per primi, poi la chat; le foto aspettano.`
-              : 'Le modifiche passano subito. Prodotti e Cronologia per primi, poi la chat, poi le foto.'}
-          </Text>
-          {view.photosWaiting > 0 && <Text style={styles.hint}>{`Foto in attesa: ${view.photosWaiting}`}</Text>}
-          <View style={styles.tiles}>
-            <View style={styles.tile}>
-              <Text style={styles.tileValue}>{total.n ? ms(total.p50) : '—'}</Text>
-              <Text style={styles.tileLabel}>una modifica, dal tocco allo schermo</Text>
-            </View>
-            <View style={styles.tile}>
-              <Text style={styles.tileValue}>{`${linked} su ${view.peers.length}`}</Text>
-              <Text style={styles.tileLabel}>colleghi collegati</Text>
-            </View>
-            <View style={styles.tile}>
-              <Text style={styles.tileValue}>{`${perMin.out + perMin.in}`}</Text>
-              <Text style={styles.tileLabel}>{`modifiche nell'ultimo minuto (${perMin.out} mandate)`}</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.card} testID="rete-grafico">
-          <View style={styles.rowBetween}>
-            <Text style={styles.cardTitle}>Cosa passa sulla rete</Text>
-            <View style={styles.segment} accessibilityRole="tablist">
-              {(['minute', 'hour'] as const).map((s) => (
-                <Pressable key={s} onPress={() => { setSpan(s); setPicked(null); }} style={[styles.segBtn, span === s && styles.segOn]}
-                  accessibilityRole="tab" accessibilityState={{ selected: span === s }}>
-                  <Text style={[styles.segText, span === s && styles.segTextOn]}>{s === 'minute' ? 'Minuto' : 'Ora'}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-          <Text style={styles.hint}>{span === 'minute' ? 'Ogni barra è un secondo dell\'ultimo minuto.' : 'Ogni barra è un minuto dell\'ultima ora.'}</Text>
-          <View style={styles.chartRow}>
-            <View style={[styles.axis, { height: chartH }]}>
-              <Text style={styles.axisText}>{top}</Text>
-              <Text style={styles.axisText}>{top / 2}</Text>
-              <Text style={styles.axisText}>0</Text>
-            </View>
-            <Pressable
-              onPress={(e) => setPicked(Math.max(0, Math.min(traffic.points.length - 1, Math.floor(e.nativeEvent.locationX / slot))))}
-              accessibilityLabel={`Ultimo ${span === 'minute' ? 'minuto' : 'ora'}: ${TRAFFIC.map((k) => `${TRAFFIC_NAMES[k].name} ${totalOf(k)}`).join(', ')}`}
-            >
-              <Svg width={chartW} height={chartH}>
-                {[0, 0.5, 1].map((f) => (
-                  <Line key={f} x1={0} x2={chartW} y1={chartH * f} y2={chartH * f} stroke={t.colors.borderLight} strokeWidth={1} />
-                ))}
-                {traffic.points.map((p, i) => {
-                  let y = chartH;
-                  const x = i * slot + (slot - barW) / 2;
-                  return (
-                    <React.Fragment key={i}>
-                      {sel === i && <Rect x={i * slot} y={0} width={slot} height={chartH} fill={t.colors.borderLight} opacity={0.6} />}
-                      {TRAFFIC.map((k) => {
-                        if (!p[k]) return null;
-                        const h = Math.max(1, (p[k] / top) * chartH);
-                        y -= h;
-                        // 1 px di fondo tra i pezzi impilati
-                        return <Rect key={k} x={x} y={y + 0.5} width={barW} height={Math.max(0.5, h - 1)} rx={barW > 4 ? 1.5 : 0} fill={color(k)} />;
-                      })}
-                    </React.Fragment>
-                  );
-                })}
-              </Svg>
-            </Pressable>
-          </View>
-          <View style={[styles.rowBetween, { paddingLeft: 32 }]}>
-            <Text style={styles.axisText}>{span === 'minute' ? '60 s fa' : '60 min fa'}</Text>
-            <Text style={styles.axisText}>adesso</Text>
-          </View>
-          <Text style={styles.pickText}>{selText}</Text>
-
-          <View style={styles.table} accessibilityRole="summary">
-            <View style={styles.tableHead}>
-              <Text style={[styles.th, { flex: 1 }]}>{span === 'minute' ? 'Ultimo minuto' : 'Ultima ora'}</Text>
-              <Text style={[styles.th, styles.num]}>mandate</Text>
-              <Text style={[styles.th, styles.num]}>arrivate</Text>
-            </View>
-            {TRAFFIC.map((k) => (
-              <View key={k} style={styles.tr}>
-                <View style={styles.trTop}>
-                  <View style={[styles.swatch, { backgroundColor: color(k) }]} />
-                  <Text style={[styles.rowTitle, { flex: 1 }]}>{TRAFFIC_NAMES[k].name}</Text>
-                  <Text style={[styles.note, styles.num]}>{traffic.totals[k].out}</Text>
-                  <Text style={[styles.note, styles.num]}>{traffic.totals[k].in}</Text>
-                </View>
-                <View style={styles.track}>
-                  <View style={[styles.fill, { width: `${(totalOf(k) / biggest) * 100}%`, backgroundColor: color(k) }]} />
-                </View>
-                <Text style={styles.hint}>{TRAFFIC_NAMES[k].what}</Text>
+          <Text style={styles.note}>{BAND_SENTENCE[band]}</Text>
+          {view.saturated && (
+            <View style={[styles.alert, { backgroundColor: bandColor.jam + '1f' }]} accessibilityRole="alert">
+              <AppIcon name="image" size={18} color={bandColor.jam} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.alertTitle, { color: bandColor.jam }]}>Le foto aspettano: rete carica</Text>
+                <Text style={styles.hint}>{`${view.reason}${view.photosWaiting ? ` · ${view.photosWaiting} foto in attesa` : ''}. Ripartono da sole quando la linea scende.`}</Text>
               </View>
-            ))}
-            <Text style={styles.hint}>Prodotti, Cronologia e impostazioni contano le modifiche (un campo di una scheda); chat, foto e controllo contano i pacchetti.</Text>
-          </View>
-        </View>
-
-        <SpeedTestCard peers={view.peers} nameOf={nameOf} />
-
-        <View style={[styles.card, view.netHeld && styles.warn]} testID="rete-capacita">
-          <Text style={styles.cardTitle}>Quanto regge</Text>
-          <View style={styles.capRow}>
-            <AppIcon name="wifi" size={20} color={good} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Stesso Wi-Fi</Text>
-              <Text style={styles.hint}>Nessun limite del piano: le modifiche vanno da telefono a telefono. Il limite è il Wi-Fi del negozio.</Text>
-            </View>
-          </View>
-          <View style={styles.capRow}>
-            <AppIcon name="cloud" size={20} color={view.netHeld ? warn : good} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>{`Internet: ${view.netRate} pacchetti al secondo da questo telefono${view.netHeld ? ' (adesso al limite)' : ''}`}</Text>
-              <Text style={styles.hint}>{`Il piano gratuito di Supabase regge ${view.planRate} messaggi al secondo per tutto il team e 2 milioni al mese; ogni pacchetto ne conta due (chi manda e chi riceve). Oltre il limite le modifiche aspettano in coda, non si perdono.`}</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.card} testID="rete-dispositivi">
-          <Text style={styles.cardTitle}>Dispositivi</Text>
-          {view.peers.length === 0 && <Text style={styles.note}>Nessun collega nel team.</Text>}
-          {view.peers.map((p) => {
-            const rtt = peerRtt(p);
-            const on = !!(p.route || p.bridge);
-            return (
-              <View key={p.id} style={styles.peer}>
-                <View style={styles.rowBetween}>
-                  <View style={styles.row}>
-                    <View style={[styles.dotSmall, { backgroundColor: on ? good : t.colors.textMuted }]} />
-                    <Text style={styles.rowTitle}>{nameOf(p.id)}</Text>
-                  </View>
-                  <Text style={styles.rowSub}>{routeText(p, nameOf)}</Text>
-                </View>
-                <Text style={styles.hint}>
-                  {`Risponde in ${ms(rtt)}${p.rttLan !== null && p.rttNet !== null ? ` (Wi-Fi ${ms(p.rttLan)}, internet ${ms(p.rttNet)})` : ''} · ultima modifica da lui ${ago(p.lastData, now)} · sentito ${ago(p.lastHeard, now)}`}
-                </Text>
-                {p.stats && <Text style={styles.hint}>{`Da mandare sul suo telefono: ${p.stats.q.reduce((a, b) => a + b, 0)} · ${p.stats.o} modifiche mandate nell'ultimo minuto`}</Text>}
-              </View>
-            );
-          })}
-        </View>
-
-        <View style={styles.card} testID="rete-tappe">
-          <Text style={styles.cardTitle}>Quanto ci mette una modifica ad arrivare qui</Text>
-          <Text style={styles.hint}>{total.n ? `Ultimi 10 minuti, ${total.n} modifiche arrivate. Metà delle volte entro ${ms(total.p50)}, quasi sempre (95 su 100) entro ${ms(total.p95)}.` : 'Nessuna modifica arrivata negli ultimi 10 minuti.'}</Text>
-          {stageSum > 0 && (
-            <View style={styles.stack}>
-              {stageVals.map((s, i) => (s.v > 0 ? <View key={s.key} style={{ flex: s.v, backgroundColor: stageColors[i], height: 14 }} /> : null))}
             </View>
           )}
-          {stageVals.map((s, i) => (
-            <View key={s.key} style={styles.rowBetween}>
-              <View style={[styles.row, { flex: 1 }]}>
-                <View style={[styles.swatch, { backgroundColor: stageColors[i] }]} />
-                <Text style={styles.note}>{`${s.label}: ${s.where}`}</Text>
-              </View>
-              <Text style={styles.note}>{stages[s.key].n ? ms(stages[s.key].p50) : '—'}</Text>
-            </View>
-          ))}
+
+          <Text style={styles.hint}>Tocca il grafico, o tieni premuto e scorri, per vedere un momento e il suo perché.</Text>
+          <NetLoadChartHost
+            points={points}
+            yKey="total"
+            tick={tick}
+            height={200}
+            colors={chartColors}
+            label={`Carico della rete: ${pct}% del punto in cui le foto aspettano. ${NET_BAND_NAMES[band]}.`}
+            selected={pick?.index ?? null}
+            onSelect={choose('total')}
+          />
+          <View style={styles.rowBetween}>
+            <Text style={styles.axis}>1 minuto fa</Text>
+            <Text style={styles.axis}>{pick ? 'fermo sul momento scelto' : `adesso · ${pct}%`}</Text>
+          </View>
+          {pick?.key === 'total' && pick.sample && (
+            <MomentPanel sample={pick.sample} lane={null} now={now} colors={bandColor} styles={styles} onClose={() => setPick(null)} />
+          )}
+          <Text style={styles.hint}>
+            La linea è il carico della rete su questo telefono. 100% è la linea rossa: lì l'app fa aspettare le foto perché
+            prodotti, Cronologia e chat passino prima.
+          </Text>
+          <View style={styles.tiles}>
+            <Tile value={`${linked} su ${view.peers.length}`} label="colleghi collegati" styles={styles} />
+            <Tile value={`${perMin.out + perMin.in}`} label="modifiche nell'ultimo minuto" styles={styles} />
+            <Tile value={stages.total.n ? ms(stages.total.p50) : '—'} label="per arrivare qui" styles={styles} />
+          </View>
         </View>
 
         <View style={styles.card} testID="rete-corsie">
-          <Text style={styles.cardTitle}>Corsie (chi passa per primo)</Text>
-          {([0, 1, 2, 3, 4, 5] as Lane[]).map((lane) => {
-            const w = writes.find((x) => x.lane === lane);
+          <Text style={styles.cardTitle}>Corsie</Text>
+          <Text style={styles.hint}>Ogni tipo di dato ha la sua corsia; passa prima quella più in alto. Stesse fasce del grafico grande.</Text>
+          {LANES_SHOWN.map((lane) => {
             const q = view.queues[lane] ?? 0;
+            const l = history.current.last()?.lanes[lane] ?? laneLoad(lane, q);
+            const b = bandOf(l);
+            const photosHeld = lane === 5 && view.saturated;
+            const word = lane === 1 ? 'non ancora in uso' : photosHeld ? 'aspettano' : q === 0 ? 'libera' : `${q} in coda`;
             return (
-              <View key={lane} style={styles.rowBetween}>
-                <Text style={styles.note}>{`${lane + 1}. ${LANE_NAMES[lane]}`}</Text>
-                <Text style={[styles.note, q > 0 && { color: warn }]}>{`${q ? `${q} in coda` : 'libera'}${w ? ` · attesa ${ms(w.wait.p50)}` : ''}`}</Text>
+              <View key={lane} style={[styles.lane, lane === 1 && { opacity: 0.55 }]}>
+                <View style={styles.rowBetween}>
+                  <View style={[styles.row, { flex: 1 }]}>
+                    <View style={[styles.dotSmall, { backgroundColor: photosHeld ? bandColor.jam : bandColor[b] }]} />
+                    <Text style={styles.rowTitle} numberOfLines={1}>{LANE_NAMES[lane]}</Text>
+                  </View>
+                  <Text style={[styles.rowSub, (photosHeld || b !== 'light') && { color: photosHeld ? bandColor.jam : bandColor[b] }]} numberOfLines={1}>{word}</Text>
+                </View>
+                <Text style={styles.hint}>{LANE_HELP[lane]}</Text>
+                {lane !== 1 && (
+                  <NetLoadChartHost
+                    points={points}
+                    yKey={`l${lane}` as LoadKey}
+                    tick={tick}
+                    height={44}
+                    compact
+                    colors={chartColors}
+                    label={`${LANE_NAMES[lane]}: ${word}`}
+                    selected={pick?.index ?? null}
+                    onSelect={choose(`l${lane}` as LoadKey)}
+                  />
+                )}
+                {pick?.key === `l${lane}` && pick.sample && (
+                  <MomentPanel sample={pick.sample} lane={lane} now={now} colors={bandColor} styles={styles} onClose={() => setPick(null)} />
+                )}
               </View>
             );
           })}
         </View>
+
+        <View style={styles.card} testID="rete-colleghi">
+          <Text style={styles.cardTitle}>Colleghi</Text>
+          {view.peers.length === 0 && <Text style={styles.note}>Nessun collega nel team.</Text>}
+          {view.peers.length === 0 && __DEV__ && !demo && (
+            <Pressable onPress={() => setDemo(true)} style={styles.demoBtn} accessibilityRole="button" testID="rete-esempio">
+              <Text style={styles.demoText}>Mostra un esempio con dati simulati</Text>
+            </Pressable>
+          )}
+          {view.peers.map((p) => {
+            const h = peerHealth(p, now);
+            const open = openPeer === p.id;
+            const line = h.state === 'down' && !p.route && !p.bridge
+              ? `Fermo: ${h.why}${p.lastHeard ? `, sentito ${ago(p.lastHeard, now)}` : ''}`
+              : `${routeText(p, nameOf)} · risponde in ${ms(h.rtt)}${h.why ? ` · ${h.why}` : ''}`;
+            return (
+              <Pressable key={p.id} onPress={() => setOpenPeer(open ? null : p.id)} style={styles.peer}
+                accessibilityRole="button" accessibilityState={{ expanded: open }}
+                accessibilityLabel={`${nameOf(p.id)}: ${PEER_STATE_NAMES[h.state]}. ${line}`}>
+                <View style={styles.rowBetween}>
+                  <View style={[styles.row, { flex: 1 }]}>
+                    <View style={[styles.avatar, { borderColor: stateColor[h.state] }]}>
+                      <Text style={styles.avatarText}>{nameOf(p.id).slice(0, 1).toUpperCase()}</Text>
+                    </View>
+                    <Text style={styles.rowTitle} numberOfLines={1}>{nameOf(p.id)}</Text>
+                  </View>
+                  <View style={[styles.pill, { backgroundColor: stateColor[h.state] + '22' }]}>
+                    <View style={[styles.dotSmall, { backgroundColor: stateColor[h.state] }]} />
+                    <Text style={[styles.pillText, { color: h.state === 'ok' ? t.colors.textPrimary : stateColor[h.state] }]}>{PEER_STATE_NAMES[h.state]}</Text>
+                  </View>
+                </View>
+                <View style={styles.row}>
+                  <AppIcon name={p.route === 'lan' ? 'wifi' : p.route === 'net' ? 'cloud' : p.bridge ? 'call-split' : 'cloud-off'} size={16} color={t.colors.textMuted} />
+                  <Text style={[styles.note, { flex: 1 }]}>{line}</Text>
+                  <AppIcon name={open ? 'expand-less' : 'expand-more'} size={16} color={t.colors.textMuted} />
+                </View>
+                {open && (
+                  <View style={styles.detail}>
+                    <Text style={styles.hint}>{`Andata e ritorno: Wi-Fi ${ms(p.rttLan)}, internet ${ms(p.rttNet)}. Normale: Wi-Fi 20-40 ms, internet 200-350 ms.`}</Text>
+                    <Text style={styles.hint}>{`Ultima modifica da lui ${ago(p.lastData, now)} · sentito ${ago(p.lastHeard, now)}`}</Text>
+                    {p.stats && <Text style={styles.hint}>{`Sul suo telefono: ${p.stats.q.reduce((a, b) => a + b, 0)} pacchetti da mandare · ${p.stats.o} modifiche mandate nell'ultimo minuto`}</Text>}
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <PeaksCard history={demoPeakHistory ?? peakHistory} ready={peaksReady || demo} span={span} setSpan={setSpan} now={now}
+          colors={{ ...chartColors, empty: t.colors.borderLight }} styles={styles} demo={demo} />
+
+        <SpeedTestCard peers={view.peers} nameOf={nameOf} />
+
+        <View style={styles.card} testID="rete-dettagli">
+          <Pressable onPress={() => setDetails(!details)} style={styles.rowBetween} accessibilityRole="button" accessibilityState={{ expanded: details }}>
+            <Text style={styles.cardTitle}>Numeri per chi vuole capire di più</Text>
+            <AppIcon name={details ? 'expand-less' : 'expand-more'} size={20} color={t.colors.textMuted} />
+          </Pressable>
+          {details && (
+            <View style={{ gap: 10 }}>
+              <Text style={styles.rowTitle}>Cosa è passato nell'ultimo minuto</Text>
+              {TRAFFIC.map((k) => (
+                <View key={k} style={styles.rowBetween}>
+                  <Text style={[styles.note, { flex: 1 }]}>{`${TRAFFIC_NAMES[k].name}: ${TRAFFIC_NAMES[k].what}`}</Text>
+                  <Text style={styles.note}>{`${traffic.totals[k].out} mandate · ${traffic.totals[k].in} arrivate`}</Text>
+                </View>
+              ))}
+              <Text style={styles.rowTitle}>Quanto ci mette una modifica ad arrivare qui</Text>
+              <Text style={styles.note}>{stages.total.n
+                ? `Ultimi 10 minuti, ${stages.total.n} modifiche: metà entro ${ms(stages.total.p50)}, 95 su 100 entro ${ms(stages.total.p95)}. Partenza ${ms(stages.sender.p50)}, viaggio ${ms(stages.net.p50)}, attesa ${ms(stages.wait.p50)}, apertura ${ms(stages.open.p50)}, scrittura ${ms(stages.apply.p50)}, schermo ${ms(stages.screen.p50)}.`
+                : 'Nessuna modifica arrivata negli ultimi 10 minuti.'}</Text>
+              <Text style={styles.rowTitle}>Quanto regge</Text>
+              <Text style={styles.note}>Stesso Wi-Fi: nessun limite del piano, il limite è il Wi-Fi del negozio.</Text>
+              <Text style={styles.note}>{`Internet: ${view.netRate} pacchetti al secondo da questo telefono${view.netHeld ? ' (adesso al limite)' : ''}. Il piano gratuito di Supabase regge ${view.planRate} messaggi al secondo per tutto il team; oltre, le modifiche aspettano in coda, non si perdono.`}</Text>
+              <Text style={styles.note}>{`Il più vecchio in coda aspetta da ${ms(view.oldest)}.`}</Text>
+            </View>
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+const DAYS = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+const DAYS_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const hhmm = (t: number) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const dayText = (t: number, now: number) => {
+  const d = new Date(t);
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((today.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
+  if (diff === 0) return 'oggi';
+  if (diff === 1) return 'ieri';
+  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+};
+const SPANS: { id: PeakSpan; label: string }[] = [{ id: 'day', label: 'Oggi' }, { id: 'week', label: 'Settimana' }, { id: 'month', label: 'Mese' }];
+
+/** Picchi della rete: un'ora (oggi) o un giorno (settimana, mese) per barra, e i tre più alti con giorno e ora. */
+function PeaksCard({ history, ready, span, setSpan, now, colors, styles, demo }: {
+  history: PeakHistory; ready: boolean; span: PeakSpan; setSpan: (s: PeakSpan) => void; now: number; demo: boolean;
+  colors: { light: string; medium: string; jam: string; text: string; labelBg: string; empty: string };
+  styles: ReturnType<typeof useStyles>;
+}) {
+  const bars = history.bars(span, now);
+  const top = history.top(span, now, 3);
+  const [chosen, setChosen] = useState<number | null>(null);
+  useEffect(() => setChosen(null), [span]);
+  const chosenBar = chosen !== null && bars[chosen]?.has ? bars[chosen] : null;
+  const jamMin = Math.round(bars.reduce((a, b) => a + b.jam, 0) / 60);
+  const n = bars.length;
+  const ticks = span === 'day'
+    ? [0, 6, 12, 18, 23].map((h) => ({ at: h / (n - 1), text: `${h}:00` }))
+    : span === 'week'
+      ? bars.map((b, i) => ({ at: i / (n - 1), text: i === n - 1 ? 'oggi' : DAYS_SHORT[new Date(b.start).getDay()] }))
+      : [0, 10, 20, 29].map((i) => { const d = new Date(bars[i].start); return { at: i / (n - 1), text: i === n - 1 ? 'oggi' : `${d.getDate()} ${MONTHS[d.getMonth()]}` }; });
+  const empty = !bars.some((b) => b.has) || top.length === 0;
+  const unit = span === 'day' ? "ogni barra è un'ora di oggi" : 'ogni barra è un giorno';
+  return (
+    <View style={styles.card} testID="rete-picchi">
+      <Text style={styles.cardTitle}>Picchi</Text>
+      <SegmentedControl
+        values={SPANS.map((x) => x.label)}
+        selectedIndex={SPANS.findIndex((x) => x.id === span)}
+        onChange={(e) => setSpan(SPANS[e.nativeEvent.selectedSegmentIndex]?.id ?? 'day')}
+      />
+      <Text style={styles.hint}>{`Il carico più alto, ${unit}. Sopra la linea rossa le foto hanno aspettato. Tocca una barra per sapere quando e perché.`}</Text>
+      {!ready ? <View style={{ height: 150 }} /> : (
+        <PeakChartHost
+          bars={bars.map((b) => ({ x: b.key, peak: b.peak }))}
+          height={150}
+          colors={colors}
+          ticks={ticks}
+          label={empty ? 'Nessun dato nel periodo' : `Picco più alto ${Math.round((top[0]?.peak ?? 0) * 100)}%`}
+          selected={chosen}
+          onSelect={setChosen}
+        />
+      )}
+      {chosenBar && <PeakPanel bar={chosenBar} span={span} now={now} colors={colors} styles={styles} onClose={() => setChosen(null)} />}
+      {chosen !== null && !chosenBar && <Text style={styles.hint}>Nessuna misura in quel momento: l'app era chiusa o la rete del team spenta.</Text>}
+      {empty ? (
+        <Text style={styles.note}>{bars.some((b) => b.has) ? 'Nessun picco: la rete è rimasta ferma in questo periodo.' : "Ancora nessun dato: lo storico si riempie da solo mentre l'app è aperta e la rete del team è accesa."}</Text>
+      ) : (
+        <View style={{ gap: 6 }}>
+          <Text style={styles.rowTitle}>{span === 'day' ? 'I momenti più carichi di oggi' : span === 'week' ? 'I momenti più carichi della settimana' : 'I momenti più carichi del mese'}</Text>
+          {top.map((b, i) => {
+            const band = bandOf(b.peak);
+            return (
+              <View key={b.h} style={styles.peakRow}>
+                <View style={[styles.peakRank, { backgroundColor: colors[band] + '26' }]}>
+                  <Text style={[styles.peakRankText, { color: colors[band] }]}>{i + 1}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>{`${dayText(b.at, now)}, alle ${hhmm(b.at)}`}</Text>
+                  <Text style={[styles.note, band !== 'light' && { color: colors[band] }]}>{`${Math.round(b.peak * 100)}% · ${NET_BAND_NAMES[band].toLowerCase()}`}</Text>
+                </View>
+              </View>
+            );
+          })}
+          <Text style={styles.hint}>{jamMin > 0 ? `In tutto ${jamMin} minuti sopra la linea rossa in questo periodo.` : 'Mai sopra la linea rossa in questo periodo.'}</Text>
+        </View>
+      )}
+      <Text style={styles.hint}>Si misura su questo telefono mentre l'app è aperta; si tengono 31 giorni.</Text>
+    </View>
+  );
+}
+
+const hhmmss = (t: number) => { const d = new Date(t); return `${hhmm(t)}:${String(d.getSeconds()).padStart(2, '0')}`; };
+
+/** Riquadro del momento scelto in un grafico dal vivo: quanto, quando, perché. */
+function MomentPanel({ sample, lane, now, colors, styles, onClose }: {
+  sample: LoadSample; lane: Lane | null; now: number; colors: Record<NetBand, string>; styles: ReturnType<typeof useStyles>; onClose: () => void;
+}) {
+  const v = lane === null ? sample.total : sample.lanes[lane] ?? 0;
+  const band = bandOf(v);
+  const ago = Math.max(0, Math.round((now - sample.at) / 1000));
+  const lines = sample.detail ? causeLines(sample.detail) : [];
+  const laneLine = lane !== null && sample.detail ? `${LANE_NAMES[lane]}: ${sample.detail.q[lane] ?? 0} in coda in quel momento.` : null;
+  return (
+    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} layout={LinearTransition}
+      style={[styles.panel, { borderColor: colors[band] }]} accessibilityLiveRegion="polite">
+      <View style={styles.rowBetween}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.kicker}>{`alle ${hhmmss(sample.at)} · ${ago} s fa`}</Text>
+          <Text style={[styles.panelValue, { color: band === 'light' ? undefined : colors[band] }]}>{`${Math.round(v * 100)}% · ${NET_BAND_NAMES[band]}`}</Text>
+        </View>
+        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" style={styles.closeBtn}>
+          <Text style={styles.link}>Torna al vivo</Text>
+        </Pressable>
+      </View>
+      {laneLine && <Text style={styles.note}>{laneLine}</Text>}
+      <Text style={styles.rowTitle}>Perché</Text>
+      {lines.map((l) => (
+        <View key={l} style={styles.causeRow}>
+          <View style={[styles.causeDot, { backgroundColor: colors[band] }]} />
+          <Text style={[styles.note, { flex: 1 }]}>{l}</Text>
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
+
+/** Riquadro della barra scelta tra i picchi: il momento del picco, la media, i minuti sopra la linea rossa, il perché. */
+function PeakPanel({ bar, span, now, colors, styles, onClose }: {
+  bar: PeakBar; span: PeakSpan; now: number; styles: ReturnType<typeof useStyles>; onClose: () => void;
+  colors: { light: string; medium: string; jam: string };
+}) {
+  const band = bandOf(bar.peak);
+  const when = span === 'day'
+    ? `dalle ${hhmm(bar.start)} alle ${hhmm(bar.start + 3_600_000)}`
+    : dayText(bar.start, now);
+  const jamMin = Math.round(bar.jam / 60);
+  const lines = bar.c ? causeLines(bar.c as LoadDetail) : ['Il perché di questo picco non è stato salvato.'];
+  return (
+    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} layout={LinearTransition}
+      style={[styles.panel, { borderColor: colors[band] }]} accessibilityLiveRegion="polite">
+      <View style={styles.rowBetween}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.kicker}>{when}</Text>
+          <Text style={[styles.panelValue, { color: band === 'light' ? undefined : colors[band] }]}>{`Picco ${Math.round(bar.peak * 100)}% alle ${hhmm(bar.at)}`}</Text>
+        </View>
+        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" style={styles.closeBtn}>
+          <Text style={styles.link}>Chiudi</Text>
+        </Pressable>
+      </View>
+      <Text style={styles.note}>{`Media ${Math.round(bar.avg * 100)}% · ${jamMin > 0 ? `${jamMin} minuti sopra la linea rossa` : 'mai sopra la linea rossa'}`}</Text>
+      <Text style={styles.rowTitle}>Perché, nel momento del picco</Text>
+      {lines.map((l) => (
+        <View key={l} style={styles.causeRow}>
+          <View style={[styles.causeDot, { backgroundColor: colors[band] }]} />
+          <Text style={[styles.note, { flex: 1 }]}>{l}</Text>
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
+
+function Tile({ value, label, styles }: { value: string; label: string; styles: ReturnType<typeof useStyles> }) {
+  return (
+    <View style={styles.tile}>
+      <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={styles.tileLabel}>{label}</Text>
+    </View>
   );
 }
 
@@ -339,42 +517,44 @@ const useStyles = makeStyles((t) => ({
   },
   headerBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  scroll: { padding: t.spacing.screenPadding, gap: 12, paddingBottom: 40 },
-  card: { ...cardSurface(t), padding: 16, gap: 8 },
-  warn: { borderWidth: 1, borderColor: t.colors.warning ?? t.colors.border },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
+  scroll: { padding: t.spacing.screenPadding, gap: 12, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  card: { ...cardSurface(t), padding: 16, gap: 10 },
+  kicker: { fontSize: 13, color: t.colors.textMuted },
+  big: { fontSize: 26, lineHeight: 32, fontWeight: t.weights.strong, flexShrink: 1 },
   cardTitle: { fontSize: 17, lineHeight: 22, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
   note: { fontSize: 14, lineHeight: 20, color: t.colors.textSecondary, flexShrink: 1 },
-  hint: { fontSize: 12.5, lineHeight: 17, color: t.colors.textMuted },
+  hint: { fontSize: 12.5, lineHeight: 17, color: t.colors.textMuted, flexShrink: 1 },
+  axis: { fontSize: 11.5, color: t.colors.textMuted },
+  link: { fontSize: 13, fontWeight: t.weights.strong, color: t.colors.textPrimary, textDecorationLine: 'underline' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  dot: { width: 12, height: 12, borderRadius: 6 },
+  dot: { width: 14, height: 14, borderRadius: 7 },
   dotSmall: { width: 8, height: 8, borderRadius: 4 },
-  tiles: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  tile: { flex: 1, padding: 10, borderRadius: 12, backgroundColor: t.colors.borderLight, gap: 2 },
-  tileValue: { fontSize: 20, lineHeight: 26, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  alert: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: 12 },
+  alertTitle: { fontSize: 15, lineHeight: 20, fontWeight: t.weights.strong },
+  tiles: { flexDirection: 'row', gap: 8, marginTop: 2 },
+  tile: { flex: 1, minWidth: 0, padding: 10, borderRadius: 12, backgroundColor: t.colors.borderLight, gap: 2 },
+  tileValue: { fontSize: 18, lineHeight: 24, fontWeight: t.weights.strong, color: t.colors.textPrimary },
   tileLabel: { fontSize: 11.5, lineHeight: 15, color: t.colors.textSecondary },
-  segment: { flexDirection: 'row', borderRadius: 10, backgroundColor: t.colors.borderLight, padding: 2 },
-  segBtn: { paddingHorizontal: 12, minHeight: 32, justifyContent: 'center', borderRadius: 8 },
-  segOn: { backgroundColor: t.colors.surface ?? t.colors.background },
-  segText: { fontSize: 13, color: t.colors.textSecondary },
-  segTextOn: { color: t.colors.textPrimary, fontWeight: t.weights.strong },
-  chartRow: { flexDirection: 'row', gap: 4, marginTop: 4 },
-  axis: { width: 28, justifyContent: 'space-between', alignItems: 'flex-end' },
-  axisText: { fontSize: 11, color: t.colors.textMuted },
-  pickText: { fontSize: 13, lineHeight: 18, color: t.colors.textPrimary, minHeight: 36 },
-  table: { gap: 8, marginTop: 4 },
-  tableHead: { flexDirection: 'row', gap: 8, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: t.colors.borderLight },
-  th: { fontSize: 12, color: t.colors.textMuted },
-  num: { width: 64, textAlign: 'right' },
-  tr: { gap: 4 },
-  trTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  swatch: { width: 10, height: 10, borderRadius: 3 },
-  capRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 4 },
-  peer: { gap: 4, paddingVertical: 6, borderTopWidth: 1, borderTopColor: t.colors.borderLight },
-  rowTitle: { fontSize: 15, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  lane: { gap: 4, paddingTop: 8, borderTopWidth: 1, borderTopColor: t.colors.borderLight },
+  peer: { gap: 6, paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.colors.borderLight },
+  avatar: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.borderLight },
+  avatarText: { fontSize: 14, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  pillText: { fontSize: 13, fontWeight: t.weights.strong },
+  detail: { gap: 2, paddingLeft: 40 },
+  panel: { gap: 6, padding: 12, borderRadius: 14, borderWidth: 1, backgroundColor: t.colors.borderLight },
+  panelValue: { fontSize: 18, lineHeight: 24, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  closeBtn: { minHeight: 32, justifyContent: 'center' },
+  causeRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  causeDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
+  peakRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  peakRank: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  peakRankText: { fontSize: 13, fontWeight: t.weights.strong },
+  rowTitle: { fontSize: 15, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
   rowSub: { fontSize: 13, color: t.colors.textSecondary },
-  track: { height: 6, borderRadius: 3, backgroundColor: t.colors.borderLight, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3 },
-  stack: { flexDirection: 'row', gap: 2, borderRadius: 4, overflow: 'hidden', marginVertical: 4 },
+  demoBtn: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 12, backgroundColor: t.colors.borderLight },
+  demoText: { fontSize: 14, fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  demoBar: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: t.colors.borderLight },
 }));
