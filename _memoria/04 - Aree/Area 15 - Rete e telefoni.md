@@ -106,6 +106,22 @@ aggiornamenti), ma la scala fino al 150% rendeva invisibili picchi dell'1-7%: or
 ora e poi 3 anni per giorno, vista «Anno», lavoro (buste di modifiche, chat, foto) e «Giorno con più lavoro»; provato
 sull'S25 (Oggi, Anno). Passaggio da ore a giorni provato solo in jest. Dettaglio in `rete-resoconto.md`, «Ottava prova».
 
+## Grafici, prova di velocità 13 e «Come viaggia» (4/12 notte, `claude/epic-thompson-3972ac`)
+
+Le scelte dell'utente in Claude Design portate nell'app: grafici 1 (flusso con le fasce), 4 (trasferimenti) e 5
+(strati per tipo) nella Rete del team; prova di velocità 13 (tachimetro, `/team/velocita`, `SpeedTestScreen.tsx`,
+motore `utils/sync/speedRun.ts`) e schermata 16 «Come viaggia ogni dato» (`/team/viaggio`, `TravelScreen.tsx`,
+simulazione `utils/sync/travelSim.ts`). Modulo nativo `modules/sf-wifi` per il Wi-Fi di ogni dispositivo, senza
+permesso di posizione (il massimo del modem è il migliore visto dal team). Provati sul computer con i dati simulati;
+sui telefoni (4/12 notte, APK `SyncroFlow-4dic-grafici2.apk`, S25 titolare «Sara» in tema chiaro, Poco collega in
+tema scuro) con dati veri: prova 13 nel negozio S25 6,7 / 11 Mbit/s, modem 4,7 ms, sotto carico 96 ms; Poco 9,7 / 10
+Mbit/s, modem 2,6 ms, sotto carico 111 ms; Wi-Fi vero del Poco 866 Mbit/s (Wi-Fi 5, 5 GHz) e dell'S25 780 Mbit/s;
+schermata 16 sul Poco con il nome vero e il Wi-Fi «medio» preso dall'ultima prova. Corretti sui telefoni: testo
+illeggibile sui pulsanti d'accento nel tema chiaro (`onAccent`, d3b6763) e chiusura dell'app sul Poco con «Tutti
+insieme» (animazioni di layout di Reanimated in liste ridisegnate, Fabric «Unable to find viewState»; tolte, 40b5f1b).
+Su richiesta dell'utente la «Rete del team» (e da lì 13 e 16) si apre da ogni membro, non solo dal titolare
+(33a1c17, provato sul Poco). Da provare: tre telefoni, prova da fuori su rete mobile. Dettaglio in `rete-resoconto.md`, «Grafici della rete nell'app».
+
 ## Che cosa manca
 
 - ***Fatto ma mai provato sui telefoni***: passaggio di mano delle foto tra più di due telefoni (3/12 notte; la foto

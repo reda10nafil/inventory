@@ -3,6 +3,24 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 4 dicembre 2026, notte — Grafici della rete nell'app: 1, 4, 5, prova di velocità 13, «Come viaggia» 16 (`claude/epic-thompson-3972ac`, non ancora su `main`)
+
+- **Fatto**: tratti di tempo e byte nello storico (`b48f179`); Wi-Fi di ogni dispositivo senza permesso di posizione
+  (`modules/sf-wifi`, `e16225c`); grafici 1, 4, 5 (`d4fa46b`); prova 13 «Tachimetro» (`e9890ce`, `/team/velocita`);
+  schermata 16 «Come viaggia ogni dato» (`6edb0b4`, `/team/viaggio`); testi senza il nome del servizio cloud
+  (`10e7bb0`); Rete del team aperta a ogni membro, richiesta dell'utente (`33a1c17`); testo leggibile sui pulsanti
+  d'accento nel tema chiaro (`d3b6763`); niente animazioni di layout nella 16, che chiudevano l'app sul Poco (`40b5f1b`).
+- **File**: `utils/sync/speedRun.ts`, `speedReport.ts`, `travelSim.ts`, `engine.ts`; `src/services/sync/speedLink.ts`;
+  `src/screens/team/SpeedTestScreen.tsx`, `TravelScreen.tsx`, `TeamNetworkScreen.tsx`, `TeamDataCard.tsx`,
+  `TrafficCards.tsx`, `NetTrafficCharts.tsx`; `RootNavigator.tsx`, `compat.ts`.
+- **Verifiche**: sul computer con i dati simulati (anteprima web, `?demo=1`). Su S25 (titolare) e Poco (collega) con
+  l'APK `D:/tmp/SyncroFlow-4dic-grafici2.apk`: prova 13 vera (S25 6,7 / 11 Mbit/s, Poco 9,7 / 10 Mbit/s, modem 4,7 e
+  2,6 ms), Wi-Fi vero 866 e 780 Mbit/s, schermata 16 col nome vero e «Tutti insieme» senza chiusure, Rete del team
+  aperta dal Poco non titolare. jest 84 file, 1.159 passati, 2 saltati; tsc pulito.
+- **Problemi**: chiusura sul Poco (Fabric «Unable to find viewState») e testo illeggibile nel tema chiaro, entrambi
+  corretti e riprovati.
+- **Ancora da fare**: tre telefoni, prova da fuori su rete mobile. Scelte da rivedere: 426 in tutto.
+
 ## 4 dicembre 2026, sera tardi (2) — Video più veloci uniti su `main`, APK finale3 (`claude/rete-internet-grafici-00f966`)
 
 - Unito `a368c24` e `7dff169` di `claude/video-prodotti-c0fd08` (`b9ddbe2`); decisioni 404. jest 79 file, 1.120 passati, 2 saltati; tsc 0.

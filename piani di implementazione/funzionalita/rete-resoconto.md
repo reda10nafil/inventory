@@ -903,3 +903,56 @@ con coda 0 ms (3 cambi in 53-64 ms).
 **Da guardare**: sull'S25, in due casi su sette, dopo il «Fine» del selettore l'app è tornata alla Scheda invece
 che al modulo, e il video non è stato aggiunto (stessa app, nessun riavvio). Forse un mio tocco nella striscia delle
 miniature quando c'erano 5-6 video, non chiarito.
+
+## Grafici della rete nell'app (4/12 notte, `claude/epic-thompson-3972ac`, da `claude/loving-greider-92dd76`)
+
+Le scelte dell'utente fatte in Claude Design (tela `59a32024-…`, versione `1796419818-81bd`): grafici **1** (flusso
+con le fasce), **4** (trasferimenti) e **5** (strati per tipo) dentro la Rete del team; prova di velocità **13**
+(tachimetro) e schermata **16** («Come viaggia ogni dato») come schermate intere. Libreria: Victory Native XL (Skia +
+Reanimated) per le linee, Skia per tachimetro, mappa, corsie e linea del tempo; le scritte sono testo dell'app sopra
+la tela (Skia sul web non ha font). Sul web ogni schermata aspetta Skia (`*Host.web.tsx` con `WithSkiaWeb`).
+
+Commit: `b48f179` (tratti di tempo 30 s-1 anno, byte nello storico con `completedSince`, traffico salvato, byte della
+chat), `e16225c` (modulo nativo `modules/sf-wifi` senza permesso di posizione, `speedReport.ts`, `engine.flow()` e
+`probe()`, campi `sp.w`, `sq.z`, `PeerStats.wl`), `d4fa46b` (grafici 1, 4, 5 in `TrafficCards.tsx` e
+`NetTrafficCharts.tsx`; web riparato: `permissions.ts`, `installBgTimers.ts`), `e9890ce` (prova 13: motore puro
+`utils/sync/speedRun.ts` col collegamento iniettato, vero in `src/services/sync/speedLink.ts`; schermata
+`SpeedTestScreen.tsx`, rotta `/team/velocita`), `6edb0b4` (schermata 16: simulazione pura `utils/sync/travelSim.ts` con
+corsie, pezzi da 45.000 byte e finestra di 48 presi dal motore; `TravelScreen.tsx`, rotta `/team/viaggio`), `10e7bb0`
+(testi senza il nome del servizio cloud).
+
+**Prova 13.** Nel negozio: 10 ping al modem (o al collega, se il modem non si può pingare), poi 3 s di pezzi da 45 KB
+in arrivo e 3 s in partenza col collega sul Wi-Fi, 6 in viaggio insieme, e un pacchetto piccolo ogni 150 ms (risposta
+sotto carico). Da fuori, solo dopo la conferma: 12 pacchetti piccoli e al massimo 3 pezzi da 14.000 caratteri per
+verso, circa 122 KB per collega. Sei numeri (in arrivo, in partenza, risposta, sotto carico, variazione, persi) con le
+soglie, il «nasce da» e la differenza dalla prova prima; grafico della velocità trascinabile; mappa con i puntini che
+fanno la strada della fase; barre dei pacchetti; potenza del modem (il massimo è il collegamento più veloce visto dal
+team) con la stima dei 5 GHz; dispositivi col segnale degli ultimi 10 minuti; colleghi con «Prova solo con lui»;
+storico (ultime 8 per strada) e consigli. Con un collega che ha l'app di prima: «ha l'app di prima», niente numeri
+inventati. Dove manca la misura si scrive «—».
+
+**Schermata 16.** Dieci simboli (foto, foto grande, video, modifica, prodotto nuovo, spostamento, tag NFC, automazione,
+chat, chiamate), più d'uno insieme o «Tutti insieme»; la scena con le sei corsie e i quadratini che viaggiano
+(rallentati 500×, 100× o 20×), Wi-Fi buono, medio o scarso (parte dal più vicino all'ultima prova nel negozio) o da
+fuori (arco attraverso il cloud, foto e video fermi); linea del tempo a salti di 10 da trascinare; scheda del dato con
+le tappe, i numeri, i pesi dentro la busta o la griglia dei pezzi; «Come lavorano insieme» e le corsie toccabili.
+
+**Sul computer** (anteprima `web-grafici`, porta 8096, `?demo=1`): grafici 1, 4, 5 e le due schermate provati con i
+dati simulati: tachimetro e fasi animati, sei numeri, mappa, pacchetti, potenza del modem e interruttore dei 5 GHz,
+consigli, conferma e prova «Da fuori»; scena 16 che gira, linea del tempo trascinata, strada «Da fuori». jest:
+`speedRun` 4, `speedReport` 9, `travelSim` 5 passati; tsc pulito.
+
+**Sui telefoni** (4/12, 23:20-23:55, APK `D:/tmp/SyncroFlow-4dic-grafici2.apk` con `install -r`; S25 Ultra titolare
+«Sara» in tema chiaro, Poco X3 Pro collega in tema scuro, stesso Wi-Fi). Prova 13 vera nel negozio: S25 col Poco in
+arrivo 6,7 Mbit/s, in partenza 11, modem 4,7 ms, sotto carico 96 ms, variazione 1,5, persi 0; Poco con l'S25 9,7 / 10
+Mbit/s, modem 2,6 ms, sotto carico 111 ms. Wi-Fi vero da `sf-wifi`: Poco 866 Mbit/s (Wi-Fi 5, 5 GHz), «dispositivo di
+Sara» 780 Mbit/s (90% del modem); storico e consiglio («il modem mette in coda mentre passano i file») presenti.
+Schermata 16 sul Poco: nome vero «Sara», Wi-Fi «medio» scelto dall'ultima prova (9,7 Mbit/s), «Tutti insieme» gira.
+Rete del team sul Poco (non titolare) con i dati veri: traffico leggero, 1 su 2 colleghi.
+
+Difetti trovati e corretti sui telefoni: nel tema chiaro l'accento è nero e il testo dei pulsanti d'accento era
+illeggibile (`t.colors.onAccent`, `d3b6763`); sul Poco «Tutti insieme» chiudeva l'app (Fabric «Unable to find viewState
+for tag»: animazioni di layout di Reanimated in liste ridisegnate 4 volte al secondo; tolte in `TravelScreen.tsx`,
+`40b5f1b`, provato senza chiusure). Richiesta dell'utente (4/12 notte): la Rete del team, e da lì 13 e 16, si apre da
+ogni membro, non solo dal titolare (`33a1c17`; le Copie di riserva restano del titolare). jest 84 file, 1.159 passati,
+2 saltati; tsc pulito. Da provare: tre telefoni, prova da fuori su rete mobile, web dopo l'unione.

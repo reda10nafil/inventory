@@ -4,6 +4,12 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-04 (notte tardi) — Grafici della rete nell'app (ramo `claude/epic-thompson-3972ac`, non ancora su `main`)
+
+- Nell'app: grafici 1, 4, 5, prova di velocità 13 (tachimetro) e schermata 16 «Come viaggia ogni dato», animati e toccabili; Wi-Fi di ogni dispositivo senza permesso di posizione; testi senza il nome del servizio cloud.
+- Su richiesta dell'utente la Rete del team (e da lì 13 e 16) si apre da ogni membro, non solo dal titolare.
+- Provati con dati veri su S25 e Poco: prova 13 (6,7 / 11 e 9,7 / 10 Mbit/s), Wi-Fi 866 e 780 Mbit/s, 16 col nome vero. Corretti sui telefoni il testo illeggibile nel tema chiaro e una chiusura dell'app sul Poco. jest 1.159 passati, tsc pulito. Scelte da rivedere: 426.
+
 ## 2026-12-04 (notte) — Grafici della rete: scelte fatte, storico con i byte (ramo `claude/loving-greider-92dd76`, non su `main`)
 
 - Claude Design: nuove prove di velocità 13, 14, 15 e la 16 (la 11 allargata ad automazioni, chat, tag, prodotti nuovi e spostamenti; chiamate e videochiamate dichiarate assenti). L'utente ha scelto la 13 (tachimetro) e la 16 nell'app; «da fuori» = la strada del collega remoto verso il negozio via cloud, niente server pubblico. 13 e 16 rifatte dopo il suo parere: animate, ogni numero e punto toccabile, simboli al posto delle parole nella 16, più dati insieme; approvate («vanno benissimo»).
