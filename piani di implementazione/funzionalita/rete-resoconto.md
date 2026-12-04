@@ -528,8 +528,11 @@ giusto è il tempo per pezzo: circa 5 volte meno. Le modifiche partite insieme s
 
 **Compatibilità con l'app di prima** (S25 nuovo, Poco ancora con `rete6`): stretta di mano riuscita, andata e ritorno
 mediana 21 ms, nessun pacchetto perso, raffica mediana 273 / p95 285 ms, prova del collega senza risposta (come
-previsto). Velocità solo 0,2 Mbit/s: **non spiegata** (forse i pacchetti grossi sono andati in tempo scaduto e il
-tempo li comprende, o il Poco vecchio è lento a ricevere). Non approfondito: il Poco è stato aggiornato subito dopo.
+previsto). **Da verificare prima di unire su `main`: velocità solo 0,2 Mbit/s** sui pacchetti grossi, circa dieci
+volte meno che tra due app di prima, in una prova sola e **non spiegata** (forse i pacchetti grossi sono andati in
+tempo scaduto e il tempo li comprende, o il Poco con l'app di prima è lento a ricevere quello che la presa nuova
+scrive tutto insieme). Non ripetuta: il Poco è stato aggiornato subito dopo. Conta solo finché nel team convivono
+le due versioni dell'app.
 
 **Internet** (S25 → Poco, tutti e due sul Wi-Fi di casa, strada forzata su internet, Poco sveglio con l'app davanti,
 due giri: 20 pacchetti per strada contando i 2 di riscaldamento e i 3 grossi):
@@ -537,13 +540,15 @@ due giri: 20 pacchetti per strada contando i 2 di riscaldamento e i 3 grossi):
 | Strada | Andata e ritorno (10 prove) | Mediana | Velocità | Invii contati |
 |---|---|---|---|---|
 | websocket nel canale della coppia | 214/194/204/182/255/189/199/229/234/225 ms | **circa 209 ms** | 1,6-1,8 Mbit/s | websocket 7 → 17 → 27: 10 a giro |
-| richiesta HTTP come prima | 277/296/303/328/243/318/308/246/269/277 ms | **circa 287 ms** | 2,0 Mbit/s | HTTP |
+| richiesta HTTP come prima | 277/296/303/328/243/318/308/246/269/277 ms | **circa 287 ms** | 2,0 Mbit/s | HTTP 61 → 71 → circa 81: circa 10 a giro |
 
-Adesso la differenza si vede: il websocket è più veloce di circa 80 ms (27 %) sui pacchetti piccoli, e gli intervalli
-non si sovrappongono (182-255 contro 243-328 ms). Sui pacchetti grossi l'HTTP resta un po' più veloce (2,0 contro
-1,6-1,8 Mbit/s). Il contatore dimostra che i pacchetti «websocket» sono passati dal canale della coppia: 10 a giro,
-proprio quelli della prova. Gli invii HTTP contati nelle stesse finestre sono gli altri messaggi del telefono (il
-«ci sono» al team e i cambi verso il Computer della squadra, che non ha il canale della coppia).
+Adesso la differenza si vede: il websocket è più veloce di circa 80 ms (27 %) sui pacchetti piccoli; 8 prove HTTP su
+10 sono più lente di tutte quelle websocket (182-255 contro 243-328 ms: due prove HTTP, 243 e 246, cadono dentro). Sui pacchetti grossi l'HTTP resta un po' più veloce (2,0 contro
+1,6-1,8 Mbit/s). Il contatore dice che i pacchetti «websocket» sono passati dal canale della coppia: 10 a giro (7 → 17 → 27),
+quanti ne manda la prova (2 di riscaldamento, 5 piccoli, 3 grossi). Nel giro forzato su HTTP il conto HTTP sale di
+6 + 4 = 10 nel secondo giro (61 → 67 → 71), di nuovo quanti ne manda la prova, e il websocket resta fermo: coerente
+con 10 invii HTTP a giro. Il conto è per finestre di 5 s e comprende anche gli altri messaggi del telefono (il «ci
+sono» al team, i cambi verso il Computer della squadra), quindi è una conferma forte, non busta per busta.
 
 **Primo giro su internet fallito, ed è il difetto del secondo piano.** Il Poco a batteria aveva lo schermo spento
 (`mWakefulness=Asleep`): 4 pacchetti su 5 persi per strada, e nel suo registro i timer JavaScript arrivano con
@@ -553,4 +558,5 @@ spento Android/MIUI rallenta l'app fino a non rispondere. È lo stesso che l'ute
 arrivano solo quando il telefono si accende. Da trattare a parte.
 
 **Rimasto sui telefoni.** I due telefoni hanno `rete7`. La foto di prova è nel prodotto PROVA-RETE-1 (sesta foto);
-il file è stato cancellato dalla galleria dell'S25. `svc power stayon` rimesso a false sui due telefoni.
+il file è stato cancellato dalla galleria dell'S25. `svc power stayon` rimesso a false sui due telefoni
+(`stay_on_while_plugged_in` = 0 su tutti e due, file assente dalla galleria: controllato).

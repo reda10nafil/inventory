@@ -56,7 +56,7 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | Aggiunte il 3/12 notte (foto e internet sul websocket, `claude/priceless-hertz-f98a58`): rete e telefoni 2 | 2 | 3/12 |
 | **Totale con questo branch** | **351** | |
 | Aggiunte il 4/12 (Wi-Fi senza base64 e cifratura nativa, `claude/rete-senza-base64`): rete e telefoni 7 | 7 | 4/12 |
-| **Totale con questo branch** | **358** | |
+| **Totale con questo branch** | **358** (il file ha 367 righe contate il 4/12: 9 in più di questa tabella, aggiunte da altri rami e non riportate qui, non controllate) | |
 
 ## Le domande aperte per l'utente (36)
 

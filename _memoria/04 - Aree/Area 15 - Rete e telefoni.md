@@ -73,7 +73,7 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 ## Che cosa manca
 
 - ***Fatto ma mai provato sui telefoni***: passaggio di mano delle foto tra più di due telefoni (3/12 notte; la foto
-  in binario tra due telefoni è provata il 4/12); strada internet con l'APK nuovo,
+  in binario tra due telefoni è provata il 4/12; la strada internet con l'APK nuovo è provata il 4/12 mattina),
   raffica di modifiche dal computer, tempi da S25 a Poco (mappa 6, L2); più di 60 telefoni con i telefoni ponte.
 - ***Fatto in parte***: sotto i 100 ms anche nel caso peggiore (V2); invio veloce anche per posizioni, campi e
   modelli (oggi solo prodotti e Cronologia); prova con 3 o più telefoni veri e risposta a «quanti operatori» (L2);
@@ -99,12 +99,13 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
   (`pickPhotos` chiede a Expo anche la scrittura). Non è della rete, trovato il 4/12.
 
 - Sul telefono che salva passano 70-90 ms prima che il cambio parta (salvataggio della scheda). Su internet si manda
-  ora sul websocket della coppia (3/12 notte); il 4/12 S25 → Poco 329 ms contro 375 ms con HTTP, differenza non
-  misurabile con 5 prove e strada non provata busta per busta: prima/dopo ancora aperto.
+  ora sul websocket della coppia (3/12 notte); il 4/12 mattina S25 → Poco, 10 prove per strada: websocket circa 209 ms
+  contro 287 ms con HTTP, con il conto degli invii nel registro (prima/dopo chiuso).
 - Tra due telefoni l'app fa 22-35 ms andata e ritorno e circa 2,5 Mbit/s, contro 4 ms e centinaia di Mbit/s della
-  radio (3/12 notte). Dove va il tempo non è misurato: cifratura JS, base64 della busta, JSON e la libreria delle prese
-  TCP, che passa tutto in base64 tra JS e Android. Una galleria da 4 MB sul filo costa circa 13 s per collega da un
-  solo telefono.
+  radio (3/12 notte). Il tempo andava in base64 e cifratura in JavaScript (misurato il 4/12 e tolto su
+  `claude/rete-senza-base64`: 9,7 Mbit/s); l'andata e ritorno resta circa 30 ms, non spiegata.
+- **Da verificare prima di unire `claude/rete-senza-base64`**: S25 con l'app nuova verso Poco con l'app di prima,
+  pacchetti grossi a 0,2 Mbit/s (una prova sola, non spiegata); stretta di mano e pacchetti piccoli a posto.
 - Il blocco Wi-Fi senza risparmio (`4fa9ef1`, ping al Poco da 63-109 ms a 4-5 ms) sull'S25 vale solo con l'app davanti
   (Android 14+ ignora «alte prestazioni»); consumo di batteria non misurato.
 - MIUI chiude internet al Poco 40-50 s dopo l'uscita dall'app e ferma la parte JS fino a 65-75 s: con un collega sul

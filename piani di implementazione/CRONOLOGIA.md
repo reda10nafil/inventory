@@ -13,9 +13,10 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
 - **Misurato sui telefoni** (APK `rete7` su S25 e Poco): calcolo per busta da 45 KB da 108 a 1,7 ms sull'S25 e da 188
   a 1,4 ms sul Poco; Wi-Fi S25 → Poco da 2,0-2,7 a 9,7 Mbit/s; foto vera 287 KB in 7 pezzi in 131 ms dal primo pezzo;
   raffica di 50 e pacchetto singolo invariati (p95 229 ms, mediana 30 ms). Con il Poco ancora su `rete6`: stretta di
-  mano e pacchetti piccoli a posto, velocità 0,2 Mbit/s non spiegata.
+  mano e pacchetti piccoli a posto, velocità 0,2 Mbit/s non spiegata: da verificare prima di unire.
 - **Internet, 20 pacchetti per strada** (riga `[team]` che conta gli invii in `postMany`): websocket mediana circa
-  209 ms, HTTP circa 287 ms, intervalli che non si sovrappongono; il contatore mostra 10 invii websocket a giro.
+  209 ms, HTTP circa 287 ms (8 prove HTTP su 10 più lente di tutte quelle websocket); il contatore mostra 10 invii
+  websocket a giro e circa 10 HTTP nel giro forzato su HTTP.
 - **Trovato**: con lo schermo spento il Poco risponde con 10-12 s di ritardo o non risponde (timer JavaScript
   fermi, una richiesta in 182 s) anche con il servizio in primo piano: non è nella lista bianca della batteria.
   Non corretto qui.
