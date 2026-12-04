@@ -54,10 +54,16 @@ autore di ogni azione, rete del team.
 | **Cronologia** (Area 17) | movimenti per giorno, impilati per tipo; calendario delle attività | quanto lavoro passa, giorno per giorno |
 | **Spostamenti tra posti** | flussi da posto a posto nel periodo (larghezza = pezzi spostati) | dove va la merce tra negozio e magazzini |
 | **Carichi e scarichi** | carichi contro scarichi per settimana (barre opposte sopra e sotto lo zero) | entrate e uscite in equilibrio o no |
-| **Venduti** (Area 19) | venduti per giorno, settimana, mese; per categoria; confronto con l'anno prima | che cosa vende e quando |
-| **Team** (Area 13, 14) | azioni per persona al giorno; ore di attività in un calendario; compiti fatti (quando ci saranno) | chi fa che cosa, senza spiare: solo conteggi |
 | **Scaffali** (Area 3) | riempimento per scaffale rispetto alla capienza; più avanti la mappa del magazzino colorata (Area 9) | dove c'è posto |
-| **Automazioni** (Area 7) | esecuzioni per giorno, riuscite e fallite | se le automazioni lavorano |
+| **Prova di velocità** (rete del team) | durante la prova i ping di ogni collegamento dal vivo (modem, ogni collega sul Wi-Fi e su internet); alla fine il giudizio per strada e per dispositivo, la velocità, lo storico delle prove | capire subito se il Wi-Fi del negozio o internet vanno bene, e se peggiorano (varianti 7, 8, 9 del canvas) |
+| **Lavoro del team** (Area 13, 14) | azioni per persona e per tipo (creati, spostati, venduti, conte) al giorno; ore di attività in un calendario; tempo medio di una conta o di un arrivo merce; compiti aperti e chiusi | come si distribuisce il lavoro, nei giorni e nelle ore |
+| **Vendite** (Area 19) | incasso e pezzi venduti per giorno, settimana, mese, anno, con il periodo prima tratteggiato; per categoria, per posto (negozio, online), per venditore; margine dove c'è il costo; tempo tra arrivo e vendita | che cosa rende e chi vende |
+| **Automazioni** (Area 7) | esecuzioni al giorno riuscite e fallite; quali scattano di più; tempo di esecuzione; ultima esecuzione per automazione | se le automazioni lavorano o si sono fermate |
+| **Errori e salute dell'app** (Area 20, registro uso) | errori per giorno e per tipo (rete, foto, import, sincronizzazione, permessi), per telefono e versione dell'app; arresti; avvisi della rete (freno delle foto, colleghi fermi) | trovare i guasti prima che li segnali qualcuno |
+| **Chat** (Area 11) | messaggi al giorno per gruppo, tempi di consegna e di lettura, messaggi non arrivati | se la chat consegna bene |
+| **Foto, video e spazio** (Area 5) | spazio occupato sul telefono e online, foto e video in attesa di passare, dimensione media | quando serve fare pulizia |
+| **Backup, import e cloud** (Area 6, 16) | backup riusciti per giorno, dimensione, ultimo riuscito; righe importate e scartate; modifiche mandate al cloud | che i dati siano al sicuro |
+| **Codici, NFC e scanner** (Area 4) | letture per giorno, codici non trovati, etichette stampate | se le etichette funzionano |
 | **Futuri** | previsione di riordino, rotazione della merce, classi A-B-C, arrivi attesi (Area 10), ordini (Area 8) | decidere prima |
 
 ## 3. Una base comune per tutti i grafici
@@ -74,16 +80,18 @@ Da fare estraendola dalla rete del team, così ogni grafico nuovo è uguale agli
 
 ## 4. Ordine dei lavori
 
-1. **Rete del team in tempo reale** (adesso): l'utente sceglie tra le 6 varianti del canvas; poi codice, prova con
-   traffico vero su S25 e Poco (foto e video), unione su `main`.
+1. **Rete del team in tempo reale** (adesso): scelte dall'utente il 4/12 sera le varianti **1, 4 e 5 insieme** (mostrano
+   cose diverse: volume nel tempo, la singola cosa in viaggio, la parte di ogni tipo); poi la **prova di velocità** con
+   i grafici (varianti 7, 8, 9, da scegliere). Prova con traffico vero su S25 e Poco (foto e video), unione su `main`.
 2. Base comune dei grafici (dalla rete).
 3. Cruscotto della Home.
 4. Scheda prodotto: giacenza nel tempo.
 5. Magazzino per posto e sotto scorta.
 6. Cronologia, carichi e scarichi.
 7. Spostamenti tra posti (flussi).
-8. Venduti (quando ci sarà la vendita col cliente, Area 19).
-9. Team, scaffali, automazioni, previsioni.
+8. Vendite (quando ci sarà la vendita col cliente, Area 19).
+9. Lavoro del team, automazioni, errori e salute dell'app.
+10. Chat, foto e spazio, backup e cloud, codici e scanner, scaffali, previsioni.
 
 Dopo la rete, **prima di iniziare gli altri si chiede all'utente quali fare per primi**. Per ognuno: varianti numerate
 in Claude Design, scelta dell'utente, poi codice.
