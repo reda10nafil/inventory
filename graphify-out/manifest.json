@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/CRONOLOGIA.md": {
-    "mtime": 1796403575.358561,
-    "seen": 1796403737.6392834,
-    "ast_hash": "b3d44f7e5537b08b0195a536edc238b8",
+    "mtime": 1796405936.0285132,
+    "seen": 1796405978.6453485,
+    "ast_hash": "cc44dc6b1711e5ee725943f549655c0a",
     "semantic_hash": ""
   },
   "piani di implementazione/PIANO_IMPLEMENTAZIONE.md": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/DECISIONI_DA_RIVEDERE.md": {
-    "mtime": 1796403575.3605611,
-    "seen": 1796403737.6392834,
-    "ast_hash": "c973aa2ce2c71a3f4e5dbd774d94a1d8",
+    "mtime": 1796405936.030861,
+    "seen": 1796405978.6453485,
+    "ast_hash": "49ea302c998b21f3f0838f4cfc44078a",
     "semantic_hash": ""
   },
   "piani di implementazione/NOTTE_22_23.md": {
@@ -4584,9 +4584,9 @@
     "semantic_hash": ""
   },
   "src/screens/settings/PermissionsScreen.tsx": {
-    "mtime": 1796399815.8310907,
-    "seen": 1796403737.6392834,
-    "ast_hash": "760984422fb7fe8dabe90c7749e9837f",
+    "mtime": 1796404621.299632,
+    "seen": 1796405978.6262994,
+    "ast_hash": "4223ceed4b34b842b8f9d449fca33536",
     "semantic_hash": ""
   },
   "src/screens/team/TeamDataCard.tsx": {
@@ -4608,9 +4608,9 @@
     "semantic_hash": ""
   },
   "src/services/permissions.ts": {
-    "mtime": 1796399815.8431358,
-    "seen": 1796403737.6392834,
-    "ast_hash": "631fc1173fa04605732a74cc3766d994",
+    "mtime": 1796404621.300636,
+    "seen": 1796405978.6292787,
+    "ast_hash": "2240c1e5a6b006364cee9ca338253c31",
     "semantic_hash": ""
   },
   "src/services/sync/hub.ts": {
@@ -4692,15 +4692,15 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796403593.8752596,
-    "seen": 1796403737.6392834,
-    "ast_hash": "c76f2f4cc4be3c710ca72015dc0d8e6f",
+    "mtime": 1796405936.0319443,
+    "seen": 1796405978.63984,
+    "ast_hash": "aa3506b917ab98ecc70a5ff31da31075",
     "semantic_hash": ""
   },
   "PROJECT.md": {
-    "mtime": 1796403593.8762603,
-    "seen": 1796403737.6392834,
-    "ast_hash": "cab626b5395d0a437d28f87ef9d74348",
+    "mtime": 1796405936.0319443,
+    "seen": 1796405978.63984,
+    "ast_hash": "63033ba0532d304687e259c0468c016c",
     "semantic_hash": ""
   },
   "_memoria/00 - Inbox/00 - Inbox.md": {
@@ -4716,9 +4716,9 @@
     "semantic_hash": ""
   },
   "_memoria/01 - Daily Notes/12 - December 2026/12 - December 2026.md": {
-    "mtime": 1796399815.4794328,
-    "seen": 1796403737.6392834,
-    "ast_hash": "15a6fba9fc8f5ea9560186cc7564d3b4",
+    "mtime": 1796404596.0421891,
+    "seen": 1796405978.63984,
+    "ast_hash": "16933cdef2970e14a9cc464aca115af9",
     "semantic_hash": ""
   },
   "_memoria/01 - Daily Notes/12 - December 2026/2026-12-02.md": {
@@ -4728,9 +4728,9 @@
     "semantic_hash": ""
   },
   "_memoria/01 - Daily Notes/12 - December 2026/2026-12-03.md": {
-    "mtime": 1796399815.4794328,
-    "seen": 1796403737.6392834,
-    "ast_hash": "041425b7319d46f7586b5d5f40ffc195",
+    "mtime": 1796404596.0436957,
+    "seen": 1796405978.63984,
+    "ast_hash": "374100f67979c0417ea0454a14fd0ba7",
     "semantic_hash": ""
   },
   "_memoria/01 - Daily Notes/Daily Note Template.md": {
@@ -4752,21 +4752,21 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Continuit\u00e0.md": {
-    "mtime": 1796399815.4874349,
-    "seen": 1796403737.6392834,
-    "ast_hash": "6db7a704a24ddeb8fb6947d1cbc9c99d",
+    "mtime": 1796404596.0442255,
+    "seen": 1796405978.6428392,
+    "ast_hash": "aff97fa9344bc3dc8bdfb592d6da62e1",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Mappa.md": {
-    "mtime": 1796399815.4884331,
-    "seen": 1796403737.6392834,
-    "ast_hash": "9ef008c9f6c73299f849a501e44037da",
+    "mtime": 1796404596.0442255,
+    "seen": 1796405978.6428392,
+    "ast_hash": "b367228c0f91d52df528db25ac408ec9",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Prossimi passi.md": {
-    "mtime": 1796399815.4884331,
-    "seen": 1796403737.6392834,
-    "ast_hash": "827176d8b981dbbb7ac29db153e04f95",
+    "mtime": 1796405936.0319443,
+    "seen": 1796405978.6428392,
+    "ast_hash": "6e2b4c795eebb4c174770263af7460da",
     "semantic_hash": ""
   },
   "_memoria/VAULT-INDEX.md": {
@@ -4896,9 +4896,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 15 - Rete e telefoni.md": {
-    "mtime": 1796403431.8059206,
-    "seen": 1796403737.6392834,
-    "ast_hash": "7a885a2c893a8660a13c32cf04b260fa",
+    "mtime": 1796404497.7377577,
+    "seen": 1796405978.6418386,
+    "ast_hash": "f4d11ad70bf47c1e4b6c36a2fa93d080",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 16 - Accesso cloud e primo avvio.md": {
@@ -4914,9 +4914,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 18 - Notifiche suoni e permessi.md": {
-    "mtime": 1796399815.4854336,
-    "seen": 1796403737.6392834,
-    "ast_hash": "06b413e9d5d527270fe2bca403a07ee9",
+    "mtime": 1796405947.5749269,
+    "seen": 1796405978.6418386,
+    "ast_hash": "ea980654320152a193673ae13013225c",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 19 - Clienti e vendita.md": {
@@ -4956,15 +4956,15 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Decisioni da rivedere.md": {
-    "mtime": 1796403579.3831232,
-    "seen": 1796403737.6392834,
-    "ast_hash": "37cb5ab49b233e67b4c4a1523bf052ca",
+    "mtime": 1796405936.0314398,
+    "seen": 1796405978.6428392,
+    "ast_hash": "1b6a27703330f2916ca89babe12aedea",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Panoramica.md": {
-    "mtime": 1796399815.4884331,
-    "seen": 1796403737.6392834,
-    "ast_hash": "cffc9ce1fbd5d72f382e6ef60925e525",
+    "mtime": 1796405936.0319443,
+    "seen": 1796405978.6428392,
+    "ast_hash": "528509a905fa50c4687e25f830607cd4",
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/issues/54-backup-automatico-e-programmato.md": {
@@ -5367,6 +5367,12 @@
     "mtime": 1796403557.4881873,
     "seen": 1796403737.6392834,
     "ast_hash": "4aeba5ed080a54764614a537ff99b964",
+    "semantic_hash": ""
+  },
+  "_memoria/01 - Daily Notes/12 - December 2026/2026-12-04.md": {
+    "mtime": 1796404596.0436957,
+    "seen": 1796405978.63984,
+    "ast_hash": "50d243a25ed83109b49d29fd0a2fe759",
     "semantic_hash": ""
   }
 }
