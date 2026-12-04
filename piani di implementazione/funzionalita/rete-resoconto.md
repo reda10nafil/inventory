@@ -540,7 +540,7 @@ due giri: 20 pacchetti per strada contando i 2 di riscaldamento e i 3 grossi):
 | Strada | Andata e ritorno (10 prove) | Mediana | Velocità | Invii contati |
 |---|---|---|---|---|
 | websocket nel canale della coppia | 214/194/204/182/255/189/199/229/234/225 ms | **circa 209 ms** | 1,6-1,8 Mbit/s | websocket 7 → 17 → 27: 10 a giro |
-| richiesta HTTP come prima | 277/296/303/328/243/318/308/246/269/277 ms | **circa 287 ms** | 2,0 Mbit/s | HTTP 61 → 71 → circa 81: circa 10 a giro |
+| richiesta HTTP come prima | 277/296/303/328/243/318/308/246/269/277 ms | **circa 287 ms** | 2,0 Mbit/s | HTTP 61 → 71 nel secondo giro (10); nel terzo 71 → 76 a metà giro, fine non letta |
 
 Adesso la differenza si vede: il websocket è più veloce di circa 80 ms (27 %) sui pacchetti piccoli; 8 prove HTTP su
 10 sono più lente di tutte quelle websocket (182-255 contro 243-328 ms: due prove HTTP, 243 e 246, cadono dentro). Sui pacchetti grossi l'HTTP resta un po' più veloce (2,0 contro
