@@ -478,3 +478,79 @@ il Poco e ripetere la stessa prova. A parte: il conto websocket/HTTP su internet
 nei prodotti del team PROVA-RETE-1 (scatto nero dal Poco) e PROVA-RETE-2 (JPEG di prova dall'S25); il file di prova è
 stato cancellato dalle due gallerie. La causa del difetto della galleria (Expo chiede anche la scrittura) è dedotta
 dal codice e dal permesso dato che non cambia nulla, non provata.
+
+## Sesta prova (4/12 mattina): Wi-Fi senza base64, cifratura nativa (`claude/rete-senza-base64`, da `claude/priceless-hertz-f98a58`)
+
+Commit `4c3b8e3` (modulo nativo `modules/sf-socket`, cornici binarie, libsodium, misura prima/adesso anche sul collega,
+conteggio websocket/HTTP) e `d7b4d86` (react-native-libsodium compila su Windows: `scripts/fix-libsodium-cmake.js` in
+`postinstall`). APK `SyncroFlow-4dic-rete7` su S25 e Poco (stessa chiave di firma, `install -r`). jest 1056 passati e 2 saltati
+(1058, 10 nuovi in `__tests__/lanBinary.test.ts`), tsc 0 errori.
+
+**Cosa è cambiato.**
+- Presa del Wi-Fi nostra (`sf-socket`, Kotlin, Expo Modules): i byte passano tra JavaScript e Android come
+  Uint8Array, senza base64. Se il modulo manca si torna a `react-native-tcp-socket`.
+- Busta in byte (`BinEnvelope`) e cornice binaria sul socket `[0][lunghezza][1][corsia][chiave 32][nonce 24][box]`,
+  scelta con `b:1` nel saluto: un telefono con l'app di prima non lo manda e riceve le righe JSON come prima. Su
+  internet la busta torna in base64 (`wireEnvelope`).
+- Cifratura con libsodium nativa (`crypto_secretbox_easy`, stessi byte di `nacl.secretbox`), accesa solo se passa
+  la prova all'avvio (`checkSecretBox`): altrimenti resta tweetnacl.
+- Prova di velocità: PRIMA e ADESSO misurati nello stesso APK, anche sul collega (`bq`/`br`).
+- `postMany` conta gli invii websocket e HTTP e lo scrive nel registro ogni 5 s al massimo.
+
+**Calcolo per busta da 45 KB** (media di 5, misurato su ogni telefono):
+
+| Telefono | PRIMA (tweetnacl, base64, JSON, base64 della libreria) | ADESSO (libsodium, cornice, passaggio JS-Android) |
+|---|---|---|
+| S25 | 108 ms: chiusura 21, apertura 19, base64 6 + 15, JSON 0,4, libreria 46 | 1,7-1,8 ms: chiusura 0,8-0,9, apertura 0,8, cornice 0-0,1, passaggio 0 |
+| Poco | 188 ms: chiusura 27, apertura 26, base64 12,5 + 29, JSON 0,6, libreria 92 | 1,4 ms: chiusura 0,6, apertura 0,6, cornice 0,1, passaggio 0,1 |
+
+Una seconda misura del Poco (con l'S25 che lo chiedeva subito dopo una prova) ha dato 232 → 2 ms. In tutto il calcolo
+per busta scende di circa **60 volte sull'S25 e 100-130 volte sul Poco**.
+
+**Wi-Fi tra i telefoni** (S25 → Poco, tutti e due con l'app nuova, Poco con l'app davanti):
+
+| Misura | Prima (quinta prova) | Adesso |
+|---|---|---|
+| Velocità a pacchetti da 30.000 caratteri | 2,0-2,7 Mbit/s | **9,7 Mbit/s** |
+| Andata e ritorno di un pacchetto | mediana 29-52 ms | mediana 30 ms (13-43) |
+| Raffica di 50 | mediana 205, p95 220 ms | mediana 220, p95 229 ms |
+| Modem | — | 4,5 ms, collegamento 780 Mbit/s a 5,5 GHz |
+
+La velocità quadruplica; la raffica e il pacchetto da solo non cambiano: non dipendevano da cifratura e base64. Il
+limite rimasto per i pacchetti grossi della prova è probabilmente la codifica in UTF-8 in JavaScript del testo da
+40 KB dei pacchetti `sp` e l'attesa pacchetto per pacchetto: è un'ipotesi, non misurata. I pezzi di foto veri non
+passano da lì.
+
+**Foto vera** (S25 → Poco sul Wi-Fi, JPEG di prova da 1,3 MB aggiunto da Galleria a PROVA-RETE-1, ricompresso
+dall'app): 287 KB in WebP, 7 pezzi in binario, **arrivata 131 ms dopo il primo pezzo** (circa 17 Mbit/s, 22 ms a
+pezzo). Prima: 664 KB in 15 pezzi in 1,8 s dal primo pezzo (circa 120 ms a pezzo). Foto diverse, quindi il confronto
+giusto è il tempo per pezzo: circa 5 volte meno. Le modifiche partite insieme sono arrivate con 214-308 ms di ritardo.
+
+**Compatibilità con l'app di prima** (S25 nuovo, Poco ancora con `rete6`): stretta di mano riuscita, andata e ritorno
+mediana 21 ms, nessun pacchetto perso, raffica mediana 273 / p95 285 ms, prova del collega senza risposta (come
+previsto). Velocità solo 0,2 Mbit/s: **non spiegata** (forse i pacchetti grossi sono andati in tempo scaduto e il
+tempo li comprende, o il Poco vecchio è lento a ricevere). Non approfondito: il Poco è stato aggiornato subito dopo.
+
+**Internet** (S25 → Poco, tutti e due sul Wi-Fi di casa, strada forzata su internet, Poco sveglio con l'app davanti,
+due giri: 20 pacchetti per strada contando i 2 di riscaldamento e i 3 grossi):
+
+| Strada | Andata e ritorno (10 prove) | Mediana | Velocità | Invii contati |
+|---|---|---|---|---|
+| websocket nel canale della coppia | 214/194/204/182/255/189/199/229/234/225 ms | **circa 209 ms** | 1,6-1,8 Mbit/s | websocket 7 → 17 → 27: 10 a giro |
+| richiesta HTTP come prima | 277/296/303/328/243/318/308/246/269/277 ms | **circa 287 ms** | 2,0 Mbit/s | HTTP |
+
+Adesso la differenza si vede: il websocket è più veloce di circa 80 ms (27 %) sui pacchetti piccoli, e gli intervalli
+non si sovrappongono (182-255 contro 243-328 ms). Sui pacchetti grossi l'HTTP resta un po' più veloce (2,0 contro
+1,6-1,8 Mbit/s). Il contatore dimostra che i pacchetti «websocket» sono passati dal canale della coppia: 10 a giro,
+proprio quelli della prova. Gli invii HTTP contati nelle stesse finestre sono gli altri messaggi del telefono (il
+«ci sono» al team e i cambi verso il Computer della squadra, che non ha il canale della coppia).
+
+**Primo giro su internet fallito, ed è il difetto del secondo piano.** Il Poco a batteria aveva lo schermo spento
+(`mWakefulness=Asleep`): 4 pacchetti su 5 persi per strada, e nel suo registro i timer JavaScript arrivano con
+10-12 s di ritardo e una richiesta a Supabase ci ha messo 182 s. Il servizio in primo piano (`TeamLinkService`) era
+attivo e l'app non è nella lista bianca del risparmio energetico (`dumpsys deviceidle whitelist`): con lo schermo
+spento Android/MIUI rallenta l'app fino a non rispondere. È lo stesso che l'utente ha visto con i messaggi che
+arrivano solo quando il telefono si accende. Da trattare a parte.
+
+**Rimasto sui telefoni.** I due telefoni hanno `rete7`. La foto di prova è nel prodotto PROVA-RETE-1 (sesta foto);
+il file è stato cancellato dalla galleria dell'S25. `svc power stayon` rimesso a false sui due telefoni.

@@ -22,6 +22,12 @@ Wi-Fi, da internet solo col permesso del titolare, o tramite un collega ponte. I
 
 **Provato sui telefoni** (S25 Ultra del titolare; Poco X3 Pro del responsabile; computer con l'app web, operatore
 «da remoto»). Fonte: `rete-resoconto.md`, dove non è scritto altro.
+- 4/12, mattina (APK `rete7`, `claude/rete-senza-base64`, S25 e Poco sul Wi-Fi): presa del Wi-Fi senza base64
+  (`sf-socket`), cornici binarie e cifratura libsodium nativa. Calcolo per busta da 45 KB: S25 da 108 a 1,7 ms, Poco
+  da 188 a 1,4 ms. Wi-Fi S25 → Poco 9,7 Mbit/s (prima 2,0-2,7); foto vera 287 KB in 7 pezzi, 131 ms dal primo pezzo.
+  Raffica di 50 (p95 229 ms) e pacchetto singolo (mediana 30 ms) invariati. Internet con 20 pacchetti per strada:
+  websocket circa 209 ms, HTTP circa 287 ms, con il conto degli invii nel registro. S25 nuovo con Poco su `rete6`:
+  si parlano; velocità 0,2 Mbit/s non spiegata. Fonte: `rete-resoconto.md`, «Sesta prova».
 - 4/12, 0:00 (APK `5f37160`, S25 e Poco sul Wi-Fi): foto vera in binario da S25 a Poco, 664 KB in 15 pezzi in 2,4 s
   (circa 2,2 Mbit/s), e da Poco a S25 (7 KB); una modifica durante la foto ha avuto 820 ms di ritardo. Dove va il
   tempo, misurato sull'S25: circa 106 ms di calcolo in JS per busta da 45 KB (base64 68 ms, di cui 46 della libreria
@@ -82,9 +88,13 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 
 ## Difetti noti
 
-- Tra due telefoni sul Wi-Fi si va a 2-3 Mbit/s; ogni busta da 45 KB costa circa 106 ms di calcolo in JS (misurato
-  sull'S25 il 4/12): base64 68 ms (busta e libreria del Wi-Fi), cifratura `tweetnacl` 39 ms. Rimedio, in quest'ordine:
-  presa senza base64, poi cifratura nativa (non fatto).
+- Con lo schermo spento il Poco (MIUI, a batteria) risponde con 10-12 s di ritardo o non risponde: timer JavaScript
+  fermi e richieste a Supabase lunghissime, anche con `TeamLinkService` in primo piano; l'app non è nella lista
+  bianca della batteria e sull'S25 «Batteria senza limiti» non è attiva (4/12). Messaggi, cambi e prove arrivano
+  solo quando il telefono si riaccende. Non corretto.
+- Il costo per busta (106 ms di base64 e tweetnacl) è stato tolto il 4/12 su `claude/rete-senza-base64` (non unito
+  su `main`): ora 1,4-1,8 ms. Restano uguali la raffica (p95 circa 230 ms) e l'andata e ritorno (circa 30 ms); il
+  tetto dei pacchetti grossi della prova (9,7 Mbit/s) è forse la codifica UTF-8 in JavaScript: non misurato.
 - Sul Poco (Android 12) «Galleria» nella modifica del prodotto dice «Permesso negato» anche con il permesso dato
   (`pickPhotos` chiede a Expo anche la scrittura). Non è della rete, trovato il 4/12.
 

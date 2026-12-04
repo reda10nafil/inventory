@@ -3,6 +3,25 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 4 dicembre 2026, mattina — Wi-Fi senza base64 e cifratura nativa (`claude/rete-senza-base64`, `4c3b8e3`, `d7b4d86`, da `claude/priceless-hertz-f98a58`; non unito su `main`)
+
+- **Presa del Wi-Fi nostra** (`modules/sf-socket`, Kotlin, Expo Modules; `src/services/chat/sfSocket.ts`): byte tra
+  JavaScript e Android senza base64, `react-native-tcp-socket` resta come riserva. **Cornici binarie** sul socket
+  (`utils/chat/lan.ts`, `FrameReader`, `b:1` nel saluto) e busta in byte (`BinEnvelope`); con l'app di prima si
+  parla come prima. **Cifratura libsodium nativa** (`react-native-libsodium` 1.7.0), accesa solo se la prova
+  all'avvio dà gli stessi byte di tweetnacl. `scripts/fix-libsodium-cmake.js` in `postinstall` (CMake su Windows).
+- **Misurato sui telefoni** (APK `rete7` su S25 e Poco): calcolo per busta da 45 KB da 108 a 1,7 ms sull'S25 e da 188
+  a 1,4 ms sul Poco; Wi-Fi S25 → Poco da 2,0-2,7 a 9,7 Mbit/s; foto vera 287 KB in 7 pezzi in 131 ms dal primo pezzo;
+  raffica di 50 e pacchetto singolo invariati (p95 229 ms, mediana 30 ms). Con il Poco ancora su `rete6`: stretta di
+  mano e pacchetti piccoli a posto, velocità 0,2 Mbit/s non spiegata.
+- **Internet, 20 pacchetti per strada** (riga `[team]` che conta gli invii in `postMany`): websocket mediana circa
+  209 ms, HTTP circa 287 ms, intervalli che non si sovrappongono; il contatore mostra 10 invii websocket a giro.
+- **Trovato**: con lo schermo spento il Poco risponde con 10-12 s di ritardo o non risponde (timer JavaScript
+  fermi, una richiesta in 182 s) anche con il servizio in primo piano: non è nella lista bianca della batteria.
+  Non corretto qui.
+- jest 1056 passati e 2 saltati (1058), tsc 0. Dettaglio in `funzionalita/rete-resoconto.md`, «Sesta prova». Sette
+  scelte in `DECISIONI_DA_RIVEDERE.md`.
+
 ## 4 dicembre 2026, 0:00 — Foto vera tra i telefoni, internet, dove va il tempo (`claude/priceless-hertz-f98a58`, `c959407`, `5f37160`; non unito su `main`)
 
 - Con il sì dell'utente: foto vera sul Wi-Fi (S25 → Poco 664 KB in 15 pezzi binari in 2,4 s; Poco → S25 7 KB) e
