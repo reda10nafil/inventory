@@ -244,7 +244,7 @@ describe('motore della rete del team', () => {
       for (let k = 0; k < 4_000 && P.engine.filesWanted; k += 1) { net.flush(); await new Promise((r) => setTimeout(r, 1)); }
       expect(P.files.get(video)).toBe(bytes.toString('base64'));
       expect(net.lanes.filter((l) => l.lane === 5 && l.from === 'S')).toHaveLength(Math.ceil(7_000_000 / 45_000));
-      expect(net.mediaMax).toBeLessThanOrEqual(24 + 4);
+      expect(net.mediaMax).toBeLessThanOrEqual(48 + 4);
       expect(P.engine.filesIn).toBe(1);
     }, 120_000); // 156 pezzi chiusi e aperti in JS: lento in jest
 
