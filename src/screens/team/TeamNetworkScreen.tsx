@@ -6,7 +6,8 @@
 //   `utils/sync/metrics.ts` («Carico della rete»).
 // - «Corsie»: lo stesso grafico, piccolo, per ogni corsia.
 // - «Colleghi»: Bene / Lento / Fermo, la strada usata e l'andata e ritorno in parole; i numeri sotto «Dettagli».
-// - Prova di velocità (`SpeedTestCard`), poi i numeri per chi vuole capire di più, chiusi.
+// - Traffico (grafici 1, 4 e 5, `TrafficCards.tsx`), Prova di velocità (13, `SpeedTestScreen.tsx`, schermata sua), poi i numeri per
+//   chi vuole capire di più, chiusi (con la prova tecnica di prima, `SpeedTestCard`).
 // Si aggiorna una volta al secondo; con la schermata aperta l'andata e ritorno si misura ogni 3 s.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -327,7 +328,13 @@ export default function TeamNetworkScreen() {
         <PeaksCard history={demoPeakHistory ?? peakHistory} ready={peaksReady || demo} span={span} setSpan={setSpan} now={now}
           colors={{ ...chartColors, empty: t.colors.borderLight }} styles={styles} demo={demo} />
 
-        <SpeedTestCard peers={view.peers} nameOf={nameOf} />
+        <View style={styles.card} testID="rete-velocita">
+          <Text style={styles.cardTitle}>Prova di velocità</Text>
+          <Text style={styles.hint}>Il Wi-Fi del negozio, il modem, i dispositivi e chi lavora da fuori: un tachimetro dal vivo e il perché di ogni numero.</Text>
+          <Pressable onPress={() => router.push(demo ? '/team/velocita?demo=1' : '/team/velocita')} style={styles.demoBtn} accessibilityRole="button" testID="rete-apri-velocita">
+            <Text style={styles.demoText}>Apri la prova di velocità</Text>
+          </Pressable>
+        </View>
 
         <View style={styles.card} testID="rete-dettagli">
           <Pressable onPress={() => setDetails(!details)} style={styles.rowBetween} accessibilityRole="button" accessibilityState={{ expanded: details }}>
@@ -348,9 +355,10 @@ export default function TeamNetworkScreen() {
                 ? `Ultimi 10 minuti, ${stages.total.n} modifiche: metà entro ${ms(stages.total.p50)}, 95 su 100 entro ${ms(stages.total.p95)}. Partenza ${ms(stages.sender.p50)}, viaggio ${ms(stages.net.p50)}, attesa ${ms(stages.wait.p50)}, apertura ${ms(stages.open.p50)}, scrittura ${ms(stages.apply.p50)}, schermo ${ms(stages.screen.p50)}.`
                 : 'Nessuna modifica arrivata negli ultimi 10 minuti.'}</Text>
               <Text style={styles.rowTitle}>Quanto regge</Text>
-              <Text style={styles.note}>Stesso Wi-Fi: nessun limite del piano, il limite è il Wi-Fi del negozio.</Text>
-              <Text style={styles.note}>{`Internet: ${view.netRate} pacchetti al secondo da questo telefono${view.netHeld ? ' (adesso al limite)' : ''}. Il piano gratuito di Supabase regge ${view.planRate} messaggi al secondo per tutto il team; oltre, le modifiche aspettano in coda, non si perdono.`}</Text>
+              <Text style={styles.note}>Stesso Wi-Fi: nessun limite, il limite è il Wi-Fi del negozio.</Text>
+              <Text style={styles.note}>{`Internet: ${view.netRate} pacchetti al secondo da questo dispositivo${view.netHeld ? ' (adesso al limite)' : ''}. Il cloud regge ${view.planRate} messaggi al secondo per tutto il team; oltre, le modifiche aspettano in coda, non si perdono.`}</Text>
               <Text style={styles.note}>{`Il più vecchio in coda aspetta da ${ms(view.oldest)}.`}</Text>
+              <SpeedTestCard peers={view.peers} nameOf={nameOf} />
             </View>
           )}
         </View>

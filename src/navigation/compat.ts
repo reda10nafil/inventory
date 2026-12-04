@@ -31,6 +31,8 @@ function parseHref(href: Href): { name: string; params?: any } {
     if (href.split('?')[0] === '/team') return { name: 'Team' };
     if (href.split('?')[0] === '/team/join') return { name: 'TeamJoin' };
     if (href.split('?')[0] === '/team/rete') return { name: 'TeamNetwork' };
+    // prova di velocità 13 (4/12): `?demo=1` con i dati simulati (solo sviluppo)
+    if (href.split('?')[0] === '/team/velocita') return { name: 'TeamSpeed', params: href.includes('demo=1') ? { demo: '1' } : undefined };
     // CHAT2 (ticket 37): conversazione, collega un collega, gruppo
     if (href.startsWith('/chat/')) {
       const chat: Record<string, string> = { '/chat/thread': 'ChatThread', '/chat/pair': 'ChatPair', '/chat/group': 'ChatGroup' };

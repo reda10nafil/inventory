@@ -45,7 +45,7 @@ const best = (l: WifiLink): number | null => {
   const v = [l.maxRx, l.maxTx, l.rx, l.tx, l.link].filter((x): x is number => x !== null && x > 0);
   return v.length ? Math.max(...v) : null;
 };
-const linkNow = (l: WifiLink): number | null => l.rx ?? l.link ?? l.tx ?? null;
+export const linkNow = (l: WifiLink): number | null => l.rx ?? l.link ?? l.tx ?? null;
 
 /** Il collegamento in forma corta per i colleghi (`PeerStats.wl`). */
 export function wireLinkOf(l: WifiLink | null): WireLink | undefined {

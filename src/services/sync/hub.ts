@@ -9,6 +9,7 @@
 // di tutti gli elenchi (si può ripristinare dal Team).
 import { Replica, type Patch, type ReplicaState, type Row } from '../../../utils/sync/replica';
 import type { ArrivalInfo, SyncEngine } from '../../../utils/sync/engine';
+import type { WireLink } from '../../../utils/sync/wire';
 import { NetMetrics, mono } from '../../../utils/sync/metrics';
 import { SPECS, applyPatches, emptyOf, rowId, toRows, type CollSpec } from '../../../utils/sync/collections';
 
@@ -100,7 +101,7 @@ export interface NetPeerView {
   lastHeard: number;
   lastData: number;
   /** come sta lui, detto da lui (ogni 30 s) */
-  stats: { q: number[]; w: number; o: number; i: number; rt: [string, number, 0 | 1][]; at: number } | null;
+  stats: { q: number[]; w: number; o: number; i: number; rt: [string, number, 0 | 1][]; at: number; wl?: WireLink } | null;
 }
 export interface NetView {
   peers: NetPeerView[];

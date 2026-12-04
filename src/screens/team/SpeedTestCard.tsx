@@ -3,8 +3,10 @@
 // collegamento Wi-Fi. Componenti da libreria: la scelta della strada è `@react-native-segmented-control`, il pulsante
 // è `Button` (pressto), l'esito è un toast (sonner-native, da `utils/feedback`).
 // - Wi-Fi: 10 pacchetti minuscoli uno dopo l'altro, poi 8 pacchetti da 30.000 caratteri insieme (circa 320 KB).
-// - Internet: 5 pacchetti minuscoli e 3 da 30.000 caratteri: passano da Supabase e contano nel piano (circa 16
-//   messaggi e 120 KB per collega), per questo la scelta va fatta apposta.
+// - Internet: 5 pacchetti minuscoli e 3 da 30.000 caratteri: passano dal cloud (circa 16 messaggi e 120 KB per
+//   collega), per questo la scelta va fatta apposta.
+// Dal 4/12 notte è la «prova tecnica» dentro «Numeri per chi vuole capire di più»: la prova per tutti è la 13
+// (`SpeedTestScreen.tsx`). Qui restano il costo di una busta sui telefoni e il confronto websocket/HTTP.
 // - Modem: il telefono chiede ad Android l'indirizzo del modem e lo «pinga» 10 volte; sul web e con l'APK di prima
 //   non si può.
 import React, { useState } from 'react';
@@ -150,10 +152,10 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
   const top = Math.max(1, ...results.map((r) => r.mbps ?? 0));
   return (
     <View style={styles.card} testID="rete-velocita">
-      <Text style={styles.title}>Prova di velocità</Text>
+      <Text style={styles.title}>Prova tecnica</Text>
       <Text style={styles.hint}>
-        Andata e ritorno e velocità verso ogni collega e verso il modem. Su internet passa da Supabase e conta nel piano
-        (circa 40 messaggi e 240 KB per collega: websocket e HTTP di prima, a confronto).
+        Andata e ritorno e velocità verso ogni collega e verso il modem, con il costo di una busta su ogni telefono. Su
+        internet passa dal cloud (circa 40 messaggi e 240 KB per collega: due strade a confronto).
       </Text>
       <SegmentedControl
         values={PICKS.map((p) => p.label)}

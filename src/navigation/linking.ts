@@ -40,6 +40,8 @@ export const PARENT_TAB: Record<string, 'index' | 'automations' | 'settings'> = 
   Team: 'settings', // Impostazioni › Persone e telefoni › Team e collegamento (OP2)
   TeamJoin: 'settings', // dal link `syncroflow://team/join?code=…`
   TeamNetwork: 'settings', // Team › Dati del team › Rete del team (mappa 6)
+  TeamSpeed: 'settings', // Rete del team › Prova di velocità (13, 4/12)
+  TeamTravel: 'settings', // Rete del team › Come viaggia (16, 4/12)
   ChatGroup: 'index',
   SettingsAutomationBuilder: 'automations', // Automazioni › Crea Nuova; Flusso di un'automazione › modifica
   Audit: 'automations',
@@ -94,6 +96,8 @@ const config = {
     Team: 'team',
     TeamJoin: 'team/join',
     TeamNetwork: 'team/rete',
+    TeamSpeed: 'team/velocita',
+    TeamTravel: 'team/viaggio',
     NfcOpen: 'nfc',
     ChatGroup: 'chat/group',
     SettingsAutomationBuilder: 'settings/automation-builder',

@@ -1000,7 +1000,7 @@ export class SyncEngine {
    * `w`: le app di prima rispondono senza riempitivo e la prova in arrivo vale null). Ogni risposta è un campione: ms
    * dall'inizio e byte passati (busta chiusa, circa 4/3 del testo). `max`: pacchetti al massimo (da fuori, il costo).
    */
-  async flow(peer: PeerId, via: Via, dir: 'up' | 'down', o: { ms: number; size: number; inflight: number; max?: number; timeoutMs?: number }): Promise<{ samples: { at: number; bytes: number }[]; lost: number; unsupported: boolean }> {
+  async flow(peer: PeerId, via: Via, dir: 'up' | 'down', o: { ms: number; size: number; inflight: number; max?: number; timeoutMs?: number; onSample?: (s: { at: number; bytes: number }) => void }): Promise<{ samples: { at: number; bytes: number }[]; lost: number; unsupported: boolean }> {
     const size = Math.min(o.size, SYNC_LIMITS.payload - 1_000);
     const pad = dir === 'up' ? 'x'.repeat(size) : '';
     const wire = Math.ceil((size + 200) * 4 / 3);
@@ -1015,7 +1015,9 @@ export class SyncEngine {
         const r = await this.probeRaw(peer, via, pad, o.timeoutMs ?? 4_000, false, dir === 'down' ? size : 0);
         if (!r) { lost += 1; continue; }
         if (dir === 'down' && r.got < size) { unsupported = true; return; }
-        samples.push({ at: r.at - t0, bytes: wire });
+        const smp = { at: r.at - t0, bytes: wire };
+        samples.push(smp);
+        o.onSample?.(smp);
       }
     };
     await Promise.all(Array.from({ length: Math.max(1, o.inflight) }, one));

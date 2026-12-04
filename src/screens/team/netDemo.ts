@@ -4,6 +4,7 @@
 import type { NetView } from '../../services/sync/hub';
 import type { LoadDetail, Traffic } from '../../../utils/sync/metrics';
 import { NetTraffic, type KindBytes, type NetKind } from '../../../utils/sync/netTraffic';
+import type { SpeedLink } from '../../../utils/sync/speedRun';
 
 export const DEMO_NAMES: Record<string, string> = { 'demo-a': 'Marco', 'demo-b': 'Sara', 'demo-c': 'Luca', 'demo-d': 'Giulia' };
 export const DEMO_CYCLE_S = 48;
@@ -153,3 +154,28 @@ export const demoLoad = (s: number): number => {
   const base = p < 14 ? 0.25 : p < 26 ? 0.7 : p < 38 ? 1.15 : 0.3;
   return Math.max(0.02, base * (0.85 + 0.3 * wave(s, 1.7)));
 };
+
+/** Prova di velocità simulata (13): nel negozio circa 14 Mbit/s in arrivo e 11 in partenza, da fuori 2,4 e 1,6. */
+export function demoSpeedLink(view: 'shop' | 'away'): SpeedLink {
+  let i = 0;
+  const jitter = () => { i += 1; return wave(i, 1.9); };
+  const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  return {
+    modem: async (n) => { await sleep(1_400); return view === 'shop' ? { host: '192.168.1.1', rtt: Array.from({ length: n }, (_, k) => (k === 6 ? null : 3.1 + jitter() * 1.6)) } : null; },
+    probe: async () => { const ms = view === 'shop' ? 7 + jitter() * 16 : 170 + jitter() * 60; await sleep(ms); return i % 29 === 0 ? null : ms; },
+    flow: async (dir, o) => {
+      const mbps = view === 'shop' ? (dir === 'down' ? 14.2 : 11.4) : dir === 'down' ? 2.4 : 1.6;
+      const bytes = Math.ceil(((o.size + 200) * 4) / 3);
+      const t0 = Date.now();
+      let n = 0;
+      while (Date.now() - t0 < o.ms && n < (o.max ?? Infinity)) {
+        const ramp = Math.min(1, (Date.now() - t0) / 500);
+        const v = mbps * (0.3 + 0.7 * ramp) * (0.86 + 0.28 * jitter());
+        await sleep(((bytes * 8) / (v * 1e6)) * 1000);
+        n += 1;
+        o.onSample({ at: Date.now() - t0, bytes });
+      }
+      return { lost: 0, unsupported: false };
+    },
+  };
+}
