@@ -18,7 +18,14 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
   10 s 20,2 → 2,3 MB e 30 s 60,5 → 6,8 MB; sul Wi-Fi 271-308 ms e 698-747 ms dal primo pezzo nei due versi, meno
   di un secondo dal salvataggio; chat confermata in 136 ms durante il passaggio (139-161 ms senza). Riprodotti su
   tutti e due. Numeri in `funzionalita/rete-resoconto.md`, sezione «Video».
-- 8 decisioni in `DECISIONI_DA_RIVEDERE.md` (379 con questo ramo). Domanda aperta: aprire l'archivio online ai video.
+- **Non provato**: «Gira video» (fotocamera) e gli avvisi di troppo lungo / troppo pesante, sui telefoni; la
+  versione web; una modifica a un altro prodotto durante il passaggio; il tempo di compressione sul Poco. La chat
+  invariata vale per passaggi sotto il secondo (coda 0-26 ms).
+- **Versioni miste**: chi chiede un video manda `v: 1` nel `fget`; senza, si risponde «no» (l'app di prima scarterebbe
+  i pezzi oltre il 140° e lo richiederebbe ogni minuto, rimandando tutto il file).
+- **Build**: con il compressore il D8 resta senza memoria a 2 GB; l'APK si è costruito con
+  `-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m` (`gradle.properties` lasciato a 2048m).
+- 9 decisioni in `DECISIONI_DA_RIVEDERE.md` (380 con questo ramo). Domanda aperta: aprire l'archivio online ai video.
 
 ## 4 dicembre 2026, pomeriggio — Picchi della rete e grafici toccabili (`claude/grafici-rete-moderni`; non unito su `main`)
 

@@ -61,7 +61,9 @@ Richiesta dell'utente del 4/12: video nei prodotti per misurare quanto impiegano
   in 136 ms durante il passaggio (139-161 ms senza). Riprodotti sull'altro telefono in tutti e due i versi.
 - **Non va online**: l'archivio `product-photos` accetta solo immagini; niente CSV, niente Drive, niente internet.
   **Domanda aperta per l'utente**: aprire l'archivio ai video (tipo `video/mp4` e un limite di peso)?
-- **Non fatto**: video nei campi personalizzati «Immagini»; prova con un video vero della fotocamera; tre telefoni.
+- **Non fatto**: video nei campi personalizzati «Immagini»; «Gira video» e gli avvisi di limite mai provati sui
+  telefoni (solo video sintetici dalla galleria); web non provato; tre telefoni. Un'app di prima non riceve video
+  (manca `v: 1` nel `fget`, si risponde «no»).
 - **Codice**: `src/lib/videoPicker.ts`, `components/VideoMedia.tsx`, `components/PhotoField.tsx`,
   `components/PhotoGallery.tsx`, `utils/photos.ts` (`isVideoUri`, `coverPhoto`, limiti), `utils/sync/engine.ts`
   (`sendStream`, `onStreamPart`), `src/services/sync/teamSync.ts` (`videoStream`), `scripts/fix-compressor-kotlin.js`.

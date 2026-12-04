@@ -248,7 +248,7 @@ describe('motore della rete del team', () => {
       expect(P.engine.filesIn).toBe(1);
     }, 120_000); // 156 pezzi chiusi e aperti in JS: lento in jest
 
-    it('un video non passa dai pezzi in base64 delle app di prima', async () => {
+    it('un video non va alle app di prima (né in base64 né in binario senza `v`)', async () => {
       const { net, S, P } = three();
       net.link('S', 'P', 'lan');
       const video = 'file:///data/user/0/app/files/video/vecchio.mp4';
@@ -256,6 +256,10 @@ describe('motore della rete del team', () => {
       net.lanes = [];
       // richiesta senza `b` (app di prima): risponde «no»
       (P.engine as any).post(S.id, { t: 'fget', u: video }, 2);
+      await settle(net);
+      expect(net.lanes.filter((l) => l.lane === 5)).toHaveLength(0);
+      // in binario ma senza `v` (app di prima, che scarterebbe i pezzi oltre il 140°): ancora «no»
+      (P.engine as any).post(S.id, { t: 'fget', u: video, b: 1 }, 2);
       await settle(net);
       expect(net.lanes.filter((l) => l.lane === 5)).toHaveLength(0);
     });

@@ -41,7 +41,7 @@ export type SyncPayload = Base & (
   | { t: 'fwd'; e: Envelope; net?: 1 }
   /** foto (T9, solo Wi-Fi): mi manca il file `u` (stesso percorso nell'app dei due telefoni). `b`: so leggere i pezzi in
    *  binario (`fbin`, 3/12); `h`: quante volte mi hanno già mandato da un altro collega (`fgo`) */
-  | { t: 'fget'; u: string; b?: 1; h?: number }
+  | { t: 'fget'; u: string; b?: 1; h?: number; v?: 1 }
   /** foto: pezzo `i` di `n` del file `u`, in base64 (corsia 3) */
   | { t: 'fpart'; u: string; i: number; n: number; d: string }
   /** foto: non ce l'ho */
@@ -194,7 +194,7 @@ export function parseSyncPayload(json: string): SyncPayload | null {
     case 'fget': {
       if (!isAppFileUri(r.u)) return null;
       const h = typeof r.h === 'number' && Number.isInteger(r.h) && r.h > 0 && r.h <= SYNC_LIMITS.hops ? r.h : undefined;
-      return { ...base, t: 'fget', u: r.u, ...(r.b === 1 && { b: 1 as const }), ...(h !== undefined && { h }) };
+      return { ...base, t: 'fget', u: r.u, ...(r.b === 1 && { b: 1 as const }), ...(h !== undefined && { h }), ...(r.v === 1 && { v: 1 as const }) };
     }
     case 'fno':
     case 'fok':

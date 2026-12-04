@@ -571,13 +571,16 @@ export class SyncEngine {
     this.d.trace?.(`${kindOf(uri)} ${uri.slice(-24)}: la chiedo a ${peer ? shortId(peer) : 'nessuno (nessun collega sul Wi-Fi)'}`);
     if (!peer) return; // nessuno sul Wi-Fi adesso: si riprova col giro
     w.tried.add(peer);
-    void this.post(peer, { t: 'fget', u: uri, b: 1 }, LANE.data);
+    void this.post(peer, { t: 'fget', u: uri, b: 1, v: 1 }, LANE.data);
   }
 
   private async onFileGet(from: PeerId, p: Extract<SyncPayload, { t: 'fget' }>, via: Via): Promise<void> {
     const uri = p.u;
     const files = this.d.files;
     if (via !== 'lan' || !files) { void this.post(from, { t: 'fno', u: uri }, LANE.data); return; }
+    // 4/12: un video va solo a chi sa riceverlo a pezzi sul disco (`v`); l'app di prima scarterebbe i pezzi oltre il
+    // 140° e lo richiederebbe ogni minuto, rimandando tutto il file ogni volta
+    if (isVideoUri(uri) && !p.v) { void this.post(from, { t: 'fno', u: uri }, LANE.data); return; }
     if (p.b) {
       // 3/12: pezzi in binario, al massimo `FILE_SLOTS` colleghi insieme per foto; gli altri aspettano qui o vanno da
       // chi l'ha già presa da me (`dispatch`)
@@ -586,8 +589,7 @@ export class SyncEngine {
       this.dispatch(uri);
       return;
     }
-    // telefono con l'app di prima: pezzi in base64 come allora (un video no: intero in memoria sarebbe troppo)
-    if (isVideoUri(uri)) { void this.post(from, { t: 'fno', u: uri }, LANE.data); return; }
+    // telefono con l'app di prima: pezzi in base64 come allora (i video sono già esclusi sopra)
     const data = await files.read(uri).catch(() => null);
     const size = SYNC_LIMITS.chunk;
     if (!data || data.length > size * SYNC_LIMITS.parts) { void this.post(from, { t: 'fno', u: uri }, LANE.data); return; }
@@ -806,7 +808,7 @@ export class SyncEngine {
     w.at = this.d.now();
     w.h += 1;
     w.tried.add(to);
-    void this.post(to, { t: 'fget', u: uri, b: 1, h: w.h }, LANE.data);
+    void this.post(to, { t: 'fget', u: uri, b: 1, h: w.h, v: 1 }, LANE.data);
   }
 
   private fileTick(now: number): void {
