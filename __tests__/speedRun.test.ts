@@ -23,7 +23,7 @@ describe('motore della prova 13', () => {
     const r = await runSpeed({ view: 'shop', link, peer: 'a', peerName: 'il dispositivo di Anna', onUpdate: (p) => updates.push(p.phase) });
     expect(r.modem).toBe('192.168.1.1');
     expect(r.phases.map((p) => p.key)).toEqual(['modem', 'down', 'up']);
-    expect(r.phases[1].label).toBe('In arrivo dal dispositivo di Anna…');
+    expect(r.phases[1].label).toBe('Download: dal dispositivo di Anna a te…');
     expect(r.packets.filter((p) => p.phase === 0)).toHaveLength(10);
     expect(r.m.lost).toBeGreaterThan(0);
     expect(r.m.down).not.toBeNull();
@@ -35,7 +35,7 @@ describe('motore della prova 13', () => {
   it('senza modem si misura il collega; con l’app di prima in arrivo resta vuoto', async () => {
     const r = await runSpeed({ view: 'shop', link: fake({ modem: false, unsupported: true }), peer: 'a', peerName: 'Anna' });
     expect(r.modem).toBeNull();
-    expect(r.phases[0].label).toBe('Anna risponde…');
+    expect(r.phases[0].label).toBe('Ping a Anna…');
     expect(r.packets.filter((p) => p.phase === 0)).toHaveLength(10);
     expect(r.m.down).toBeNull();
     expect(r.phases[1].label).toContain("l'app di prima");

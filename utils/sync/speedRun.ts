@@ -27,8 +27,8 @@ export interface SpeedPlan {
 }
 
 export const SPEED_PLANS: Record<SpeedView, SpeedPlan> = {
-  shop: { ping: { count: 10, label: 'Il modem risponde…', short: 'Modem' }, flow: { ms: 3_000, size: 45_000, inflight: 6 }, load: { every: 150, max: 20 } },
-  away: { ping: { count: 12, label: 'Il cloud risponde…', short: 'Risposta' }, flow: { ms: 1_500, size: 14_000, inflight: 1, max: 3 }, load: { every: 250, max: 6 } },
+  shop: { ping: { count: 10, label: 'Ping al modem…', short: 'Ping' }, flow: { ms: 3_000, size: 45_000, inflight: 6 }, load: { every: 150, max: 20 } },
+  away: { ping: { count: 12, label: 'Ping attraverso il cloud…', short: 'Ping' }, flow: { ms: 1_500, size: 14_000, inflight: 1, max: 3 }, load: { every: 250, max: 6 } },
 };
 
 /** Byte che la prova da fuori usa per un collega (buste chiuse, circa 4/3 del testo): per il testo della conferma. */
@@ -60,8 +60,8 @@ export async function runSpeed(o: {
   const who = o.peerName ? (/^(dispositivo|PC) /.test(o.peerName) ? `il ${o.peerName}` : o.peerName) : 'il collega';
   const phases: Phase[] = [
     { key: o.view === 'shop' ? 'modem' : 'ping', label: plan.ping.label, short: plan.ping.short, a: 0, b: 0 },
-    { key: 'down', label: `In arrivo ${who.startsWith('il ') ? `dal ${who.slice(3)}` : `da ${who}`}…`, short: 'In arrivo', a: 0, b: 0 },
-    { key: 'up', label: `In partenza verso ${who}…`, short: 'In partenza', a: 0, b: 0 },
+    { key: 'down', label: `Download: ${who.startsWith('il ') ? `dal ${who.slice(3)}` : `da ${who}`} a te…`, short: 'Download', a: 0, b: 0 },
+    { key: 'up', label: `Upload: da te verso ${who}…`, short: 'Upload', a: 0, b: 0 },
   ];
   const packets: Packet[] = [];
   const samples: FlowSample[] = [];
@@ -87,7 +87,7 @@ export async function runSpeed(o: {
     const span = Math.max(1, at() - phases[0].a);
     gw.rtt.forEach((rtt, i) => packets.push({ i: packets.length, at: phases[0].a + ((i + 0.5) * span) / gw.rtt.length, phase: 0, rtt }));
   } else if (o.peer) {
-    if (o.view === 'shop') phases[0] = { ...phases[0], label: `${cap(who)} risponde…` };
+    if (o.view === 'shop') phases[0] = { ...phases[0], label: `Ping ${who.startsWith('il ') ? `al ${who.slice(3)}` : `a ${who}`}…` };
     for (let i = 0; i < plan.ping.count && !stop(); i++) {
       const sent = at();
       const rtt = await o.link.probe();
@@ -118,7 +118,7 @@ export async function runSpeed(o: {
       const r = await o.link.flow(dir, { ...plan.flow, onSample: (s) => { samples.push({ at: start + s.at, bytes: s.bytes, dn: dir === 'down' }); update(); } });
       flowing = false;
       await loads;
-      if (r.unsupported) phases[k] = { ...phases[k], label: `${cap(who)} ha l'app di prima: ${dir === 'down' ? 'in arrivo' : 'in partenza'} non si misura` };
+      if (r.unsupported) phases[k] = { ...phases[k], label: `${cap(who)} ha l'app di prima: ${dir === 'down' ? 'il download' : "l'upload"} non si misura` };
     }
     phases[k].b = at();
   }

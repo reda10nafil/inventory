@@ -13,7 +13,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import SegmentedControl from '@react-native-segmented-control/segmented-control';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useRouter } from '../../navigation/compat';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -46,8 +45,8 @@ function ago(at: number, now: number): string {
 }
 
 function routeText(p: NetPeerView, nameOf: (id: string) => string): string {
-  if (p.route === 'lan') return 'Wi-Fi del negozio';
-  if (p.route === 'net') return 'Internet';
+  if (p.route === 'lan') return 'Rete locale';
+  if (p.route === 'net') return 'Cloud';
   if (p.bridge) return `Ponte: passa da ${nameOf(p.bridge)}`;
   return 'Nessuna strada';
 }
@@ -230,7 +229,7 @@ export default function TeamNetworkScreen() {
           <View style={styles.tiles}>
             <Tile value={`${linked} su ${view.peers.length}`} label="colleghi collegati" styles={styles} />
             <Tile value={`${perMin.out + perMin.in}`} label="modifiche nell'ultimo minuto" styles={styles} />
-            <Tile value={stages.total.n ? ms(stages.total.p50) : '—'} label="per arrivare qui" styles={styles} />
+            <Tile value={stages.total.n ? ms(stages.total.p50) : '—'} label="tempo di una modifica fino a qui" styles={styles} />
           </View>
         </View>
 
@@ -315,7 +314,7 @@ export default function TeamNetworkScreen() {
                 </View>
                 {open && (
                   <View style={styles.detail}>
-                    <Text style={styles.hint}>{`Andata e ritorno: Wi-Fi ${ms(p.rttLan)}, internet ${ms(p.rttNet)}. Normale: Wi-Fi 20-40 ms, internet 200-350 ms.`}</Text>
+                    <Text style={styles.hint}>{`Ping: rete locale ${ms(p.rttLan)}, cloud ${ms(p.rttNet)}. Normale: rete locale 20-40 ms, cloud 200-350 ms.`}</Text>
                     <Text style={styles.hint}>{`Ultima modifica da lui ${ago(p.lastData, now)} · sentito ${ago(p.lastHeard, now)}`}</Text>
                     {p.stats && <Text style={styles.hint}>{`Sul suo telefono: ${p.stats.q.reduce((a, b) => a + b, 0)} pacchetti da mandare · ${p.stats.o} modifiche mandate nell'ultimo minuto`}</Text>}
                   </View>
@@ -330,7 +329,7 @@ export default function TeamNetworkScreen() {
 
         <View style={styles.card} testID="rete-velocita">
           <Text style={styles.cardTitle}>Prova di velocità</Text>
-          <Text style={styles.hint}>Il Wi-Fi del negozio, il modem, i dispositivi e chi lavora da fuori: un tachimetro dal vivo e il perché di ogni numero.</Text>
+          <Text style={styles.hint}>La rete locale del negozio e la strada dal cloud: download, upload e ping dal vivo, e il perché di ogni numero.</Text>
           <Pressable onPress={() => router.push(demo ? '/team/velocita?demo=1' : '/team/velocita')} style={styles.demoBtn} accessibilityRole="button" testID="rete-apri-velocita">
             <Text style={styles.demoText}>Apri la prova di velocità</Text>
           </Pressable>
@@ -355,7 +354,7 @@ export default function TeamNetworkScreen() {
               {TRAFFIC.map((k) => (
                 <View key={k} style={styles.rowBetween}>
                   <Text style={[styles.note, { flex: 1 }]}>{`${TRAFFIC_NAMES[k].name}: ${TRAFFIC_NAMES[k].what}`}</Text>
-                  <Text style={styles.note}>{`${traffic.totals[k].out} mandate · ${traffic.totals[k].in} arrivate`}</Text>
+                  <Text style={styles.note}>{`${traffic.totals[k].out} mandate da qui · ${traffic.totals[k].in} ricevute`}</Text>
                 </View>
               ))}
               <Text style={styles.rowTitle}>Quanto ci mette una modifica ad arrivare qui</Text>
@@ -363,8 +362,8 @@ export default function TeamNetworkScreen() {
                 ? `Ultimi 10 minuti, ${stages.total.n} modifiche: metà entro ${ms(stages.total.p50)}, 95 su 100 entro ${ms(stages.total.p95)}. Partenza ${ms(stages.sender.p50)}, viaggio ${ms(stages.net.p50)}, attesa ${ms(stages.wait.p50)}, apertura ${ms(stages.open.p50)}, scrittura ${ms(stages.apply.p50)}, schermo ${ms(stages.screen.p50)}.`
                 : 'Nessuna modifica arrivata negli ultimi 10 minuti.'}</Text>
               <Text style={styles.rowTitle}>Quanto regge</Text>
-              <Text style={styles.note}>Stesso Wi-Fi: nessun limite, il limite è il Wi-Fi del negozio.</Text>
-              <Text style={styles.note}>{`Internet: ${view.netRate} pacchetti al secondo da questo dispositivo${view.netHeld ? ' (adesso al limite)' : ''}. Il cloud regge ${view.planRate} messaggi al secondo per tutto il team; oltre, le modifiche aspettano in coda, non si perdono.`}</Text>
+              <Text style={styles.note}>Rete locale: l'app non mette limiti, conta solo la velocità del Wi-Fi del negozio.</Text>
+              <Text style={styles.note}>{`Cloud: ${view.netRate} pacchetti al secondo da questo dispositivo${view.netHeld ? ' (adesso al limite)' : ''}. Il cloud regge ${view.planRate} messaggi al secondo per tutto il team; oltre, le modifiche aspettano in coda, non si perdono.`}</Text>
               <Text style={styles.note}>{`Il più vecchio in coda aspetta da ${ms(view.oldest)}.`}</Text>
               <SpeedTestCard peers={view.peers} nameOf={nameOf} />
             </View>
@@ -393,7 +392,7 @@ const SPAN_TITLE: Record<PeakSpan, string> = { day: 'di oggi', week: 'della sett
 const SPAN_UNIT: Record<PeakSpan, string> = { day: "ogni barra è un'ora di oggi", week: 'ogni barra è un giorno', month: 'ogni barra è un giorno', year: 'ogni barra è un mese' };
 const monthText = (t: number) => { const d = new Date(t); return `${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}`; };
 /** buste di lavoro (modifiche, chat, foto) in parole */
-const workText = (w: number) => (w >= 1 ? `${Math.round(w).toLocaleString('it-IT')} buste di lavoro` : 'nessuna busta di lavoro');
+const workText = (w: number) => (w >= 1 ? `${Math.round(w).toLocaleString('it-IT')} pacchetti di lavoro (modifiche, chat, foto)` : 'nessun pacchetto di lavoro');
 
 /** Picchi della rete: un'ora (oggi), un giorno (settimana, mese) o un mese (anno) per barra, e i tre più alti con
  *  giorno e ora. Nel mese e nell'anno anche il giorno della settimana con più lavoro (8ª prova, 4/12). */
@@ -489,7 +488,7 @@ function MomentPanel({ sample, lane, now, colors, styles, onClose }: {
   const lines = sample.detail ? causeLines(sample.detail) : [];
   const laneLine = lane !== null && sample.detail ? `${LANE_NAMES[lane]}: ${sample.detail.q[lane] ?? 0} in coda in quel momento.` : null;
   return (
-    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} layout={LinearTransition}
+    <View
       style={[styles.panel, { borderColor: colors[band] }]} accessibilityLiveRegion="polite">
       <View style={styles.rowBetween}>
         <View style={{ flex: 1 }}>
@@ -508,7 +507,7 @@ function MomentPanel({ sample, lane, now, colors, styles, onClose }: {
           <Text style={[styles.note, { flex: 1 }]}>{l}</Text>
         </View>
       ))}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -524,7 +523,7 @@ function PeakPanel({ bar, span, now, colors, styles, onClose }: {
   const jamMin = Math.round(bar.jam / 60);
   const lines = bar.c ? causeLines(bar.c as LoadDetail) : ['Il perché di questo picco non è stato salvato.'];
   return (
-    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} layout={LinearTransition}
+    <View
       style={[styles.panel, { borderColor: colors[band] }]} accessibilityLiveRegion="polite">
       <View style={styles.rowBetween}>
         <View style={{ flex: 1 }}>
@@ -544,7 +543,7 @@ function PeakPanel({ bar, span, now, colors, styles, onClose }: {
           <Text style={[styles.note, { flex: 1 }]}>{l}</Text>
         </View>
       ))}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -566,43 +565,43 @@ const useStyles = makeStyles((t) => ({
   headerBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
-  scroll: { padding: t.spacing.screenPadding, gap: 12, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
-  card: { ...cardSurface(t), padding: 16, gap: 10 },
+  scroll: { padding: t.spacing.screenPadding, gap: 16, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  card: { ...cardSurface(t), padding: 16, gap: 12 },
   kicker: { fontSize: 13, color: t.colors.textMuted },
   big: { fontSize: 26, lineHeight: 32, fontWeight: t.weights.strong, flexShrink: 1 },
   cardTitle: { fontSize: 17, lineHeight: 22, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
   note: { fontSize: 14, lineHeight: 20, color: t.colors.textSecondary, flexShrink: 1 },
-  hint: { fontSize: 12.5, lineHeight: 17, color: t.colors.textMuted, flexShrink: 1 },
-  axis: { fontSize: 11.5, color: t.colors.textMuted },
+  hint: { fontSize: 12, lineHeight: 16, color: t.colors.textMuted, flexShrink: 1 },
+  axis: { fontSize: 11, lineHeight: 16, color: t.colors.textMuted, fontVariant: ['tabular-nums'] },
   link: { fontSize: 13, fontWeight: t.weights.strong, color: t.colors.textPrimary, textDecorationLine: 'underline' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   dot: { width: 14, height: 14, borderRadius: 7 },
   dotSmall: { width: 8, height: 8, borderRadius: 4 },
-  alert: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: 12 },
+  alert: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 12, borderRadius: 12 },
   alertTitle: { fontSize: 15, lineHeight: 20, fontWeight: t.weights.strong },
-  tiles: { flexDirection: 'row', gap: 8, marginTop: 2 },
-  tile: { flex: 1, minWidth: 0, padding: 10, borderRadius: 12, backgroundColor: t.colors.borderLight, gap: 2 },
-  tileValue: { fontSize: 18, lineHeight: 24, fontWeight: t.weights.strong, color: t.colors.textPrimary },
-  tileLabel: { fontSize: 11.5, lineHeight: 15, color: t.colors.textSecondary },
+  tiles: { flexDirection: 'row', gap: 8 },
+  tile: { flex: 1, minWidth: 0, padding: 12, borderRadius: 12, backgroundColor: t.colors.borderLight, gap: 4 },
+  tileValue: { fontSize: 18, lineHeight: 24, fontWeight: t.weights.strong, color: t.colors.textPrimary, fontVariant: ['tabular-nums'] },
+  tileLabel: { fontSize: 12, lineHeight: 16, color: t.colors.textSecondary },
   lane: { gap: 4, paddingTop: 8, borderTopWidth: 1, borderTopColor: t.colors.borderLight },
-  peer: { gap: 6, paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.colors.borderLight },
+  peer: { gap: 8, paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.colors.borderLight },
   avatar: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.borderLight },
   avatarText: { fontSize: 14, fontWeight: t.weights.strong, color: t.colors.textPrimary },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   pillText: { fontSize: 13, fontWeight: t.weights.strong },
-  detail: { gap: 2, paddingLeft: 40 },
-  panel: { gap: 6, padding: 12, borderRadius: 14, borderWidth: 1, backgroundColor: t.colors.borderLight },
+  detail: { gap: 4, paddingLeft: 40 },
+  panel: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, backgroundColor: t.colors.borderLight },
   panelValue: { fontSize: 18, lineHeight: 24, fontWeight: t.weights.strong, color: t.colors.textPrimary },
   closeBtn: { minHeight: 32, justifyContent: 'center' },
   causeRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   causeDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
-  peakRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  peakRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   peakRank: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   peakRankText: { fontSize: 13, fontWeight: t.weights.strong },
-  rowTitle: { fontSize: 15, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
-  rowSub: { fontSize: 13, color: t.colors.textSecondary },
+  rowTitle: { fontSize: 15, lineHeight: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
+  rowSub: { fontSize: 13, lineHeight: 20, color: t.colors.textSecondary },
   demoBtn: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 12, backgroundColor: t.colors.borderLight },
   demoText: { fontSize: 14, fontWeight: t.weights.strong, color: t.colors.textPrimary },
-  demoBar: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: t.colors.borderLight },
+  demoBar: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: t.colors.borderLight },
 }));

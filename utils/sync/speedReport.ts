@@ -97,12 +97,12 @@ export const METRIC_KEYS: readonly MetricKey[] = ['down', 'up', 'rtt', 'load', '
 /** [verde fino a, giallo fino a, massimo della scala, più alto è meglio] */
 type Th = [number, number, number, boolean];
 export const METRICS: Record<MetricKey, { name: string; unit: string; th: Record<SpeedView, Th>; what: string; from: Record<SpeedView, string> }> = {
-  down: { name: 'In arrivo', unit: 'Mbit/s', th: { shop: [10, 3, 30, true], away: [2, 0.5, 6, true] }, what: 'Quanti dati arrivano al secondo sul tuo dispositivo.', from: { shop: '3 secondi di pezzi da 45 KB mandati da un collega sul Wi-Fi, come una foto vera', away: 'pezzi da 20 KB mandati da un collega attraverso il cloud' } },
-  up: { name: 'In partenza', unit: 'Mbit/s', th: { shop: [10, 3, 30, true], away: [1, 0.3, 4, true] }, what: 'Quanti dati partono al secondo dal tuo dispositivo.', from: { shop: '3 secondi di pezzi da 45 KB mandati a un collega sul Wi-Fi', away: 'pezzi da 20 KB mandati a un collega attraverso il cloud' } },
-  rtt: { name: 'Risposta', unit: 'ms', th: { shop: [20, 80, 150, false], away: [300, 800, 1000, false] }, what: 'Quanto ci mette un pacchetto piccolo ad andare e tornare, a rete ferma.', from: { shop: '10 pacchetti verso il modem: il valore di mezzo', away: '12 pacchetti verso il collega attraverso il cloud: il valore di mezzo' } },
-  load: { name: 'Sotto carico', unit: 'ms', th: { shop: [30, 100, 150, false], away: [400, 900, 1000, false] }, what: 'La stessa risposta mentre passano i dati. Se sale molto, il modem mette in coda tutto e anche le modifiche aspettano.', from: { shop: 'i pacchetti piccoli mandati durante l’arrivo e la partenza', away: 'i pacchetti piccoli mandati durante l’arrivo e la partenza' } },
-  jit: { name: 'Variazione', unit: 'ms', th: { shop: [5, 20, 40, false], away: [30, 80, 120, false] }, what: 'Quanto cambia la risposta da un pacchetto all’altro. Poca variazione vuol dire una rete regolare.', from: { shop: 'la differenza media tra due pacchetti di fila, a rete ferma', away: 'la differenza media tra due pacchetti di fila' } },
-  lost: { name: 'Persi', unit: '%', th: { shop: [1, 3, 6, false], away: [1, 3, 6, false] }, what: 'Pacchetti partiti e mai tornati. L’app li rimanda da sola, ma ogni perdita costa tempo.', from: { shop: 'tutti i pacchetti della prova', away: 'tutti i pacchetti della prova' } },
+  down: { name: 'Download', unit: 'Mbit/s', th: { shop: [10, 3, 30, true], away: [2, 0.5, 6, true] }, what: 'Quanti dati riceve il tuo dispositivo al secondo, da un collega verso di te.', from: { shop: '3 secondi di pezzi da 45 KB mandati da un collega sulla rete locale, come una foto vera', away: 'pezzi da 20 KB mandati da un collega attraverso il cloud' } },
+  up: { name: 'Upload', unit: 'Mbit/s', th: { shop: [10, 3, 30, true], away: [1, 0.3, 4, true] }, what: 'Quanti dati manda il tuo dispositivo al secondo, da te verso un collega.', from: { shop: '3 secondi di pezzi da 45 KB mandati a un collega sulla rete locale', away: 'pezzi da 20 KB mandati a un collega attraverso il cloud' } },
+  rtt: { name: 'Ping', unit: 'ms', th: { shop: [20, 80, 150, false], away: [300, 800, 1000, false] }, what: 'Il tempo di andata e ritorno di un pacchetto piccolo, a rete ferma. Più è basso, prima arriva una modifica.', from: { shop: '10 pacchetti verso il modem: il valore di mezzo', away: '12 pacchetti verso il collega attraverso il cloud: il valore di mezzo' } },
+  load: { name: 'Ping sotto carico', unit: 'ms', th: { shop: [30, 100, 150, false], away: [400, 900, 1000, false] }, what: 'Il ping mentre passano download e upload. Se sale molto, il modem mette tutto in coda e anche le modifiche aspettano.', from: { shop: 'i pacchetti piccoli mandati durante download e upload', away: 'i pacchetti piccoli mandati durante download e upload' } },
+  jit: { name: 'Jitter', unit: 'ms', th: { shop: [5, 20, 40, false], away: [30, 80, 120, false] }, what: 'Quanto cambia il ping da un pacchetto all’altro. Un jitter basso vuol dire una rete regolare.', from: { shop: 'la differenza media tra due pacchetti di fila, a rete ferma', away: 'la differenza media tra due pacchetti di fila' } },
+  lost: { name: 'Pacchetti persi', unit: '%', th: { shop: [1, 3, 6, false], away: [1, 3, 6, false] }, what: 'Pacchetti partiti e mai tornati. L’app li rimanda da sola, ma ogni perdita costa tempo.', from: { shop: 'tutti i pacchetti della prova', away: 'tutti i pacchetti della prova' } },
 };
 
 export type Judge = 'good' | 'mid' | 'bad';
@@ -249,7 +249,7 @@ export function advice(o: { shop: SpeedRun | null; away: SpeedRun | null; device
   if (s && s.rtt !== null && s.load !== null && s.load > Math.max(3 * s.rtt, METRICS.load.th.shop[0])) {
     out.push({
       key: 'queue', tone: judge('load', 'shop', s.load), title: 'Il modem mette in coda mentre passano i file',
-      what: `A rete ferma risponde in ${msText(s.rtt)} ms, mentre passano i dati in ${msText(s.load)} ms. Le modifiche passano comunque davanti alle foto nell'app, ma il modem le fa aspettare.`,
+      what: `Ping a rete ferma ${msText(s.rtt)} ms, mentre passano i dati ${msText(s.load)} ms. Le modifiche passano comunque davanti alle foto nell'app, ma il modem le fa aspettare.`,
       rows: [['Risposta a rete ferma', `${msText(s.rtt)} ms`], ['Sotto carico', `${msText(s.load)} ms`]],
       go: { kind: 'node', id: 'modem', text: 'Mostra il modem sulla mappa' },
     });
@@ -257,7 +257,7 @@ export function advice(o: { shop: SpeedRun | null; away: SpeedRun | null; device
   if (s && s.rtt !== null && judge('rtt', 'shop', s.rtt) === 'good' && !out.some((a) => a.key === 'queue')) {
     out.push({
       key: 'modem', tone: 'good', title: 'Il modem va bene, non serve cambiarlo',
-      what: `Risponde in ${msText(s.rtt)} ms.${modem.std ? ` Il collegamento migliore visto è ${stdName(modem.std)}${modem.max ? ` a ${mbText(modem.max)} Mbit/s` : ''}.` : ''}`,
+      what: `Ping ${msText(s.rtt)} ms.${modem.std ? ` Il collegamento migliore visto è ${stdName(modem.std)}${modem.max ? ` a ${mbText(modem.max)} Mbit/s` : ''}.` : ''}`,
       rows: [['Risposta', `${msText(s.rtt)} ms (veloce sotto 20 ms)`], ...(modem.std ? [['Standard visto', `${stdName(modem.std)}${modem.band ? `, ${modem.band}` : ''}`] as [string, string]] : [])],
       go: { kind: 'node', id: 'modem', text: 'Mostra il modem sulla mappa' },
     });
@@ -266,9 +266,9 @@ export function advice(o: { shop: SpeedRun | null; away: SpeedRun | null; device
   if (a && a.rtt !== null) {
     const ok = judge('rtt', 'away', a.rtt) !== 'bad';
     out.push({
-      key: 'away', tone: ok ? 'good' : 'bad', title: ok ? 'Da fuori va bene per modifiche e chat' : 'Da fuori la strada è lenta',
-      what: `Una modifica arriva a chi è fuori in circa ${nf(a.rtt / 2000 + 0.05, 1)} secondi. Foto e video non passano da internet: aspettano il Wi-Fi del negozio.`,
-      rows: [['Risposta da fuori', `${msText(a.rtt)} ms (veloce sotto 300 ms)`], ['In arrivo / in partenza', `${a.down !== null ? mbText(a.down) : '—'} / ${a.up !== null ? mbText(a.up) : '—'} Mbit/s`], ['Strada', 'internet, attraverso il cloud']],
+      key: 'away', tone: ok ? 'good' : 'bad', title: ok ? 'Il cloud va bene per modifiche e chat' : 'La strada dal cloud è lenta',
+      what: `Una modifica arriva a chi è fuori in circa ${nf(a.rtt / 2000 + 0.05, 1)} secondi. Foto e video non passano dal cloud: aspettano la rete locale del negozio.`,
+      rows: [['Ping dal cloud', `${msText(a.rtt)} ms (veloce sotto 300 ms)`], ['Download / upload', `${a.down !== null ? mbText(a.down) : '—'} / ${a.up !== null ? mbText(a.up) : '—'} Mbit/s`], ['Strada', 'internet, attraverso il cloud']],
       go: { kind: 'node', id: o.away?.peer ?? 'cloud', text: 'Mostra sulla mappa' },
     });
   }

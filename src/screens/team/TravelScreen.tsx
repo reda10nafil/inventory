@@ -1,7 +1,7 @@
 // «Come viaggia ogni dato» (schermata 16, 4/12/2026 notte): la tavola «16 · Come viaggia ogni dato» approvata
 // dall'utente in Claude Design, fatta schermata. Si scelgono uno o più simboli (foto, video, modifica, chat…), partono
-// insieme dal tuo dispositivo e si vede, rallentato, chi passa prima: corsia per corsia sul Wi-Fi del negozio, oppure da
-// fuori attraverso il cloud. Tutto si tocca: i quadratini che viaggiano, le corsie, le righe della linea del tempo (che
+// insieme dal tuo dispositivo e si vede, rallentato, chi passa prima: corsia per corsia sulla rete locale del negozio,
+// oppure dal cloud (archi come linee di campo: da te al cloud al centro, poi al collega nella sua corsia). Tutto si tocca: i quadratini che viaggiano, le corsie, le righe della linea del tempo (che
 // si trascina), i pezzi di un file. È una simulazione con le regole vere del motore (`utils/sync/travelSim.ts`): il
 // Wi-Fi parte dalla tua ultima prova di velocità nel negozio, i nomi sono quelli dei colleghi collegati.
 // Disegno: Skia per la scena e la linea del tempo (le scritte sono testo dell'app sopra la tela, Skia sul web non ha
@@ -57,6 +57,29 @@ const skIcons: Partial<Record<KindKey, SkPath[]>> = {};
 const skIcon = (k: KindKey): SkPath[] => (skIcons[k] ??= IC[k].map((d) => Skia.Path.MakeFromSVGString(d)).filter((p): p is SkPath => !!p));
 
 const laneY = (l: number) => 34 + l * 34;
+// Dal cloud (4/12 notte, richiesta dell'utente): il cloud sta al centro della scena e ogni corsia diventa una linea di
+// campo, come in un magnete: da te si curva verso il cloud, lo attraversa e si riapre verso il collega nel negozio, nella
+// sua corsia. Linee in più, deboli, fra una corsia e l'altra; un'onda parte dal cloud quando un dato lo attraversa.
+const CLOUD_X = 167;
+const CLOUD_Y = 133;
+const CLOUD_R = 20;
+const laneMid = (l: number) => laneY(l) + 14;
+const quadAt = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, f: number): [number, number] => {
+  const g = 1 - f;
+  return [g * g * x0 + 2 * g * f * cx + f * f * x1, g * g * y0 + 2 * g * f * cy + f * f * y1];
+};
+/** il punto sulla linea di campo all'altezza `y` (centro del quadratino), `f` da 0 (tu) a 1 (il collega) */
+const fieldAt = (y: number, f: number): [number, number] => (f < 0.5
+  ? quadAt(62, y, 118, y, CLOUD_X, CLOUD_Y, f * 2)
+  : quadAt(CLOUD_X, CLOUD_Y, 216, y, 272, y, f * 2 - 1));
+const fieldPath = (y: number, x0 = 54, x1 = 280): SkPath => {
+  const p = Skia.Path.Make();
+  p.moveTo(x0, y); p.quadTo(118, y, CLOUD_X, CLOUD_Y); p.quadTo(216, y, x1, y);
+  return p;
+};
+const LANE_FIELDS = [0, 1, 2, 3, 4, 5].map((l) => fieldPath(laneMid(l)));
+const FAINT_FIELDS = Array.from({ length: 11 }, (_, i) => fieldPath(laneMid(0) - 6 + i * 18.4));
+const CLOUD_ICON = Skia.Path.MakeFromSVGString('M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z');
 const ALL_KINDS = TRAVEL_KINDS.filter((k) => k.kind !== 'none').map((k) => k.k);
 const STATE_COLORS = (c: string): Record<UnitState, string> => ({ 0: '#3A3A3D', 1: QUEUE, 2: c, 3: ARRIVED, 4: DONE });
 /** Mbit/s della prova vera → il Wi-Fi più vicino (scala a salti di 10) */
@@ -96,9 +119,10 @@ function Scene({ S, clock, net, det, lane, toName, slow, onTile, onLane, colors 
   const sigs: [number, number][] = [];
   const fly = (u: TravelUnit): [number, number] => {
     const f = Math.min(1, (t - u.tw) / Math.max(0.001, u.ta - u.tw));
-    const ly = laneY(u.lane) + 5;
-    return [56 + f * 200, net ? ly - Math.sin(f * Math.PI) * (ly - 4) : ly];
+    if (net) { const [x, y] = fieldAt(laneMid(u.lane), f); return [x - 11, y - 9]; }
+    return [56 + f * 200, laneY(u.lane) + 5];
   };
+  const waves: number[] = [];
   const busy = new Set<number>();
   for (let l = 0; l <= 5; l++) {
     const q: { it: TravelItem; u: TravelUnit | null; blocked: boolean }[] = [];
@@ -109,7 +133,11 @@ function Scene({ S, clock, net, det, lane, toName, slow, onTile, onLane, colors 
         if (u.lane !== l) continue;
         const st = stateOf(u, t);
         if (st === 1) q.push({ it, u, blocked: false });
-        if (st === 2) { const [x, y] = fly(u); tiles.push({ x, y, k: it.k.k, op: 1, u }); }
+        if (st === 2) {
+          const [x, y] = fly(u); tiles.push({ x, y, k: it.k.k, op: 1, u });
+          const f = (t - u.tw) / Math.max(0.001, u.ta - u.tw);
+          if (net && f > 0.46 && f < 0.82 && waves.length < 4) waves.push((f - 0.46) / 0.36);
+        }
         if (st === 1 || st === 2) busy.add(l);
       }
       const us = it.units.filter((u) => u.lane === l);
@@ -121,7 +149,7 @@ function Scene({ S, clock, net, det, lane, toName, slow, onTile, onLane, colors 
     if (q.length) {
       tiles.push({ x: 4, y: ly, k: q[0].it.k.k, op: q[0].blocked ? 0.4 : 1, u: q[0].u });
       const others = new Set(q.map((x) => x.it)).size;
-      if (q[0].blocked) badges.push({ x: 29, y: ly + 12, a: 'start', t: 'Wi-Fi', c: RED });
+      if (q[0].blocked) badges.push({ x: 29, y: ly + 12, a: 'start', t: 'attesa', c: RED });
       else if (q.length > 1 || others > 1) badges.push({ x: 29, y: ly + 12, a: 'start', t: `×${q.length}`, c: QUEUE });
     }
     arrived.slice(-2).forEach((g, i) => tiles.push({ x: 288 + (arrived.length > 1 ? i * 23 : 0), y: ly, k: g.it.k.k, op: 1, u: null }));
@@ -131,7 +159,7 @@ function Scene({ S, clock, net, det, lane, toName, slow, onTile, onLane, colors 
     if (stateOf(u, t) !== 2) continue;
     const f = Math.min(1, (t - u.tw) / Math.max(0.001, u.ta - u.tw));
     const ly = laneY(0) + 14;
-    sigs.push([60 + f * 210, net ? ly - Math.sin(f * Math.PI) * (ly - 4) : ly]);
+    sigs.push(net ? fieldAt(ly, f) : [60 + f * 210, ly]);
   }
   if (sigs.length) busy.add(0);
   const hit = useRef<SceneTile[]>([]);
@@ -159,9 +187,26 @@ function Scene({ S, clock, net, det, lane, toName, slow, onTile, onLane, colors 
             <RoundedRect x={0.5} y={26.5} width={49} height={215} r={12} color={colors.boxLine} style="stroke" strokeWidth={1} />
             <RoundedRect x={284.5} y={26.5} width={49} height={215} r={12} color={colors.box} />
             <RoundedRect x={284.5} y={26.5} width={49} height={215} r={12} color={colors.boxLine} style="stroke" strokeWidth={1} />
-            {net && <RoundedRect x={137.5} y={2.5} width={59} height={19} r={10} color="#1E2A3A" />}
-            {net && <RoundedRect x={137.5} y={2.5} width={59} height={19} r={10} color={ARRIVED} style="stroke" strokeWidth={1} />}
-            {TRAVEL_LANES.map(([l]) => {
+            {net && FAINT_FIELDS.map((p, i) => <Path key={`f${i}`} path={p} style="stroke" strokeWidth={1} color={ARRIVED} opacity={0.12} />)}
+            {net && <RoundedRect x={54} y={laneY(5) + 8} width={70} height={12} r={6} color={colors.lane} opacity={0.6} />}
+            {net && TRAVEL_LANES.filter(([l]) => l !== 5).map(([l]) => {
+              const on = lane === l || busy.has(l);
+              return (
+                <Group key={`n${l}`}>
+                  <Path path={LANE_FIELDS[l]} style="stroke" strokeWidth={12} strokeCap="round" color={colors.lane} />
+                  {on && <Path path={LANE_FIELDS[l]} style="stroke" strokeWidth={1.5} color={lane === l ? colors.gold : ARRIVED} opacity={lane === l ? 1 : 0.7} />}
+                </Group>
+              );
+            })}
+            {net && waves.map((p, i) => <Circle key={`w${i}`} cx={CLOUD_X} cy={CLOUD_Y} r={CLOUD_R + p * 44} color={ARRIVED} style="stroke" strokeWidth={1.5} opacity={(1 - p) * 0.55} />)}
+            {net && <Circle cx={CLOUD_X} cy={CLOUD_Y} r={CLOUD_R} color="#16202C" />}
+            {net && <Circle cx={CLOUD_X} cy={CLOUD_Y} r={CLOUD_R} color={ARRIVED} style="stroke" strokeWidth={1.5} />}
+            {net && CLOUD_ICON && (
+              <Group transform={[{ translateX: CLOUD_X - 13.2 }, { translateY: CLOUD_Y - 14.5 }, { scale: 1.1 }]}>
+                <Path path={CLOUD_ICON} style="stroke" strokeWidth={1.6} strokeJoin="round" color={ARRIVED} />
+              </Group>
+            )}
+            {!net && TRAVEL_LANES.map(([l]) => {
               const on = lane === l || busy.has(l);
               return (
                 <Group key={l}>
@@ -183,12 +228,12 @@ function Scene({ S, clock, net, det, lane, toName, slow, onTile, onLane, colors 
           </Group>
         </Canvas>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Text style={[sc.label, { left: 0, width: 50 * s, top: 6 * s, color: colors.sub }]}>Tu</Text>
+          <Text style={[sc.label, { left: 0, width: 50 * s, top: 6 * s, color: colors.sub }]} numberOfLines={1}>{net ? 'Tu, fuori' : 'Tu'}</Text>
           <Text style={[sc.label, { left: 280 * s, width: 54 * s, top: 6 * s, color: colors.sub }]} numberOfLines={1}>{toName}</Text>
-          {net && <Text style={[sc.label, { left: 137 * s, width: 60 * s, top: 5 * s, color: ARRIVED, fontSize: 10 }]}>cloud</Text>}
+          {net && <Text style={[sc.label, { left: (CLOUD_X - 30) * s, width: 60 * s, top: (CLOUD_Y + CLOUD_R + 3) * s, color: ARRIVED, fontSize: 10 }]}>cloud</Text>}
           {TRAVEL_LANES.map(([l, n]) => {
             const on = lane === l || busy.has(l);
-            return <Text key={l} style={[sc.lane, { left: 62 * s, top: (laneY(l) + 2) * s, color: on ? colors.text : colors.muted }]} numberOfLines={1}>{`${l} · ${n.toLowerCase()}${l === 5 && net ? ': non da fuori' : ''}`}</Text>;
+            return <Text key={l} style={[sc.lane, { left: 58 * s, top: (net ? laneY(l) - 2 : laneY(l) + 2) * s, color: on ? colors.text : colors.muted }]} numberOfLines={1}>{`${l} · ${n.toLowerCase()}${l === 5 && net ? ': non passa dal cloud' : ''}`}</Text>;
           })}
           {badges.map((b, i) => (
             <Text key={i} style={[sc.badge, { top: (b.y - 9) * s, color: b.c }, b.a === 'start' ? { left: b.x * s } : { right: (SCENE_W - b.x) * s }]}>{b.t}</Text>
@@ -259,7 +304,7 @@ function Timeline({ S, clock, det, onPick, onSeek, colors }: {
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {ticks.map((v) => <Text key={v} style={[tl.tick, { left: X(v) * s - 20, top: (H - 12) * s, color: colors.sub }]}>{v >= 1000 ? `${v / 1000} s` : `${v} ms`}</Text>)}
         {S.items.map((it, i) => {
-          const note = it.blocked ? 'aspetta il Wi-Fi del negozio: da fuori foto e video non passano' : X(it.tx1) < 250 ? fmtMs(it.tx1) : '';
+          const note = it.blocked ? 'aspetta la rete locale: foto e video non passano dal cloud' : X(it.tx1) < 250 ? fmtMs(it.tx1) : '';
           const x = it.blocked ? 34 : Math.min(300, X(it.tx1) + 4);
           return note ? <Text key={it.k.k} style={[tl.note, { left: x * s, top: (i * 28 + 6) * s, color: colors.sub }]} numberOfLines={1}>{note}</Text> : null;
         })}
@@ -370,10 +415,10 @@ export default function TravelScreen() {
   const cnt = (v: UnitState) => states.filter((x) => x === v).length;
   let state: string;
   let stateColor = t.colors.textSecondary;
-  if (it.blocked) { state = 'Aspetta il Wi-Fi del negozio'; stateColor = RED; }
+  if (it.blocked) { state = 'Aspetta la rete locale del negozio'; stateColor = RED; }
   else if (cnt(4) === states.length) { state = `Scritto dal collega${isFile ? `, tutti i ${states.length} pezzi` : ''}`; stateColor = DONE; }
-  else if (isFile) state = `${cnt(4)} scritti, ${cnt(3)} arrivati, ${cnt(2)} sul Wi-Fi, ${cnt(1)} in coda, ${cnt(0)} da leggere`;
-  else state = ['Non ancora partito', `In coda nella corsia ${k.lane}`, 'Sul Wi-Fi', 'Arrivato, il collega lo apre', 'Scritto dal collega'][states[0]];
+  else if (isFile) state = `${cnt(4)} scritti, ${cnt(3)} arrivati, ${cnt(2)} in viaggio, ${cnt(1)} in coda, ${cnt(0)} da leggere`;
+  else state = ['Non ancora partito', `In coda nella corsia ${k.lane}`, net ? 'In viaggio nel cloud' : 'In viaggio sulla rete locale', 'Arrivato, il collega lo apre', 'Scritto dal collega'][states[0]];
   const u0 = it.units[0];
   const stp: [string, number, number][] = [];
   if (!it.blocked) {
@@ -382,14 +427,14 @@ export default function TravelScreen() {
       stp.push([`Letto dal tuo dispositivo e tagliato in ${it.units.length} pezzi`, it.st, last.ready]);
       stp.push(['Ogni pezzo chiuso con la chiave del team', it.st, it.tw0]);
       stp.push([`In coda nella corsia 5, al massimo ${TRAVEL_WINDOW} pezzi`, it.st, last.tw]);
-      stp.push([net ? 'Da internet' : 'Sul Wi-Fi del negozio', it.tw0, it.ta1]);
+      stp.push([net ? 'Attraverso il cloud' : 'Sulla rete locale', it.tw0, it.ta1]);
       stp.push(['Il collega scrive ogni pezzo al suo posto', it.ta1, it.tx1]);
       stp.push(['Conferma: il file è tutto', it.tx1, it.done]);
     } else {
       stp.push(['Fatto sul tuo dispositivo', it.st, it.st + 0.6]);
       stp.push(['Chiuso con la chiave del team', it.st + 0.6, u0.ready]);
       stp.push([`In coda nella corsia ${k.lane}`, u0.ready, u0.tw]);
-      stp.push([net ? 'Da internet, attraverso il cloud' : 'Sul Wi-Fi del negozio', u0.tw, u0.ta]);
+      stp.push([net ? 'Da te al cloud, poi al collega' : 'Sulla rete locale', u0.tw, u0.ta]);
       stp.push([k.show ?? 'Il collega lo vede', u0.ta, u0.tx]);
     }
   }
@@ -398,7 +443,7 @@ export default function TravelScreen() {
     ['Corsia', `${k.lane} · ${TRAVEL_LANES[k.lane][1]}`],
   ];
   if (!it.blocked) {
-    rows.push(['Partito da te', `a ${fmtMs(it.st)}`], ['Primo sul Wi-Fi', `a ${fmtMs(it.tw0)}`], ['Scritto dal collega', `a ${fmtMs(it.tx1)}`]);
+    rows.push(['Partito da te', `a ${fmtMs(it.st)}`], [net ? 'Partito verso il cloud' : 'Partito sulla rete locale', `a ${fmtMs(it.tw0)}`], ['Scritto dal collega', `a ${fmtMs(it.tx1)}`]);
     rows.push(['Ha aspettato in coda', isFile ? `${fmtMs(it.wait / it.units.length)} a pezzo, in media` : fmtMs(u0.wait)]);
     rows.push(isFile ? ['Ha lasciato passare', `${it.letPass} buste e ${it.sigPass} segnali`] : ['Davanti aveva', u0.behind ? whoUnit(u0.behind) : 'niente: è partito subito']);
   }
@@ -410,30 +455,30 @@ export default function TravelScreen() {
   const sc5 = STATE_COLORS(kc);
   const cu = cell !== null && it.units[cell] ? it.units[cell] : null;
   const cellTxt = cu
-    ? `Pezzo ${cu.j + 1} di ${n}: ${['da leggere', 'in coda', 'sul Wi-Fi', 'arrivato', 'scritto'][stateOf(cu, tNow)]}. Byte da ${(cu.j * TRAVEL_CHUNK).toLocaleString('it-IT')} a ${(cu.j * TRAVEL_CHUNK + cu.size - TRAVEL_SEAL - 1).toLocaleString('it-IT')}. In coda a ${fmtMs(cu.ready)}, sul Wi-Fi a ${fmtMs(cu.tw)} per ${fmtMs(cu.dur)}, scritto a ${fmtMs(cu.tx)}${cu.wait > 0.05 ? `, dopo ${fmtMs(cu.wait)} di attesa${cu.behind ? ` dietro ${whoUnit(cu.behind)}` : ''}` : ''}.`
-    : 'Grigio da leggere, giallo in coda, colore del dato sul Wi-Fi, azzurro arrivato, verde scritto.';
+    ? `Pezzo ${cu.j + 1} di ${n}: ${['da leggere', 'in coda', 'in viaggio', 'arrivato', 'scritto'][stateOf(cu, tNow)]}. Byte da ${(cu.j * TRAVEL_CHUNK).toLocaleString('it-IT')} a ${(cu.j * TRAVEL_CHUNK + cu.size - TRAVEL_SEAL - 1).toLocaleString('it-IT')}. In coda a ${fmtMs(cu.ready)}, sul Wi-Fi a ${fmtMs(cu.tw)} per ${fmtMs(cu.dur)}, scritto a ${fmtMs(cu.tx)}${cu.wait > 0.05 ? `, dopo ${fmtMs(cu.wait)} di attesa${cu.behind ? ` dietro ${whoUnit(cu.behind)}` : ''}` : ''}.`
+    : 'Grigio da leggere, giallo in coda, colore del dato in viaggio, azzurro arrivato, verde scritto.';
   const more = isFile
-    ? (net ? 'Foto e video passano solo sul Wi-Fi del negozio: partono quando torni.' : 'Quando c’è tutto il collega conferma: da quel momento può darlo anche agli altri.')
-    : (net ? 'Da fuori la busta passa da internet, attraverso il cloud.' : 'Se la busta si perde, il giro di recupero la rimanda.')
+    ? (net ? 'Foto e video passano solo sulla rete locale del negozio: partono quando torni.' : 'Quando c’è tutto il collega conferma: da quel momento può darlo anche agli altri.')
+    : (net ? 'La busta va da te al cloud e dal cloud al collega, nella sua corsia.' : 'Se la busta si perde, il giro di recupero la rimanda.')
       + (k.k === 'auto' ? ' L’automazione stessa viaggia solo quando la crei o la cambi.' : '') + (k.k === 'chat' ? ' Se il collega non si raggiunge, un altro collega fa da ponte.' : '');
 
   // ------------------------------------------------ insieme e corsie
   const together = S.items.map((x) => {
     let s: string;
-    if (x.blocked) s = `${x.k.n}: da fuori non parte, aspetta il Wi-Fi del negozio.`;
+    if (x.blocked) s = `${x.k.n}: dal cloud non parte, aspetta la rete locale del negozio.`;
     else if (x.k.kind === 'file') s = `${x.k.n}: ${x.units.length} pezzi, finiti a ${fmtMs(x.tx1)}. Nel frattempo ha lasciato passare ${x.letPass} buste e ${x.sigPass} segnali.`;
     else { const u = x.units[0]; s = `${x.k.n}: pronta a ${fmtMs(u.ready)}, ${u.wait > 0.01 ? `ha aspettato ${fmtMs(u.wait)} dietro ${whoUnit(u.behind)}` : 'partita subito'}, scritta a ${fmtMs(u.tx)}.`; }
     return { k: x.k.k, s };
   });
   const rule = net
-    ? 'Da fuori ogni busta va fino al cloud e da lì al collega: circa 0,2 secondi. Foto e video restano sul tuo dispositivo finché non torni sul Wi-Fi del negozio.'
-    : `Passa prima la corsia col numero più basso. Un pezzo già sul Wi-Fi finisce il suo viaggio: chi arriva dopo aspetta al massimo un pezzo, ${fmtMs((TRAVEL_CHUNK + TRAVEL_SEAL) / S.R)} con questo Wi-Fi.`;
+    ? 'Dal cloud ogni busta fa un arco: da te sale al cloud, poi riparte verso il collega nella stessa corsia. Circa 0,2 secondi. Foto e video restano sul tuo dispositivo finché non torni sulla rete locale.'
+    : `Passa prima la corsia col numero più basso. Un pezzo già in viaggio finisce il suo viaggio: chi arriva dopo aspetta al massimo un pezzo, ${fmtMs((TRAVEL_CHUNK + TRAVEL_SEAL) / S.R)} con questo Wi-Fi.`;
   const sigsFlying = S.ctl.filter((u) => stateOf(u, tNow) === 2).length;
   const laneList = TRAVEL_LANES.map(([l, name, v]) => {
     let q = 0; let f = 0;
     for (const x of S.items) for (const u of x.units) { if (u.lane !== l) continue; const st = stateOf(u, tNow); if (st === 1) q++; if (st === 2) f++; }
     if (l === 0) f = sigsFlying;
-    const now = l === 1 ? 'vuota' : q || f ? [q ? `${q} in coda` : '', f ? `${f} sul Wi-Fi` : ''].filter(Boolean).join(' · ') : 'libera';
+    const now = l === 1 ? 'vuota' : q || f ? [q ? `${q} in coda` : '', f ? `${f} in viaggio` : ''].filter(Boolean).join(' · ') : 'libera';
     return { l, name, v, now, busy: l !== 1 && (q || f) > 0 };
   });
   const names2 = sel.map((x) => kindOf(x).n);
@@ -515,10 +560,10 @@ export default function TravelScreen() {
           </View>
           <Seg label="Rallenta" opts={TRAVEL_SLOW.map((v) => ({ t: `${v}×`, on: slow === v, go: () => setSlow(v) }))} />
           <Seg label="Wi-Fi" opts={TRAVEL_WIFI.map((w) => ({ t: w.t, on: wifi === w && !net, go: () => { setWifi(w); setNet(false); setOn(true); } }))} />
-          <Seg label="Strada" opts={[{ t: 'Wi-Fi del negozio', on: !net, go: () => { setNet(false); setOn(true); } }, { t: 'Da fuori', on: net, go: () => { setNet(true); setOn(true); } }]} />
+          <Seg label="Strada" opts={[{ t: 'Rete locale', on: !net, go: () => { setNet(false); setOn(true); } }, { t: 'Cloud', on: net, go: () => { setNet(true); setOn(true); } }]} />
           <Text style={styles.hint}>
             {measured !== null
-              ? `La tua ultima prova nel negozio: ${measured.toFixed(0)} Mbit/s, vicino al Wi-Fi «${nearestWifi(measured).t}» (${wifiMbit(nearestWifi(measured)).toFixed(0)} Mbit/s).`
+              ? `La tua ultima prova della rete locale: ${measured.toFixed(0)} Mbit/s, vicino al Wi-Fi «${nearestWifi(measured).t}» (${wifiMbit(nearestWifi(measured)).toFixed(0)} Mbit/s).`
               : `Wi-Fi «buono» ${wifiMbit(TRAVEL_WIFI[0]).toFixed(0)}, «medio» ${wifiMbit(TRAVEL_WIFI[1]).toFixed(0)}, «scarso» ${wifiMbit(TRAVEL_WIFI[2]).toFixed(1).replace('.', ',')} Mbit/s. Fai la prova di velocità per partire dal tuo.`}
           </Text>
         </View>
@@ -532,7 +577,7 @@ export default function TravelScreen() {
             colors={{ grid: t.colors.borderLight, text: t.colors.textPrimary, sub: t.colors.textMuted, cursor: t.colors.textPrimary, gold }} />
           <View style={styles.legend}>
             <Text style={styles.legendText}><Text style={{ color: QUEUE }}>■</Text> in coda</Text>
-            <Text style={styles.legendText}><Text style={{ color: t.colors.textSecondary }}>■</Text> sul Wi-Fi (colore del dato)</Text>
+            <Text style={styles.legendText}><Text style={{ color: t.colors.textSecondary }}>■</Text> in viaggio (colore del dato)</Text>
             <Text style={styles.legendText}><Text style={{ color: DONE }}>■</Text> scritto dal collega</Text>
             <Text style={styles.legendText}>scala a salti di 10</Text>
           </View>

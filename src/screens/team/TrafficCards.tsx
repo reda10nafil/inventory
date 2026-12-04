@@ -9,7 +9,6 @@
 // tratti lunghi; i tratti sono in `utils/sync/netRanges.ts`. Nessun numero inventato: dove non c'è misura, «—».
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Text } from '../../../components/ui/Text';
 import { cardSurface } from '../../../components/ui/surfaces';
@@ -110,7 +109,7 @@ export function TrafficFlowCard({ net, peaks, now, nameOf }: { net: NetTraffic; 
         <Text style={styles.axis}>{frozen ? 'fermo sul momento scelto' : 'adesso'}</Text>
       </View>
       {p ? (
-        <Animated.View entering={FadeIn.duration(180)} style={[styles.panel, { borderColor: vol[volumeOf(longRange ? p.peak : p.bps)] }]}>
+        <View style={[styles.panel, { borderColor: vol[volumeOf(longRange ? p.peak : p.bps)] }]}>
           <View style={styles.rowBetween}>
             <Text style={styles.rowTitle}>{pointTime(range, p.t)}</Text>
             <Pressable onPress={() => pick(null)} hitSlop={10} accessibilityRole="button"><Text style={styles.link}>Riprendi</Text></Pressable>
@@ -123,7 +122,7 @@ export function TrafficFlowCard({ net, peaks, now, nameOf }: { net: NetTraffic; 
               <Text style={styles.note}>{`${VOLUME_NAMES[volumeOf(longRange ? p.peak : p.bps)]}. È passato: ${whatPassed(p.k, per)}.`}</Text>
             </>
           ) : <Text style={styles.note}>Nessuna misura: l'app era chiusa o la rete del team spenta.</Text>}
-        </Animated.View>
+        </View>
       ) : (
         <Text style={styles.hint}>{longRange ? 'Ogni punto è il secondo più carico del tratto. Tocca o trascina per vedere un momento.' : 'Byte al secondo su questo telefono. Tocca o trascina per vedere un momento.'}</Text>
       )}
@@ -133,23 +132,23 @@ export function TrafficFlowCard({ net, peaks, now, nameOf }: { net: NetTraffic; 
         const d = doneOf(e);
         const size = e.total && e.state === 'live' ? `${bytesText(e.bytes)} di ${bytesText(e.total)}` : bytesText(e.bytes);
         return (
-          <Animated.View key={e.id} layout={LinearTransition} entering={FadeIn} style={styles.event}>
+          <View key={e.id} style={styles.event}>
             <View style={[styles.eventIcon, { backgroundColor: vol.track }]}>
               <AppIcon name={KIND_ICON[e.kind]} size={16} color={vol.text} />
             </View>
-            <View style={{ flex: 1, gap: 3 }}>
+            <View style={{ flex: 1, gap: 4 }}>
               <View style={styles.rowBetween}>
                 <Text style={styles.eventTitle} numberOfLines={1}>{eventTitle(e, nameOf)}</Text>
                 <Text style={styles.axis}>{e.state === 'live' ? 'in corso' : hms(e.end ?? e.last)}</Text>
               </View>
-              <Text style={styles.hint}>{`${size} · ${e.via === 'net' ? 'internet' : 'Wi-Fi'}${e.state === 'stopped' ? ' · interrotto' : ''}`}</Text>
+              <Text style={styles.hint}>{`${size} · ${e.via === 'net' ? 'cloud' : 'rete locale'}${e.state === 'stopped' ? ' · interrotto' : ''}`}</Text>
               {e.state === 'live' && d !== null && (
                 <View style={[styles.bar, { backgroundColor: vol.track }]}>
                   <View style={[styles.barFill, { width: `${Math.round(d * 100)}%`, backgroundColor: vol.light }]} />
                 </View>
               )}
             </View>
-          </Animated.View>
+          </View>
         );
       })}
     </View>
@@ -203,12 +202,12 @@ export function TransfersCard({ net, now, nameOf }: { net: NetTraffic; now: numb
           {train.map((x) => {
             const dur = ((x.end ?? x.last) - x.start) / 1000;
             return (
-              <Animated.View key={x.id} layout={LinearTransition} style={styles.trainRow}>
+              <View key={x.id} style={styles.trainRow}>
                 <Text style={styles.axis}>{hms(x.start)}</Text>
                 <AppIcon name={KIND_ICON[x.kind]} size={14} color={vol.text} />
                 <Text style={[styles.note, { flex: 1 }]} numberOfLines={1}>{eventTitle(x, nameOf)}</Text>
                 <Text style={styles.axis}>{`${bytesText(x.total ?? x.bytes)}${x.state === 'live' ? ' · in corso' : dur >= 1 ? ` · ${secsText(dur)}` : ''}`}</Text>
-              </Animated.View>
+              </View>
             );
           })}
         </View>
@@ -261,7 +260,7 @@ export function LayersCard({ net, now }: { net: NetTraffic; now: number }) {
         const base = p ? [p] : secs;
         const tot = p ? LAYERS.reduce((a, k) => a + p.k[k], 0) : all;
         return (
-          <Animated.View entering={FadeIn.duration(180)} style={[styles.panel, { borderColor: p ? vol[volumeOf(p.bps)] : vol.track }]}>
+          <View style={[styles.panel, { borderColor: p ? vol[volumeOf(p.bps)] : vol.track }]}>
             <View style={styles.rowBetween}>
               <Text style={styles.rowTitle}>{p ? hms(p.t) : 'Negli ultimi 2 minuti'}</Text>
               {p && <Pressable onPress={() => pick(null)} hitSlop={10} accessibilityRole="button"><Text style={styles.link}>Riprendi</Text></Pressable>}
@@ -270,18 +269,18 @@ export function LayersCard({ net, now }: { net: NetTraffic; now: number }) {
               const v = base.reduce((a, s) => a + s.k[k], 0);
               const share = v / tot;
               return (
-                <View key={k} style={{ gap: 3 }}>
+                <View key={k} style={{ gap: 4 }}>
                   <View style={styles.rowBetween}>
                     <Text style={styles.note}>{NET_KIND_NAMES[k]}</Text>
                     <Text style={styles.note}>{`${p ? speed(v) : bytesText(v)} · ${Math.round(share * 100)}%`}</Text>
                   </View>
                   <View style={[styles.bar, { backgroundColor: vol.track }]}>
-                    <Animated.View layout={LinearTransition} style={[styles.barFill, { width: `${Math.round(share * 100)}%`, backgroundColor: kc[k] }]} />
+                    <View style={[styles.barFill, { width: `${Math.round(share * 100)}%`, backgroundColor: kc[k] }]} />
                   </View>
                 </View>
               );
             })}
-          </Animated.View>
+          </View>
         );
       })()}
     </View>
@@ -293,13 +292,13 @@ const useStyles = makeStyles((t) => ({
   cardTitle: { fontSize: 17, lineHeight: 22, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
   badge: { fontSize: 13, fontWeight: t.weights.strong },
   note: { fontSize: 14, lineHeight: 20, color: t.colors.textSecondary, flexShrink: 1 },
-  hint: { fontSize: 12.5, lineHeight: 17, color: t.colors.textMuted, flexShrink: 1 },
-  axis: { fontSize: 11.5, color: t.colors.textMuted },
+  hint: { fontSize: 12, lineHeight: 16, color: t.colors.textMuted, flexShrink: 1 },
+  axis: { fontSize: 11, lineHeight: 16, color: t.colors.textMuted, fontVariant: ['tabular-nums'] },
   link: { fontSize: 13, fontWeight: t.weights.strong, color: t.colors.textPrimary, textDecorationLine: 'underline' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   rowTitle: { fontSize: 15, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
   pills: { gap: 6, paddingVertical: 2 },
-  pill: { paddingHorizontal: 12, minHeight: 32, justifyContent: 'center', borderRadius: 999, backgroundColor: t.colors.borderLight },
+  pill: { paddingHorizontal: 12, minHeight: 32, justifyContent: 'center', borderRadius: 8, backgroundColor: t.colors.borderLight },
   pillOn: { backgroundColor: t.colors.textPrimary },
   pillText: { fontSize: 13, fontWeight: t.weights.strong, color: t.colors.textPrimary },
   pillTextOn: { color: t.colors.background },
@@ -315,6 +314,6 @@ const useStyles = makeStyles((t) => ({
   ringPct: { fontSize: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary },
   trainRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 34, borderRadius: 999, borderWidth: 1 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 32, borderRadius: 8, borderWidth: 1 },
   chipDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
 }));

@@ -1,8 +1,8 @@
 // Prova di velocità 13 (4/12/2026 notte): la tavola «13 · Prova: tachimetro» approvata dall'utente in Claude Design,
 // fatta schermata. Tutto si tocca e si muove: il tachimetro segue la prova dal vivo, il grafico della velocità si
 // trascina, sulla mappa i puntini fanno la strada della fase in corso, ogni barra, numero e riga apre il suo perché.
-// - Nel negozio: modem, poi pezzi in arrivo e in partenza con un collega sul Wi-Fi (non usa internet).
-// - Da fuori: la strada di un collega fuori dal negozio, attraverso il cloud; circa 120 KB, solo dopo la conferma.
+// - Rete locale: ping al modem, poi download e upload con un collega sul Wi-Fi del negozio (non usa internet).
+// - Cloud: la strada attraverso il cloud (come per un collega fuori dal negozio); circa 120 KB, solo dopo la conferma.
 // Logica pura in `utils/sync/speedRun.ts` (la prova) e `utils/sync/speedReport.ts` (soglie, potenza del modem,
 // consigli). Grafici: Skia (tachimetro, mappa, barre) e Victory Native XL (velocità nel tempo); sul web la schermata
 // intera si apre dopo Skia (`SpeedTestScreenHost.web.tsx`). Dove non c'è misura si scrive «—», mai numeri inventati;
@@ -12,7 +12,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Canvas, Circle, DashPathEffect, Group, Line as SkLine, Path, RoundedRect, Skia, rect, vec, type SkPath } from '@shopify/react-native-skia';
-import Animated, { Easing, FadeIn, LinearTransition, runOnJS, useAnimatedReaction, useDerivedValue, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+import { Easing, runOnJS, useAnimatedReaction, useDerivedValue, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import { CartesianChart, Line, useChartPressState, type ChartBounds } from 'victory-native';
 import { useLocalSearchParams, useRouter } from '../../navigation/compat';
 import { AppIcon } from '../../../components/ui/AppIcon';
@@ -329,7 +329,10 @@ export default function SpeedTestScreen() {
   const nameOf = (id: string) => (demo ? (id === 'demo-a' ? 'dispositivo di Anna' : 'PC di Marco') : `dispositivo di ${team?.members[id]?.name ?? 'un collega'}`);
   const short = (id: string) => (demo ? (id === 'demo-a' ? 'Anna' : 'Marco') : team?.members[id]?.name ?? 'Collega');
   const lanPeers = demo ? [{ id: 'demo-a', rtt: 9.1 }] : peers.filter((p) => p.route === 'lan').map((p) => ({ id: p.id, rtt: p.rttLan }));
-  const netPeers = demo ? [{ id: 'demo-m', rtt: 190 }] : peers.filter((p) => p.route === 'net').map((p) => ({ id: p.id, rtt: p.rttNet }));
+  // Cloud: chi si raggiunge da internet adesso, anche se è sul Wi-Fi del negozio (4/12 notte: prima solo chi era fuori,
+  // e con tutti nel negozio la prova dal cloud non partiva). Prima chi è fuori, poi chi ha internet acceso.
+  const netPeers = demo ? [{ id: 'demo-m', rtt: 190 }] : [...peers.filter((p) => p.route === 'net'), ...peers.filter((p) => p.route !== 'net' && p.net)]
+    .map((p) => ({ id: p.id, rtt: p.rttNet }));
   const devices: DevRow[] = demo ? DEMO_DEVS : [
     ...(me ? [{ id: 'me', name: 'Il tuo dispositivo', me: true, link: me }] : []),
     ...peers.filter((p) => p.route === 'lan').map((p) => ({ id: p.id, name: nameOf(p.id), me: false, link: linkOfWire(p.stats?.wl) })).filter((d): d is DevRow => !!d.link),
@@ -364,7 +367,7 @@ export default function SpeedTestScreen() {
         return next;
       });
       setHistSel(null);
-      logEvent('team', `prova di velocità ${v === 'shop' ? 'nel negozio' : 'da fuori'}${peer ? ` con ${peer.slice(0, 8)}` : ''}: ${METRIC_KEYS.map((k) => `${k} ${run.m[k] ?? '—'}`).join(', ')}${run.modem ? `, modem ${run.modem}` : ''}`);
+      logEvent('team', `prova di velocità ${v === 'shop' ? 'rete locale' : 'cloud'}${peer ? ` con ${peer.slice(0, 8)}` : ''}: ${METRIC_KEYS.map((k) => `${k} ${run.m[k] ?? '—'}`).join(', ')}${run.modem ? `, modem ${run.modem}` : ''}`);
     } finally {
       if (!cancelled.current) setLive(null);
     }
@@ -381,18 +384,18 @@ export default function SpeedTestScreen() {
   const lastPast = hist[view].length ? hist[view][hist[view].length - (isLive || !R ? 1 : 2)] : undefined;
 
   let val = 0; let unit = ''; let big = '—';
-  if (!has) { unit = shop ? 'tocca «Prova nel negozio»' : 'prova da fuori non ancora fatta'; }
+  if (!has) { unit = shop ? 'tocca «Prova la rete locale»' : 'prova dal cloud non ancora fatta'; }
   else if (isLive && live && (live.phase === 1 || live.phase === 2)) {
     const ph = phases[live.phase];
     const s = speedSeries(R.samples.filter((x) => x.dn === (live.phase === 1)), ph.a, live.t);
     val = s.length ? s[s.length - 1].v : 0;
-    big = val > 0 ? mbText(val) : '…'; unit = live.phase === 1 ? 'Mbit/s in arrivo' : 'Mbit/s in partenza';
+    big = val > 0 ? mbText(val) : '…'; unit = live.phase === 1 ? 'Mbit/s in download' : 'Mbit/s in upload';
   } else if (isLive) { big = '…'; unit = ''; }
-  else { val = R.m.down ?? 0; big = R.m.down !== null ? mbText(R.m.down) : '—'; unit = R.m.down !== null ? 'Mbit/s in arrivo' : (R.peer ? 'in arrivo non misurato' : 'nessun collega sul Wi-Fi per la velocità'); }
-  const phaseText = isLive ? live!.label : has ? `Prova finita · ${shop ? 'nel negozio' : 'da fuori'}` : shop ? '' : 'Tocca «Prova da fuori»';
+  else { val = R.m.down ?? 0; big = R.m.down !== null ? mbText(R.m.down) : '—'; unit = R.m.down !== null ? 'Mbit/s in download' : (R.peer ? 'download non misurato' : 'nessun collega sulla rete locale'); }
+  const phaseText = isLive ? live!.label : has ? `Prova finita · ${shop ? 'rete locale' : 'cloud'}` : shop ? '' : 'Tocca «Prova dal cloud»';
   const steps = [0, 1, 2].map((k) => {
     const f = !has ? 0 : !isLive ? 1 : live!.phase > k ? 1 : live!.phase === k ? Math.min(1, (live!.t - (phases[k]?.a ?? 0)) / planMs[k]) : 0;
-    return { f, t: phases[k]?.short ?? [SPEED_PLANS[view].ping.short, 'In arrivo', 'In partenza'][k], on: f > 0 && f < 1 };
+    return { f, t: phases[k]?.short ?? [SPEED_PLANS[view].ping.short, 'Download', 'Upload'][k], on: f > 0 && f < 1 };
   });
   const M = R?.m;
   const tiles = METRIC_KEYS.map((k) => {
@@ -405,12 +408,12 @@ export default function SpeedTestScreen() {
     const sc = (x: number) => Math.max(0, Math.min(97, (x / top) * 100));
     return { D, v, g: hi ? sc(m) : sc(g), a: hi ? sc(g) - sc(m) : sc(m) - sc(g), hi, mark: v === null ? null : sc(v), th0: g };
   })() : null;
-  const meaning = !has ? (shop ? '' : 'La prova da fuori misura la strada di chi lavora fuori dal negozio, attraverso il cloud.')
+  const meaning = !has ? (shop ? '' : 'La prova dal cloud misura la strada che fanno modifiche e chat quando passano da internet, come per chi lavora fuori dal negozio.')
     : shop ? (isLive ? 'Durante la prova l’app continua a funzionare: le modifiche passano davanti.'
-      : R.m.down ? `Un video da 7 MB arriva in circa ${nf(transferSecs(VIDEO, R.m.down) ?? 0, 0)} secondi; una foto in ${(transferSecs(PHOTO, R.m.down) ?? 0) < 1 ? 'meno di 1' : `circa ${nf(transferSecs(PHOTO, R.m.down) ?? 0, 0)}`}.` : '')
+      : R.m.down ? `Un video da 7 MB si scarica in circa ${nf(transferSecs(VIDEO, R.m.down) ?? 0, 0)} secondi; una foto in ${(transferSecs(PHOTO, R.m.down) ?? 0) < 1 ? 'meno di 1' : `circa ${nf(transferSecs(PHOTO, R.m.down) ?? 0, 0)}`}.` : '')
       : isLive ? 'La prova passa da internet, attraverso il cloud.'
-        : R.m.rtt !== null ? `Una modifica arriva a chi è fuori in circa ${nf(R.m.rtt / 2000 + 0.05, 1)} secondi. Foto e video non passano da internet.` : '';
-  const runTxt = isLive ? `Prova in corso… ${Math.round((steps.reduce((a, s) => a + s.f, 0) / 3) * 100)} %` : shop ? (has ? 'Rifai la prova nel negozio' : 'Prova nel negozio') : has ? 'Rifai la prova da fuori' : 'Prova da fuori';
+        : R.m.rtt !== null ? `Dal cloud una modifica arriva in circa ${nf(R.m.rtt / 2000 + 0.05, 1)} secondi. Foto e video non passano dal cloud.` : '';
+  const runTxt = isLive ? `Prova in corso… ${Math.round((steps.reduce((a, s) => a + s.f, 0) / 3) * 100)} %` : shop ? (has ? 'Rifai la prova della rete locale' : 'Prova la rete locale') : has ? 'Rifai la prova dal cloud' : 'Prova dal cloud';
   const awayPeer = netPeers[0]?.id;
 
   // velocità nel tempo
@@ -447,11 +450,11 @@ export default function SpeedTestScreen() {
   const routeOk = route && route.every((k) => mapNodes.some((n) => n.k === k)) ? route : null;
   const ndRows = (): { title: string; sub: string; rows: [string, string][] } => {
     const meDev = devices.find((d) => d.me);
-    if (node === 'tu') return { title: 'Il tuo dispositivo', sub: meDev ? `Collegato al modem sui ${bandOfFreq(meDev.link.freq) ?? '—'}.` : 'Il collegamento Wi-Fi non si legge su questo dispositivo.', rows: meDev ? [['Collegato a', `${linkNow(meDev.link) != null ? mbText(linkNow(meDev.link)!) : '—'} Mbit/s`], ['Standard', `${stdName(meDev.link.std) ?? '—'}${bandOfFreq(meDev.link.freq) ? `, ${bandOfFreq(meDev.link.freq)}` : ''}`], ['Segnale', meDev.link.signal != null ? `${meDev.link.signal} %` : '—'], ['Risposta del modem', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—']] : [] };
-    if (node === 'modem') return { title: 'Il modem del negozio', sub: 'Tutto quello che passa sul Wi-Fi del negozio passa da qui. Standard e velocità li leggono i dispositivi dal loro collegamento.', rows: [['Standard', modem.std ? `${stdName(modem.std)} (${stdCode(modem.std)})` : '—'], ['Massimo visto', modem.max ? `${mbText(modem.max)} Mbit/s${modem.band ? `, ${modem.band}` : ''}` : '—'], ...(Object.entries(modem.byBand).map(([b, v]) => [`Massimo sui ${b}`, `${mbText(v as number)} Mbit/s`] as [string, string])), ['Risposta', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—'], ...(shopRun?.modem ? [['Indirizzo', shopRun.modem] as [string, string]] : [])] };
-    if (node === 'lan' && lanDev) return { title: cap(lanDev.name), sub: `È sui ${bandOfFreq(lanDev.link.freq) ?? '—'}${bandOfFreq(lanDev.link.freq) === '2,4 GHz' ? ', la banda più lenta: per questo i file con lui vanno più piano.' : '.'}`, rows: [['Collegato a', `${lanLink != null ? mbText(lanLink) : '—'} Mbit/s${wi && cand?.id === lanDev.id ? ' (stima sui 5 GHz)' : ''}`], ['Standard', `${stdName(lanDev.link.std) ?? '—'}${bandOfFreq(lanDev.link.freq) ? `, ${bandOfFreq(lanDev.link.freq)}` : ''}`], ['Segnale', lanDev.link.signal != null ? `${lanDev.link.signal} %` : '—'], ['Risposta', lanPeers[0]?.rtt != null ? `${msText(lanPeers[0].rtt!)} ms` : '—'], ['Sa fare', stdName(Math.max(0, ...lanDev.link.can)) ?? '—']] };
-    if (node === 'cloud') return { title: 'Il cloud', sub: 'Il server dove passano modifiche e chat quando un collega è fuori dal negozio. Foto e video non passano da qui.', rows: [['Che cosa passa', 'modifiche, prodotti, spostamenti, chat'], ['Prova da fuori', awayRun ? whenText(awayRun.when) : 'non fatta oggi']] };
-    if (node === 'net' && netId) return { title: cap(nameOf(netId)), sub: 'Lavora fuori dal negozio: arriva da internet, attraverso il cloud.', rows: [['Risposta', awayRun?.m.rtt != null ? `${msText(awayRun.m.rtt)} ms (veloce sotto 300 ms)` : netPeers[0]?.rtt != null ? `${msText(netPeers[0].rtt!)} ms` : '—'], ['In arrivo / in partenza', awayRun ? `${awayRun.m.down != null ? mbText(awayRun.m.down) : '—'} / ${awayRun.m.up != null ? mbText(awayRun.m.up) : '—'} Mbit/s` : '— (fai la prova da fuori)'], ['Foto e video', 'solo quando torna sul Wi-Fi del negozio']] };
+    if (node === 'tu') return { title: 'Il tuo dispositivo', sub: meDev ? `Collegato al modem sui ${bandOfFreq(meDev.link.freq) ?? '—'}.` : 'Il collegamento Wi-Fi non si legge su questo dispositivo.', rows: meDev ? [['Collegato a', `${linkNow(meDev.link) != null ? mbText(linkNow(meDev.link)!) : '—'} Mbit/s`], ['Standard', `${stdName(meDev.link.std) ?? '—'}${bandOfFreq(meDev.link.freq) ? `, ${bandOfFreq(meDev.link.freq)}` : ''}`], ['Segnale', meDev.link.signal != null ? `${meDev.link.signal} %` : '—'], ['Ping al modem', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—']] : [] };
+    if (node === 'modem') return { title: 'Il modem del negozio', sub: 'Tutto quello che passa sulla rete locale del negozio passa da qui. Standard e velocità li leggono i dispositivi dal loro collegamento.', rows: [['Standard', modem.std ? `${stdName(modem.std)} (${stdCode(modem.std)})` : '—'], ['Massimo visto', modem.max ? `${mbText(modem.max)} Mbit/s${modem.band ? `, ${modem.band}` : ''}` : '—'], ...(Object.entries(modem.byBand).map(([b, v]) => [`Massimo sui ${b}`, `${mbText(v as number)} Mbit/s`] as [string, string])), ['Ping', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—'], ...(shopRun?.modem ? [['Indirizzo', shopRun.modem] as [string, string]] : [])] };
+    if (node === 'lan' && lanDev) return { title: cap(lanDev.name), sub: `È sui ${bandOfFreq(lanDev.link.freq) ?? '—'}${bandOfFreq(lanDev.link.freq) === '2,4 GHz' ? ', la banda più lenta: per questo i file con lui vanno più piano.' : '.'}`, rows: [['Collegato a', `${lanLink != null ? mbText(lanLink) : '—'} Mbit/s${wi && cand?.id === lanDev.id ? ' (stima sui 5 GHz)' : ''}`], ['Standard', `${stdName(lanDev.link.std) ?? '—'}${bandOfFreq(lanDev.link.freq) ? `, ${bandOfFreq(lanDev.link.freq)}` : ''}`], ['Segnale', lanDev.link.signal != null ? `${lanDev.link.signal} %` : '—'], ['Ping', lanPeers[0]?.rtt != null ? `${msText(lanPeers[0].rtt!)} ms` : '—'], ['Sa fare', stdName(Math.max(0, ...lanDev.link.can)) ?? '—']] };
+    if (node === 'cloud') return { title: 'Il cloud', sub: 'Il server dove passano modifiche e chat quando la rete locale non basta, per esempio con un collega fuori dal negozio. Foto e video non passano da qui.', rows: [['Che cosa passa', 'modifiche, prodotti, spostamenti, chat'], ['Prova dal cloud', awayRun ? whenText(awayRun.when) : 'non fatta oggi']] };
+    if (node === 'net' && netId) return { title: cap(nameOf(netId)), sub: 'Raggiunto da internet, attraverso il cloud.', rows: [['Ping', awayRun?.m.rtt != null ? `${msText(awayRun.m.rtt)} ms (veloce sotto 300 ms)` : netPeers[0]?.rtt != null ? `${msText(netPeers[0].rtt!)} ms` : '—'], ['Download / upload', awayRun ? `${awayRun.m.down != null ? mbText(awayRun.m.down) : '—'} / ${awayRun.m.up != null ? mbText(awayRun.m.up) : '—'} Mbit/s` : '— (fai la prova dal cloud)'], ['Foto e video', 'solo sulla rete locale del negozio']] };
     return { title: 'Nessuno qui', sub: '', rows: [] };
   };
   const nd = ndRows();
@@ -462,8 +465,8 @@ export default function SpeedTestScreen() {
   const thr = METRICS.rtt.th[view];
   const pkBars = (R?.packets ?? []).map((p) => ({ h: p.rtt === null ? 1 : PY(p.rtt), c: p.rtt === null ? tone.bad : p.rtt <= thr[0] ? tone.good : p.rtt <= thr[1] ? tone.mid : tone.bad, op: p.rtt === null ? 0.45 : 1 }));
   const pkSel = pk !== null ? R?.packets[pk] : undefined;
-  const pkTxt = pkSel && R ? `Pacchetto ${pk! + 1} di ${R.packets.length} · ${pkSel.phase === 0 ? 'a rete ferma' : pkSel.phase === 1 ? 'durante l’arrivo' : 'durante la partenza'} · partito a ${secText(pkSel.at)}. ${pkSel.rtt === null ? 'Perso: non è tornato in tempo.' : `Tornato dopo ${msText(pkSel.rtt)} ms${pkSel.rtt > thr[0] ? ', più lento: in quel momento la rete era piena.' : '.'}`}`
-    : has ? `Tocca una barra per leggere il suo pacchetto.${R.m.rtt != null ? ` A rete ferma la risposta è ${msText(R.m.rtt)} ms` : ''}${R.m.load != null ? `; mentre passano i dati ${R.m.load > (R.m.rtt ?? 0) ? 'sale a' : 'resta'} ${msText(R.m.load)} ms.` : '.'}` : 'Le barre compaiono durante la prova.';
+  const pkTxt = pkSel && R ? `Pacchetto ${pk! + 1} di ${R.packets.length} · ${pkSel.phase === 0 ? 'a rete ferma' : pkSel.phase === 1 ? 'durante il download' : 'durante l’upload'} · partito a ${secText(pkSel.at)}. ${pkSel.rtt === null ? 'Perso: non è tornato in tempo.' : `Tornato dopo ${msText(pkSel.rtt)} ms${pkSel.rtt > thr[0] ? ', più lento: in quel momento la rete era piena.' : '.'}`}`
+    : has ? `Tocca una barra per leggere il suo pacchetto.${R.m.rtt != null ? ` A rete ferma il ping è ${msText(R.m.rtt)} ms` : ''}${R.m.load != null ? `; durante download e upload ${R.m.load > (R.m.rtt ?? 0) ? 'sale a' : 'resta'} ${msText(R.m.load)} ms.` : '.'}` : 'Le barre compaiono durante la prova.';
 
   // potenza del modem
   const PWP = (v: number) => Math.max(2, Math.min(100, (Math.log10(Math.max(10, v) / 10) / 3) * 100));
@@ -484,9 +487,9 @@ export default function SpeedTestScreen() {
 
   // colleghi
   const mates = [
-    { k: 'me', name: 'Tu', sub: 'Wi-Fi del negozio', v: shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—', w: 'dal modem', c: tone.good, rows: [['Strada', 'Wi-Fi del negozio'], ['Risposta del modem', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—'], ['In arrivo / in partenza', shopRun ? `${shopRun.m.down != null ? mbText(shopRun.m.down) : '—'} / ${shopRun.m.up != null ? mbText(shopRun.m.up) : '—'} Mbit/s` : '—']] as [string, string][], pass: [1, 1, 1, 1], via: null as SpeedView | null },
-    ...lanPeers.map((p) => ({ k: p.id, name: cap(nameOf(p.id)), sub: 'Wi-Fi del negozio', v: p.rtt != null ? `${msText(p.rtt)} ms` : '—', w: p.rtt != null && p.rtt <= 20 ? 'veloce' : 'lento', c: p.rtt != null && p.rtt <= 20 ? tone.good : tone.mid, rows: [['Strada', `Wi-Fi del negozio${bandOfFreq(devices.find((d) => d.id === p.id)?.link.freq) ? `, ${bandOfFreq(devices.find((d) => d.id === p.id)?.link.freq)}` : ''}`], ['Risposta', p.rtt != null ? `${msText(p.rtt)} ms` : '—'], ['Video da 7 MB', shopRun?.peer === p.id && shopRun.m.down ? `circa ${nf(transferSecs(VIDEO, shopRun.m.down) ?? 0, 0)} s` : '—']] as [string, string][], pass: [1, 1, 1, 1], via: 'shop' as SpeedView })),
-    ...netPeers.map((p) => ({ k: p.id, name: cap(nameOf(p.id)), sub: 'fuori, internet', v: p.rtt != null ? `${msText(p.rtt)} ms` : '—', w: p.rtt != null && p.rtt <= 300 ? 'veloce per modifiche e chat' : 'lento', c: BLUE, rows: [['Strada', 'internet, attraverso il cloud'], ['Risposta', p.rtt != null ? `${msText(p.rtt)} ms` : '—'], ['In arrivo / in partenza', awayRun?.peer === p.id ? `${awayRun.m.down != null ? mbText(awayRun.m.down) : '—'} / ${awayRun.m.up != null ? mbText(awayRun.m.up) : '—'} Mbit/s` : 'non misurato oggi'], ['Ultima prova', awayRun?.peer === p.id ? whenText(awayRun.when) : hist.away.length ? whenText(hist.away[hist.away.length - 1].when) : 'mai']] as [string, string][], pass: [1, 1, 0, 0], via: 'away' as SpeedView })),
+    { k: 'me', name: 'Tu', sub: 'rete locale', v: shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—', w: 'dal modem', c: tone.good, rows: [['Strada', 'rete locale del negozio'], ['Ping al modem', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—'], ['Download / upload', shopRun ? `${shopRun.m.down != null ? mbText(shopRun.m.down) : '—'} / ${shopRun.m.up != null ? mbText(shopRun.m.up) : '—'} Mbit/s` : '—']] as [string, string][], pass: [1, 1, 1, 1], via: null as SpeedView | null },
+    ...lanPeers.map((p) => ({ k: p.id, name: cap(nameOf(p.id)), sub: 'rete locale', v: p.rtt != null ? `${msText(p.rtt)} ms` : '—', w: p.rtt != null && p.rtt <= 20 ? 'veloce' : 'lento', c: p.rtt != null && p.rtt <= 20 ? tone.good : tone.mid, rows: [['Strada', `rete locale${bandOfFreq(devices.find((d) => d.id === p.id)?.link.freq) ? `, ${bandOfFreq(devices.find((d) => d.id === p.id)?.link.freq)}` : ''}`], ['Ping', p.rtt != null ? `${msText(p.rtt)} ms` : '—'], ['Video da 7 MB', shopRun?.peer === p.id && shopRun.m.down ? `circa ${nf(transferSecs(VIDEO, shopRun.m.down) ?? 0, 0)} s` : '—']] as [string, string][], pass: [1, 1, 1, 1], via: 'shop' as SpeedView })),
+    ...netPeers.map((p) => ({ k: p.id, name: cap(nameOf(p.id)), sub: 'dal cloud', v: p.rtt != null ? `${msText(p.rtt)} ms` : '—', w: p.rtt != null && p.rtt <= 300 ? 'veloce per modifiche e chat' : 'lento', c: BLUE, rows: [['Strada', 'internet, attraverso il cloud'], ['Ping', p.rtt != null ? `${msText(p.rtt)} ms` : '—'], ['Download / upload', awayRun?.peer === p.id ? `${awayRun.m.down != null ? mbText(awayRun.m.down) : '—'} / ${awayRun.m.up != null ? mbText(awayRun.m.up) : '—'} Mbit/s` : 'non misurato oggi'], ['Ultima prova', awayRun?.peer === p.id ? whenText(awayRun.when) : hist.away.length ? whenText(hist.away[hist.away.length - 1].when) : 'mai']] as [string, string][], pass: [1, 1, 0, 0], via: 'away' as SpeedView })),
   ];
 
   // storico (in arrivo, delle ultime prove su questa strada)
@@ -525,7 +528,7 @@ export default function SpeedTestScreen() {
       <Backdrop />
       {header}
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.lead}>Il Wi-Fi del negozio, il modem, i dispositivi e chi lavora da fuori. Tocca ogni numero, punto o riga per saperne di più.</Text>
+        <Text style={styles.lead}>Due strade: la rete locale del negozio (Wi-Fi e modem) e il cloud, da internet. Tocca un numero, un punto o una riga per i dettagli.</Text>
         {demo && <Text style={styles.hint}>Dati simulati (solo nella versione di sviluppo).</Text>}
 
         <View style={[styles.card, styles.hero]} testID="velocita-tachimetro">
@@ -533,16 +536,16 @@ export default function SpeedTestScreen() {
             {(['shop', 'away'] as SpeedView[]).map((k) => (
               <Pressable key={k} onPress={() => { setView(k); setPk(null); setSp(null); if (k === 'away' && !runs.away && !live) setAsk(awayPeer ?? ''); }}
                 style={[styles.tab, view === k && styles.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: view === k }}>
-                <Text style={[styles.tabText, view === k && styles.tabTextOn]}>{k === 'shop' ? 'Nel negozio' : 'Da fuori'}</Text>
+                <Text style={[styles.tabText, view === k && styles.tabTextOn]}>{k === 'shop' ? 'Rete locale' : 'Cloud'}</Text>
               </Pressable>
             ))}
           </View>
           <Gauge value={val} color={accent} track={t.colors.borderLight} textColor={t.colors.textPrimary} sub={t.colors.textMuted} big={big} unit={unit} phase={phaseText} />
           <View style={styles.steps}>
             {steps.map((s, i) => (
-              <View key={i} style={{ flex: 1, gap: 3 }}>
+              <View key={i} style={{ flex: 1, gap: 4 }}>
                 <View style={[styles.stepTrack, { backgroundColor: t.colors.borderLight }]}>
-                  <Animated.View layout={LinearTransition.duration(150)} style={{ width: `${Math.round(s.f * 100)}%`, height: 4, backgroundColor: accent }} />
+                  <View style={{ width: `${Math.round(s.f * 100)}%`, height: 4, backgroundColor: accent }} />
                 </View>
                 <Text style={[styles.stepText, s.on && { color: t.colors.textPrimary }]}>{s.t}</Text>
               </View>
@@ -550,16 +553,16 @@ export default function SpeedTestScreen() {
           </View>
 
           {ask !== null && (
-            <Animated.View entering={FadeIn} style={[styles.ask, { borderColor: BLUE }]}>
-              <Text style={styles.askTitle}>Fare la prova da fuori?</Text>
+            <View style={[styles.ask, { borderColor: BLUE }]}>
+              <Text style={styles.askTitle}>Fare la prova dal cloud?</Text>
               <Text style={styles.note}>{ask || awayPeer
-                ? `Questa prova passa da internet e usa circa ${Math.round(AWAY_BYTES / 1000)} KB con ${withArticle(nameOf(ask || awayPeer!))}. Nel negozio la prova non usa internet.`
-                : 'Adesso nessun collega è fuori dal negozio: la prova da fuori si fa con chi lavora da internet.'}</Text>
+                ? `Passa da internet e usa circa ${Math.round(AWAY_BYTES / 1000)} KB di dati con ${withArticle(nameOf(ask || awayPeer!))}. La prova della rete locale non usa internet.`
+                : 'Adesso nessun collega è raggiungibile dal cloud: serve internet acceso su tutti e due i dispositivi.'}</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Pressable onPress={() => setAsk(null)} style={[styles.btn, styles.btnGhost]} accessibilityRole="button"><Text style={styles.btnGhostText}>Non ora</Text></Pressable>
                 {(ask || awayPeer) ? <Pressable onPress={() => void start('away', ask || awayPeer)} style={[styles.btn, { backgroundColor: BLUE }]} accessibilityRole="button"><Text style={styles.btnText}>Sì, prova</Text></Pressable> : null}
               </View>
-            </Animated.View>
+            </View>
           )}
 
           <View style={styles.tiles}>
@@ -573,9 +576,9 @@ export default function SpeedTestScreen() {
             ))}
           </View>
           {td && (
-            <Animated.View entering={FadeIn.duration(160)} style={styles.panel}>
+            <View style={styles.panel}>
               <View style={styles.kv}>
-                <Text style={styles.panelTitle}>{`${td.D.name}, ${shop ? 'nel negozio' : 'da fuori'}`}</Text>
+                <Text style={styles.panelTitle}>{`${td.D.name}, ${shop ? 'rete locale' : 'cloud'}`}</Text>
                 <Text style={[styles.panelValue, { color: td.v === null ? t.colors.textMuted : tone[judge(tile!, view, td.v)] }]}>{td.v === null ? 'in attesa' : `${metricText(tile!, td.v)} ${td.D.unit}`}</Text>
               </View>
               <Text style={styles.note}>{td.D.what}</Text>
@@ -583,32 +586,32 @@ export default function SpeedTestScreen() {
                 <View style={{ width: `${td.g}%`, backgroundColor: (td.hi ? tone.bad : tone.good) + '66' }} />
                 <View style={{ width: `${td.a}%`, backgroundColor: tone.mid + '66' }} />
                 <View style={{ flex: 1, backgroundColor: (td.hi ? tone.good : tone.bad) + '66' }} />
-                {td.mark !== null && <Animated.View layout={LinearTransition} style={[styles.thMark, { left: `${td.mark}%`, backgroundColor: t.colors.textPrimary }]} />}
+                {td.mark !== null && <View style={[styles.thMark, { left: `${td.mark}%`, backgroundColor: t.colors.textPrimary }]} />}
               </View>
               <View style={styles.kv}><Text style={styles.small}>{`0 ${td.D.unit}`}</Text><Text style={styles.small}>{`verde ${td.hi ? 'da' : 'fino a'} ${metricText(tile!, td.th0)} ${td.D.unit}`}</Text></View>
               <Text style={styles.hint}>{`Nasce da: ${td.D.from[view]}.`}</Text>
               <Row k="Prova di prima" v={lastPast?.m[tile!] != null ? `${metricText(tile!, lastPast.m[tile!]!)} ${td.D.unit}, ${whenText(lastPast.when)}` : 'nessuna'} />
-            </Animated.View>
+            </View>
           )}
           {meaning ? <Text style={[styles.note, { textAlign: 'center' }]}>{meaning}</Text> : null}
           <Pressable onPress={() => (live ? undefined : shop ? void start('shop') : setAsk(awayPeer ?? ''))} disabled={!!live}
             style={[styles.run, { backgroundColor: accent, opacity: live && !isLive ? 0.5 : 1 }]} accessibilityRole="button" testID="velocita-avvia">
             <Text style={[styles.runText, shop && { color: t.colors.onAccent ?? '#0B0B0C' }]}>{runTxt}</Text>
           </Pressable>
-          <Text style={[styles.small, { textAlign: 'center' }]}>{shop ? (lanPeers.length ? 'Nel negozio la prova resta sul Wi-Fi: non usa internet.' : 'Nessun collega sul Wi-Fi adesso: si misura solo il modem.') : `Da fuori: circa ${Math.round(AWAY_BYTES / 1000)} KB per collega, solo dopo la tua conferma.`}</Text>
+          <Text style={[styles.small, { textAlign: 'center' }]}>{shop ? (lanPeers.length ? 'La prova resta sulla rete locale: non usa internet.' : 'Nessun collega sulla rete locale adesso: si misura solo il ping del modem.') : `Circa ${Math.round(AWAY_BYTES / 1000)} KB di internet, solo dopo la tua conferma.`}</Text>
         </View>
 
         <View style={styles.card} testID="velocita-tempo">
-          <View style={styles.kv}><Text style={styles.cardTitle}>La velocità, secondo per secondo</Text><Text style={styles.small}>trascina il dito</Text></View>
+          <View style={styles.kv}><Text style={styles.cardTitle}>Download e upload, secondo per secondo</Text><Text style={styles.small}>trascina il dito</Text></View>
           <SpeedChart pts={spPts} end={spEnd} top={spTop} colors={{ down: gold, up: BLUE, grid: t.colors.borderLight, text: t.colors.textMuted }} onPick={setSp} />
           {spSel ? (
             <View style={styles.tip}>
-              <Text style={styles.small}>{`a ${secText(spSel.x)} dall’inizio dei dati`}</Text>
-              <Text style={styles.tipV}>{`${mbText(spSel.d ?? spSel.u ?? 0)} Mbit/s ${spSel.d !== null ? 'in arrivo' : 'in partenza'}`}</Text>
-              <Text style={styles.small}>{spPacket ? `risposta in quel momento: ${msText(spPacket.rtt!)} ms` : shop && (spSel.d ?? spSel.u) ? `un pezzo da 45 KB ogni ${msText((45_000 * 8) / ((spSel.d ?? spSel.u ?? 1) * 1e6) * 1000)} ms` : ''}</Text>
+              <Text style={styles.small}>{`a ${secText(spSel.x)} dall’inizio del download`}</Text>
+              <Text style={styles.tipV}>{`${mbText(spSel.d ?? spSel.u ?? 0)} Mbit/s in ${spSel.d !== null ? 'download' : 'upload'}`}</Text>
+              <Text style={styles.small}>{spPacket ? `ping in quel momento: ${msText(spPacket.rtt!)} ms` : shop && (spSel.d ?? spSel.u) ? `un pezzo da 45 KB ogni ${msText((45_000 * 8) / ((spSel.d ?? spSel.u ?? 1) * 1e6) * 1000)} ms` : ''}</Text>
             </View>
           ) : null}
-          <View style={styles.legend}><Text style={styles.small}><Text style={{ color: gold }}>● </Text>in arrivo</Text><Text style={styles.small}><Text style={{ color: BLUE }}>● </Text>in partenza</Text></View>
+          <View style={styles.legend}><Text style={styles.small}><Text style={{ color: gold }}>● </Text>download, verso di te</Text><Text style={styles.small}><Text style={{ color: BLUE }}>● </Text>upload, da te</Text></View>
         </View>
 
         <View style={styles.card} testID="velocita-mappa">
@@ -623,9 +626,9 @@ export default function SpeedTestScreen() {
         </View>
 
         <View style={styles.card} testID="velocita-pacchetti">
-          <Text style={styles.cardTitle}>Andata e ritorno, pacchetto per pacchetto</Text>
+          <Text style={styles.cardTitle}>Ping, pacchetto per pacchetto</Text>
           <Bars bars={pkBars} height={100} selected={pk} onPick={setPk} grid={(shop ? [1, 10, 100] : [10, 100, 1000]).map((v) => ({ f: PY(v), t: String(v) }))}
-            gridColor={t.colors.borderLight} textColor={t.colors.textMuted} label="Un pacchetto per barra, l’altezza è il tempo di andata e ritorno" />
+            gridColor={t.colors.borderLight} textColor={t.colors.textMuted} label="Un pacchetto per barra, l’altezza è il ping" />
           {R && phases.length === 3 && (
             <View style={[styles.kv, { paddingLeft: 30 }]}>{phases.map((p) => <Text key={p.key} style={styles.small}>{p.short}</Text>)}</View>
           )}
@@ -655,7 +658,7 @@ export default function SpeedTestScreen() {
                   <Text style={styles.pwName} numberOfLines={2}>{p.t}</Text>
                   <View style={styles.pwTrack}>
                     {p.ghost ? <View style={[styles.pwGhost, { width: `${PWP(p.ghost)}%`, borderColor: tone.mid }]} /> : null}
-                    <Animated.View layout={LinearTransition.duration(450)} style={[styles.pwFill, { width: `${PWP(p.v)}%`, backgroundColor: p.c }]} />
+                    <View style={[styles.pwFill, { width: `${PWP(p.v)}%`, backgroundColor: p.c }]} />
                     {modem.max ? <View style={[styles.pwMax, { left: `${PWP(modem.max)}%`, backgroundColor: gold }]} /> : null}
                   </View>
                   <Text style={styles.pwV}>{p.v ? mbText(p.v) : '—'}</Text>
@@ -673,7 +676,7 @@ export default function SpeedTestScreen() {
           {cand && candGuess ? (
             <Pressable onPress={() => { setWi(!wi); setPw(cand.id); }} style={[styles.toggle, { borderColor: wi ? gold : 'transparent' }]} accessibilityRole="switch" accessibilityState={{ checked: wi }}>
               <View style={[styles.switchTrack, { backgroundColor: wi ? gold : t.colors.textMuted + '66' }]}>
-                <Animated.View layout={LinearTransition.duration(200)} style={[styles.switchKnob, { left: wi ? 19 : 3 }]} />
+                <View style={[styles.switchKnob, { left: wi ? 19 : 3 }]} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.toggleTitle}>{`E se ${cand.me ? 'il tuo dispositivo passa' : `${cand.name.replace(/^dispositivo di /, '')} passa`} ai 5 GHz?`}</Text>
@@ -684,38 +687,38 @@ export default function SpeedTestScreen() {
         </View>
 
         <View style={styles.card} testID="velocita-dispositivi">
-          <View style={styles.kv}><Text style={styles.cardTitle}>I dispositivi sul Wi-Fi</Text><Text style={styles.small}>tocca per i dettagli</Text></View>
+          <View style={styles.kv}><Text style={styles.cardTitle}>I dispositivi sulla rete locale</Text><Text style={styles.small}>tocca per i dettagli</Text></View>
           {devices.length === 0 && <Text style={styles.note}>Nessun collegamento Wi-Fi letto: sul computer e con l'app di prima non si vede.</Text>}
           {devices.map((d) => {
             const v = linkShown(d) ?? 0; const w = modem.max ? Math.max(3, (v / modem.max) * 100) : 0; const open = devOpen === d.id;
             const c = w > 60 ? tone.good : w > 20 ? tone.mid : tone.bad;
             const sig = signals.current.get(d.id) ?? [];
             return (
-              <Animated.View key={d.id} layout={LinearTransition} style={[styles.dev, { borderColor: open ? gold : 'transparent' }]}>
+              <View key={d.id} style={[styles.dev, { borderColor: open ? gold : 'transparent' }]}>
                 <Pressable onPress={() => setDevOpen(open ? null : d.id)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ gap: 6 }}>
                   <View style={styles.kv}>
                     <Text style={[styles.rowTitle, { flex: 1 }]}>{d.me ? 'Il tuo dispositivo' : cap(d.name)}</Text>
                     <Text style={styles.v}>{v ? `${mbText(v)} Mbit/s` : '—'}</Text>
                     <AppIcon name={open ? 'expand-less' : 'expand-more'} size={18} color={t.colors.textMuted} />
                   </View>
-                  <View style={[styles.devTrack, { backgroundColor: t.colors.borderLight }]}><Animated.View layout={LinearTransition.duration(450)} style={{ width: `${w}%`, height: 10, borderRadius: 5, backgroundColor: c }} /></View>
+                  <View style={[styles.devTrack, { backgroundColor: t.colors.borderLight }]}><View style={{ width: `${w}%`, height: 10, borderRadius: 5, backgroundColor: c }} /></View>
                   <View style={styles.kv}>
                     <Text style={styles.small}>{wi && cand?.id === d.id ? `${stdName(Math.max(0, ...d.link.can)) ?? 'Wi-Fi 5'} · 5 GHz · stima` : `${stdName(d.link.std) ?? '—'} · ${bandOfFreq(d.link.freq) ?? '—'} · segnale ${d.link.signal ?? '—'} %`}</Text>
                     <Text style={styles.small}>{modem.max && v ? `${Math.round((v / modem.max) * 100)} % del modem` : ''}</Text>
                   </View>
                 </Pressable>
                 {open && (
-                  <Animated.View entering={FadeIn} style={styles.devOpen}>
-                    <Text style={styles.small}>SEGNALE NEGLI ULTIMI 10 MINUTI</Text>
+                  <View style={styles.devOpen}>
+                    <Text style={styles.small}>Segnale negli ultimi 10 minuti</Text>
                     {sig.length > 1 ? <Spark values={sig} color={c} grid={t.colors.borderLight} /> : <Text style={styles.hint}>Si riempie mentre la schermata resta aperta.</Text>}
                     <Row k="Collegato al modem a" v={v ? `${mbText(v)} Mbit/s` : '—'} />
                     <Row k="Banda e standard" v={`${bandOfFreq(d.link.freq) ?? '—'}, ${stdName(d.link.std) ?? '—'}`} />
                     <Row k="Il dispositivo sa fare" v={stdName(Math.max(0, ...d.link.can)) ?? '—'} />
                     <Row k="Segnale, ora" v={d.link.signal != null ? `${d.link.signal} %` : '—'} />
                     <Pressable onPress={() => setNode(d.me ? 'tu' : d.id === lanId ? 'lan' : 'modem')} style={[styles.btnSmall]} accessibilityRole="button"><Text style={styles.btnSmallText}>Mostra sulla mappa</Text></Pressable>
-                  </Animated.View>
+                  </View>
                 )}
-              </Animated.View>
+              </View>
             );
           })}
         </View>
@@ -725,18 +728,18 @@ export default function SpeedTestScreen() {
           {mates.map((m) => {
             const open = mate === m.k;
             return (
-              <Animated.View key={m.k} layout={LinearTransition} style={[styles.dev, { borderColor: open ? gold : 'transparent' }]}>
+              <View key={m.k} style={[styles.dev, { borderColor: open ? gold : 'transparent' }]}>
                 <Pressable onPress={() => setMate(open ? null : m.k)} style={styles.mateRow} accessibilityRole="button" accessibilityState={{ expanded: open }}>
                   <View style={[styles.dot, { backgroundColor: m.c }]} />
                   <View style={{ flex: 1 }}><Text style={styles.rowTitle}>{m.name}</Text><Text style={styles.small}>{m.sub}</Text></View>
                   <View style={{ alignItems: 'flex-end' }}><Text style={styles.v}>{m.v}</Text><Text style={[styles.small, { color: m.c }]}>{m.w}</Text></View>
                 </Pressable>
                 {open && (
-                  <Animated.View entering={FadeIn} style={styles.devOpen}>
+                  <View style={styles.devOpen}>
                     {m.rows.map(([k, v]) => <Row key={k} k={k} v={v} />)}
                     <View style={styles.chips}>
                       {['modifiche', 'chat', 'foto', 'video'].map((x, i) => (
-                        <Text key={x} style={[styles.chip, { backgroundColor: (m.pass[i] ? tone.good : tone.bad) + '22', color: m.pass[i] ? tone.good : tone.bad }]}>{`${m.pass[i] ? '✓' : '✕'} ${x}`}</Text>
+                        <Text key={x} style={[styles.chip, { backgroundColor: (m.pass[i] ? tone.good : tone.bad) + '22', color: m.pass[i] ? tone.good : tone.bad }]}>{`${x}: ${m.pass[i] ? 'sì' : 'no'}`}</Text>
                       ))}
                     </View>
                     {m.via && !live ? (
@@ -744,24 +747,24 @@ export default function SpeedTestScreen() {
                         <Text style={[styles.btnSmallText, { color: BLUE }]}>Prova solo con lui</Text>
                       </Pressable>
                     ) : null}
-                  </Animated.View>
+                  </View>
                 )}
-              </Animated.View>
+              </View>
             );
           })}
         </View>
 
         <View style={styles.card} testID="velocita-storico">
           <View style={styles.kv}><Text style={styles.cardTitle}>Le prove di prima</Text><Text style={styles.small}>tocca una barra</Text></View>
-          {H.length === 0 ? <Text style={styles.note}>{`Ancora nessuna prova ${shop ? 'nel negozio' : 'da fuori'}: si tengono le ultime 8.`}</Text> : (
+          {H.length === 0 ? <Text style={styles.note}>{`Ancora nessuna prova ${shop ? 'della rete locale' : 'dal cloud'}: si tengono le ultime 8.`}</Text> : (
             <>
               <Bars bars={H.map((h, i) => ({ h: (h.m.down ?? 0) / hTop, c: i === hSel ? gold : (h.m.down ?? 0) < (shop ? 8 : 1) ? tone.mid + '8c' : gold + '4d' }))} height={92} left={0}
-                selected={null} onPick={setHistSel} gridColor={t.colors.borderLight} textColor={t.colors.textMuted} label="Velocità in arrivo nelle ultime prove" />
+                selected={null} onPick={setHistSel} gridColor={t.colors.borderLight} textColor={t.colors.textMuted} label="Download nelle ultime prove" />
               <View style={styles.kv}>{H.map((h, i) => <Text key={i} style={[styles.small, { flex: 1, textAlign: 'center' }]}>{`${h.m.down != null ? mbText(h.m.down) : '—'}\n${i === H.length - 1 && !histSel ? 'ora' : dayShort(h.when)}`}</Text>)}</View>
               {hs && (
                 <View style={styles.panel}>
                   <Text style={styles.panelTitle}>{hSel === H.length - 1 ? 'L’ultima prova' : `Prova di ${whenText(hs.when)}`}</Text>
-                  {([['down', 'In arrivo', 'Mbit/s', false], ['up', 'In partenza', 'Mbit/s', false], ['rtt', shop ? 'Risposta del modem' : 'Risposta', 'ms', true]] as [MetricKey, string, string, boolean][]).map(([k, label, u, low]) => {
+                  {([['down', 'Download', 'Mbit/s', false], ['up', 'Upload', 'Mbit/s', false], ['rtt', shop ? 'Ping al modem' : 'Ping', 'ms', true]] as [MetricKey, string, string, boolean][]).map(([k, label, u, low]) => {
                     const x = hSel === H.length - 1 ? { d: '', c: '' } : dd(hs.m[k], hNow.m[k], low);
                     return <View key={k} style={styles.kv}><Text style={styles.k}>{label}</Text><Text style={styles.v}>{`${hs.m[k] != null ? metricText(k, hs.m[k]!) : '—'} ${u} `}<Text style={{ color: x.c }}>{x.d}</Text></Text></View>;
                   })}
@@ -774,25 +777,25 @@ export default function SpeedTestScreen() {
 
         <View style={styles.card} testID="velocita-consigli">
           <View style={styles.kv}><Text style={styles.cardTitle}>Consigli</Text><Text style={styles.small}>tocca per vedere da dove nasce</Text></View>
-          {advs.length === 0 && <Text style={styles.note}>I consigli nascono dalle misure: fai la prova nel negozio.</Text>}
+          {advs.length === 0 && <Text style={styles.note}>I consigli nascono dalle misure: fai la prova della rete locale.</Text>}
           {advs.map((a) => {
             const open = (adv ?? advs[0]?.key) === a.key;
             return (
-              <Animated.View key={a.key} layout={LinearTransition} style={[styles.dev, { borderColor: open ? gold + '80' : 'transparent' }]}>
+              <View key={a.key} style={[styles.dev, { borderColor: open ? gold + '80' : 'transparent' }]}>
                 <Pressable onPress={() => setAdv(open ? '' : a.key)} style={styles.mateRow} accessibilityRole="button" accessibilityState={{ expanded: open }}>
                   <View style={[styles.dotSmall, { backgroundColor: tone[a.tone] }]} />
                   <Text style={[styles.rowTitle, { flex: 1 }]}>{a.title}</Text>
                   <AppIcon name={open ? 'expand-less' : 'expand-more'} size={18} color={t.colors.textMuted} />
                 </Pressable>
                 {open && (
-                  <Animated.View entering={FadeIn} style={{ gap: 5 }}>
+                  <View style={{ gap: 5 }}>
                     <Text style={styles.note}>{a.what}</Text>
-                    <Text style={styles.small}>NASCE DA QUESTE MISURE</Text>
+                    <Text style={styles.small}>Nasce da queste misure</Text>
                     {a.rows.map(([k, v]) => <Row key={k} k={k} v={v} />)}
                     <Pressable onPress={() => goAdvice(a)} style={styles.btnSmall} accessibilityRole="button"><Text style={styles.btnSmallText}>{a.go.text}</Text></Pressable>
-                  </Animated.View>
+                  </View>
                 )}
-              </Animated.View>
+              </View>
             );
           })}
         </View>
@@ -827,67 +830,67 @@ const useStyles = makeStyles((t) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 56, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: t.colors.borderLight },
   headerBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary },
-  scroll: { padding: t.spacing.screenPadding, gap: 12, paddingBottom: 40, width: '100%', maxWidth: 520, alignSelf: 'center' },
-  lead: { fontSize: 12.5, lineHeight: 17, color: t.colors.textSecondary },
-  card: { ...cardSurface(t), padding: 12, gap: 8 },
-  hero: { borderRadius: 22, padding: 14, alignItems: 'stretch', gap: 10 },
+  scroll: { padding: t.spacing.screenPadding, gap: 16, paddingBottom: 40, width: '100%', maxWidth: 520, alignSelf: 'center' },
+  lead: { fontSize: 13, lineHeight: 20, color: t.colors.textSecondary },
+  card: { ...cardSurface(t), padding: 16, gap: 12 },
+  hero: { borderRadius: 20, padding: 16, alignItems: 'stretch', gap: 12 },
   cardTitle: { fontSize: 15, lineHeight: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
-  tabs: { flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: t.colors.borderLight },
-  tab: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  tabs: { flexDirection: 'row', padding: 4, borderRadius: 12, backgroundColor: t.colors.borderLight },
+  tab: { flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: t.colors.background },
-  tabText: { fontSize: 13, fontWeight: t.weights.strong, color: t.colors.textSecondary },
+  tabText: { fontSize: 14, fontWeight: t.weights.strong, color: t.colors.textSecondary },
   tabTextOn: { color: t.colors.textPrimary },
-  steps: { flexDirection: 'row', gap: 4 },
+  steps: { flexDirection: 'row', gap: 8 },
   stepTrack: { height: 4, borderRadius: 2, overflow: 'hidden' },
-  stepText: { fontSize: 10, textAlign: 'center', color: t.colors.textMuted },
-  ask: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 8, backgroundColor: '#7DB4F51f' },
+  stepText: { fontSize: 11, lineHeight: 16, textAlign: 'center', color: t.colors.textMuted },
+  ask: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8, backgroundColor: '#7DB4F51f' },
   askTitle: { fontSize: 14, fontWeight: t.weights.strong, color: t.colors.textPrimary },
-  btn: { flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  btn: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   btnGhost: { borderWidth: 1, borderColor: t.colors.borderLight },
   btnGhostText: { fontSize: 14, fontWeight: t.weights.strong, color: t.colors.textPrimary },
   btnText: { fontSize: 14, fontWeight: t.weights.strong, color: '#0B0B0C' },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  tile: { flexBasis: '31%', flexGrow: 1, minWidth: 0, borderWidth: 1, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 6, alignItems: 'center', gap: 1, backgroundColor: t.colors.borderLight },
-  tileK: { fontSize: 10.5, color: t.colors.textSecondary },
-  tileV: { fontSize: 18, lineHeight: 24, fontWeight: t.weights.strong },
-  tileV2: { fontSize: 15, lineHeight: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary },
-  tileD: { fontSize: 10, color: t.colors.textMuted },
-  panel: { gap: 6, padding: 11, borderRadius: 14, backgroundColor: t.colors.borderLight },
-  panelTitle: { fontSize: 13.5, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
-  panelValue: { fontSize: 16, fontWeight: t.weights.strong },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { flexBasis: '30%', flexGrow: 1, minWidth: 0, minHeight: 76, borderWidth: 1, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: t.colors.borderLight },
+  tileK: { fontSize: 11, lineHeight: 16, color: t.colors.textSecondary, textAlign: 'center' },
+  tileV: { fontSize: 18, lineHeight: 24, fontWeight: t.weights.strong, fontVariant: ['tabular-nums'] },
+  tileV2: { fontSize: 15, lineHeight: 20, fontVariant: ['tabular-nums'], fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  tileD: { fontSize: 11, lineHeight: 16, color: t.colors.textMuted },
+  panel: { gap: 8, padding: 12, borderRadius: 12, backgroundColor: t.colors.borderLight },
+  panelTitle: { fontSize: 14, lineHeight: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
+  panelValue: { fontSize: 16, fontWeight: t.weights.strong, fontVariant: ['tabular-nums'] },
   thBar: { height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row', position: 'relative' },
   thMark: { position: 'absolute', top: 0, width: 4, height: 10, borderRadius: 2 },
-  run: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  run: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   runText: { fontSize: 15, fontWeight: t.weights.strong, color: '#0B0B0C' },
-  note: { fontSize: 12.5, lineHeight: 18, color: t.colors.textSecondary, flexShrink: 1 },
-  hint: { fontSize: 11.5, lineHeight: 16, color: t.colors.textMuted, flexShrink: 1 },
-  small: { fontSize: 10.5, lineHeight: 15, color: t.colors.textMuted },
+  note: { fontSize: 13, lineHeight: 20, color: t.colors.textSecondary, flexShrink: 1 },
+  hint: { fontSize: 12, lineHeight: 16, color: t.colors.textMuted, flexShrink: 1 },
+  small: { fontSize: 11, lineHeight: 16, color: t.colors.textMuted },
   kv: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  k: { fontSize: 11.5, color: t.colors.textSecondary, flexShrink: 1 },
-  v: { fontSize: 11.5, color: t.colors.textPrimary, textAlign: 'right', flexShrink: 1 },
-  tip: { gap: 2, padding: 8, borderRadius: 10, backgroundColor: t.colors.borderLight },
+  k: { fontSize: 12, lineHeight: 16, color: t.colors.textSecondary, flexShrink: 1 },
+  v: { fontSize: 12, lineHeight: 16, color: t.colors.textPrimary, textAlign: 'right', flexShrink: 1, fontVariant: ['tabular-nums'] },
+  tip: { gap: 4, padding: 8, borderRadius: 8, backgroundColor: t.colors.borderLight },
   tipV: { fontSize: 12, fontWeight: t.weights.strong, color: t.colors.textPrimary },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  pwRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6, minHeight: 40 },
-  pwName: { width: 96, fontSize: 11.5, lineHeight: 14, color: t.colors.textPrimary },
+  pwRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, minHeight: 40 },
+  pwName: { width: 96, fontSize: 12, lineHeight: 16, color: t.colors.textPrimary },
   pwTrack: { flex: 1, height: 12, borderRadius: 6, backgroundColor: t.colors.background, position: 'relative' },
   pwGhost: { position: 'absolute', left: 0, top: 0, height: 12, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed' },
   pwFill: { position: 'absolute', left: 0, top: 0, height: 12, borderRadius: 6 },
   pwMax: { position: 'absolute', top: -4, width: 2, height: 20, opacity: 0.7 },
-  pwV: { width: 46, textAlign: 'right', fontSize: 12, fontWeight: t.weights.strong, color: t.colors.textPrimary },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, padding: 10, minHeight: 52, backgroundColor: t.colors.borderLight },
+  pwV: { width: 48, textAlign: 'right', fontSize: 12, fontVariant: ['tabular-nums'], fontWeight: t.weights.strong, color: t.colors.textPrimary },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 12, padding: 12, minHeight: 52, backgroundColor: t.colors.borderLight },
   switchTrack: { width: 40, height: 24, borderRadius: 12 },
   switchKnob: { position: 'absolute', top: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: '#F2F2F0' },
   toggleTitle: { fontSize: 13, fontWeight: t.weights.strong, color: t.colors.textPrimary },
-  dev: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 6, backgroundColor: t.colors.borderLight },
+  dev: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8, backgroundColor: t.colors.borderLight },
   devTrack: { height: 10, borderRadius: 5, overflow: 'hidden' },
-  devOpen: { gap: 5, borderTopWidth: 1, borderTopColor: t.colors.background, paddingTop: 8 },
-  rowTitle: { fontSize: 13, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
-  mateRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },
+  devOpen: { gap: 8, borderTopWidth: 1, borderTopColor: t.colors.background, paddingTop: 8 },
+  rowTitle: { fontSize: 14, lineHeight: 20, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
+  mateRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 32 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   dotSmall: { width: 8, height: 8, borderRadius: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { fontSize: 11, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
-  btnSmall: { alignSelf: 'flex-start', minHeight: 36, borderRadius: 10, borderWidth: 1, borderColor: t.colors.textMuted + '55', paddingHorizontal: 12, justifyContent: 'center' },
-  btnSmallText: { fontSize: 12, color: t.colors.textPrimary },
+  chip: { fontSize: 11, lineHeight: 16, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
+  btnSmall: { alignSelf: 'flex-start', minHeight: 36, borderRadius: 8, borderWidth: 1, borderColor: t.colors.textMuted + '55', paddingHorizontal: 12, justifyContent: 'center' },
+  btnSmallText: { fontSize: 13, color: t.colors.textPrimary },
 }));
