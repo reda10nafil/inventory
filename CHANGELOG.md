@@ -4,6 +4,12 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-04 (mattina) — Wi-Fi senza base64 e cifratura nativa (ramo `claude/rete-senza-base64`, non unito su `main`)
+
+- Presa del Wi-Fi nostra senza base64 (`sf-socket`), cornici binarie, libsodium nativa; l'app di prima continua a parlare con quella nuova.
+- Sui telefoni: calcolo per busta da 45 KB 108 → 1,7 ms (S25) e 188 → 1,4 ms (Poco); Wi-Fi 2,0-2,7 → 9,7 Mbit/s; foto vera 287 KB in 131 ms. Internet, 20 pacchetti per strada: websocket 209 ms, HTTP 287 ms.
+- Verifiche: jest 1056 passati (2 saltati), tsc 0 errori, APK `rete7` su Poco e S25. Trovato e non corretto: il Poco a schermo spento non risponde (batteria/MIUI).
+
 ## 2026-12-04 (00:00) — Foto vera tra i telefoni, internet misurato, dove va il tempo (ramo `claude/priceless-hertz-f98a58`, non unito su `main`)
 
 - Foto vera sul Wi-Fi provata (S25 → Poco 664 KB in 2,4 s, in binario). Internet S25 → Poco: websocket 329 ms, HTTP 375 ms (5 prove, nessuna differenza misurabile).
