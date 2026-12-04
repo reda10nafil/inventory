@@ -138,7 +138,7 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
       setResults([...out]);
       const answered = out.filter((r) => r.p50 !== null).length;
       const asked = out.filter((r) => !r.id.startsWith('cpu')).length;
-      if (answered) toast.success('Prova finita', `${answered} risposte su ${asked}.`); else toast.warning('Nessuna risposta', 'Nessun collega o modem ha risposto.');
+      if (answered) toast.success('Prova finita', `${answered} risposte su ${asked}.`); else toast.warning('Nessuna risposta', ways.includes('lan') ? 'Nessun collega o modem ha risposto.' : 'Nessun collega ha risposto da internet.');
     } catch {
       toast.error('Prova non riuscita', 'Riprova tra poco.');
     } finally {

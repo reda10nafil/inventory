@@ -4,6 +4,14 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-04 (sera) — Settima prova della rete: versioni diverse, schermo spento, raffica (ramo `claude/rete-versioni-schermo`, non unito su `main`)
+
+- Versioni diverse nello stesso team: il saluto porta il livello del protocollo (0 app vecchia, 1 rete7, 2 questa); trovato e corretto il guasto che lasciava il collegamento aperto ma sordo (riga spezzata tra due letture). App nuova con app di prima 3,1-4,0 Mbit/s in 15 giri su 15 (prima 0,2); nuova con nuova 10,4-14,8 Mbit/s; foto 137-174 ms tra app nuove. Il titolare vede «X ha una versione precedente…».
+- Schermo spento: i timer di JavaScript si fermavano; ora un battito nativo dal servizio li tiene vivi. Poco a schermo spento 15 minuti, nella lista bianca della batteria: modifica in 239-350 ms, messaggio in 153-185 ms. Senza lista bianca non provato.
+- Raffica: più pacchetti in una scrittura sola tra app nuove; nessuna differenza misurabile sulla raffica di 50 (p95 circa 150-175 ms).
+- Galleria senza permessi anche su Android 12 e pulsante «Prova» in Permessi; grafici della rete uniti in questo ramo.
+- Aperto: internet sordo per un quarto d'ora dopo l'aggiornamento (15:07-15:11), non spiegato. Dettagli in `rete-resoconto.md`, «Settima prova».
+
 ## 2026-12-04 (pomeriggio) — Picchi della rete e grafici toccabili (ramo `claude/grafici-rete-moderni`, non unito su `main`)
 
 - Scheda «Picchi»: oggi per ora, settimana e mese per giorno, i 3 momenti più carichi con l'ora; storico di 31 giorni sul telefono.

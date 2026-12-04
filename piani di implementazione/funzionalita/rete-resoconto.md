@@ -652,10 +652,10 @@ qualche minuto, l'app di prima resta sorda su internet finché non arriva qualco
 con l'app nuova internet resta aperto senza aiuti per tutti i 16 minuti (nessun `CHANNEL_ERROR`, invii ogni 30 s
 regolari).
 
-**Obiettivo raggiunto**: a 15 minuti di schermo spento modifica e messaggio arrivano sul Wi-Fi in meno di 0,4 s,
-senza cambiare impostazioni del telefono. Non provato: telefono tolto dalla lista bianca del risparmio energetico
-(sul Poco l'app è nella lista come `user`; sull'S25 la voce «Batteria senza limiti» è «Non attivo»), ore di schermo
-spento, MIUI dopo il riavvio.
+**Obiettivo raggiunto con il Poco nella lista bianca della batteria**: a 15 minuti di schermo spento modifica e
+messaggio arrivano sul Wi-Fi in meno di 0,4 s. Sul Poco l'app era già nella lista bianca del risparmio energetico
+(`user`, voce «Batteria senza limiti» attiva): **senza quell'esenzione non è provato**. Non provati nemmeno: ore di
+schermo spento, MIUI dopo il riavvio, l'S25 a schermo spento (lì «Batteria senza limiti» è «Non attivo»).
 
 **Batteria** (contatore di carica del Poco, stesso carico di prove): 47,5 mAh in 16,5 min con `rete8`, 39,3 mAh in
 17 min con `rete7` (tutto il telefono, non solo l'app). Misura di un'ora a schermo spento senza prove: vedi sotto.
@@ -672,8 +672,11 @@ prima una cornice per scrittura come prima. Prove jest: ordine delle corsie, tet
 | p95 | 146-244 ms (mediana dei giri circa 176) | **123-206 ms** (circa 152) |
 | Velocità a pacchetti grossi | 10,4-14,8 Mbit/s | 11,7-14,2 Mbit/s |
 
-Circa **15 % in meno**: il resto del tempo della raffica è il lavoro di risposta del Poco a ogni pacchetto, non la
-scrittura. Obiettivo del brief (p95 sotto 229 ms) raggiunto anche senza raggruppamento.
+**Nessuna differenza misurabile**: le mediane dei giri scendono di circa il 15 %, ma gli intervalli si sovrappongono
+(gli ultimi cinque giri senza raggruppamento, p95 146-159 ms, battono la maggior parte di quelli con). Il tempo della
+raffica è soprattutto il lavoro di risposta del Poco a ogni pacchetto, non la scrittura. Il raggruppamento resta
+(non peggiora, provato con jest), ma il numero dichiarato è: raffica di 50 p95 circa 150-175 ms, contro i 229 ms del
+brief.
 
 ### Galleria sul Poco e pulsante dei permessi (richiesta dell'utente durante la prova)
 
@@ -686,12 +689,21 @@ PROVA-RETE-1, arrivata sull'S25 (497 KB in 12 pezzi, **137 ms** dal primo pezzo)
 **Grafici.** Nel ramo è unito anche `claude/grafici-rete-moderni` (grafici toccabili e picchi, `a1e7700`, senza
 conflitti) per provarli insieme sui telefoni: l'APK `SyncroFlow-4dic-rete9` li contiene.
 
-**Internet subito dopo l'aggiornamento.** Le prime 3 prove su internet, nel minuto dopo l'installazione sul Poco, hanno
-dato «Nessuna risposta» (1 pacchetto senza risposta e la prova si ferma); le 7 successive 200-234 ms (websocket) e
-245-306 ms (HTTP), 0 persi. Probabile: il canale internet del Poco non era ancora aperto dopo il riavvio dell'app.
+**Internet sordo per un quarto d'ora dopo l'aggiornamento (non spiegato).** Dopo aver installato `rete9` sui due
+telefoni (14:55) la rete del negozio ha avuto un momento storto: sul Poco invii a Supabase interrotti dopo 10 s
+(14:56-14:57), sull'S25 due `CHANNEL_ERROR` (14:55:20 e 14:56:14), poi tutti e due «in ascolto». Dalle 15:07 alle
+15:11:49 sette prove su internet dall'S25 non hanno avuto risposta (1 pacchetto senza risposta e la prova si ferma),
+mentre il Poco era acceso, «in ascolto» e mandava il suo «ci sono» ogni 30 s; nel suo registro nessuna riga di
+pacchetti arrivati. Alle 15:11:55 il Poco apre il canale della coppia con l'S25 e da lì 7 prove su 7 rispondono
+(200-234 ms websocket, 245-306 ms HTTP, 0 persi). Il Wi-Fi non c'entra (stesse ore, 10 prove su 10). Ipotesi da
+verificare, non provata: dopo la riconnessione l'abbonamento a Supabase del Poco risultava aperto ma non consegnava.
+Va ripetuto (aggiornare l'app con internet instabile) prima di dire che internet è a posto dopo un aggiornamento.
+La frase della prova in quel caso dice ancora «Nessun collega o modem ha risposto» anche in modalità Internet, dove il
+modem non si prova: corretto in `SpeedTestCard.tsx` («Nessun collega ha risposto da internet»), non ancora in un APK.
 
 **Test.** `npx tsc --noEmit` 0 errori. jest su tutto il ramo (con i grafici uniti): 77 file su 78, 1.104 passati, 2
 saltati, **1 fallito**: «15 telefoni in magazzino: tutti modificano insieme» in `__tests__/syncLoad.test.ts` (55,7 buste
 per modifica contro il tetto di 29) mentre girava con tutti gli altri file in parallelo (104 s); da solo passa (26 s).
 La prova dipende dal carico del computer; il conto delle buste non passa dal codice cambiato qui (lettore, saluto,
-scrittura raggruppata del Wi-Fi vero, timer di Android), ma non è dimostrato: da tenere d'occhio.
+scrittura raggruppata del Wi-Fi vero, timer di Android), ma non è dimostrato: da tenere d'occhio. Rifatto alle 15:50
+con il computer libero: **78 file su 78, 1.105 passati, 2 saltati, 0 falliti**.

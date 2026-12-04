@@ -83,7 +83,10 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 APK `SyncroFlow-4dic-rete9` su S25 e Poco (contiene anche i grafici di `claude/grafici-rete-moderni`). Provato su S25 e
 Poco: app nuova con app di prima 15 giri su 15 a 3,1-4,0 Mbit/s (prima 0,2 e poi collegamento sordo); tra app nuove
 10-15 Mbit/s, foto da 497 KB in 137-174 ms; Poco a schermo spento 1, 5, 15 min: modifica e chat sotto 0,4 s, internet
-sempre aperto (prima chiuso dopo 65 s); raffica di 50 p95 circa 152 ms (prima 176). Dettaglio e tabelle in
+sempre aperto (prima chiuso dopo 65 s), **con il Poco nella lista bianca della batteria** (senza, e sull'S25, non
+provato); raffica di 50 p95 circa 150-175 ms, nessuna differenza misurabile col raggruppamento. **Aperto**: dopo
+l'aggiornamento internet non ha risposto dalle 15:07 alle 15:11:49 mentre il Poco era «in ascolto», poi 7 prove su 7;
+non spiegato, da ripetere. Dettaglio e tabelle in
 `piani di implementazione/funzionalita/rete-resoconto.md`, «Settima prova».
 
 ## Che cosa manca
