@@ -61,12 +61,12 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **366** | |
 | Aggiunte il 4/12 pomeriggio (picchi e grafici toccabili, `claude/grafici-rete-moderni`): rete e telefoni 3, interfaccia 2 | 5 | 4/12 |
 | **Totale con questo branch** | **371** | |
-| Aggiunte il 4/12 pomeriggio (versioni diverse, schermo spento, raffica, galleria, `claude/rete-versioni-schermo`): rete e telefoni 6, interfaccia 3 | 9 | 4/12 |
-| **Totale con questo branch** | **380** | |
+| Aggiunte il 4/12 pomeriggio e sera (versioni diverse, schermo spento, raffica, galleria, permessi, `claude/rete-versioni-schermo`): rete e telefoni 6, interfaccia 5 | 11 | 4/12 |
+| **Totale con questo branch** | **382** | |
 | Aggiunte il 4/12 sera (internet dopo un guasto di rete, picchi per mesi e anni, `claude/rete-internet-grafici`): rete e telefoni 4, interfaccia 4, metodo di lavoro 1 | 9 | 4/12 |
-| **Totale con questo branch** | **389** | |
+| **Totale con questo branch** | **391** | |
 | Aggiunte il 4/12 sera (video nei prodotti, `claude/video-prodotti-c0fd08`, da `claude/rete-versioni-schermo`): foto 6, rete e telefoni 3 | 9 | 4/12 |
-| **Totale dopo l'unione su `main` (rete, grafici, internet, video)** | **398** | |
+| **Totale dopo l'unione su `main` (rete, grafici, internet, video, permessi)** | **400** | |
 
 ## Le domande aperte per l'utente (36)
 

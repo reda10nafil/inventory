@@ -18,7 +18,7 @@ type Native = {
 
 const mod: Native | undefined = Platform.OS === 'android' ? NativeModules.SyncroNotify : undefined;
 
-export type PermKey = 'notifications' | 'overlay' | 'battery' | 'camera' | 'microphone' | 'localNetwork' | 'nfc';
+export type PermKey = 'notifications' | 'overlay' | 'battery' | 'camera' | 'microphone' | 'photos' | 'localNetwork' | 'nfc';
 export type NfcState = 'on' | 'off' | 'none';
 
 export type PermState = {
@@ -31,6 +31,8 @@ export type PermState = {
   camera: boolean;
   /** chiamate audio e video e messaggi vocali della chat */
   microphone: boolean;
+  /** foto e video del telefono (Android 13+: «Foto e video», anche solo quelli scelti; fino ad Android 12: «Archivio») */
+  photos: boolean;
   /** Rete locale (Android 17 e oltre): parlare con i telefoni del team sullo stesso Wi-Fi. `null` dove Android non la
    *  chiede (è sempre permessa) */
   localNetwork: boolean | null;
@@ -51,6 +53,22 @@ const SEEN_KEY = '@syncro/permessi-visti';
 const LOCAL_NETWORK = 'android.permission.ACCESS_LOCAL_NETWORK';
 const LOCAL_NETWORK_SDK = 37;
 
+/** Foto e video: da Android 13 (API 33) due permessi separati, prima l'archivio. */
+const MEDIA_SDK = 33;
+const P = PermissionsAndroid.PERMISSIONS;
+const mediaPerms = () => ((Platform.Version as number) >= MEDIA_SDK
+  ? [P.READ_MEDIA_IMAGES, P.READ_MEDIA_VIDEO]
+  : [P.READ_EXTERNAL_STORAGE]).filter(Boolean);
+
+async function photosGranted(): Promise<boolean> {
+  const check = (p: string) => PermissionsAndroid.check(p as never).catch(() => false);
+  if ((Platform.Version as number) >= MEDIA_SDK) {
+    // «Consenti accesso limitato» (Android 14+) vale come dato: l'app vede le foto scelte dall'utente
+    return (await check(P.READ_MEDIA_IMAGES)) || (await check('android.permission.READ_MEDIA_VISUAL_USER_SELECTED'));
+  }
+  return check(P.READ_EXTERNAL_STORAGE);
+}
+
 export const permissionsAvailable = !!mod?.permissions;
 
 export async function readPermissions(): Promise<PermState | null> {
@@ -59,11 +77,12 @@ export async function readPermissions(): Promise<PermState | null> {
     const n = await mod.permissions();
     const camera = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA).catch(() => false);
     const microphone = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO).catch(() => false);
+    const photos = await photosGranted();
     const localNetwork = (Platform.Version as number) >= LOCAL_NETWORK_SDK
       ? await PermissionsAndroid.check(LOCAL_NETWORK as never).catch(() => true)
       : null;
     const notifications = n.notifApp && (await popupsAllowed());
-    return { notifications, overlay: n.overlay, battery: n.battery, camera, microphone, localNetwork, nfc: n.nfc ?? 'none', autostart: !!n.autostart, updated: n.updated };
+    return { notifications, overlay: n.overlay, battery: n.battery, camera, microphone, photos, localNetwork, nfc: n.nfc ?? 'none', autostart: !!n.autostart, updated: n.updated };
   } catch {
     return null;
   }
@@ -124,6 +143,12 @@ export async function askPermission(key: PermKey, s: PermState): Promise<void> {
       if ((await requestRuntime(perm)) === 'blocked') openAppSettings();
       return;
     }
+    case 'photos': {
+      // il riquadro di Android; se il telefono non lo mostra più, la pagina Autorizzazioni dell'app
+      const r = await PermissionsAndroid.requestMultiple(mediaPerms() as never).catch(() => null);
+      if (!r || Object.values(r).every((v) => v === 'never_ask_again')) openAppSettings();
+      return;
+    }
     case 'localNetwork':
       // non è dichiarata nel manifest (dichiararla la toglie con targetSdk 36): si riaccende dalla pagina dell'app
       openAppSettings();
@@ -143,6 +168,7 @@ export function changePermission(key: PermKey): void {
     case 'nfc': try { mod?.openNfcSettings?.(); } catch { /* niente */ } return;
     case 'camera':
     case 'microphone':
+    case 'photos':
     case 'localNetwork': openAppSettings(); return;
   }
 }

@@ -8,7 +8,7 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 
 - Internet: spiegato il buco delle 15:07: dopo un guasto della rete l'S25 restava su una connessione HTTP/2 morta (16 minuti senza invii). Ora ping ogni 30 s e connessioni rifatte dopo 2 invii senza risposta o al cambio di rete; misurato col blocco di rete per app sull'S25 (connessione nuova e risposta 4 s dopo il ritorno).
 - Grafici: i picchi si registrano (provato sull'S25), la scala si adatta; storico 31 giorni ora per ora e 3 anni giorno per giorno, vista «Anno», lavoro e giorno della settimana più carico.
-- Unione su `main`: jest 1.120 passati, tsc 0 errori; APK finale su S25 e Poco: internet 2 su 2 subito dopo l'aggiornamento, Wi-Fi 35 ms, video del prodotto di prova aperto. Scelte da rivedere: 398 in tutto. Dettagli in `rete-resoconto.md`, «Ottava prova».
+- Unione su `main`: jest 1.120 passati, tsc 0 errori; APK finale su S25 e Poco: internet 2 su 2 subito dopo l'aggiornamento, Wi-Fi 35 ms, video del prodotto di prova aperto. Scelte da rivedere: 400 in tutto. Dettagli in `rete-resoconto.md`, «Ottava prova».
 
 ## 2026-12-04 (sera) — Settima prova della rete: versioni diverse, schermo spento, raffica (ramo `claude/rete-versioni-schermo`, unito su `main` il 4/12 sera, inviato a GitHub)
 

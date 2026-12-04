@@ -16,6 +16,6 @@ Ordine al 4 dicembre 2026, sera.
 2b. **Video nei prodotti**: su `main` dal 4/12 sera (fino a `559676e`); `a368c24` (pezzi più veloci) resta sul ramo senza misure. Non provati «Gira video», il web e la compressione sul Poco; domanda aperta: video nell'archivio online.
 3. **Primo avvio** di un telefono nuovo (ACC3). Il backup automatico (ticket 54) è fatto col ticket 59 (all'apertura e al ritorno in primo piano).
 4. Poi l'ordine di `piani di implementazione/funzionalita/map-4.md`.
-5. Rivedere con l'utente [[Syncro Flow - Decisioni da rivedere]] (398 scelte, mai riviste) e le 36 domande aperte.
+5. Rivedere con l'utente [[Syncro Flow - Decisioni da rivedere]] (400 scelte, mai riviste) e le 36 domande aperte.
 
 Fonti: [PROJECT.md](../PROJECT.md), [CHANGELOG.md](../CHANGELOG.md).

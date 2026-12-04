@@ -40,6 +40,9 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
   batterystats), mai riposo profondo; prova a 60 min non fatta (S25 bloccato col segno). Resoconto corretto
   (raffica senza differenza misurabile, risultato valido con la lista bianca, prove su internet senza risposta dalle
   15:07 alle 15:11:49, aperto e non spiegato); frase della prova su internet senza il modem (`f5527c3`, non in un APK); jest 1105 passati, 0 falliti.
+- Sera (richiesta dell'utente): nei Permessi tolto il pulsante «Prova»; tutte le voci con lo stesso interruttore e
+  «Foto e video della galleria» con il permesso vero (manifest: `READ_MEDIA_VIDEO`, `READ_EXTERNAL_STORAGE` fino ad
+  Android 12). jest 1105 passati, tsc 0. Non ancora in un APK né provato sui telefoni.
 - Ancora da fare: telefono fuori dalla lista bianca della batteria, la stessa ora con `rete7` per isolare il battito,
   le prove su internet senza risposta dopo l'aggiornamento (serve il registro dell'S25), tre telefoni; video nei prodotti (sessione a parte `video-prodotti`).
 ## 4 dicembre 2026, sera — Video nei prodotti (`claude/video-prodotti-c0fd08`, da `claude/rete-versioni-schermo` `a1e7700`; non unito su `main`)
