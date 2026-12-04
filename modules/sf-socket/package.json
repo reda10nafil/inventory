@@ -1,0 +1,7 @@
+{
+  "name": "sf-socket",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Presa TCP del Wi-Fi del negozio che passa byte tra JavaScript e Android senza base64 (Syncro Flow, 4/12/2026)",
+  "main": "index.js"
+}

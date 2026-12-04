@@ -1,17 +1,18 @@
 // Wi-Fi del negozio (ticket 36, NET3 minimo — 2 dicembre 2026): i telefoni del team si parlano direttamente sulla rete
-// locale, anche quando il modem non ha internet. Le regole pure (stretta di mano, righe, indirizzi) stanno in
-// `utils/chat/lan.ts`; qui ci sono le prese TCP (`react-native-tcp-socket`, già nell'app).
+// locale, anche quando il modem non ha internet. Le regole pure (stretta di mano, righe, cornici binarie, indirizzi)
+// stanno in `utils/chat/lan.ts`; qui ci sono le prese TCP (`sfSocket.ts`: dal 4/12 il modulo nostro che passa byte
+// senza base64, altrimenti `react-native-tcp-socket` come prima).
 // - Ogni telefono ASCOLTA sulla porta `LAN_PORT` e CHIAMA i colleghi che non ha ancora: prima agli indirizzi che
 //   conosce (dall'invito, dall'elenco del team, dai loro «ci sono»), poi, se mancano ancora, cercandoli sulla sua rete
 //   (gli indirizzi da .1 a .254, al massimo una volta ogni 2 minuti).
 // - Passano solo buste già chiuse dalla chat; la stretta di mano dimostra chi c'è dall'altra parte.
 // - Non usa il vecchio centro (`src/services/meshServer.ts`, WebSocket fatto a mano con `require('crypto')`).
 // Non va su web (lì non ci sono prese TCP): `createLanTransport` restituisce null.
-import { Platform } from 'react-native';
-import { Buffer } from 'buffer';
 import type { RandomBytes } from '../../../utils/chat/crypto';
-import { LineReader, checkProof, frameLine, isPrivateIp, makeHi, makeProof, parseFrame, splitAddr, subnetCandidates, type LanFrame } from '../../../utils/chat/lan';
-import type { Envelope, PeerId } from '../../../utils/chat/types';
+import { FrameReader, binSyncFrame, checkProof, frameLine, isPrivateIp, makeHi, makeProof, parseBinSync, parseFrame, peerKeyBytes, splitAddr, subnetCandidates, type LanFrame } from '../../../utils/chat/lan';
+import { isBinEnvelope, wireEnvelope } from '../../../utils/chat/wire';
+import type { AnyEnvelope, Envelope, PeerId } from '../../../utils/chat/types';
+import { loadSocketLib, type RawSocket } from './sfSocket';
 import { LANE, LaneQueue, type Lane } from '../../../utils/sync/lanes';
 import { mono } from '../../../utils/sync/metrics';
 
@@ -35,7 +36,7 @@ export interface LanTransport {
   /** true se la busta è partita su un collegamento diretto e verificato con quel telefono (corsia 0, la chat) */
   send(peer: PeerId, envelope: Envelope): boolean;
   /** rete del team: busta dei dati o del ponte nella sua corsia; true se messa in coda su un collegamento verificato */
-  sendSync(peer: PeerId, envelope: Envelope, lane: Lane): boolean;
+  sendSync(peer: PeerId, envelope: AnyEnvelope, lane: Lane): boolean;
   /** cornici in coda verso quel collega (per la schermata e le prove) */
   queued(peer: PeerId): number;
   /** cornici in coda per corsia (tutti i collegamenti, in uscita e in entrata) e attesa della più vecchia (ms) */
@@ -46,6 +47,8 @@ export interface LanTransport {
   /** il giro di controllo (ping, pulizia, chiamate) dato da fuori: con lo schermo spento il setInterval non parte */
   tick(): void;
   status(): LanStatus;
+  /** quale presa si usa (`sf-socket`: byte senza base64) e quanti collegamenti parlano in cornici binarie */
+  lib(): { name: string; binLinks: number };
 }
 
 export interface LanConfig {
@@ -59,7 +62,7 @@ export interface LanConfig {
   wanted: () => LanWanted[];
   onEnvelope: (env: Envelope, from: PeerId) => void;
   /** rete del team: busta dei dati o del ponte (`arrived`: quando sono arrivati i byte, orologio `mono`) */
-  onSync?: (env: Envelope, from: PeerId, arrived: number) => void;
+  onSync?: (env: AnyEnvelope, from: PeerId, arrived: number) => void;
   /** una cornice è partita: corsia, quanto ha aspettato in coda e quanto è durata la scrittura (ms) */
   onWrite?: (lane: Lane, waited: number, writeMs: number) => void;
   onLink: (peer: PeerId, up: boolean) => void;
@@ -83,43 +86,38 @@ const WRITE_STUCK_MS = 10_000;
 const SLICE_MS = 8;
 
 interface Conn {
-  socket: any;
+  socket: RawSocket;
   out: boolean;
   addr: string;
-  reader: LineReader;
+  reader: FrameReader;
   myNonce: string;
   theirId?: PeerId;
   theirNonce?: string;
+  /** l'altro ha detto `b:1` nel suo `hi`: le buste della rete del team gli vanno in cornici binarie (4/12) */
+  bin: boolean;
+  /** la sua chiave in byte (per controllare chi manda una cornice binaria) */
+  theirKey?: Uint8Array;
   proven: boolean;
   openedAt: number;
   lastSeen: number;
   closed: boolean;
   /** coda a corsie (dopo la stretta di mano): una cornice per volta, prima la corsia più alta */
-  queue: LaneQueue<string>;
+  queue: LaneQueue<string | Uint8Array>;
   /** una cornice sta partendo (da quando) */
   writing: number;
 }
 
-function loadTcp(): any | null {
-  if (Platform.OS === 'web') return null;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const mod = require('react-native-tcp-socket');
-    const tcp = mod?.default ?? mod;
-    return tcp && typeof tcp.createServer === 'function' && typeof tcp.createConnection === 'function' ? tcp : null;
-  } catch { return null; }
-}
-
 export function createLanTransport(cfg: LanConfig): LanTransport | null {
-  const tcp = loadTcp();
+  const tcp = loadSocketLib();
   if (!tcp) return null;
+  const myKey = peerKeyBytes(cfg.myId);
   const log = cfg.log ?? (() => {});
   const conns = new Set<Conn>();
   const links = new Map<PeerId, Conn>();
   // indirizzo → quando è partita la chiamata. Con l'ora e non solo col «sì/no»: se i timer JS si fermano (schermo
   // spento) una chiamata può non finire mai, e prima quell'indirizzo restava bloccato per sempre.
   const dialing = new Map<string, number>();
-  let server: any = null;
+  let server: { close(): void } | null = null;
   let loop: ReturnType<typeof setInterval> | null = null;
   let running = false;
   let ip: string | null = null;
@@ -149,13 +147,13 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
 
   function write(c: Conn, f: LanFrame): void {
     if (c.closed) return;
-    try { c.socket.write(frameLine(f)); } catch { close(c); }
+    try { c.socket.write(frameLine(f), (err) => { if (err) close(c); }); } catch { close(c); }
   }
 
-  /** Mette in coda una cornice e scrive la prossima, se non ce n'è già una che parte. */
-  function enqueue(c: Conn, f: LanFrame, lane: Lane): boolean {
+  /** Mette in coda una cornice (riga JSON o byte) e scrive la prossima, se non ce n'è già una che parte. */
+  function enqueue(c: Conn, item: string | Uint8Array, lane: Lane): boolean {
     if (c.closed) return false;
-    c.queue.push(lane, frameLine(f));
+    c.queue.push(lane, item);
     pump(c);
     return !c.closed;
   }
@@ -178,7 +176,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       pump(c);
     };
     try {
-      c.socket.write(next.item, 'utf8', after);
+      c.socket.write(next.item, after);
     } catch { close(c); }
   }
 
@@ -201,6 +199,8 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       if (c.theirId || f.k === cfg.myId) { close(c); return; }
       c.theirId = f.k;
       c.theirNonce = f.n;
+      c.bin = f.b === 1;
+      c.theirKey = peerKeyBytes(f.k) ?? undefined;
       const proof = makeProof(cfg.myId, cfg.secretKey, f.k, c.myNonce, f.n, cfg.random);
       if (!proof) { close(c); return; }
       write(c, proof);
@@ -231,13 +231,24 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     }
     if (f.t === 'sync') {
       if (f.e.f !== c.theirId) return;
-      const from = c.theirId!;
-      const arrived = mono();
-      // corsia di controllo (vettori, misure) subito; il resto in coda per corsia (`drainSync`)
-      if (f.l === LANE.control) { try { cfg.onSync?.(f.e, from, arrived); } catch { /* niente */ } return; }
-      syncIn.push(f.l, () => cfg.onSync?.(f.e, from, arrived));
-      drainSync();
+      deliverSync(c, f.l, f.e);
     }
+  }
+
+  function deliverSync(c: Conn, lane: Lane, env: AnyEnvelope): void {
+    const from = c.theirId!;
+    const arrived = mono();
+    // corsia di controllo (vettori, misure) subito; il resto in coda per corsia (`drainSync`)
+    if (lane === LANE.control) { try { cfg.onSync?.(env, from, arrived); } catch { /* niente */ } return; }
+    syncIn.push(lane, () => cfg.onSync?.(env, from, arrived));
+    drainSync();
+  }
+
+  /** Cornice binaria (4/12): solo dopo la stretta di mano, solo una busta di chi l'ha fatta. */
+  function onBin(c: Conn, body: Uint8Array): void {
+    if (!c.proven || !c.theirId || !c.theirKey) { close(c); return; }
+    const got = parseBinSync(body, c.theirId, c.theirKey);
+    if (got) deliverSync(c, got.lane, got.env);
   }
 
   /** Chiude le prese a metà (stretta di mano mai finita) e quelle mute: senza timer non le chiude nessun altro. */
@@ -248,7 +259,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     }
   }
 
-  function attach(socket: any, out: boolean, addr: string): Conn | null {
+  function attach(socket: RawSocket, out: boolean, addr: string): Conn | null {
     const now = Date.now();
     if (conns.size >= MAX_CONNS) prune(now);
     if (conns.size >= MAX_CONNS) {
@@ -257,34 +268,38 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       return null;
     }
     const { nonce } = makeHi(cfg.myId, cfg.random);
-    const c: Conn = { socket, out, addr, reader: new LineReader(), myNonce: nonce, proven: false, openedAt: now, lastSeen: now, closed: false, queue: new LaneQueue<string>(), writing: 0 };
+    const c: Conn = { socket, out, addr, reader: new FrameReader(), myNonce: nonce, bin: false, proven: false, openedAt: now, lastSeen: now, closed: false, queue: new LaneQueue<string | Uint8Array>(), writing: 0 };
     conns.add(c);
-    socket.on('data', (data: Buffer | string) => {
+    socket.onData((data) => {
       if (c.closed) return;
       c.lastSeen = Date.now();
-      const lines = c.reader.push(typeof data === 'string' ? data : Buffer.from(data).toString('latin1'));
-      if (c.reader.overflow) { close(c); return; }
-      for (const line of lines) {
-        const f = parseFrame(line);
-        if (!f) { if (!c.proven) { close(c); return; } continue; }
-        onFrame(c, f);
+      const items = c.reader.push(data);
+      for (const item of items) {
+        if ('bin' in item) onBin(c, item.bin);
+        else {
+          const f = parseFrame(item.line);
+          if (!f) { if (!c.proven) { close(c); return; } continue; }
+          onFrame(c, f);
+        }
         if (c.closed) return;
       }
+      if (c.reader.overflow) close(c);
     });
-    socket.on('error', () => close(c));
-    socket.on('close', () => close(c));
+    socket.onClose(() => close(c));
     return c;
   }
 
   function startServer(): void {
     try {
-      server = tcp.createServer({ noDelay: true, keepAlive: true }, (socket: any) => {
-        const addr = `${socket.remoteAddress ?? '?'}`;
-        const c = attach(socket, false, addr);
-        if (c) write(c, makeHiFor(c));
-      });
-      server.on('error', (e: any) => { listening = false; error = String(e?.message ?? e); log(`ascolto fallito: ${error}`); report(); });
-      server.listen({ port: cfg.port, host: '0.0.0.0', reuseAddress: true }, () => { listening = true; error = ''; log(`in ascolto sulla porta ${cfg.port}`); report(); });
+      server = tcp!.listen(
+        cfg.port,
+        (socket, addr) => {
+          const c = attach(socket, false, addr);
+          if (c) write(c, makeHiFor(c));
+        },
+        () => { listening = true; error = ''; log(`in ascolto sulla porta ${cfg.port} (${tcp!.name})`); report(); },
+        (msg) => { listening = false; error = msg; log(`ascolto fallito: ${error}`); report(); },
+      );
     } catch (e: any) {
       error = String(e?.message ?? e);
       log(`ascolto non partito: ${error}`);
@@ -292,7 +307,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
   }
 
   // la cornice «hi» con il numero già scelto per quel collegamento
-  function makeHiFor(c: Conn): LanFrame { return { t: 'hi', v: 1, k: cfg.myId, n: c.myNonce }; }
+  function makeHiFor(c: Conn): LanFrame { return { t: 'hi', v: 1, k: cfg.myId, n: c.myNonce, b: 1 }; }
 
   function dial(addr: string, timeoutMs: number): Promise<boolean> {
     const target = splitAddr(addr);
@@ -321,15 +336,13 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
         finish(false);
       }, timeoutMs);
       try {
-        const socket = tcp.createConnection({ host: target.host, port: target.port, connectTimeout: timeoutMs }, () => {
+        const socket = tcp!.connect(target.host, target.port, timeoutMs, () => {
           connected = true;
           if (c) write(c, makeHiFor(c));
         });
         c = attach(socket, true, addr);
         if (!c) { finish(false); return; }
         const conn = c;
-        socket.on('error', () => finish(false));
-        socket.on('close', () => finish(conn.proven));
         // finito quando la stretta di mano è fatta (o fallita)
         const check = setInterval(() => {
           if (conn.proven) { clearInterval(check); finish(true); } else if (conn.closed || done) { clearInterval(check); finish(false); }
@@ -412,12 +425,14 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     send(peer, envelope) {
       const c = links.get(peer);
       if (!c || c.closed || !c.proven) return false;
-      return enqueue(c, { t: 'env', e: envelope }, LANE.chat);
+      return enqueue(c, frameLine({ t: 'env', e: envelope }), LANE.chat);
     },
     sendSync(peer, envelope, lane) {
       const c = links.get(peer);
       if (!c || c.closed || !c.proven) return false;
-      return enqueue(c, { t: 'sync', l: lane, e: envelope }, lane);
+      // cornice binaria a chi la sa leggere; a un'app di prima la riga JSON di allora
+      if (c.bin && myKey && isBinEnvelope(envelope)) return enqueue(c, binSyncFrame(lane, myKey, envelope), lane);
+      return enqueue(c, frameLine({ t: 'sync', l: lane, e: wireEnvelope(envelope) }), lane);
     },
     queued(peer) { return links.get(peer)?.queue.size() ?? 0; },
     queues() {
@@ -438,6 +453,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       void round(false);
     },
     status,
+    lib: () => ({ name: tcp!.name, binLinks: [...links.values()].filter((c) => c.bin).length }),
   };
 }
 

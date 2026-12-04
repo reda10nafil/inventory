@@ -74,6 +74,11 @@ export interface Message {
 
 /** Busta sul trasporto: fuori ci sono solo la chiave pubblica di chi manda e il testo cifrato. */
 export interface Envelope { v: 1; f: PeerId; n: string; c: string }
+/** Busta della rete del team in byte (4/12): sul Wi-Fi passa così (cornice binaria); verso internet e verso le app di
+ *  prima diventa un `Envelope` (`wireEnvelope` di `wire.ts`). Tipo a parte: un `Uint8Array` in `JSON.stringify` darebbe
+ *  un oggetto di numeri senza errore. */
+export interface BinEnvelope { v: 1; f: PeerId; n: Uint8Array; c: Uint8Array }
+export type AnyEnvelope = Envelope | BinEnvelope;
 
 interface Base { s: PeerId; r: PeerId }
 /** Contenuto della busta (cifrato). `s` e `r` (chi manda, per chi) si controllano all'apertura. */

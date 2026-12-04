@@ -16,14 +16,15 @@
 // - CHI PUÒ SCRIVERE (D7): si applicano solo modifiche fatte da persone attive del team che possono scrivere.
 // - PRIMA UNIONE (D8): finché questo telefono non ha scelto, non prende né manda dati (`enabled`); il ponte sì.
 import { Buffer } from 'buffer';
-import { openBytes, randomId, seal, sealBytes, sharedKey, utf8Bytes, utf8Text, type RandomBytes } from '../chat/crypto';
-import { parseEnvelope } from '../chat/wire';
-import type { Envelope, PeerId } from '../chat/types';
+import { openBytes, randomId, sealRaw, sharedKey, utf8Bytes, utf8Text, type RandomBytes } from '../chat/crypto';
+import { parseAnyEnvelope } from '../chat/wire';
+import type { AnyEnvelope, Envelope, PeerId } from '../chat/types';
 import { nodeOfHlc, type Op, type Patch, type Replica, type Vec } from './replica';
 import { BIN_MAGIC, SYNC_LIMITS, batches, fileBinBytes, parseFileBin, parseSyncPayload, type PeerStats, type Reach, type SyncPayload } from './wire';
 import { LANE, type Lane } from './lanes';
 import { mono, trafficOf, type NetMetrics, type Traffic } from './metrics';
 import { lagText, msText, opsText, shortId, viaText } from './trace';
+import type { BenchResult } from './bench';
 
 export type Via = 'lan' | 'net';
 /** Strada diretta verso un collega adesso. */
@@ -61,9 +62,10 @@ export interface SyncDeps {
   /** strada diretta verso un collega adesso (Wi-Fi o internet col permesso) */
   route: (peer: PeerId) => Route;
   /** consegna una busta a un collega sulla sua strada diretta, nella corsia data; true se partita */
-  send: (peer: PeerId, env: Envelope, lane: Lane) => Promise<boolean> | boolean;
+  /** la busta è in byte (4/12): il Wi-Fi la manda così, internet la passa in base64 (`wireEnvelope`) */
+  send: (peer: PeerId, env: AnyEnvelope, lane: Lane) => Promise<boolean> | boolean;
   /** come `send`, ma solo su quella strada (prova di velocità); assente: la prova non si fa */
-  sendVia?: (peer: PeerId, env: Envelope, lane: Lane, via: Via, http?: boolean) => Promise<boolean> | boolean;
+  sendVia?: (peer: PeerId, env: AnyEnvelope, lane: Lane, via: Via, http?: boolean) => Promise<boolean> | boolean;
   /** la chat può passare da internet tra queste due persone (regola del ponte per la chat, D6) */
   chatNetOk: (a: PeerId, b: PeerId) => boolean;
   /** modifiche arrivate da mettere nella schermata (`info`: da chi, da dove e i tempi di chi riceve, per le misure) */
@@ -78,6 +80,8 @@ export interface SyncDeps {
   defer?: (fn: () => void) => void;
   /** una busta della chat girata da un ponte, per il motore della chat */
   onChat?: (env: Envelope, via: Via) => void;
+  /** misura di una busta su questo telefono, per la prova di velocità di un collega (`bq`, 4/12) */
+  bench?: () => BenchResult;
   /** qualcosa da salvare (copia, vettore) */
   changed?: () => void;
   /** foto sul Wi-Fi (T9): leggere e scrivere un file dell'app in base64 (null / false: non c'è, non si può) */
@@ -326,7 +330,7 @@ export class SyncEngine {
   receive(raw: unknown, via: Via, arrived?: number): void {
     const started = mono();
     const t0 = arrived ?? started;
-    const env = parseEnvelope(raw);
+    const env = parseAnyEnvelope(raw);
     if (!env || env.f === this.d.myId) return;
     const from = env.f;
     if (!this.d.members().includes(from)) return;
@@ -365,6 +369,13 @@ export class SyncEngine {
       // prova di velocità: risposta subito, sulla stessa strada chiesta
       case 'sp': void this.post(from, { t: 'sq', a: p.a, b: p.z?.length ?? 0 }, LANE.control, p.k, !!p.h); break;
       case 'sq': this.probes.get(p.a)?.(mono()); break;
+      // misura di una busta sul mio telefono, chiesta dalla prova di velocità di un collega (4/12)
+      case 'bq': {
+        const m = this.d.bench?.();
+        if (m) void this.post(from, { t: 'br', a: p.a, m }, LANE.control);
+        break;
+      }
+      case 'br': this.benchWait.get(p.a)?.(p.m); break;
     }
     if (first && p.t !== 'have') this.sendHave(from, true);
   }
@@ -702,7 +713,7 @@ export class SyncEngine {
     if (!key) return false;
     this.d.metrics?.traffic('photos', 'out');
     try {
-      const { n, c } = sealBytes(fileBinBytes({ ...header, s: this.d.myId, r: peer }, data, utf8Bytes), key, this.d.random);
+      const { n, c } = sealRaw(fileBinBytes({ ...header, s: this.d.myId, r: peer }, data, utf8Bytes), key, this.d.random);
       return (await this.d.send(peer, { v: 1, f: this.d.myId, n, c }, LANE.media)) === true;
     } catch { return false; }
   }
@@ -767,9 +778,9 @@ export class SyncEngine {
     if (via && !this.d.sendVia) return false;
     if (body.t !== 'ops') this.d.metrics?.traffic(packetKind(body.t), 'out');
     try {
-      const text = JSON.stringify({ ...body, s: this.d.myId, r: peer });
-      if (utf8Bytes(text).length > SYNC_LIMITS.payload + 2_000) return false;
-      const { n, c } = seal(text, key, this.d.random);
+      const bytes = utf8Bytes(JSON.stringify({ ...body, s: this.d.myId, r: peer }));
+      if (bytes.length > SYNC_LIMITS.payload + 2_000) return false;
+      const { n, c } = sealRaw(bytes, key, this.d.random);
       const env = { v: 1 as const, f: this.d.myId, n, c };
       return (await (via ? this.d.sendVia!(peer, env, lane, via, http) : this.d.send(peer, env, lane))) === true;
     } catch { return false; }
@@ -780,6 +791,19 @@ export class SyncEngine {
   // -------------------------------------------------------------------------
   private readonly probes = new Map<number, (at: number) => void>();
   private probeSeq = 0;
+  private readonly benchWait = new Map<number, (m: BenchResult) => void>();
+
+  /** La misura di una busta sul telefono di un collega (4/12); null se non risponde (app di prima). */
+  peerBench(peer: PeerId, timeoutMs = 8_000): Promise<BenchResult | null> {
+    const a = ++this.probeSeq;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => { this.benchWait.delete(a); resolve(null); }, timeoutMs);
+      this.benchWait.set(a, (m) => { clearTimeout(timer); this.benchWait.delete(a); resolve(m); });
+      void this.post(peer, { t: 'bq', a }, LANE.control).then((ok) => {
+        if (!ok) { clearTimeout(timer); this.benchWait.delete(a); resolve(null); }
+      });
+    });
+  }
 
   /** Un pacchetto di prova verso un collega su quella strada; ms fino alla risposta, o null se non torna in tempo. */
   private probeOnce(peer: PeerId, via: Via, pad: string, timeoutMs: number, http = false): Promise<number | null> {

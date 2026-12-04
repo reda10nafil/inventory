@@ -8,6 +8,7 @@ import type { Envelope, PeerId } from '../chat/types';
 import { isHlc } from './hlc';
 import type { Op, Vec } from './replica';
 import { LANE, type Lane } from './lanes';
+import { parseBench, type BenchResult } from './bench';
 
 export type { Lane };
 
@@ -54,6 +55,10 @@ export type SyncPayload = Base & (
   | { t: 'sp'; a: number; k: 'lan' | 'net'; z?: string; h?: 1 }
   /** risposta alla prova: stessa `a`, byte del riempitivo arrivati */
   | { t: 'sq'; a: number; b: number }
+  /** prova di velocità (4/12): misura sul tuo telefono quanto costa una busta (`utils/sync/bench.ts`) e dimmelo */
+  | { t: 'bq'; a: number }
+  /** risposta: i numeri della misura (le app di prima non rispondono) */
+  | { t: 'br'; a: number; m: BenchResult }
 );
 
 export const SYNC_LIMITS = {
@@ -197,6 +202,15 @@ export function parseSyncPayload(json: string): SyncPayload | null {
       const a = num(r.a, Number.MAX_SAFE_INTEGER);
       if (a === null || (r.k !== 'lan' && r.k !== 'net') || (r.z !== undefined && (typeof r.z !== 'string' || r.z.length > SYNC_LIMITS.payload))) return null;
       return { ...base, t: 'sp', a, k: r.k, ...(typeof r.z === 'string' && { z: r.z }), ...(r.h === 1 && { h: 1 as const }) };
+    }
+    case 'bq': {
+      const a = num(r.a, Number.MAX_SAFE_INTEGER);
+      return a === null ? null : { ...base, t: 'bq', a };
+    }
+    case 'br': {
+      const a = num(r.a, Number.MAX_SAFE_INTEGER);
+      const m = parseBench(r.m);
+      return a === null || !m ? null : { ...base, t: 'br', a, m };
     }
     case 'sq': {
       const a = num(r.a, Number.MAX_SAFE_INTEGER);

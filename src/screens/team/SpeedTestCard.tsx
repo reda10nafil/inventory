@@ -20,7 +20,12 @@ import type { Via } from '../../../utils/sync/engine';
 import { syncHub, type NetPeerView } from '../../services/sync/hub';
 import { pingGateway } from '../../services/chat/teamLink';
 import { logEvent } from '../../../utils/activityLogCore';
-import { benchEnvelope } from '../../../utils/sync/bench';
+import { benchText, type BenchResult } from '../../../utils/sync/bench';
+import { phoneBench } from '../../services/sync/phoneBench';
+
+/** Riga corta per la scheda: costo di una busta prima e adesso. */
+const benchNote = (b: BenchResult): string =>
+  `busta da ${b.kb} KB: prima circa ${b.before} ms (tweetnacl e base64), adesso circa ${b.after} ms (${b.impl}, ${b.lib || 'presa non detta'})`;
 
 type Pick = 'lan' | 'net' | 'both';
 const PICKS: { id: Pick; label: string }[] = [
@@ -75,11 +80,18 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
       // quanto costa una busta da 45 KB su questo telefono, prima della rete
       setStep('Telefono…');
       await new Promise((r) => setTimeout(r, 50));
-      const b = benchEnvelope();
-      const cpu = b.seal + b.open + b.json + b.tcp;
-      out.push({ id: 'cpu', name: 'Questo telefono', via: 'modem', p50: null, max: null, lost: 0, mbps: null, note: `busta da ${b.kb} KB: chiusura ${b.seal} ms, apertura ${b.open} ms, base64 ${b.b64enc}/${b.b64dec} ms, JSON ${b.json} ms, base64 della libreria Wi-Fi ${b.tcp} ms` });
-      logEvent('team', `prova di velocità: busta da ${b.kb} KB sul telefono: chiusura ${b.seal} ms, apertura ${b.open} ms, base64 avanti ${b.b64enc} indietro ${b.b64dec} ms, JSON andata e ritorno ${b.json} ms, base64 della libreria Wi-Fi ${b.tcp} ms (totale circa ${Math.round(cpu)} ms per busta)`);
+      const b = phoneBench();
+      out.push({ id: 'cpu', name: 'Questo telefono', via: 'modem', p50: null, max: null, lost: 0, mbps: null, note: benchNote(b) });
+      logEvent('team', benchText(b, 'sul telefono'));
       setResults([...out]);
+      // la stessa misura sui telefoni dei colleghi raggiungibili (4/12; un'app di prima non risponde)
+      for (const p of peers.filter((x) => x.route !== null)) {
+        setStep(`${nameOf(p.id)}, telefono…`);
+        const m = await engine.peerBench(p.id);
+        out.push({ id: `cpu-${p.id}`, name: `Telefono di ${nameOf(p.id)}`, via: 'modem', p50: null, max: null, lost: 0, mbps: null, note: m ? benchNote(m) : 'non ha risposto (app di prima?)' });
+        logEvent('team', m ? benchText(m, `su ${p.id.slice(0, 8)}`) : `prova di velocità: busta da 45 KB su ${p.id.slice(0, 8)}: nessuna risposta`);
+        setResults([...out]);
+      }
       if (ways.includes('lan')) {
         setStep('Modem…');
         const gw = await pingGateway(10);
@@ -119,7 +131,7 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
       }
       setResults([...out]);
       const answered = out.filter((r) => r.p50 !== null).length;
-      const asked = out.filter((r) => r.id !== 'cpu').length;
+      const asked = out.filter((r) => !r.id.startsWith('cpu')).length;
       if (answered) toast.success('Prova finita', `${answered} risposte su ${asked}.`); else toast.warning('Nessuna risposta', 'Nessun collega o modem ha risposto.');
     } catch {
       toast.error('Prova non riuscita', 'Riprova tra poco.');

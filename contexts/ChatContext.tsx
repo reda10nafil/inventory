@@ -29,6 +29,7 @@ import { loadIdentity, systemRandom } from '../src/services/chat/identity';
 import { DEFAULT_NET_RATE, createBroadcastTransport, type ChatTransport, type TransportStatus } from '../src/services/chat/broadcastTransport';
 import { syncHub } from '../src/services/sync/hub';
 import { createLanTransport, wifiIp, type LanStatus, type LanTransport } from '../src/services/chat/lanTransport';
+import { enableNativeCrypto } from '../src/services/chat/nativeCrypto';
 import { askNotificationPermission, onTeamLinkTick, startTeamLink, stopTeamLink, teamLinkAvailable } from '../src/services/chat/teamLink';
 import { startTeamSync, type TeamSync } from '../src/services/sync/teamSync';
 import { chatAlert, popupOf } from '../utils/chat/notify';
@@ -274,6 +275,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         });
         lanRef.current = lan;
         lan?.start();
+        // 4/12: presa senza base64 e cifratura nativa (se ci sono): una riga nel registro per sapere che cosa gira
+        const crypto = enableNativeCrypto();
+        logEvent('team', `Wi-Fi: presa ${lan?.lib().name ?? 'assente'}, cifratura ${crypto.note}`);
 
         const startNet = () => {
           transport.start(inboxTopic(engine.id), (raw) => { syncHub.metrics.traffic('chat', 'in'); syncRef.current?.heardNet(raw); engine.receive(raw, 'net'); }, (s) => {

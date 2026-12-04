@@ -133,7 +133,28 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
       pokePair(m.topic);
     }
     const all = await Promise.all([...ws.map(pushWs), ...(http.length ? [postHttp(http.map(({ http: _h, ...m }) => m))] : [])]);
+    count(ws.length, all.slice(0, ws.length).filter((x) => !x).length, http.length, http.length ? (all[ws.length] ? 0 : 1) : 0);
     return all.every(Boolean);
+  };
+
+  // Registro (4/12): quante buste sono partite sul websocket del canale della coppia e quante con la richiesta HTTP.
+  // Una riga `[team]` al massimo ogni 5 s, con i numeri di quei secondi e il totale dall'avvio.
+  const sent = { ws: 0, wsFail: 0, http: 0, httpReq: 0, httpFail: 0 };
+  const total = { ws: 0, http: 0 };
+  let countTimer: ReturnType<typeof setTimeout> | null = null;
+  let countFrom = 0;
+  const flushCount = () => {
+    countTimer = null;
+    if (!sent.ws && !sent.http) return;
+    const secs = Math.max(1, Math.round((Date.now() - countFrom) / 1000));
+    log(`internet: invii negli ultimi ${secs} s: websocket ${sent.ws} buste${sent.wsFail ? ` (${sent.wsFail} non prese)` : ''}, HTTP ${sent.http} buste in ${sent.httpReq} richieste${sent.httpFail ? ` (${sent.httpFail} non riuscite)` : ''}; dall'avvio websocket ${total.ws}, HTTP ${total.http}`);
+    sent.ws = 0; sent.wsFail = 0; sent.http = 0; sent.httpReq = 0; sent.httpFail = 0;
+  };
+  const count = (ws: number, wsFail: number, http: number, httpFail: number) => {
+    if (!sent.ws && !sent.http && !countTimer) countFrom = Date.now();
+    sent.ws += ws; sent.wsFail += wsFail; total.ws += ws;
+    if (http) { sent.http += http; sent.httpReq += 1; sent.httpFail += httpFail; total.http += http; }
+    if (!countTimer) countTimer = setTimeout(flushCount, 5_000);
   };
   const queue = new NetQueue({ postMany, rate: cfg.rate ?? (() => DEFAULT_NET_RATE), onPosted: cfg.onPosted });
 
@@ -180,6 +201,7 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
 
     stop() {
       stopped = true;
+      if (countTimer) { clearTimeout(countTimer); flushCount(); }
       generation += 1;
       const c = client;
       client = null;

@@ -3,6 +3,7 @@
 import { randomBytes } from 'crypto';
 import { newKeyPair, open, seal, sharedKey } from '../utils/chat/crypto';
 import type { Envelope } from '../utils/chat/types';
+import { wireEnvelope } from '../utils/chat/wire';
 import { Replica, type Patch } from '../utils/sync/replica';
 import { SyncEngine, nodeOf, type Route, type Via } from '../utils/sync/engine';
 import { isAppFileUri, type Lane } from '../utils/sync/wire';
@@ -42,14 +43,15 @@ class Net {
         const via = this.route(name, to.name);
         if (!via) return false;
         this.lanes.push({ from: name, to: to.name, lane });
-        if (this.filter(name, to.name, lane)) this.queue.push(() => to.engine.receive(env, via));
+        // su internet la busta viaggia in JSON (base64); sul Wi-Fi in byte (4/12)
+        if (this.filter(name, to.name, lane)) this.queue.push(() => to.engine.receive(via === 'net' ? JSON.parse(JSON.stringify(wireEnvelope(env))) : env, via));
         return true;
       },
       sendVia: (peer, env, lane, via) => {
         const to = this.byId(peer);
         if (this.route(name, to.name) !== via) return false;
         this.lanes.push({ from: name, to: to.name, lane });
-        this.queue.push(() => to.engine.receive(env, via));
+        this.queue.push(() => to.engine.receive(via === 'net' ? JSON.parse(JSON.stringify(wireEnvelope(env))) : env, via));
         return true;
       },
       chatNetOk: () => this.chatNet,

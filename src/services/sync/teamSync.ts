@@ -15,7 +15,8 @@ import { SyncEngine, nodeOf, type Route, type Via } from '../../../utils/sync/en
 import { isAppFileUri } from '../../../utils/sync/wire';
 import { LANE, type Lane } from '../../../utils/sync/lanes';
 import type { Patch } from '../../../utils/sync/replica';
-import type { Envelope, PeerId } from '../../../utils/chat/types';
+import type { AnyEnvelope, Envelope, PeerId } from '../../../utils/chat/types';
+import { wireEnvelope } from '../../../utils/chat/wire';
 import { ONLINE_MS, type ChatEngine } from '../../../utils/chat/engine';
 import { activeMembers, isActiveMember, isOwner, netLink } from '../../../utils/chat/team';
 import { inboxTopic } from '../../../utils/chat/crypto';
@@ -24,6 +25,7 @@ import type { ChatTransport } from '../chat/broadcastTransport';
 import type { LanTransport } from '../chat/lanTransport';
 import { syncHub, type NetView } from './hub';
 import { logEvent } from '../../../utils/activityLogCore';
+import { phoneBench } from './phoneBench';
 import { shortId, viaText } from '../../../utils/sync/trace';
 
 export interface TeamSyncDeps {
@@ -43,7 +45,7 @@ export interface TeamSync {
   /** una busta della chat arrivata da internet (conta per «si sente da internet») */
   heardNet(raw: unknown): void;
   /** una cornice 'sync' arrivata dal Wi-Fi (`arrived`: quando sono arrivati i byte, orologio `mono`) */
-  receiveLan(env: Envelope, arrived?: number): void;
+  receiveLan(env: AnyEnvelope, arrived?: number): void;
   /** ogni 30 s (col battito) e quando cambia qualcosa nel team o nelle strade */
   tick(): void;
   refresh(): void;
@@ -190,17 +192,17 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
       return isActiveMember(team, peer) && team!.members[peer].role !== 'lettura';
     },
     route,
-    send: (peer: PeerId, env: Envelope, lane: Lane) => {
+    send: (peer: PeerId, env: AnyEnvelope, lane: Lane) => {
       if (d.lan()?.sendSync(peer, env, lane)) return true;
       // le foto intere da internet passano dall'archivio online, non da qui
       if (lane === LANE.media || !d.netUsable() || !chat.netOk(peer, 'msg')) return false;
-      return d.transport.post(inboxTopic(peer), env, 'sync', lane);
+      return d.transport.post(inboxTopic(peer), wireEnvelope(env), 'sync', lane);
     },
     // prova di velocità (3/12): solo sulla strada chiesta
-    sendVia: (peer: PeerId, env: Envelope, lane: Lane, via: Via, http?: boolean) => {
+    sendVia: (peer: PeerId, env: AnyEnvelope, lane: Lane, via: Via, http?: boolean) => {
       if (via === 'lan') return !!d.lan()?.sendSync(peer, env, lane);
       if (!d.netUsable() || !chat.netOk(peer, 'msg')) return false;
-      return d.transport.post(inboxTopic(peer), env, 'sync', lane, http);
+      return d.transport.post(inboxTopic(peer), wireEnvelope(env), 'sync', lane, http);
     },
     metrics: syncHub.metrics,
     stats: () => {
@@ -222,6 +224,8 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     log: d.log,
     // registro attività (3/12): cambi che partono e che arrivano, con dispositivo, strada e ritardo
     trace: (m) => logEvent('team', m),
+    // prova di velocità di un collega: quanto costa una busta qui (4/12)
+    bench: phoneBench,
   });
 
   // strade di prima: chi è appena diventato raggiungibile riceve subito il «cosa hai?»

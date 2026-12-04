@@ -12,11 +12,17 @@
 //    timer ma sente ancora la presa, resta collegato. Le versioni di prima leggono la risposta come un ping qualsiasi.
 // 3. Rete del team (2/12, mappa 5): `{t:'sync', l: corsia, e: busta}` porta i dati dell'app e il ponte della chat.
 //    Chi scrive tiene una coda a corsie per collegamento (`utils/sync/lanes.ts`): una cornice per volta.
+// 4. Cornici binarie (4/12): chi ha l'app nuova lo dice nel suo `hi` con `b:1` (le versioni di prima ignorano il campo).
+//    Dopo la stretta di mano, verso chi ha detto `b:1`, le buste della rete del team passano come byte:
+//    `[0][lunghezza, 4 byte][1][corsia][chiave di chi manda, 32 byte][numero, 24 byte][cifrato]`. Il primo byte 0 non
+//    può cominciare una riga JSON (comincia con `{`): chi legge (`FrameReader`) riconosce le due cose nella stessa presa.
+//    Verso un'app di prima tutto resta in righe JSON come allora.
 // Chi è dall'altra parte non è ancora detto che sia del team: lo decide il motore della chat aprendo le buste.
+import { Buffer } from 'buffer';
 import { isLane, type Lane } from '../sync/lanes';
-import { open, randomId, seal, sharedKey, type RandomBytes } from './crypto';
-import { parseEnvelope } from './wire';
-import type { Envelope, PeerId } from './types';
+import { keyBytes, open, randomId, seal, sharedKey, type RandomBytes } from './crypto';
+import { BIN_ENVELOPE_MAX, parseEnvelope } from './wire';
+import type { BinEnvelope, Envelope, PeerId } from './types';
 import { isPeerId } from './crypto';
 
 export const LAN_VERSION = 1;
@@ -24,7 +30,8 @@ export const LAN_VERSION = 1;
 export const MAX_LINE = 64_000;
 
 export type LanFrame =
-  | { t: 'hi'; v: number; k: PeerId; n: string }
+  /** `b`: so leggere le cornici binarie (4/12) */
+  | { t: 'hi'; v: number; k: PeerId; n: string; b?: 1 }
   | { t: 'proof'; n: string; c: string }
   | { t: 'env'; e: Envelope }
   /** rete del team (mappa 5, 2/12): busta dei dati o del ponte, con la sua corsia (0-5, `utils/sync/lanes.ts`); le
@@ -44,7 +51,7 @@ export function parseFrame(line: string): LanFrame | null {
   } catch { return null; }
   if (r.t === 'hi') {
     if (r.v !== LAN_VERSION || !isPeerId(r.k) || typeof r.n !== 'string' || !NONCE.test(r.n)) return null;
-    return { t: 'hi', v: LAN_VERSION, k: r.k, n: r.n };
+    return { t: 'hi', v: LAN_VERSION, k: r.k, n: r.n, ...(r.b === 1 && { b: 1 as const }) };
   }
   if (r.t === 'proof') {
     if (typeof r.n !== 'string' || typeof r.c !== 'string' || r.n.length > 64 || r.c.length > 1000) return null;
@@ -87,7 +94,113 @@ export class LineReader {
 
 export function makeHi(myId: PeerId, random: RandomBytes): { frame: LanFrame; nonce: string } {
   const nonce = randomId(random, 18);
-  return { frame: { t: 'hi', v: LAN_VERSION, k: myId, n: nonce }, nonce };
+  return { frame: { t: 'hi', v: LAN_VERSION, k: myId, n: nonce, b: 1 }, nonce };
+}
+
+// ---------------------------------------------------------------------------
+// Cornici binarie (4/12)
+// ---------------------------------------------------------------------------
+/** primo byte di una cornice binaria (una riga JSON comincia con `{`) */
+export const BIN_FRAME = 0;
+/** tipo della cornice binaria: busta della rete del team */
+export const BIN_SYNC = 1;
+const BIN_HEAD = 5;
+const SYNC_HEAD = 2 + 32 + 24;
+/** byte di una cornice binaria al massimo (oltre si chiude il collegamento) */
+export const MAX_BIN = SYNC_HEAD + BIN_ENVELOPE_MAX + 64;
+
+/** Cornice binaria con una busta della rete del team. `from`: la mia chiave pubblica in byte (32). */
+export function binSyncFrame(lane: Lane, from: Uint8Array, env: BinEnvelope): Uint8Array {
+  const len = SYNC_HEAD + env.c.length;
+  const out = new Uint8Array(BIN_HEAD + len);
+  out[0] = BIN_FRAME;
+  out[1] = (len >>> 24) & 255;
+  out[2] = (len >>> 16) & 255;
+  out[3] = (len >>> 8) & 255;
+  out[4] = len & 255;
+  out[5] = BIN_SYNC;
+  out[6] = lane;
+  out.set(from, 7);
+  out.set(env.n, 7 + 32);
+  out.set(env.c, 7 + 32 + 24);
+  return out;
+}
+
+/** Legge il corpo di una cornice binaria (senza i 5 byte di testa). `from`: la chiave di chi è dall'altra parte, già
+ *  verificata con la stretta di mano; la busta deve venire da lui. null se non torna. */
+export function parseBinSync(body: Uint8Array, from: PeerId, fromKey: Uint8Array): { lane: Lane; env: BinEnvelope } | null {
+  if (body.length < SYNC_HEAD + 16 || body[0] !== BIN_SYNC) return null;
+  const lane = body[1];
+  if (!isLane(lane) || fromKey.length !== 32) return null;
+  for (let i = 0; i < 32; i += 1) if (body[2 + i] !== fromKey[i]) return null;
+  const c = body.subarray(SYNC_HEAD);
+  if (c.length > BIN_ENVELOPE_MAX) return null;
+  return { lane, env: { v: 1, f: from, n: body.subarray(2 + 32, SYNC_HEAD), c } };
+}
+
+/** La chiave pubblica in byte (per le cornici binarie); null se non è una chiave. */
+export const peerKeyBytes = (id: PeerId): Uint8Array | null => keyBytes(id);
+
+/** Testo di una riga: quasi sempre ASCII (JSON con base64), letto senza passare da un decodificatore lento. */
+function lineText(b: Uint8Array): string {
+  let ascii = true;
+  for (let i = 0; i < b.length; i += 1) if (b[i] > 127) { ascii = false; break; }
+  if (!ascii) return Buffer.from(b.buffer as ArrayBuffer, b.byteOffset, b.length).toString('utf8');
+  let out = '';
+  for (let i = 0; i < b.length; i += 8192) out += String.fromCharCode.apply(null, b.subarray(i, i + 8192) as unknown as number[]);
+  return out;
+}
+
+export type ReadItem = { line: string } | { bin: Uint8Array };
+
+/**
+ * Raccoglie i byte che arrivano dalla presa e restituisce righe intere e cornici binarie, nell'ordine. `overflow`: riga
+ * o cornice troppo lunga (il collegamento va chiuso).
+ */
+export class FrameReader {
+  private buf = new Uint8Array(0);
+  private len = 0;
+  overflow = false;
+  push(chunk: Uint8Array): ReadItem[] {
+    const items: ReadItem[] = [];
+    if (this.overflow) return items;
+    if (this.len + chunk.length > this.buf.length) {
+      const next = new Uint8Array(Math.max(this.len + chunk.length, this.buf.length * 2, 4096));
+      next.set(this.buf.subarray(0, this.len));
+      this.buf = next;
+    }
+    this.buf.set(chunk, this.len);
+    this.len += chunk.length;
+    let at = 0;
+    while (at < this.len) {
+      const first = this.buf[at];
+      if (first === 10 || first === 13 || first === 32 || first === 9) { at += 1; continue; }
+      if (first === BIN_FRAME) {
+        if (this.len - at < BIN_HEAD) break;
+        const size = ((this.buf[at + 1] << 24) | (this.buf[at + 2] << 16) | (this.buf[at + 3] << 8) | this.buf[at + 4]) >>> 0;
+        if (size > MAX_BIN) { this.overflow = true; return items; }
+        if (this.len - at < BIN_HEAD + size) break;
+        // copia: il buffer interno si riusa
+        items.push({ bin: this.buf.slice(at + BIN_HEAD, at + BIN_HEAD + size) });
+        at += BIN_HEAD + size;
+        continue;
+      }
+      const nl = this.buf.indexOf(10, at);
+      if (nl < 0) {
+        if (this.len - at > MAX_LINE) { this.overflow = true; return items; }
+        break;
+      }
+      if (nl - at > MAX_LINE) { this.overflow = true; return items; }
+      const line = lineText(this.buf.subarray(at, nl)).trim();
+      if (line) items.push({ line });
+      at = nl + 1;
+    }
+    if (at > 0) {
+      this.buf.copyWithin(0, at, this.len);
+      this.len -= at;
+    }
+    return items;
+  }
 }
 
 const proofText = (prover: PeerId, verifier: PeerId, proverNonce: string, verifierNonce: string) =>

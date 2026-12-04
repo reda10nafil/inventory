@@ -6,7 +6,8 @@
 //   LOAD=1 npx jest@29.7.0 --config jest.config.js __tests__/syncLoad
 import { randomBytes } from 'crypto';
 import { newKeyPair } from '../utils/chat/crypto';
-import type { Envelope } from '../utils/chat/types';
+import type { AnyEnvelope } from '../utils/chat/types';
+import { isBinEnvelope } from '../utils/chat/wire';
 import { SyncEngine, nodeOf } from '../utils/sync/engine';
 import { Hub, type KeyValue } from '../src/services/sync/hub';
 import { SPECS, emptyOf } from '../utils/sync/collections';
@@ -60,11 +61,12 @@ class Shop {
         members: () => this.phones.filter((p) => p !== phone).map((p) => p.id),
         canWrite: () => true,
         route: (peer) => (this.ok(phone, this.byId.get(peer)!) ? 'lan' : null),
-        send: (peer: string, env: Envelope, lane: Lane) => {
+        send: (peer: string, env: AnyEnvelope, lane: Lane) => {
           const to = this.byId.get(peer)!;
           if (!this.ok(phone, to)) return false;
           this.sent += 1;
-          const size = JSON.stringify(env).length;
+          // sul filo: cornice binaria (4/12: 5 + 2 + 32 + 24 byte di testa e il cifrato) o riga JSON (internet, app di prima)
+          const size = isBinEnvelope(env) ? 63 + env.c.length : JSON.stringify(env).length;
           this.bytes += size;
           this.bytesBy.set(phone.i, (this.bytesBy.get(phone.i) ?? 0) + size);
           this.byLane[lane] = (this.byLane[lane] ?? 0) + 1;
@@ -278,8 +280,9 @@ describe('prove di carico della rete del team (telefoni finti, mappa 6 L1)', () 
     const top = Math.max(...shop.bytesBy.values());
     const from0 = shop.bytesBy.get(0) ?? 0;
     loadNotes.push(`foto: 10 WebP da 300 KB (${mb} MB) a 14 colleghi, ${shop.sent} buste (${Math.round(shop.sent / 14)} per collega), ${(shop.bytes / 1e6).toFixed(1)} MB sulla rete (${(shop.bytes / 14e6).toFixed(1)} per collega), dal telefono 0 ${(from0 / 1e6).toFixed(1)} MB, il più carico ${(top / 1e6).toFixed(1)} MB, ${Math.round(ms)} ms di calcolo in tutto (${Math.round(ms / 14)} ms per collega)`);
-    // 3/12: una sola base64 (prima 75,6 MB) e chi ha la foto la passa (prima il telefono 0 mandava tutto)
-    expect(shop.bytes / 14e6).toBeLessThan(4.3);
+    // 3/12: una sola base64 (prima 75,6 MB) e chi ha la foto la passa (prima il telefono 0 mandava tutto); 4/12: cornici
+    // binarie sul Wi-Fi, niente base64 (4,0 → 3,0 MB per collega)
+    expect(shop.bytes / 14e6).toBeLessThan(3.3);
     expect(from0).toBeLessThan(shop.bytes / 3);
   });
 

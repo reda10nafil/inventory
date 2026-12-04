@@ -7,7 +7,7 @@ import { Buffer } from 'buffer';
 import { b64, isPeerId, unb64, utf8Bytes } from './crypto';
 import { isTeamRole } from './team';
 import { normalizePermissions } from '../roles';
-import type { Envelope, Payload, PeerId, RemoteGrant, TeamMember, TeamPerms, TeamRequest, TeamWire } from './types';
+import type { AnyEnvelope, BinEnvelope, Envelope, Payload, PeerId, RemoteGrant, TeamMember, TeamPerms, TeamRequest, TeamWire } from './types';
 
 export const LIMITS = {
   text: 4000,
@@ -56,6 +56,28 @@ export function parseEnvelope(raw: unknown): Envelope | null {
   if (typeof r.n !== 'string' || typeof r.c !== 'string') return null;
   if (r.n.length > 64 || r.c.length > LIMITS.envelope) return null;
   return { v: 1, f: r.f, n: r.n, c: r.c };
+}
+
+/** Byte del cifrato di una busta in byte al massimo (come `LIMITS.envelope` in base64: 62.000 × 3/4). */
+export const BIN_ENVELOPE_MAX = Math.floor((LIMITS.envelope * 3) / 4);
+
+export const isBinEnvelope = (e: AnyEnvelope): e is BinEnvelope => e.c instanceof Uint8Array;
+
+/** La busta come viaggia in JSON (internet, app di prima): byte → base64url. */
+export function wireEnvelope(e: AnyEnvelope): Envelope {
+  return isBinEnvelope(e) ? { v: 1, f: e.f, n: b64(e.n), c: b64(e.c) } : e;
+}
+
+/** Busta della rete del team, in JSON (base64url) o già in byte (Wi-Fi, 4/12); null se non torna. */
+export function parseAnyEnvelope(raw: unknown): AnyEnvelope | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (r.n instanceof Uint8Array || r.c instanceof Uint8Array) {
+    if (r.v !== 1 || !isPeerId(r.f) || !(r.n instanceof Uint8Array) || !(r.c instanceof Uint8Array)) return null;
+    if (r.n.length !== 24 || r.c.length < 16 || r.c.length > BIN_ENVELOPE_MAX) return null;
+    return { v: 1, f: r.f, n: r.n, c: r.c };
+  }
+  return parseEnvelope(raw);
 }
 
 export function parsePayload(json: string): Payload | null {
