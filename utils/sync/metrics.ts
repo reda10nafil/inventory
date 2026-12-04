@@ -6,7 +6,7 @@
 // chi la riceve misura dall'arrivo dei byte a quando l'elenco a video la mostra; il tratto di rete è metà
 // dell'andata e ritorno misurata sullo stesso collegamento. Niente orologi di due telefoni sottratti tra loro.
 import { LANE_CAP, LANE_NAMES, type Lane } from './lanes';
-import { NetTraffic } from './netTraffic';
+import { NET_KINDS, NetTraffic, type KindBytes } from './netTraffic';
 
 export type Via = 'lan' | 'net';
 
@@ -446,6 +446,11 @@ export interface HourBucket {
   w?: number;
   /** perché, al momento del picco */
   c?: LoadDetail;
+  /** byte passati (mandati e arrivati), il secondo più carico in byte al secondo e i byte per tipo (dal 4/12 sera,
+   *  per i grafici del traffico da 7 giorni a 1 anno); assenti prima */
+  b?: number;
+  bp?: number;
+  bk?: KindBytes;
 }
 export const PEAK_KEEP_MS = 31 * 24 * 3_600_000;
 /** i secchi di un giorno: 3 anni */
@@ -463,8 +468,16 @@ const addMonths = (t: number, n: number) => { const d = new Date(t); d.setMonth(
 function mergeBucket(h: number, a: HourBucket, b: HourBucket): HourBucket {
   const top = b.peak > a.peak ? b : a;
   const w = (a.w ?? 0) + (b.w ?? 0);
-  return { h, peak: top.peak, at: top.at, sum: a.sum + b.sum, n: a.n + b.n, jam: a.jam + b.jam, ...(w || a.w !== undefined || b.w !== undefined ? { w } : {}), ...(top.c ? { c: top.c } : {}) };
+  const bytes = a.b !== undefined || b.b !== undefined
+    ? { b: (a.b ?? 0) + (b.b ?? 0), bp: Math.max(a.bp ?? 0, b.bp ?? 0), bk: addKinds(a.bk, b.bk) } : {};
+  return { h, peak: top.peak, at: top.at, sum: a.sum + b.sum, n: a.n + b.n, jam: a.jam + b.jam, ...(w || a.w !== undefined || b.w !== undefined ? { w } : {}), ...(top.c ? { c: top.c } : {}), ...bytes };
 }
+
+const addKinds = (a?: KindBytes, b?: KindBytes): KindBytes => {
+  const out = { mod: 0, foto: 0, video: 0, chat: 0, ctrl: 0 };
+  for (const k of NET_KINDS) out[k] = (a?.[k] ?? 0) + (b?.[k] ?? 0);
+  return out;
+};
 
 export class PeakHistory {
   private list: HourBucket[] = [];
@@ -473,7 +486,7 @@ export class PeakHistory {
 
   /** Un campione del carico; `seconds`: quanto tempo rappresenta (per i secondi sopra la linea rossa); `work`: buste
    *  di lavoro passate in quel tempo. */
-  add(at: number, load: number, jam: boolean, seconds: number, detail?: LoadDetail, work = 0): void {
+  add(at: number, load: number, jam: boolean, seconds: number, detail?: LoadDetail, work = 0, bytes?: { bytes: number; peak: number; k: KindBytes }): void {
     const h = Math.floor(at / HOUR) * HOUR;
     let b = this.list[this.list.length - 1];
     if (!b || b.h !== h) {
@@ -487,6 +500,26 @@ export class PeakHistory {
     b.n += 1;
     b.w = (b.w ?? 0) + Math.max(0, work);
     if (jam) b.jam += seconds;
+    if (bytes) {
+      b.b = (b.b ?? 0) + Math.max(0, bytes.bytes);
+      b.bp = Math.max(b.bp ?? 0, bytes.peak);
+      b.bk = addKinds(b.bk, bytes.k);
+    }
+  }
+
+  /** Byte al secondo per tratti di `slot` ms a partire da `from` (`count` tratti): media sul tempo misurato (un campione
+   *  ogni 5 s), il secondo più carico, i byte per tipo. Tratti senza misure dei byte: `has` falso. */
+  traffic(from: number, slot: number, count: number): { t: number; bps: number; peak: number; k: KindBytes; has: boolean }[] {
+    const all = this.between(from, from + slot * count).filter((x) => x.b !== undefined);
+    return Array.from({ length: count }, (_, i) => {
+      const t = from + i * slot;
+      const inside = all.filter((x) => x.h >= t && x.h < t + slot);
+      const sec = inside.reduce((a, x) => a + x.n * 5, 0);
+      if (!inside.length || !sec) return { t, bps: 0, peak: 0, k: addKinds(), has: false };
+      const k = inside.reduce((acc, x) => addKinds(acc, x.bk), addKinds());
+      for (const x of NET_KINDS) k[x] /= sec;
+      return { t, bps: inside.reduce((a, x) => a + (x.b ?? 0), 0) / sec, peak: Math.max(...inside.map((x) => x.bp ?? 0)), k, has: true };
+    });
   }
 
   /** Le ore più vecchie di 31 giorni diventano giorni; i giorni più vecchi di 3 anni se ne vanno. */
@@ -519,7 +552,8 @@ export class PeakHistory {
     if (!hours) return;
     const savedDays = !Array.isArray(saved) && Array.isArray(raw?.days) ? raw!.days as unknown[] : [];
     const ok = (b: any): b is HourBucket => b && [b.h, b.peak, b.at, b.sum, b.n, b.jam].every((x) => typeof x === 'number' && Number.isFinite(x))
-      && (b.w === undefined || (typeof b.w === 'number' && Number.isFinite(b.w)));
+      && (b.w === undefined || (typeof b.w === 'number' && Number.isFinite(b.w)))
+      && (b.b === undefined || (typeof b.b === 'number' && Number.isFinite(b.b)));
     const map = new Map<number, HourBucket>();
     const old: HourBucket[] = [];
     for (const b of hours) {

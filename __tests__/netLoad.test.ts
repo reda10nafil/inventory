@@ -255,3 +255,31 @@ describe('storico dei picchi', () => {
     expect(chartTop([3])).toBe(NET_TOP);
   });
 });
+
+describe('PeakHistory: byte per i grafici lunghi (4/12 sera)', () => {
+  const k = (video: number) => ({ mod: 100, foto: 0, video, chat: 0, ctrl: 0 });
+  it('tiene byte, secondo più carico e tipi, e li dà per tratti', () => {
+    const h = new PeakHistory();
+    const t0 = new Date(2026, 11, 4, 10, 0, 0).getTime();
+    h.add(t0, 0.2, false, 5, undefined, 1, { bytes: 5_000_100, peak: 3_000_000, k: k(5_000_000) });
+    h.add(t0 + 5_000, 0.1, false, 5, undefined, 0, { bytes: 100, peak: 100, k: k(0) });
+    const [p, empty] = h.traffic(t0, 3_600_000, 2);
+    expect(p.has).toBe(true);
+    expect(p.bps).toBeCloseTo(5_000_200 / 10);
+    expect(p.peak).toBe(3_000_000);
+    expect(p.k.video).toBeCloseTo(500_000);
+    expect(empty.has).toBe(false);
+  });
+  it('i byte sopravvivono al salvataggio e le ore vecchie senza byte restano valide', () => {
+    const h = new PeakHistory();
+    const t0 = new Date(2026, 11, 4, 10, 0, 0).getTime();
+    h.add(t0, 0.2, false, 5, undefined, 1, { bytes: 1_000, peak: 1_000, k: k(0) });
+    const back = new PeakHistory();
+    back.restore(JSON.parse(JSON.stringify(h.toJSON())), t0 + 60_000);
+    expect(back.traffic(t0, 3_600_000, 1)[0].bps).toBeCloseTo(200);
+    const old = new PeakHistory();
+    old.restore({ v: 2, hours: [{ h: t0, peak: 0.1, at: t0, sum: 0.1, n: 1, jam: 0 }], days: [] }, t0 + 60_000);
+    expect(old.size).toBe(1);
+    expect(old.traffic(t0, 3_600_000, 1)[0].has).toBe(false);
+  });
+});
