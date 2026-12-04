@@ -44,13 +44,10 @@ export function PhotoField({ photos, onChange, index, onIndexChange, width, heig
     onIndexChange(Math.max(0, next.images.length - 1)); // si vede l'ultima foto aggiunta
   };
 
+  // 4/12: la galleria non chiede permessi (il selettore di Android dà solo le foto toccate). Il permesso di Expo sotto
+  // Android 13 voleva anche la scrittura e rispondeva «negato» sul Poco X3 Pro: vedi `pickPhotos` in src/lib/imagePicker.ts
   const fromGallery = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!granted(permission)) {
-        toast.error('Permesso negato', 'Abilita l\'accesso alle foto nelle impostazioni del telefono.');
-        return;
-      }
       const result: any = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsMultipleSelection: true,

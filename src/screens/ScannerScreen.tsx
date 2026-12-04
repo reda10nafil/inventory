@@ -150,11 +150,7 @@ export default function ScannerScreen() {
 
   const pickQRImage = async () => {
     try {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
-        toast.error('Permesso negato', 'Abilita accesso alla galleria nelle impostazioni');
-        return;
-      }
+      // 4/12: niente permesso per la galleria (vedi `pickPhotos` in src/lib/imagePicker.ts): su Android 12 era «negato»
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],

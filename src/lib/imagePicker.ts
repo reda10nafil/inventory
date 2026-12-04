@@ -1,4 +1,5 @@
-// Fase 3: expo-image-picker -> react-native-image-picker
+// Fase 3: expo-image-picker -> react-native-image-picker. 4/12: react-native-image-picker non è installato, quindi la
+// galleria e la fotocamera passano da expo-image-picker (sotto, dopo il controllo `RNImagePicker`).
 let RNImagePicker: any = null;
 try { RNImagePicker = require('react-native-image-picker'); } catch {}
 
@@ -41,17 +42,19 @@ const permissionGranted = (answer: { status?: string; granted?: boolean } | unde
   !answer || answer.granted === true || answer.status === 'granted';
 
 /**
- * 3/12 (difetto urgente, campo Foto nell'editor e nei campi personalizzati): galleria o fotocamera con il permesso
- * chiesto prima e un errore detto a voce. Prima il campo apriva la galleria senza permesso e senza `try`: se qualcosa
- * non andava, il tocco non faceva niente. Restituisce i link delle foto scelte ([] se annullato o negato).
+ * 3/12 (difetto urgente, campo Foto nell'editor e nei campi personalizzati): galleria o fotocamera con un errore detto a
+ * voce. Prima il campo apriva la galleria senza `try`: se qualcosa non andava, il tocco non faceva niente. Restituisce i
+ * link delle foto scelte ([] se annullato o negato).
+ *
+ * 4/12: la galleria NON chiede permessi. Il selettore di Android (PickVisualMedia; su Android 12 il ripiego di Google o
+ * OPEN_DOCUMENT) dà all'app solo le foto toccate, senza permesso. `requestMediaLibraryPermissionsAsync` di Expo invece
+ * sotto Android 13 chiede READ e WRITE_EXTERNAL_STORAGE e risponde «negato» se non li ha tutti e due: avviso «Permesso
+ * negato» anche col permesso di lettura dato a mano (Poco X3 Pro, Android 12). Solo la fotocamera chiede il permesso.
  */
 export async function pickPhotos(from: 'gallery' | 'camera', max: number, say: (title: string, text: string) => void): Promise<string[]> {
   try {
-    const permission = from === 'camera' ? await requestCameraPermissionsAsync() : await requestMediaLibraryPermissionsAsync();
-    if (!permissionGranted(permission)) {
-      say('Permesso negato', from === 'camera'
-        ? 'Abilita l\'accesso alla fotocamera nelle impostazioni del telefono.'
-        : 'Abilita l\'accesso alle foto nelle impostazioni del telefono.');
+    if (from === 'camera' && !permissionGranted(await requestCameraPermissionsAsync())) {
+      say('Permesso negato', 'Abilita l\'accesso alla fotocamera nelle impostazioni del telefono.');
       return [];
     }
     const result: any = from === 'camera'
