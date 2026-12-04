@@ -28,6 +28,7 @@ import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { withAlpha } from '../../../utils/color';
 import { GradientFill } from '../../../components/ui/GradientFill';
 import { cardSurface, tileSurface } from '../../../components/ui/surfaces';
+import { coverPhoto } from '../../../utils/photos';
 
 // ---------------------------------------------------------------------------
 // WatermelonDB reactive — JSI sync read, fallback InventoryContext
@@ -229,7 +230,7 @@ const ProductCard: React.FC<ProductCardProps> = memo(({ product, sku, selectable
   const location: string = display?.location ?? '—';
   const categoria: string = display?.furType ?? display?.fur_type ?? 'logistica';
   const giacenza: string = isSold ? 'Venduto' : 'Disponibile';
-  const imageUri: string | undefined = display?.images?.[0];
+  const imageUri: string | undefined = coverPhoto(display?.images);
   const locationColor = location === 'vetrina' ? t.colors.showcase : location === 'magazzino' ? t.colors.warehouse : location === 'sartoria' || location === 'workshop' ? t.colors.workshop : t.colors.textSecondary;
 
   if (!display && !product) {

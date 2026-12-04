@@ -33,6 +33,7 @@ import type { MovementKind } from '../../types';
 import { usePermission } from '../../contexts/ProfileContext';
 
 import { toast } from '../../utils/feedback';
+import { coverPhoto } from '../../utils/photos';
 type ActionType = 'moved' | 'sold' | 'details' | 'audit' | 'batch-move' | null;
 
 export default function ScannerActionScreen() {
@@ -286,9 +287,9 @@ export default function ScannerActionScreen() {
         >
           {/* Product Preview */}
           <View style={styles.productPreview}>
-            {product.images?.[0] ? (
+            {coverPhoto(product.images) ? (
               <Image
-                source={{ uri: product.images[0] }}
+                source={{ uri: coverPhoto(product.images) }}
                 style={styles.productImage}
                 contentFit="cover"
               />

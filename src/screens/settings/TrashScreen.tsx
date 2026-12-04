@@ -18,6 +18,7 @@ import { PermissionNote } from '../../../components/PermissionNote';
 import { usePermission } from '../../../contexts/ProfileContext';
 
 import { confirm } from '../../../utils/feedback';
+import { coverPhoto } from '../../../utils/photos';
 export default function TrashScreen() {
     const styles = useStyles();
     const t = useTheme();
@@ -171,9 +172,9 @@ export default function TrashScreen() {
                     data={trashProducts}
                     renderItem={({ item }) => (
                         <View style={styles.card}>
-                            {item.images?.[0] ? (
+                            {coverPhoto(item.images) ? (
                                 <Image
-                                    source={{ uri: item.images[0] }}
+                                    source={{ uri: coverPhoto(item.images) }}
                                     style={styles.image}
                                     contentFit="cover"
                                 />

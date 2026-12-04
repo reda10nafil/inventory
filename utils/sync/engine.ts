@@ -25,6 +25,7 @@ import { LANE, type Lane } from './lanes';
 import { mono, trafficOf, type NetMetrics, type Traffic } from './metrics';
 import { lagText, msText, opsText, shortId, viaText } from './trace';
 import type { BenchResult } from './bench';
+import { isVideoUri } from '../photos';
 
 export type Via = 'lan' | 'net';
 /** Strada diretta verso un collega adesso. */
@@ -37,6 +38,8 @@ export const nodeOf = (peer: PeerId): string => peer.slice(0, 11);
 const FILE_IDLE_MS = 60_000;
 /** quante volte la stessa foto parte insieme da questo telefono; gli altri aspettano o vanno da chi ce l'ha già */
 const FILE_SLOTS = 2;
+/** video (4/12): pezzi al massimo nella corsia delle foto del Wi-Fi prima di leggerne altri dal disco (circa 1 MB) */
+const VIDEO_WINDOW = 24;
 export const HAVE_MS = 30_000;
 /** chi raggiunge chi vale per così tanto dopo l'ultimo `have` */
 export const REACH_MS = 75_000;
@@ -85,13 +88,31 @@ export interface SyncDeps {
   /** qualcosa da salvare (copia, vettore) */
   changed?: () => void;
   /** foto sul Wi-Fi (T9): leggere e scrivere un file dell'app in base64 (null / false: non c'è, non si può) */
-  files?: { read(uri: string): Promise<string | null>; write(uri: string, base64: string): Promise<boolean> };
+  files?: { read(uri: string): Promise<string | null>; write(uri: string, base64: string): Promise<boolean>; stream?: FileStream };
+  /** pezzi in coda nella corsia delle foto del Wi-Fi (per non leggere tutto un video in memoria, 4/12) */
+  mediaBacklog?: () => number;
   /** una foto è arrivata ed è scritta */
   onFile?: (uri: string) => void;
   log?: (msg: string) => void;
   /** registro attività (categoria `team`): cambi che partono e che arrivano, con strada e ritardo (`./trace.ts`) */
   trace?: (msg: string) => void;
 }
+
+/**
+ * Video (4/12): letti e scritti a pezzi sul disco, mai interi in memoria (una foto sta in 6 MB, un video in 45). Chi
+ * legge dà i pezzi in ordine; chi scrive li mette in un file a parte e lo sposta al suo posto quando è completo.
+ */
+export interface FileStream {
+  openRead(uri: string): Promise<{ size: number; read(length: number): Uint8Array; close(): void } | null>;
+  openWrite(uri: string): Promise<{ write(bytes: Uint8Array): void; finish(): Promise<boolean>; abort(): void } | null>;
+}
+
+type FileWriter = NonNullable<Awaited<ReturnType<FileStream['openWrite']>>>;
+/** un video in arrivo: pezzi scritti fino a `next`, quelli arrivati prima del turno in `pending` */
+interface VideoIn { from: PeerId; n: number; next: number; pending: Map<number, Uint8Array>; writer: FileWriter | null; dead: boolean; chain: Promise<void>; bytes: number; at: number; t0: number }
+
+/** «video» o «foto», per le righe del registro */
+const kindOf = (uri: string): string => (isVideoUri(uri) ? 'video' : 'foto');
 
 /** Una busta di modifiche arrivata: da chi, da dove, e le tappe misurate qui (orologio `mono`). */
 export interface ArrivalInfo {
@@ -142,6 +163,8 @@ export class SyncEngine {
   private readonly incoming = new Map<string, { from: PeerId; n: number; bin: boolean; parts: (string | Uint8Array | undefined)[]; got: number; at: number; t0: number }>();
   /** foto che do (3/12): a chi sta andando (fino al suo `fok`), chi aspetta, chi l'ha già presa da me (`fok`) */
   private readonly serving = new Map<string, { active: Map<PeerId, number>; queue: { peer: PeerId; h: number }[]; holders: PeerId[]; next: number; at: number }>();
+  /** video in arrivo, scritti a pezzi sul disco nell'ordine (4/12) */
+  private readonly streams = new Map<string, VideoIn>();
   /** byte delle foto che sto dando (letti una volta, non a ogni collega) */
   private readonly fileCache = new Map<string, { data: Uint8Array; at: number }>();
   /** modifiche fatte qui che aspettano la fine del giro per partire insieme (`defer`) */
@@ -545,7 +568,7 @@ export class SyncEngine {
     const free = this.d.members().filter(ok);
     const peer = w.hint && ok(w.hint) ? w.hint : free.length ? free[this.d.random(1)[0] % free.length] : null;
     w.asked = peer;
-    this.d.trace?.(`foto ${uri.slice(-24)}: la chiedo a ${peer ? shortId(peer) : 'nessuno (nessun collega sul Wi-Fi)'}`);
+    this.d.trace?.(`${kindOf(uri)} ${uri.slice(-24)}: la chiedo a ${peer ? shortId(peer) : 'nessuno (nessun collega sul Wi-Fi)'}`);
     if (!peer) return; // nessuno sul Wi-Fi adesso: si riprova col giro
     w.tried.add(peer);
     void this.post(peer, { t: 'fget', u: uri, b: 1 }, LANE.data);
@@ -563,7 +586,8 @@ export class SyncEngine {
       this.dispatch(uri);
       return;
     }
-    // telefono con l'app di prima: pezzi in base64 come allora
+    // telefono con l'app di prima: pezzi in base64 come allora (un video no: intero in memoria sarebbe troppo)
+    if (isVideoUri(uri)) { void this.post(from, { t: 'fno', u: uri }, LANE.data); return; }
     const data = await files.read(uri).catch(() => null);
     const size = SYNC_LIMITS.chunk;
     if (!data || data.length > size * SYNC_LIMITS.parts) { void this.post(from, { t: 'fno', u: uri }, LANE.data); return; }
@@ -602,7 +626,7 @@ export class SyncEngine {
       s.queue.shift();
       const to = holders[s.next % holders.length];
       s.next += 1;
-      this.d.trace?.(`foto ${uri.slice(-24)}: ${shortId(q.peer)} la prende da ${shortId(to)}, che ce l'ha già`);
+      this.d.trace?.(`${kindOf(uri)} ${uri.slice(-24)}: ${shortId(q.peer)} la prende da ${shortId(to)}, che ce l'ha già`);
       void this.post(q.peer, { t: 'fgo', u: uri, to }, LANE.data);
     }
   }
@@ -628,6 +652,12 @@ export class SyncEngine {
     s.active.set(peer, this.d.now());
     let ok = false;
     try {
+      const stream = this.d.files?.stream;
+      if (isVideoUri(uri)) {
+        ok = stream ? await this.sendStream(uri, peer, stream) : false;
+        if (!stream) void this.post(peer, { t: 'fno', u: uri }, LANE.data);
+        return;
+      }
       const data = await this.fileBytes(uri);
       const size = SYNC_LIMITS.binChunk;
       if (!data || data.length > size * SYNC_LIMITS.binParts) { void this.post(peer, { t: 'fno', u: uri }, LANE.data); return; }
@@ -645,9 +675,97 @@ export class SyncEngine {
     }
   }
 
+  /**
+   * Video a un collega (4/12): pezzi letti dal disco uno dopo l'altro, al massimo `VIDEO_WINDOW` in coda nella corsia
+   * delle foto; true se sono partiti tutti (il posto resta occupato fino al suo `fok`).
+   */
+  private async sendStream(uri: string, peer: PeerId, stream: FileStream): Promise<boolean> {
+    const r = await stream.openRead(uri).catch(() => null);
+    const size = SYNC_LIMITS.binChunk;
+    if (!r || r.size <= 0 || r.size > size * SYNC_LIMITS.videoParts) {
+      r?.close();
+      void this.post(peer, { t: 'fno', u: uri }, LANE.data);
+      return false;
+    }
+    try {
+      const n = Math.max(1, Math.ceil(r.size / size));
+      this.filesOut += 1;
+      const t0 = mono();
+      let waited = 0;
+      this.d.trace?.(`video ${uri.slice(-24)} → ${shortId(peer)}: ${Math.round(r.size / 1000)} KB in ${n} pezzi in binario, letti dal disco a pezzi`);
+      for (let i = 0; i < n; i += 1) {
+        if (i && i % 4 === 0) await new Promise((res) => setTimeout(res, 0));
+        // la corsia è piena: si aspetta che il Wi-Fi ne porti via un po' (chat e schede intanto passano davanti)
+        while ((this.d.mediaBacklog?.() ?? 0) > VIDEO_WINDOW) {
+          if (this.d.route(peer) !== 'lan') return false;
+          const w0 = mono();
+          await new Promise((res) => setTimeout(res, 20));
+          waited += mono() - w0;
+        }
+        if (this.d.route(peer) !== 'lan') return false;
+        const chunk = r.read(Math.min(size, r.size - i * size));
+        if (!chunk.length) return false;
+        void this.postBin(peer, { t: 'fbin', u: uri, i, n }, chunk);
+      }
+      this.d.trace?.(`video ${uri.slice(-24)} → ${shortId(peer)}: ${n} pezzi consegnati al trasporto in ${msText(mono() - t0)} (attesa della coda ${msText(waited)})`);
+      return true;
+    } finally {
+      r.close();
+    }
+  }
+
+  /** Pezzo di un video chiesto da qui: in ordine sul disco; quelli arrivati prima del loro turno aspettano in memoria. */
+  private onStreamPart(from: PeerId, p: Extract<SyncPayload, { t: 'fbin' }>, stream: FileStream): void {
+    let st = this.streams.get(p.u);
+    if (!st || st.from !== from || st.n !== p.n) {
+      if (st) { st.dead = true; st.writer?.abort(); }
+      const fresh: VideoIn = { from, n: p.n, next: 0, pending: new Map(), writer: null, dead: false, chain: Promise.resolve(), bytes: 0, at: this.d.now(), t0: mono() };
+      fresh.chain = stream.openWrite(p.u).then((w) => { fresh.writer = w; if (!w) fresh.dead = true; }, () => { fresh.dead = true; });
+      st = fresh;
+      this.streams.set(p.u, st);
+    }
+    const s = st;
+    s.at = this.d.now();
+    if (s.dead || p.i < s.next || s.pending.has(p.i)) return;
+    s.pending.set(p.i, new Uint8Array(p.d));
+    s.chain = s.chain.then(() => this.flushStream(p.u, s));
+  }
+
+  private async flushStream(uri: string, s: VideoIn): Promise<void> {
+    if (s.dead || !s.writer || this.streams.get(uri) !== s) return;
+    try {
+      for (let part = s.pending.get(s.next); part; part = s.pending.get(s.next)) {
+        s.writer.write(part);
+        s.bytes += part.length;
+        s.pending.delete(s.next);
+        s.next += 1;
+      }
+    } catch (error) {
+      s.dead = true;
+      s.writer.abort();
+      this.streams.delete(uri);
+      this.d.log?.(`video non scritto: ${uri.slice(-40)} (${error instanceof Error ? error.message : String(error)})`);
+      return;
+    }
+    if (s.next < s.n) return;
+    this.streams.delete(uri);
+    const ok = await s.writer.finish().catch(() => false);
+    if (!ok) { this.d.log?.(`video non scritto: ${uri.slice(-40)}`); return; }
+    this.wants.delete(uri);
+    this.filesIn += 1;
+    this.d.trace?.(`video arrivato: ${uri.slice(-24)} da ${shortId(s.from)}, ${Math.round(s.bytes / 1000)} KB in ${s.n} pezzi in binario, ${msText(mono() - s.t0)} dal primo pezzo`);
+    this.d.onFile?.(uri);
+    void this.post(s.from, { t: 'fok', u: uri }, LANE.data);
+  }
+
   private onFilePart(from: PeerId, p: Extract<SyncPayload, { t: 'fpart' | 'fbin' }>): void {
     if (!this.wants.has(p.u) || !this.d.files) return; // solo foto chieste da qui
     const bin = p.t === 'fbin';
+    if (isVideoUri(p.u)) {
+      // un video arriva solo in binario e solo con la scrittura a pezzi (4/12)
+      if (p.t === 'fbin' && this.d.files.stream) this.onStreamPart(from, p, this.d.files.stream);
+      return;
+    }
     let inc = this.incoming.get(p.u);
     if (!inc || inc.from !== from || inc.n !== p.n || inc.bin !== bin) {
       inc = { from, n: p.n, bin, parts: new Array(p.n).fill(undefined), got: 0, at: this.d.now(), t0: mono() };
@@ -693,6 +811,12 @@ export class SyncEngine {
 
   private fileTick(now: number): void {
     for (const [u, inc] of this.incoming) if (now - inc.at > FILE_IDLE_MS) this.incoming.delete(u);
+    for (const [u, st] of this.streams) {
+      if (now - st.at <= FILE_IDLE_MS) continue;
+      st.dead = true;
+      st.writer?.abort();
+      this.streams.delete(u);
+    }
     for (const [u, s] of this.serving) {
       // un collega che non ha mai detto `fok` (uscito dal Wi-Fi, app di prima) libera il posto
       for (const [peer, at] of s.active) if (now - at > FILE_IDLE_MS) s.active.delete(peer);
@@ -700,7 +824,7 @@ export class SyncEngine {
     }
     for (const [u, c] of this.fileCache) if (now - c.at > FILE_IDLE_MS) this.fileCache.delete(u);
     for (const [u, w] of this.wants) {
-      if (this.incoming.has(u) || now - w.at < FILE_IDLE_MS) continue;
+      if (this.incoming.has(u) || this.streams.has(u) || now - w.at < FILE_IDLE_MS) continue;
       // nessuna risposta, o nessuno ce l'aveva: si ricomincia dal primo collega sul Wi-Fi
       if (!w.asked || ![...this.d.members()].some((m) => !w.tried.has(m) && this.d.route(m) === 'lan')) w.tried.clear();
       this.askFile(u);

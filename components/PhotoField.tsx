@@ -4,7 +4,7 @@
 // pulsanti, che su Android ne mostra al massimo tre). Ogni errore del selettore si dice con un avviso: prima una
 // promessa rifiutata non diceva niente e il tocco sembrava non rispondere.
 import React from 'react';
-import { Pressable } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 import * as ImagePicker from '../src/lib/imagePicker';
 import { PhotoGallery } from './PhotoGallery';
 import { AppIcon } from './ui/AppIcon';
@@ -12,7 +12,8 @@ import { Text } from './ui/Text';
 import { formStyles } from './ui/formStyles';
 import { makeStyles, useTheme } from '../contexts/ThemeContext';
 import { toWebFormat } from '../utils/photoCloud';
-import { addPhotos, MAX_PHOTOS, type Photos } from '../utils/photos';
+import { addPhotos, isVideoUri, MAX_PHOTOS, type Photos } from '../utils/photos';
+import { pickVideo } from '../src/lib/videoPicker';
 
 import { toast } from '../utils/feedback';
 interface Props {
@@ -32,6 +33,8 @@ export function PhotoField({ photos, onChange, index, onIndexChange, width, heig
   const styles = useStyles();
   const t = useTheme();
   const images = photos.images;
+  // 4/12: un video si prepara (compressione, copia) prima di entrare: intanto i riquadri dicono «Preparo il video…»
+  const [preparing, setPreparing] = React.useState(false);
   // Le foto scelte si aggiungono a quelle che ci sono quando il selettore risponde (non a quelle di quando si è aperto)
   const latest = React.useRef(photos);
   latest.current = photos;
@@ -76,10 +79,24 @@ export function PhotoField({ photos, onChange, index, onIndexChange, width, heig
     }
   };
 
+  // 4/12: video dalla galleria (senza permessi) o girato con la fotocamera; entra in fondo, così la principale resta
+  // una foto. Limiti e compressione in `src/lib/videoPicker.ts`.
+  const fromVideo = async (from: 'gallery' | 'camera') => {
+    if (preparing) return;
+    const video = await pickVideo(from, (title, text) => toast.info(title, text), setPreparing);
+    if (!video) return;
+    const next = addPhotos(latest.current, [video.uri]);
+    onChange(next);
+    onIndexChange(Math.max(0, next.images.length - 1));
+    const mbText = (b: number) => `${(b / 1_000_000).toFixed(1).replace('.', ',')} MB`;
+    toast.success('Video aggiunto', `${video.seconds ? `${Math.round(video.seconds)} s, ` : ''}${mbText(video.bytes)}${video.compressed ? ` (prima ${mbText(video.before)})` : ''}`);
+  };
+  const videos = images.filter(isVideoUri).length;
+
   return (
     <>
       <Text style={styles.label}>
-        Foto prodotto <Text style={styles.labelMuted}>{images.length}/{MAX_PHOTOS}</Text>
+        {videos ? 'Foto e video' : 'Foto prodotto'} <Text style={styles.labelMuted}>{images.length}/{MAX_PHOTOS}</Text>
       </Text>
       {/* Galleria (GAL): la miniatura porta alla foto; sotto la foto i comandi per quella scelta (Sposta, principale,
           Elimina con conferma) */}
@@ -102,6 +119,23 @@ export function PhotoField({ photos, onChange, index, onIndexChange, width, heig
               <AppIcon name="camera-alt" size={26} color={t.colors.accentInk} />
               <Text style={styles.photoAddText}>Fotocamera</Text>
             </Pressable>
+            {preparing ? (
+              <Pressable style={styles.photoAdd} disabled accessibilityLabel="Preparo il video">
+                <ActivityIndicator color={t.colors.accentInk} />
+                <Text style={styles.photoAddText}>Preparo il video…</Text>
+              </Pressable>
+            ) : (
+              <>
+                <Pressable style={styles.photoAdd} onPress={() => fromVideo('gallery')} accessibilityRole="button" accessibilityLabel="Aggiungi un video dalla galleria">
+                  <AppIcon name="video-library" size={26} color={t.colors.accentInk} />
+                  <Text style={styles.photoAddText}>Video</Text>
+                </Pressable>
+                <Pressable style={styles.photoAdd} onPress={() => fromVideo('camera')} accessibilityRole="button" accessibilityLabel="Gira un video con la fotocamera">
+                  <AppIcon name="videocam" size={26} color={t.colors.accentInk} />
+                  <Text style={styles.photoAddText}>Gira video</Text>
+                </Pressable>
+              </>
+            )}
           </>
         )}
       />

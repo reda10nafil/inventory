@@ -9,6 +9,7 @@ import { isHlc } from './hlc';
 import type { Op, Vec } from './replica';
 import { LANE, type Lane } from './lanes';
 import { parseBench, type BenchResult } from './bench';
+import { isVideoUri } from '../photos';
 
 export type { Lane };
 
@@ -77,6 +78,8 @@ export const SYNC_LIMITS = {
   binChunk: 45_000,
   /** pezzi in binario al massimo (circa 6 MB) */
   binParts: 140,
+  /** pezzi in binario al massimo per un video (4/12, circa 45 MB): letti e scritti a pezzi sul disco (`engine.ts`) */
+  videoParts: 1_000,
   /** quante volte una richiesta di foto si manda avanti (`fgo`) */
   hops: 3,
   uri: 400,
@@ -261,7 +264,8 @@ export function parseFileBin(raw: Uint8Array): Extract<SyncPayload, { t: 'fbin' 
   const d = raw.subarray(3 + len);
   const { i, n } = r;
   if (r.t !== 'fbin' || !isPeerId(r.s) || !isPeerId(r.r) || !isAppFileUri(r.u) || d.length > SYNC_LIMITS.binChunk) return null;
-  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > SYNC_LIMITS.binParts) return null;
+  const most = isVideoUri(r.u) ? SYNC_LIMITS.videoParts : SYNC_LIMITS.binParts;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > most) return null;
   if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= n) return null;
   return { s: r.s, r: r.r, t: 'fbin', u: r.u, i, n, d };
 }

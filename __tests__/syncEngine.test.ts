@@ -24,6 +24,9 @@ class Net {
   readOnly = new Set<string>();
   chatNet = true;
   lanes: { from: string; to: string; lane: Lane }[] = [];
+  /** pezzi della corsia 5 partiti e non ancora consegnati (la «coda» del Wi-Fi per i video), e il massimo visto */
+  media = 0;
+  mediaMax = 0;
 
   add(name: string): Phone {
     const kp = newKeyPair(random);
@@ -44,7 +47,9 @@ class Net {
         if (!via) return false;
         this.lanes.push({ from: name, to: to.name, lane });
         // su internet la busta viaggia in JSON (base64); sul Wi-Fi in byte (4/12)
-        if (this.filter(name, to.name, lane)) this.queue.push(() => to.engine.receive(via === 'net' ? JSON.parse(JSON.stringify(wireEnvelope(env))) : env, via));
+        if (lane === 5) { this.media += 1; this.mediaMax = Math.max(this.mediaMax, this.media); }
+        const deliver = () => { if (lane === 5) this.media -= 1; to.engine.receive(via === 'net' ? JSON.parse(JSON.stringify(wireEnvelope(env))) : env, via); };
+        if (this.filter(name, to.name, lane)) this.queue.push(deliver); else if (lane === 5) this.media -= 1;
         return true;
       },
       sendVia: (peer, env, lane, via) => {
@@ -62,7 +67,26 @@ class Net {
       files: {
         read: async (u) => phone.files.get(u) ?? null,
         write: async (u, d) => { phone.files.set(u, d); return true; },
+        // video (4/12): a pezzi, sopra la stessa mappa (base64 solo qui nel test)
+        stream: {
+          openRead: async (u) => {
+            const b64 = phone.files.get(u);
+            if (b64 === undefined) return null;
+            const all = Buffer.from(b64, 'base64');
+            let at = 0;
+            return { size: all.length, read: (n: number) => { const out = new Uint8Array(all.subarray(at, at + n)); at += out.length; return out; }, close: () => undefined };
+          },
+          openWrite: async (u) => {
+            const parts: Buffer[] = [];
+            return {
+              write: (b: Uint8Array) => { parts.push(Buffer.from(b)); },
+              finish: async () => { phone.files.set(u, Buffer.concat(parts).toString('base64')); return true; },
+              abort: () => undefined,
+            };
+          },
+        },
       },
+      mediaBacklog: () => this.media,
     });
     this.phones.set(name, phone);
     return phone;
@@ -207,6 +231,33 @@ describe('motore della rete del team', () => {
       expect(net.lanes.filter((l) => l.lane === 5 && l.from === 'S')).toHaveLength(3);
       expect(P.engine.filesIn).toBe(1);
       expect(P.engine.filesWanted).toBe(0);
+    });
+
+    it('un video oltre i 6 MB delle foto arriva intero, letto e scritto a pezzi, con la coda dei pezzi limitata', async () => {
+      const { net, S, P } = three();
+      net.link('S', 'P', 'lan');
+      const video = 'file:///data/user/0/app/files/video/1764662400000_42.mp4';
+      const bytes = Buffer.from(Array.from({ length: 7_000_000 }, (_, i) => (i * 13) % 251));
+      S.files.set(video, bytes.toString('base64'));
+      net.lanes = [];
+      P.engine.wantFile(video);
+      for (let k = 0; k < 4_000 && P.engine.filesWanted; k += 1) { net.flush(); await new Promise((r) => setTimeout(r, 1)); }
+      expect(P.files.get(video)).toBe(bytes.toString('base64'));
+      expect(net.lanes.filter((l) => l.lane === 5 && l.from === 'S')).toHaveLength(Math.ceil(7_000_000 / 45_000));
+      expect(net.mediaMax).toBeLessThanOrEqual(24 + 4);
+      expect(P.engine.filesIn).toBe(1);
+    }, 120_000); // 156 pezzi chiusi e aperti in JS: lento in jest
+
+    it('un video non passa dai pezzi in base64 delle app di prima', async () => {
+      const { net, S, P } = three();
+      net.link('S', 'P', 'lan');
+      const video = 'file:///data/user/0/app/files/video/vecchio.mp4';
+      S.files.set(video, Buffer.from('abc').toString('base64'));
+      net.lanes = [];
+      // richiesta senza `b` (app di prima): risponde «no»
+      (P.engine as any).post(S.id, { t: 'fget', u: video }, 2);
+      await settle(net);
+      expect(net.lanes.filter((l) => l.lane === 5)).toHaveLength(0);
     });
 
     it("chi non ce l'ha risponde «no» e si chiede al prossimo; su internet le foto non passano", async () => {

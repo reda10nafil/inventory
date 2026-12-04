@@ -11,8 +11,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as ExpoFS from 'expo-file-system/legacy';
-import { SyncEngine, nodeOf, type Route, type Via } from '../../../utils/sync/engine';
+import { SyncEngine, nodeOf, type FileStream, type Route, type Via } from '../../../utils/sync/engine';
 import { isAppFileUri } from '../../../utils/sync/wire';
+import { isVideoUri } from '../../../utils/photos';
 import { LANE, type Lane } from '../../../utils/sync/lanes';
 import type { Patch } from '../../../utils/sync/replica';
 import type { AnyEnvelope, Envelope, PeerId } from '../../../utils/chat/types';
@@ -90,8 +91,58 @@ function appRoot(): string | null {
   return m ? m[1] : null;
 }
 
+/**
+ * Video (4/12): lettura e scrittura a pezzi con i `File` di expo-file-system 19 (byte, senza base64), così un video
+ * non sta mai intero in memoria. Chi scrive usa «<file>.part» e lo sposta al suo posto quando ha tutti i pezzi.
+ */
+function videoStream(ok: (u: unknown) => u is string): FileStream | undefined {
+  let FileClass: any = null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    FileClass = require('expo-file-system').File;
+  } catch { return undefined; }
+  if (typeof FileClass !== 'function') return undefined;
+  return {
+    openRead: async (u) => {
+      if (!ok(u)) return null;
+      try {
+        const file = new FileClass(u);
+        if (!file.exists) return null;
+        const handle = file.open();
+        const size = typeof handle.size === 'number' ? handle.size : file.size;
+        return { size, read: (length: number) => handle.readBytes(length), close: () => { try { handle.close(); } catch { /* già chiuso */ } } };
+      } catch { return null; }
+    },
+    openWrite: async (u) => {
+      if (!ok(u)) return null;
+      try {
+        await ExpoFS.makeDirectoryAsync(u.slice(0, u.lastIndexOf('/')), { intermediates: true }).catch(() => undefined);
+        const temp = new FileClass(`${u}.part`);
+        if (temp.exists) temp.delete();
+        temp.create();
+        const handle = temp.open();
+        let closed = false;
+        const close = () => { if (!closed) { closed = true; try { handle.close(); } catch { /* già chiuso */ } } };
+        return {
+          write: (bytes: Uint8Array) => handle.writeBytes(bytes),
+          finish: async () => {
+            close();
+            try {
+              const dest = new FileClass(u);
+              if (dest.exists) dest.delete();
+              temp.move(dest);
+              return true;
+            } catch { return false; }
+          },
+          abort: () => { close(); try { if (temp.exists) temp.delete(); } catch { /* niente */ } },
+        };
+      } catch { return null; }
+    },
+  };
+}
+
 /** Leggere e scrivere le foto dell'app (T9). Sul web non ci sono file del telefono. */
-function appFiles(): { read(u: string): Promise<string | null>; write(u: string, d: string): Promise<boolean>; has(u: string): Promise<boolean>; ok(u: unknown): u is string } | undefined {
+function appFiles(): { read(u: string): Promise<string | null>; write(u: string, d: string): Promise<boolean>; has(u: string): Promise<boolean>; ok(u: unknown): u is string; stream?: FileStream } | undefined {
   const root = Platform.OS === 'web' ? null : appRoot();
   if (!root) return undefined;
   const ok = (u: unknown): u is string => isAppFileUri(u) && u.startsWith(root);
@@ -99,6 +150,7 @@ function appFiles(): { read(u: string): Promise<string | null>; write(u: string,
   return {
     ok,
     has,
+    stream: videoStream(ok),
     read: async (u) => (ok(u) && await has(u) ? ExpoFS.readAsStringAsync(u, { encoding: ExpoFS.EncodingType.Base64 }) : null),
     write: async (u, d) => {
       if (!ok(u)) return false;
@@ -218,7 +270,9 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
     chatNetOk: (a, b) => netLink(chat.state.team, a, b, Date.now()),
     onPatches,
     files,
-    onFile: (u) => d.log?.(`foto arrivata sul Wi-Fi: ${u.slice(-32)}`),
+    // pezzi in coda nella corsia delle foto del Wi-Fi: un video si legge dal disco solo quando c'è posto (4/12)
+    mediaBacklog: () => d.lan()?.queues().out[LANE.media] ?? 0,
+    onFile: (u) => d.log?.(`${isVideoUri(u) ? 'video' : 'foto'} arrivato sul Wi-Fi: ${u.slice(-32)}`),
     onChat: (env, via: Via) => chat.receive(env, via),
     changed: () => syncHub.scheduleSave(),
     log: d.log,

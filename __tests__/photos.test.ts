@@ -92,3 +92,19 @@ describe('salvataggio e Cronologia', () => {
     expect(describeChanges(p, { images: ['a', 'b', 'c'] })).toEqual([]);
   });
 });
+
+describe('video nei prodotti (4/12)', () => {
+  const { isVideoUri, coverPhoto } = require('../utils/photos');
+  it('riconosce un video dall\'estensione, anche sul web (#.mp4)', () => {
+    expect(isVideoUri('file:///data/user/0/app/files/video/1_2.mp4')).toBe(true);
+    expect(isVideoUri('file:///x/clip.MOV')).toBe(true);
+    expect(isVideoUri('blob:http://localhost/abc#.mp4')).toBe(true);
+    expect(isVideoUri('file:///x/foto.webp')).toBe(false);
+    expect(isVideoUri(undefined)).toBe(false);
+  });
+  it('la copertina è la prima foto, saltando i video', () => {
+    expect(coverPhoto(['file:///v/a.mp4', 'file:///f/b.webp'])).toBe('file:///f/b.webp');
+    expect(coverPhoto(['file:///v/a.mp4'])).toBeUndefined();
+    expect(coverPhoto(undefined)).toBeUndefined();
+  });
+});
