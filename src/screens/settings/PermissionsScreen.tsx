@@ -4,7 +4,7 @@
 // apertura dopo l'installazione o un aggiornamento, se manca qualcosa di importante (`PermissionsPrompt` in App.tsx), e
 // resta in Impostazioni › Permessi e autorizzazioni. Tornando nell'app le righe si aggiornano da sole.
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, BackHandler, Pressable, ScrollView, Switch, View } from 'react-native';
+import { AppState, BackHandler, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -18,15 +18,15 @@ import {
   isOn,
   markPermissionsSeen,
   missing,
+  openAppSettings,
   openAutostartSettings,
   readPermissions,
   shouldPromptPermissions,
   type PermKey,
   type PermState,
 } from '../../services/permissions';
-import { pickPhotos } from '../../lib/imagePicker';
 
-type Row = { key: PermKey | 'autostart' | 'photos'; icon: string; color: string; title: string; why: string };
+type Row = { key: PermKey | 'autostart'; icon: string; color: string; title: string; why: string };
 
 const CHAT: Row[] = [
   { key: 'notifications', icon: 'notifications', color: '#EC4899', title: 'Notifiche', why: 'I messaggi dei colleghi e gli avvisi arrivano anche con l’app chiusa.' },
@@ -39,17 +39,16 @@ const CHAT: Row[] = [
 
 const STOCK: Row[] = [
   { key: 'camera', icon: 'photo-camera', color: '#F59E0B', title: 'Fotocamera', why: 'Per leggere codici a barre e QR, fare le foto dei prodotti e le videochiamate.' },
-  { key: 'photos', icon: 'photo-library', color: '#8B5CF6', title: 'Foto della galleria', why: 'Quando aggiungi una foto, Android apre la sua galleria e Syncro Flow riceve solo le foto che tocchi tu. Per questo non serve nessun permesso.' },
+  { key: 'photos', icon: 'photo-library', color: '#8B5CF6', title: 'Foto e video della galleria', why: 'Per scegliere foto e video dei prodotti dalla memoria del telefono e salvarli.' },
   { key: 'nfc', icon: 'nfc', color: '#06B6D4', title: 'NFC', why: 'Per leggere e scrivere le etichette NFC dei prodotti avvicinando il telefono.' },
 ];
 
 /** Le voci che si possono accendere e leggere: contano nel riepilogo «x di y attive». */
-const COUNTED: PermKey[] = ['notifications', 'overlay', 'microphone', 'localNetwork', 'battery', 'camera', 'nfc'];
+const COUNTED: PermKey[] = ['notifications', 'overlay', 'microphone', 'localNetwork', 'battery', 'camera', 'photos', 'nfc'];
 
 type Status = 'on' | 'off' | 'none' | 'check' | 'free';
 
 function statusOf(s: PermState, key: Row['key']): Status {
-  if (key === 'photos') return 'free';
   if (key === 'autostart') return 'check';
   if (key === 'localNetwork' && s.localNetwork === null) return 'free'; // prima di Android 17 non si chiede
   const on = isOn(s, key);
@@ -86,7 +85,8 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
   const press = (r: Row, st: Status) => {
     if (!state) return;
     if (r.key === 'autostart') { openAutostartSettings(); return; }
-    if (r.key === 'photos' || st === 'none') return;
+    if (st === 'none') return;
+    if (st === 'free') { openAppSettings(); return; }
     if (st === 'on') changePermission(r.key);
     else void askPermission(r.key, state).then(refresh);
   };
@@ -97,12 +97,6 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
     none: { text: 'Non presente su questo telefono', color: t.colors.textMuted },
     check: { text: 'Da controllare: il telefono non lo dice', color: t.colors.warning },
     free: { text: 'Sempre disponibile', color: t.colors.success },
-  };
-
-  /** Apre la galleria di Android come quando si aggiunge una foto, e dice com'è andata. */
-  const tryGallery = async () => {
-    const uris = await pickPhotos('gallery', 1, (title, text) => Alert.alert(title, text));
-    if (uris.length) Alert.alert('La galleria funziona', 'Hai scelto una foto: qui non viene salvata. Nei prodotti si aggiunge allo stesso modo.');
   };
 
   const renderRow = (r: Row) => {
@@ -129,26 +123,19 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
         {/* 3/12 (utente): l'interruttore a pallino come in Scanner e NFC. Acceso = attivo; toccarlo apre la pagina del
             telefono per accenderlo o spegnerlo (l'app non può farlo da sola), al ritorno si rilegge. «Sempre
             disponibile» senza interruttore (dal 4/12). L'avvio automatico resta un pulsante: il telefono non dice se è acceso */}
-        {/* 4/12 (utente: «il bottone della galleria non funziona»): l'interruttore fermo sembrava rotto. Per la
-            galleria un pulsante «Prova» la apre davvero; la foto scelta non si salva da nessuna parte. Le altre voci
-            «Sempre disponibile» non hanno niente da toccare */}
-        {st === 'check' ? (
-          <Pressable style={styles.buttonGhost} onPress={() => press(r, st)} accessibilityRole="button" accessibilityLabel={`Apri ${r.title}`}>
-            <Text style={styles.buttonGhostText}>Apri</Text>
-          </Pressable>
-        ) : r.key === 'photos' ? (
-          <Pressable style={styles.buttonGhost} onPress={() => { void tryGallery(); }} accessibilityRole="button" accessibilityLabel="Prova la galleria" testID="permessi-prova-galleria">
-            <Text style={styles.buttonGhostText}>Prova</Text>
-          </Pressable>
-        ) : st === 'none' || st === 'free' ? null : (
-          <Switch
-            value={st === 'on'}
-            onValueChange={() => press(r, st)}
-            accessibilityLabel={r.title}
-            trackColor={{ false: t.colors.checkRing, true: withAlpha(t.colors.accent, 0.502) }}
-            thumbColor={st === 'on' ? t.colors.accent : t.colors.textMuted}
-          />
-        )}
+        {/* 4/12 sera (utente): ogni voce ha lo stesso interruttore, galleria compresa, e toccarlo chiede il permesso o
+            apre la pagina giusta del telefono. «Sempre disponibile» = acceso, apre le autorizzazioni dell'app;
+            «Avvio automatico» (il telefono non dice se è acceso) apre la sua pagina; assente sul telefono = spento e
+            fermo */}
+        <Switch
+          value={st === 'on' || st === 'free'}
+          disabled={st === 'none'}
+          onValueChange={() => press(r, st)}
+          accessibilityLabel={r.title}
+          testID={`permessi-${r.key}`}
+          trackColor={{ false: t.colors.checkRing, true: withAlpha(t.colors.accent, 0.502) }}
+          thumbColor={st === 'on' || st === 'free' ? t.colors.accent : t.colors.textMuted}
+        />
       </View>
     );
   };
@@ -229,8 +216,6 @@ const useStyles = makeStyles((t) => ({
   summaryText: { ...t.typography.cardTitle, fontSize: 15 },
   button: { backgroundColor: t.colors.button, borderRadius: t.radius.button, paddingHorizontal: 14, paddingVertical: 8 },
   buttonText: { ...t.typography.buttonPrimary, color: t.colors.onButton, fontSize: 14 },
-  buttonGhost: { borderWidth: 1, borderColor: t.colors.buttonSecondaryBorder, borderRadius: t.radius.button, paddingHorizontal: 14, paddingVertical: 8 },
-  buttonGhostText: { ...t.typography.buttonSecondary, color: t.colors.onButtonSecondary, fontSize: 14 },
   primary: { backgroundColor: t.colors.button, borderRadius: t.radius.button, paddingVertical: 14, alignItems: 'center', marginTop: 12 },
   primaryText: { ...t.typography.buttonPrimary, color: t.colors.onButton },
 }));

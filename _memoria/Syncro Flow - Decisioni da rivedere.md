@@ -61,8 +61,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **366** | |
 | Aggiunte il 4/12 pomeriggio (picchi e grafici toccabili, `claude/grafici-rete-moderni`): rete e telefoni 3, interfaccia 2 | 5 | 4/12 |
 | **Totale con questo branch** | **371** | |
-| Aggiunte il 4/12 pomeriggio (versioni diverse, schermo spento, raffica, galleria, `claude/rete-versioni-schermo`): rete e telefoni 6, interfaccia 3 | 9 | 4/12 |
-| **Totale con questo branch** | **380** | |
+| Aggiunte il 4/12 pomeriggio (versioni diverse, schermo spento, raffica, galleria, `claude/rete-versioni-schermo`): rete e telefoni 6, interfaccia 5 | 11 | 4/12 |
+| **Totale con questo branch** | **382** | |
 
 ## Le domande aperte per l'utente (36)
 
