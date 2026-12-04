@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/CRONOLOGIA.md": {
-    "mtime": 1796405936.0285132,
-    "seen": 1796405978.6453485,
-    "ast_hash": "cc44dc6b1711e5ee725943f549655c0a",
+    "mtime": 1796408306.360944,
+    "seen": 1796408342.6792178,
+    "ast_hash": "5dcb140edfc99f61bb97be3edd40b00b",
     "semantic_hash": ""
   },
   "piani di implementazione/PIANO_IMPLEMENTAZIONE.md": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/DECISIONI_DA_RIVEDERE.md": {
-    "mtime": 1796405936.030861,
-    "seen": 1796405978.6453485,
-    "ast_hash": "49ea302c998b21f3f0838f4cfc44078a",
+    "mtime": 1796407768.1241984,
+    "seen": 1796408342.6792178,
+    "ast_hash": "d8125d3e8e4c944186662fc51667a821",
     "semantic_hash": ""
   },
   "piani di implementazione/NOTTE_22_23.md": {
@@ -4512,9 +4512,9 @@
     "semantic_hash": ""
   },
   "__tests__/syncEngine.test.ts": {
-    "mtime": 1796403557.4325154,
-    "seen": 1796403737.6392834,
-    "ast_hash": "a79c51b360b1e768a5407959358fdaaa",
+    "mtime": 1796407768.1202002,
+    "seen": 1796408342.5988896,
+    "ast_hash": "e2e14e95b1feaefb277be08ad74cdc20",
     "semantic_hash": ""
   },
   "__tests__/syncLoad.test.ts": {
@@ -4644,9 +4644,9 @@
     "semantic_hash": ""
   },
   "utils/sync/engine.ts": {
-    "mtime": 1796403557.4932005,
-    "seen": 1796403737.6392834,
-    "ast_hash": "370376b8754ccdcd3ba2ef932881b47b",
+    "mtime": 1796407768.1260035,
+    "seen": 1796408342.669209,
+    "ast_hash": "69a84e2aba882b09c070b71b6fcf1b01",
     "semantic_hash": ""
   },
   "utils/sync/hlc.ts": {
@@ -4692,15 +4692,15 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796405936.0319443,
-    "seen": 1796405978.63984,
-    "ast_hash": "aa3506b917ab98ecc70a5ff31da31075",
+    "mtime": 1796407788.7329578,
+    "seen": 1796408342.671214,
+    "ast_hash": "0c82d4154d46278c628932efefe76634",
     "semantic_hash": ""
   },
   "PROJECT.md": {
-    "mtime": 1796405936.0319443,
-    "seen": 1796405978.63984,
-    "ast_hash": "63033ba0532d304687e259c0468c016c",
+    "mtime": 1796407799.908344,
+    "seen": 1796408342.671214,
+    "ast_hash": "ac6f8eeceb696629d6f5a600ff49e18e",
     "semantic_hash": ""
   },
   "_memoria/00 - Inbox/00 - Inbox.md": {
@@ -4752,21 +4752,21 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Continuit\u00e0.md": {
-    "mtime": 1796404596.0442255,
-    "seen": 1796405978.6428392,
-    "ast_hash": "aff97fa9344bc3dc8bdfb592d6da62e1",
+    "mtime": 1796406009.643265,
+    "seen": 1796408342.676226,
+    "ast_hash": "996d5551bf6a8bd486fe2e1a1f7eb75d",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Mappa.md": {
-    "mtime": 1796404596.0442255,
-    "seen": 1796405978.6428392,
-    "ast_hash": "b367228c0f91d52df528db25ac408ec9",
+    "mtime": 1796406009.643794,
+    "seen": 1796408342.676226,
+    "ast_hash": "00ed3093166481b0f228e832fbc08095",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Prossimi passi.md": {
-    "mtime": 1796405936.0319443,
-    "seen": 1796405978.6428392,
-    "ast_hash": "6e2b4c795eebb4c174770263af7460da",
+    "mtime": 1796407799.9093509,
+    "seen": 1796408342.676226,
+    "ast_hash": "b234902ca0e706c1ed260533e62f6f6d",
     "semantic_hash": ""
   },
   "_memoria/VAULT-INDEX.md": {
@@ -4794,9 +4794,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/rete-resoconto.md": {
-    "mtime": 1796403575.3615615,
-    "seen": 1796403737.6392834,
-    "ast_hash": "7245d32b8f44dce242f2f74336f4d8f8",
+    "mtime": 1796407768.1257026,
+    "seen": 1796408342.6887393,
+    "ast_hash": "8ac5ed11a91b2a4c171ab590c9c56c8c",
     "semantic_hash": ""
   },
   "_memoria/03 - Resources/Grafo del codice.md": {
@@ -4836,9 +4836,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 05 - Foto.md": {
-    "mtime": 1796403557.433462,
-    "seen": 1796403737.6392834,
-    "ast_hash": "601f15b065bee06191ff92752cdffd84",
+    "mtime": 1796407768.1212037,
+    "seen": 1796408342.6732075,
+    "ast_hash": "f05a1cad391c8bf4f22a238578fdcefe",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 06 - Import export e backup.md": {
@@ -4956,15 +4956,15 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Decisioni da rivedere.md": {
-    "mtime": 1796405936.0314398,
-    "seen": 1796405978.6428392,
-    "ast_hash": "1b6a27703330f2916ca89babe12aedea",
+    "mtime": 1796407781.0687366,
+    "seen": 1796408342.676226,
+    "ast_hash": "32229e9ef060b7fe793850a2d46ce076",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Panoramica.md": {
-    "mtime": 1796405936.0319443,
-    "seen": 1796405978.6428392,
-    "ast_hash": "528509a905fa50c4687e25f830607cd4",
+    "mtime": 1796407788.7610562,
+    "seen": 1796408342.676226,
+    "ast_hash": "e5dec8dc28df974936978a43335b7ef2",
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/issues/54-backup-automatico-e-programmato.md": {
@@ -5364,15 +5364,15 @@
     "semantic_hash": ""
   },
   "src/lib/videoPicker.ts": {
-    "mtime": 1796403557.4881873,
-    "seen": 1796403737.6392834,
-    "ast_hash": "4aeba5ed080a54764614a537ff99b964",
+    "mtime": 1796407768.1260035,
+    "seen": 1796408342.6446157,
+    "ast_hash": "29f350348f20786026a92576db554c1d",
     "semantic_hash": ""
   },
   "_memoria/01 - Daily Notes/12 - December 2026/2026-12-04.md": {
-    "mtime": 1796404596.0436957,
-    "seen": 1796405978.63984,
-    "ast_hash": "50d243a25ed83109b49d29fd0a2fe759",
+    "mtime": 1796406009.643265,
+    "seen": 1796408342.6722066,
+    "ast_hash": "a5278b9642da1801a5c0430b083c35c7",
     "semantic_hash": ""
   }
 }
