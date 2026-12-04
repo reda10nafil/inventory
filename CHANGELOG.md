@@ -36,38 +36,44 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 - Sui telefoni: calcolo per busta da 45 KB 108 → 1,7 ms (S25) e 188 → 1,4 ms (Poco); Wi-Fi 2,0-2,7 → 9,7 Mbit/s; foto vera 287 KB in 131 ms. Internet, 20 pacchetti per strada: websocket 209 ms, HTTP 287 ms.
 - Verifiche: jest 1056 passati (2 saltati), tsc 0 errori, APK `rete7` su Poco e S25. Trovato e non corretto: il Poco a schermo spento non risponde (batteria/MIUI).
 
-## 2026-12-04 (00:00) — Foto vera tra i telefoni, internet misurato, dove va il tempo (ramo `claude/priceless-hertz-f98a58`, non unito su `main`)
+## 2026-12-04 (00:00) — Foto vera tra i telefoni, internet misurato, dove va il tempo (ramo `claude/priceless-hertz-f98a58`, unito su `main` il 4/12 col sì dell'utente)
 
 - Foto vera sul Wi-Fi provata (S25 → Poco 664 KB in 2,4 s, in binario). Internet S25 → Poco: websocket 329 ms, HTTP 375 ms (5 prove, nessuna differenza misurabile).
 - Prova di velocità con raffica di 50 pacchetti e misura del calcolo: 106 ms di JS per busta da 45 KB (base64 68, cifratura 39), coerente con il limite dei 2-3 Mbit/s.
 - Verifiche: jest 1046 passati (2 saltati), tsc 0 errori, APK `5f37160` su Poco e S25. Trovato: «Galleria» negata sul Poco (Android 12), non corretto.
 
-## 2026-12-03 (notte, tardi) — Foto più leggere, internet sul websocket, prova di velocità (ramo `claude/priceless-hertz-f98a58`, non unito su `main`)
+## 2026-12-03 (notte, tardi) — Foto più leggere, internet sul websocket, prova di velocità (ramo `claude/priceless-hertz-f98a58`, unito su `main` il 4/12 col sì dell'utente)
 
 - Foto sul Wi-Fi in binario (una base64 sola) e chi ha già la foto la passa agli altri: 4,0 MB per collega invece di 5,4; il telefono che ha fatto la foto manda 12 MB invece di 75 (jest, galleria di 10 foto a 14 colleghi).
 - Su internet si manda sul websocket aperto, in un canale per ogni coppia di telefoni; provato in jest solo il registro delle coppie, mai una busta vera, tempi non misurati (prove solo sulla rete locale, scelta dell'utente).
 - Prova di velocità in «Rete del team». Sui telefoni: modem 4 ms, tra Poco e S25 22-35 ms e circa 2,5 Mbit/s: il limite è dentro l'app (dove, da misurare), non il Wi-Fi.
 - jest rete e chat 228 superati; APK `1b8fd19` su Poco e S25. Foto in binario mai provate sui telefoni.
 
-## 2026-12-03 (notte) — Wi-Fi senza risparmio e prove di carico (ramo `claude/amazing-wright-f46e22`, non unito su `main`)
+## 2026-12-03 (notte) — Wi-Fi senza risparmio e prove di carico (ramo `claude/amazing-wright-f46e22`, unito su `main` il 4/12 col sì dell'utente)
 
 - Il servizio «Raggiungibile» toglie il risparmio energetico del Wi-Fi: ping al Poco da 63-109 ms a 4-5 ms di mediana.
 - Prove di carico con 15 telefoni (modifiche insieme, 3.000 prodotti importati, galleria di 10 foto): tutti uguali alla fine. Le foto pesano 1,8 volte sulla rete (doppio base64), da correggere.
 - Librerie mesh valutate (Ditto, Bridgefy, Wi-Fi Direct, Nearby): si tiene il motore attuale.
 
-## 2026-12-03 (sera, tardi) — Rete del team misurata su tre dispositivi (ramo `claude/amazing-wright-f46e22`, non unito su `main`)
+## 2026-12-03 (sera, tardi) — Rete del team misurata su tre dispositivi (ramo `claude/amazing-wright-f46e22`, unito su `main` il 4/12 col sì dell'utente)
 
 - Il registro attività scrive ogni cambio del team in partenza e in arrivo: dispositivo, strada, ritardo.
 - Misurato su Poco, S25 e computer: Wi-Fi tra telefoni circa 0,1 s dal tocco, internet 0,2-0,3 s.
 - Corretto: con il Poco in secondo piano il cambio del computer arrivava dopo 20,5 s, ora in 0,5 s tramite l'S25; dopo la riapertura la strada tornava in 25 s, ora 0,44 s.
 - jest 32 test della rete superati, tsc 0; APK su Poco e S25.
 
-## 2026-12-03 (sera) — Avvisi moderni, ticket 34 (ramo `claude/adoring-dijkstra-345d95`, non unito su `main`)
+## 2026-12-03 (sera) — Avvisi moderni, ticket 34 (ramo `claude/adoring-dijkstra-345d95`, unito su `main` il 4/12 col sì dell'utente)
 
 - Gli avvisi di sistema di Android sono sostituiti da toast in alto (con «Annulla» dove si può), conferme in una finestra dal basso (rossa per eliminare) ed errori scritti sopra il pulsante che salva; librerie sonner-native, @gorhom/bottom-sheet 5, pressto.
 - Home: «Elimina» sui prodotti scelti li sposta subito nel cestino, il toast offre «Annulla».
 - Corretto sul Poco: la finestra con un testo restava chiusa in fondo.
 - tsc 0, jest 1027 superati; provati sul web e sul Poco (conferma e toast). Restano 20 avvisi nei campi personalizzati (altra sessione).
+
+## 2026-12-03 (sera, 2) — Registro attività e tag NFC ad app chiusa (ramo `claude/registro-e-tag-nfc-c13a6e`, unito su `main` il 4/12 col sì dell'utente)
+
+- Registro attività: ogni fatto dell'app in una riga col millisecondo, nel logcat (`SyncroLog`) e in un file sul telefono; script per il PC che lo segue e lo salva per sessione di prova.
+- Tag NFC ad app chiusa: ponte invisibile `NfcTagActivity` e sblocco automatico dei frame (`FrameKick`) per la schermata bianca dopo la chiusura dalle recenti (causa trovata col registro: MIUI non manda frame alla MainActivity ricreata).
+- Provato col tag vero sul Poco: chiusa, dalle recenti, secondo piano, davanti. Sblocco automatico non ancora visto su un blocco vero. Tag riscritto altrove: dati del team in ritardo di pochi secondi.
 
 ## 2026-12-03 (sera) — Backup completo, ticket 59 (ramo `claude/wizardly-haibt-5febf6`, unito su `main` col sì dell'utente, `c98a1c8`)
 
