@@ -804,9 +804,9 @@
     "semantic_hash": ""
   },
   "App.tsx": {
-    "mtime": 1796382325.1634173,
-    "seen": 1796383358.8052132,
-    "ast_hash": "57f1ee29660346ab76be5ecc19df15aa",
+    "mtime": 1796383653.3662784,
+    "seen": 1796385837.9885712,
+    "ast_hash": "d82e44bc9591ed18a58198df4528247b",
     "semantic_hash": ""
   },
   "index.js": {
@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/CRONOLOGIA.md": {
-    "mtime": 1796383273.2491198,
-    "seen": 1796383358.8057582,
-    "ast_hash": "a6da31cf01aea2505a31bcf390aa8524",
+    "mtime": 1796385788.4181595,
+    "seen": 1796385838.0797644,
+    "ast_hash": "faa47c04ed50bebc224a8f229609fb2a",
     "semantic_hash": ""
   },
   "piani di implementazione/PIANO_IMPLEMENTAZIONE.md": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/DECISIONI_DA_RIVEDERE.md": {
-    "mtime": 1796383254.122084,
-    "seen": 1796383358.8057582,
-    "ast_hash": "6bc82be545502452f3a2b23b7c20552e",
+    "mtime": 1796385662.8900864,
+    "seen": 1796385838.0797644,
+    "ast_hash": "e6d1ada03019d50bda32378497ffbb9e",
     "semantic_hash": ""
   },
   "piani di implementazione/NOTTE_22_23.md": {
@@ -4494,9 +4494,9 @@
     "semantic_hash": ""
   },
   ".claude/launch.json": {
-    "mtime": 1796382867.5562553,
-    "seen": 1796383358.8052132,
-    "ast_hash": "47e6e3d49be8167d68911e3b3b339af8",
+    "mtime": 1796385715.2658887,
+    "seen": 1796385837.9885712,
+    "ast_hash": "96aa7ad7bd316121c156f3a00ed2fdf1",
     "semantic_hash": ""
   },
   "__tests__/chatNotify.test.ts": {
@@ -4596,9 +4596,9 @@
     "semantic_hash": ""
   },
   "src/screens/team/TeamNetworkScreen.tsx": {
-    "mtime": 1796382962.5630476,
-    "seen": 1796383358.8052132,
-    "ast_hash": "8eaaa45655886863804f43cbc57e76a9",
+    "mtime": 1796385553.3962474,
+    "seen": 1796385838.0472383,
+    "ast_hash": "335378e7463a6c3f5a3600041dbd398c",
     "semantic_hash": ""
   },
   "src/services/chat/notify.ts": {
@@ -4662,9 +4662,9 @@
     "semantic_hash": ""
   },
   "utils/sync/metrics.ts": {
-    "mtime": 1796382622.7210386,
-    "seen": 1796383358.8052132,
-    "ast_hash": "a2f54f73b1381321494145c363b433c5",
+    "mtime": 1796385123.1890154,
+    "seen": 1796385838.0632489,
+    "ast_hash": "0cfbf9b7e360049f2d8417f528ce1e44",
     "semantic_hash": ""
   },
   "utils/sync/netQueue.ts": {
@@ -4692,15 +4692,15 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796382354.7364044,
-    "seen": 1796383358.8052132,
-    "ast_hash": "296646d9b3f6b45e03e087ce617dc9f0",
+    "mtime": 1796385788.372154,
+    "seen": 1796385838.0662448,
+    "ast_hash": "d21d165a706c6586096ee37b722d46e7",
     "semantic_hash": ""
   },
   "PROJECT.md": {
-    "mtime": 1796382354.7364044,
-    "seen": 1796383358.8052132,
-    "ast_hash": "c3434a4ca7cfe160ddf79c00c153ffc1",
+    "mtime": 1796385788.3971527,
+    "seen": 1796385838.0662448,
+    "ast_hash": "f5b8139b6bfe2a273e20b537f0c7e986",
     "semantic_hash": ""
   },
   "_memoria/00 - Inbox/00 - Inbox.md": {
@@ -4764,9 +4764,9 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Prossimi passi.md": {
-    "mtime": 1796382354.7384243,
-    "seen": 1796383358.8052132,
-    "ast_hash": "fa38706223adac3e102b86b9bec230bf",
+    "mtime": 1796385701.2477415,
+    "seen": 1796385838.0742428,
+    "ast_hash": "564a6554f415695633f63a57695109bd",
     "semantic_hash": ""
   },
   "_memoria/VAULT-INDEX.md": {
@@ -4896,9 +4896,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 15 - Rete e telefoni.md": {
-    "mtime": 1796383273.2561257,
-    "seen": 1796383358.8052132,
-    "ast_hash": "ef86756c2f5ff67314498594d173fb3f",
+    "mtime": 1796385673.4913232,
+    "seen": 1796385838.0712452,
+    "ast_hash": "81f75410a2db6fe559bdd8d1ec1cf9e6",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 16 - Accesso cloud e primo avvio.md": {
@@ -4956,9 +4956,9 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Decisioni da rivedere.md": {
-    "mtime": 1796383254.2134192,
-    "seen": 1796383358.8052132,
-    "ast_hash": "9a7a1bbdd872a607fdc586f378e0720d",
+    "mtime": 1796385662.896614,
+    "seen": 1796385838.0742428,
+    "ast_hash": "080f2c5156baef28406cae37a5efcee3",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Panoramica.md": {
@@ -5250,33 +5250,51 @@
     "semantic_hash": ""
   },
   "__tests__/netLoad.test.ts": {
-    "mtime": 1796383172.09824,
-    "seen": 1796383358.8052132,
-    "ast_hash": "236abb8d7764f4c2a12d061b5e2a3b42",
+    "mtime": 1796385150.6372752,
+    "seen": 1796385837.9955788,
+    "ast_hash": "81f8fa01c1f5bdfe9b1e8b0269c3cfeb",
     "semantic_hash": ""
   },
   "src/screens/team/NetLoadChart.tsx": {
-    "mtime": 1796383090.02913,
-    "seen": 1796383358.8052132,
-    "ast_hash": "53efd5140f78a1b28da22bcbd3e5c245",
+    "mtime": 1796385347.582624,
+    "seen": 1796385838.0462384,
+    "ast_hash": "31dcec20d99019da9aaa6d3a4e61edae",
     "semantic_hash": ""
   },
   "src/screens/team/NetLoadChartHost.tsx": {
-    "mtime": 1796382683.08293,
-    "seen": 1796383358.8052132,
-    "ast_hash": "0647224aa9fed2eaa0d4b1251dc0a6e1",
+    "mtime": 1796383690.4245522,
+    "seen": 1796385838.0462384,
+    "ast_hash": "9f477f1782d365fe184e826bef7531dc",
     "semantic_hash": ""
   },
   "src/screens/team/NetLoadChartHost.web.tsx": {
-    "mtime": 1796382683.1205988,
-    "seen": 1796383358.8052132,
-    "ast_hash": "1ee8312f37946efa72f866e2a6c54c75",
+    "mtime": 1796383690.3680656,
+    "seen": 1796385838.0462384,
+    "ast_hash": "5983c1a61e37b7de66c3b1b6e0eea7a2",
     "semantic_hash": ""
   },
   "src/screens/team/netDemo.ts": {
-    "mtime": 1796382711.2850642,
-    "seen": 1796383358.8052132,
-    "ast_hash": "f884f8802923029f8da9d4e310f13a71",
+    "mtime": 1796384426.7624493,
+    "seen": 1796385838.0472383,
+    "ast_hash": "5581642a8f9b47df1322607cb3c9559f",
+    "semantic_hash": ""
+  },
+  "src/screens/team/PeakChart.tsx": {
+    "mtime": 1796385350.1904638,
+    "seen": 1796385838.0462384,
+    "ast_hash": "7c4f2cfbf17b7f43a1d742dbbd8f3903",
+    "semantic_hash": ""
+  },
+  "src/screens/team/skiaGuard.tsx": {
+    "mtime": 1796383690.2953112,
+    "seen": 1796385838.0472383,
+    "ast_hash": "d6598a3796afc04692fbf445f774233a",
+    "semantic_hash": ""
+  },
+  "src/services/sync/netHistory.tsx": {
+    "mtime": 1796384426.7584026,
+    "seen": 1796385838.0492375,
+    "ast_hash": "e9e19b19f711b3de4155201196437499",
     "semantic_hash": ""
   }
 }
