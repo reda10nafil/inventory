@@ -507,7 +507,7 @@ export default function TravelScreen() {
             colors={{ box: t.colors.borderLight, boxLine: t.colors.textMuted + '33', lane: t.colors.borderLight, lane1: t.colors.background, text: t.colors.textPrimary, sub: t.colors.textSecondary, muted: t.colors.textMuted, gold, sel: t.colors.textPrimary }} />
           <View style={styles.btnRow}>
             <Pressable onPress={() => { if (clock.get() >= S.end) clock.set(0, true); setOn(!on); }} style={[styles.btn, { flex: 2, backgroundColor: gold }]} accessibilityRole="button">
-              <Text style={styles.btnText}>{on ? 'Pausa' : 'Riprendi'}</Text>
+              <Text style={[styles.btnText, { color: t.colors.onAccent ?? DARK }]}>{on ? 'Pausa' : 'Riprendi'}</Text>
             </Pressable>
             <Pressable onPress={() => { clock.set(0, true); live.current.hold = 0; setOn(true); }} style={[styles.btn, styles.btnGhost]} accessibilityRole="button">
               <Text style={styles.ghostText}>Da capo</Text>
@@ -612,7 +612,7 @@ export default function TravelScreen() {
                 <Pressable onPress={() => setLane(open ? null : l.l)} style={[styles.laneRow, open && { borderColor: gold, backgroundColor: gold + '14' }]}
                   accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`Corsia ${l.l}, ${l.name}: ${l.now}`}>
                   <View style={styles.rowCenter}>
-                    <View style={[styles.laneNum, { backgroundColor: l.l === 1 ? '#5A5A5E' : l.busy ? gold : t.colors.textMuted }]}><Text style={styles.laneNumText}>{l.l}</Text></View>
+                    <View style={[styles.laneNum, { backgroundColor: l.l === 1 ? '#5A5A5E' : l.busy ? gold : t.colors.textMuted }]}><Text style={[styles.laneNumText, l.busy && l.l !== 1 && { color: t.colors.onAccent ?? DARK }]}>{l.l}</Text></View>
                     <Text style={[styles.laneName, { flex: 1 }]}>{l.name}</Text>
                     <Text style={styles.hint}>{l.now}</Text>
                   </View>

@@ -593,7 +593,7 @@ export default function SpeedTestScreen() {
           {meaning ? <Text style={[styles.note, { textAlign: 'center' }]}>{meaning}</Text> : null}
           <Pressable onPress={() => (live ? undefined : shop ? void start('shop') : setAsk(awayPeer ?? ''))} disabled={!!live}
             style={[styles.run, { backgroundColor: accent, opacity: live && !isLive ? 0.5 : 1 }]} accessibilityRole="button" testID="velocita-avvia">
-            <Text style={styles.runText}>{runTxt}</Text>
+            <Text style={[styles.runText, shop && { color: t.colors.onAccent ?? '#0B0B0C' }]}>{runTxt}</Text>
           </Pressable>
           <Text style={[styles.small, { textAlign: 'center' }]}>{shop ? (lanPeers.length ? 'Nel negozio la prova resta sul Wi-Fi: non usa internet.' : 'Nessun collega sul Wi-Fi adesso: si misura solo il modem.') : `Da fuori: circa ${Math.round(AWAY_BYTES / 1000)} KB per collega, solo dopo la tua conferma.`}</Text>
         </View>
