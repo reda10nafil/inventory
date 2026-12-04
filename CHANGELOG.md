@@ -4,6 +4,12 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-04 (notte) — Grafici della rete: scelte fatte, storico con i byte (ramo `claude/loving-greider-92dd76`, non su `main`)
+
+- Claude Design: nuove prove di velocità 13, 14, 15 e la 16 (la 11 allargata ad automazioni, chat, tag, prodotti nuovi e spostamenti; chiamate e videochiamate dichiarate assenti). L'utente ha scelto la 13 (tachimetro) e la 16 nell'app; «da fuori» = la strada del collega remoto verso il negozio via cloud, niente server pubblico. 13 e 16 rifatte dopo il suo parere (bottoni sistemati).
+- Regola nuova dell'utente: nei testi dell'app mai Supabase, piani, abbonamenti o modelli dei telefoni; «il cloud», «dispositivo di X», «PC di X».
+- Codice: lo storico dei picchi tiene byte, secondo più carico e byte per tipo (`a3668e6`); jest 35 passati su `netLoad` e `netTraffic`, tsc pulito. Grafici nell'app non ancora fatti, niente APK nuovo.
+
 ## 2026-12-04 (sera tardi) — Ottava prova della rete: internet dopo un guasto, picchi per mesi e anni (ramo `claude/rete-internet-grafici-00f966`, unito su `main` il 4/12 sera, inviato a GitHub con i video)
 
 - Internet: spiegato il buco delle 15:07: dopo un guasto della rete l'S25 restava su una connessione HTTP/2 morta (16 minuti senza invii). Ora ping ogni 30 s e connessioni rifatte dopo 2 invii senza risposta o al cambio di rete; misurato col blocco di rete per app sull'S25 (connessione nuova e risposta 4 s dopo il ritorno).
