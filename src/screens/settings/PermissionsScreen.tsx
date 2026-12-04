@@ -4,7 +4,7 @@
 // apertura dopo l'installazione o un aggiornamento, se manca qualcosa di importante (`PermissionsPrompt` in App.tsx), e
 // resta in Impostazioni › Permessi e autorizzazioni. Tornando nell'app le righe si aggiornano da sole.
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, BackHandler, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, AppState, BackHandler, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -24,6 +24,7 @@ import {
   type PermKey,
   type PermState,
 } from '../../services/permissions';
+import { pickPhotos } from '../../lib/imagePicker';
 
 type Row = { key: PermKey | 'autostart' | 'photos'; icon: string; color: string; title: string; why: string };
 
@@ -98,6 +99,12 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
     free: { text: 'Sempre disponibile', color: t.colors.success },
   };
 
+  /** Apre la galleria di Android come quando si aggiunge una foto, e dice com'è andata. */
+  const tryGallery = async () => {
+    const uris = await pickPhotos('gallery', 1, (title, text) => Alert.alert(title, text));
+    if (uris.length) Alert.alert('La galleria funziona', 'Hai scelto una foto: qui non viene salvata. Nei prodotti si aggiunge allo stesso modo.');
+  };
+
   const renderRow = (r: Row) => {
     if (!state) return null;
     if (r.key === 'autostart' && !state.autostart) return null;
@@ -121,19 +128,25 @@ export function PermissionsPanel({ first, onDone }: { first?: boolean; onDone?: 
         </View>
         {/* 3/12 (utente): l'interruttore a pallino come in Scanner e NFC. Acceso = attivo; toccarlo apre la pagina del
             telefono per accenderlo o spegnerlo (l'app non può farlo da sola), al ritorno si rilegge. «Sempre
-            disponibile» acceso e fermo. L'avvio automatico resta un pulsante: il telefono non dice se è acceso */}
+            disponibile» senza interruttore (dal 4/12). L'avvio automatico resta un pulsante: il telefono non dice se è acceso */}
+        {/* 4/12 (utente: «il bottone della galleria non funziona»): l'interruttore fermo sembrava rotto. Per la
+            galleria un pulsante «Prova» la apre davvero; la foto scelta non si salva da nessuna parte. Le altre voci
+            «Sempre disponibile» non hanno niente da toccare */}
         {st === 'check' ? (
           <Pressable style={styles.buttonGhost} onPress={() => press(r, st)} accessibilityRole="button" accessibilityLabel={`Apri ${r.title}`}>
             <Text style={styles.buttonGhostText}>Apri</Text>
           </Pressable>
-        ) : st === 'none' ? null : (
+        ) : r.key === 'photos' ? (
+          <Pressable style={styles.buttonGhost} onPress={() => { void tryGallery(); }} accessibilityRole="button" accessibilityLabel="Prova la galleria" testID="permessi-prova-galleria">
+            <Text style={styles.buttonGhostText}>Prova</Text>
+          </Pressable>
+        ) : st === 'none' || st === 'free' ? null : (
           <Switch
-            value={st === 'on' || st === 'free'}
-            disabled={st === 'free'}
+            value={st === 'on'}
             onValueChange={() => press(r, st)}
             accessibilityLabel={r.title}
             trackColor={{ false: t.colors.checkRing, true: withAlpha(t.colors.accent, 0.502) }}
-            thumbColor={st === 'on' || st === 'free' ? t.colors.accent : t.colors.textMuted}
+            thumbColor={st === 'on' ? t.colors.accent : t.colors.textMuted}
           />
         )}
       </View>
