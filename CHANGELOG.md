@@ -10,6 +10,7 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 - Schermo spento: i timer di JavaScript si fermavano; ora un battito nativo dal servizio li tiene vivi. Poco a schermo spento 15 minuti, nella lista bianca della batteria: modifica in 239-350 ms, messaggio in 153-185 ms. Senza lista bianca non provato.
 - Raffica: più pacchetti in una scrittura sola tra app nuove; nessuna differenza misurabile sulla raffica di 50 (p95 circa 150-175 ms).
 - Galleria senza permessi anche su Android 12 e pulsante «Prova» in Permessi; grafici della rete uniti in questo ramo.
+- Batteria del Poco, un'ora a schermo spento senza prove: app 38 mAh/h (stima), telefono circa 153 mAh.
 - Aperto: internet sordo per un quarto d'ora dopo l'aggiornamento (15:07-15:11), non spiegato. Dettagli in `rete-resoconto.md`, «Settima prova».
 
 ## 2026-12-04 (pomeriggio) — Picchi della rete e grafici toccabili (ramo `claude/grafici-rete-moderni`, non unito su `main`)

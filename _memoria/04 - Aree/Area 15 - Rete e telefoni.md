@@ -86,7 +86,9 @@ Poco: app nuova con app di prima 15 giri su 15 a 3,1-4,0 Mbit/s (prima 0,2 e poi
 sempre aperto (prima chiuso dopo 65 s), **con il Poco nella lista bianca della batteria** (senza, e sull'S25, non
 provato); raffica di 50 p95 circa 150-175 ms, nessuna differenza misurabile col raggruppamento. **Aperto**: dopo
 l'aggiornamento internet non ha risposto dalle 15:07 alle 15:11:49 mentre il Poco era «in ascolto», poi 7 prove su 7;
-non spiegato, da ripetere. Dettaglio e tabelle in
+non spiegato, da ripetere. Batteria del Poco, un'ora a schermo spento senza prove: telefono circa 153 mAh, app
+38 mAh/h (stima di batterystats, Wi-Fi 18,3), mai riposo profondo; costo del battito da solo non isolato; prova a
+60 min non fatta (S25 bloccato col segno). Dettaglio e tabelle in
 `piani di implementazione/funzionalita/rete-resoconto.md`, «Settima prova».
 
 ## Che cosa manca

@@ -14,8 +14,12 @@ Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecc
   Poco a schermo spento 1/5/15 min con modifica, chat e prova Wi-Fi + internet (prima e dopo); raffica p95 da circa
   176 a 152 ms; galleria sul Poco. Tabelle in `funzionalita/rete-resoconto.md`, «Settima prova».
 - Test: jest con le prove nuove (`lanReaderSplit`, `netProto`, `bgTimers`, `imagePicker`), `npx tsc --noEmit` 0 errori.
-- Ancora da fare: misura di un'ora di batteria a schermo spento (in corso alla scrittura), telefono fuori dalla lista
-  bianca della batteria, tre telefoni; video nei prodotti (sessione a parte `video-prodotti`).
+- Sera: batteria del Poco, un'ora a schermo spento senza prove: telefono circa 153 mAh, app 38 mAh/h (stima di
+  batterystats), mai riposo profondo; prova a 60 min non fatta (S25 bloccato col segno). Resoconto corretto
+  (raffica senza differenza misurabile, risultato valido con la lista bianca, internet sordo 15:07-15:11 aperto e
+  non spiegato); frase della prova su internet senza il modem (`f5527c3`, non in un APK); jest 1105 passati, 0 falliti.
+- Ancora da fare: telefono fuori dalla lista bianca della batteria, la stessa ora con `rete7` per isolare il battito,
+  il quarto d'ora sordo di internet, tre telefoni; video nei prodotti (sessione a parte `video-prodotti`).
 
 ## 4 dicembre 2026, pomeriggio — Picchi della rete e grafici toccabili (`claude/grafici-rete-moderni`; non unito su `main`)
 

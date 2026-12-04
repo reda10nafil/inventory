@@ -658,7 +658,28 @@ messaggio arrivano sul Wi-Fi in meno di 0,4 s. Sul Poco l'app era già nella lis
 schermo spento, MIUI dopo il riavvio, l'S25 a schermo spento (lì «Batteria senza limiti» è «Non attivo»).
 
 **Batteria** (contatore di carica del Poco, stesso carico di prove): 47,5 mAh in 16,5 min con `rete8`, 39,3 mAh in
-17 min con `rete7` (tutto il telefono, non solo l'app). Misura di un'ora a schermo spento senza prove: vedi sotto.
+17 min con `rete7` (tutto il telefono, non solo l'app).
+
+**Un'ora a schermo spento senza prove** (Poco, `rete9`, a batteria, nella lista bianca, Wi-Fi acceso, 15:18:39-16:18:39;
+`dumpsys batterystats --reset` all'inizio):
+
+| Misura | Valore |
+|---|---|
+| Contatore di carica, tutto il telefono | 2.441.046 → 2.287.568 µAh: **circa 153 mAh in un'ora** (livello 60 → 56 %) |
+| Scarica a schermo spento (batterystats) | 144 mAh in 58 min; schermo acceso 2 min all'inizio |
+| Riposo del telefono (Doze) | solo leggero, 54 min in 2 volte; mai riposo profondo |
+| App (`u0a514`, stima di batterystats) | **38 mAh/h**: calcolo 13,9, Wi-Fi 18,3, wakelock 5,7 |
+
+Lettura: l'app pesa circa un quarto della scarica del telefono a schermo spento, soprattutto per il Wi-Fi tenuto
+sveglio (servizio «Raggiungibile» con il Wi-Fi senza risparmio energetico) e il «ci sono» ogni 30 s. **Il costo del
+battito dei timer da solo non è isolato**: manca la stessa ora con `rete7` (da fare). Il telefono non entra mai nel
+riposo profondo: con l'app nella lista bianca e il wakelock del servizio è atteso, ma è un costo da far vedere
+all'utente. Per un turno di 8 ore a schermo spento la stima dell'app è circa 300 mAh, il 7 % della batteria del
+Poco (4.198 mAh): da confermare con una misura lunga.
+
+**Prova a 60 minuti non fatta**: alla fine dell'ora l'S25 era bloccato e chiedeva il segno di sblocco (lo Sblocco
+avanzato non l'ha tenuto aperto); non lo inserisco, quindi modifica e messaggio dopo un'ora di schermo spento non sono
+provati. Restano provati 1, 5 e 15 minuti.
 
 ### Punto 3: raffica in una scrittura sola
 
