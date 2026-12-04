@@ -619,3 +619,73 @@ circa 110 ms sull'S25 e 190-220 ms sul Poco (cifratura in JavaScript, base64 due
 resto del tempo non è stato scomposto in questa prova (filo unico di JavaScript, attese tra un pezzo e l'altro: da
 misurare). La prova di velocità manda solo 3 pacchetti grossi e conta anche un'andata e ritorno: sottostima; la foto
 vera dà il numero più onesto (23 Mbit/s).
+
+### Punto 2: telefono con lo schermo spento
+
+**Causa (misurata sul Poco, app di prima, a batteria).** Con lo schermo spento il telefono resta sveglio: il servizio
+in primo piano è attivo, il blocco di sveglia `SyncroFlow:TeamLink` e i blocchi del Wi-Fi sono tenuti (`dumpsys`),
+l'app è nella lista bianca del risparmio energetico come `user`, bucket 5, MIUI non la congela. La strada Wi-Fi
+risponde perché arriva da Android, senza aspettare JavaScript. **Si fermano i timer di JavaScript**: React Native li
+fa partire con i fotogrammi dello schermo, che a schermo spento non ci sono. Senza timer: le richieste `fetch` restano
+appese (finiscono quando si riaccende lo schermo), il battito di Supabase si ferma e il canale internet si chiude dopo
+circa 65 s (`CHANNEL_ERROR`), ripetizioni e scadenze non partono.
+
+**Correzione.** `utils/bgTimers.ts` + `utils/installBgTimers.ts` (caricato per primo in `index.js`): su Android
+`setTimeout`/`setInterval` passano da un registro che li fa partire sia col timer normale sia con un «colpo» che
+`TeamLinkService` (Kotlin, filo `sf-timer`) manda ogni 200 ms solo mentre lo schermo è spento o l'app è dietro. Un
+timer parte una volta sola (quello che arriva prima). Riga `[battito]` nel registro con i timer fatti partire dal colpo.
+
+**Prova** (Poco a batteria, schermo spento con il tasto, app in secondo piano; dall'S25: una modifica a
+PROVA-RETE-1, la prova di velocità Wi-Fi + internet, un messaggio di chat):
+
+| Schermo spento da | Prima (`rete7` sul Poco, 14:16-14:33) | Adesso (`rete8` sul Poco, 13:57-14:14) |
+|---|---|---|
+| — | internet chiuso dopo **65 s** (`CHANNEL_ERROR` 14:17:11); timer fermi **136 s**; un invio a Supabase finito dopo 136.816 ms, quando è arrivato il messaggio dal Wi-Fi | internet sempre aperto; un solo ritardo dei timer (1,1 s, coperto: 481 timer partiti dal colpo) |
+| 1 min | modifica: tocco andato a vuoto (non misurata); Wi-Fi 38 ms, 13,4 Mbit/s; internet non letto; chat confermata in 143 ms | modifica arrivata con **239 ms** di ritardo; Wi-Fi 29 ms, 11,6 Mbit/s; internet 209 ms (websocket) / 277 ms (HTTP), 0 persi; chat **153 ms** |
+| 5 min | modifica 242 ms; Wi-Fi 25 ms; internet 211/289 ms; chat 154 ms | modifica **245 ms**; Wi-Fi 26 ms, 10,2 Mbit/s; internet 214/277 ms, 0 persi; chat **163 ms** |
+| 15 min | modifica 282 ms; Wi-Fi 27 ms; internet 233/335 ms; chat 234 ms | modifica **350 ms**; Wi-Fi 29 ms, 10,1 Mbit/s; internet 191/308 ms, 0 persi; chat **185 ms** |
+
+Attenzione nella colonna «prima»: a 1 minuto il messaggio di chat arrivato dal Wi-Fi ha **risvegliato** JavaScript
+(i timer sono ripartiti alle 14:18:23 con il messaggio) e da lì l'app di prima ha continuato a funzionare per il resto
+della prova, perché ogni 1-4 minuti arrivava di nuovo qualcosa. In magazzino, con un telefono che non riceve niente per
+qualche minuto, l'app di prima resta sorda su internet finché non arriva qualcosa dal Wi-Fi o si accende lo schermo;
+con l'app nuova internet resta aperto senza aiuti per tutti i 16 minuti (nessun `CHANNEL_ERROR`, invii ogni 30 s
+regolari).
+
+**Obiettivo raggiunto**: a 15 minuti di schermo spento modifica e messaggio arrivano sul Wi-Fi in meno di 0,4 s,
+senza cambiare impostazioni del telefono. Non provato: telefono tolto dalla lista bianca del risparmio energetico
+(sul Poco l'app è nella lista come `user`; sull'S25 la voce «Batteria senza limiti» è «Non attivo»), ore di schermo
+spento, MIUI dopo il riavvio.
+
+**Batteria** (contatore di carica del Poco, stesso carico di prove): 47,5 mAh in 16,5 min con `rete8`, 39,3 mAh in
+17 min con `rete7` (tutto il telefono, non solo l'app). Misura di un'ora a schermo spento senza prove: vedi sotto.
+
+### Punto 3: raffica in una scrittura sola
+
+**Cosa è cambiato** (`src/services/chat/lanTransport.ts`, `pump`): verso un telefono al livello 2 le cornici in
+attesa partono insieme in una scrittura sola, nell'ordine delle corsie, fino a 64 KB e 32 cornici; verso le app di
+prima una cornice per scrittura come prima. Prove jest: ordine delle corsie, tetto di 64 KB, app di livello 0 e 1.
+
+| Raffica di 50 (S25 → Poco, tutti e due all'app nuova, 10 giri) | Senza raggruppamento (`rete8`) | Con raggruppamento (`rete9`) |
+|---|---|---|
+| Mediana | 124-233 ms (mediana dei giri circa 165) | **114-180 ms** (circa 137) |
+| p95 | 146-244 ms (mediana dei giri circa 176) | **123-206 ms** (circa 152) |
+| Velocità a pacchetti grossi | 10,4-14,8 Mbit/s | 11,7-14,2 Mbit/s |
+
+Circa **15 % in meno**: il resto del tempo della raffica è il lavoro di risposta del Poco a ogni pacchetto, non la
+scrittura. Obiettivo del brief (p95 sotto 229 ms) raggiunto anche senza raggruppamento.
+
+### Galleria sul Poco e pulsante dei permessi (richiesta dell'utente durante la prova)
+
+Su questo ramo la galleria dava ancora «Permesso negato» sul Poco (Android 12): unito il commit della correzione già
+fatta (`f981572` → `b385270`: la galleria passa dal selettore di Android, senza permessi). Nei Permessi la voce «Foto
+della galleria» aveva un interruttore fermo che sembrava rotto: ora c'è un pulsante «Prova» che apre la galleria e
+dice «La galleria funziona» (la foto scelta non si salva). Provato sul Poco: galleria aperta, foto aggiunta a
+PROVA-RETE-1, arrivata sull'S25 (497 KB in 12 pezzi, **137 ms** dal primo pezzo).
+
+**Grafici.** Nel ramo è unito anche `claude/grafici-rete-moderni` (grafici toccabili e picchi, `a1e7700`, senza
+conflitti) per provarli insieme sui telefoni: l'APK `SyncroFlow-4dic-rete9` li contiene.
+
+**Internet subito dopo l'aggiornamento.** Le prime 3 prove su internet, nel minuto dopo l'installazione sul Poco, hanno
+dato «Nessuna risposta» (1 pacchetto senza risposta e la prova si ferma); le 7 successive 200-234 ms (websocket) e
+245-306 ms (HTTP), 0 persi. Probabile: il canale internet del Poco non era ancora aperto dopo il riavvio dell'app.

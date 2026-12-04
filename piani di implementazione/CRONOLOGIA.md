@@ -3,6 +3,20 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 4 dicembre 2026, pomeriggio (2) — Versioni diverse nello stesso team, schermo spento, raffica, galleria (`claude/rete-versioni-schermo`, da `2dcd471`; non unito su `main`)
+
+- Commit: `8c85c21` (lettore del Wi-Fi, livello nel saluto, frase per il titolare), `e33f042` (timer a schermo spento,
+  frasi della prova di velocità), `ab1e33c` (arrivo e conferma della chat nel registro), `b285c27` (raffica in una
+  scrittura), `b385270` (galleria senza permessi, dalla sessione della galleria), `7165570` (pulsante «Prova» della
+  galleria nei Permessi), `a1e7700` (unito `claude/grafici-rete-moderni`). APK `D:/tmp/SyncroFlow-4dic-rete9.apk` su S25 e Poco.
+- Fatto e provato sui due telefoni: causa degli 0,2 Mbit/s trovata (lettore che perdeva le righe spezzate) e
+  corretta, 15 giri su 15 a 3,1-4,0 Mbit/s con l'app di prima e 10-15 Mbit/s tra app nuove; foto vera nei due sensi;
+  Poco a schermo spento 1/5/15 min con modifica, chat e prova Wi-Fi + internet (prima e dopo); raffica p95 da circa
+  176 a 152 ms; galleria sul Poco. Tabelle in `funzionalita/rete-resoconto.md`, «Settima prova».
+- Test: jest con le prove nuove (`lanReaderSplit`, `netProto`, `bgTimers`, `imagePicker`), `npx tsc --noEmit` 0 errori.
+- Ancora da fare: misura di un'ora di batteria a schermo spento (in corso alla scrittura), telefono fuori dalla lista
+  bianca della batteria, tre telefoni; video nei prodotti (sessione a parte `video-prodotti`).
+
 ## 4 dicembre 2026, pomeriggio — Picchi della rete e grafici toccabili (`claude/grafici-rete-moderni`; non unito su `main`)
 
 - **Richieste dell'utente** (4/12): vedere gli orari dei picchi del giorno, della settimana e del mese; grafici

@@ -78,6 +78,14 @@ del progetto: 200 collegamenti insieme, 100 messaggi al secondo, busta fino a 25
 (Pro: 500, 500, 3.000 KB, 5 milioni). Ogni busta conta 2. Stima: via internet 10 operatori reggono circa 4,4
 modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa 110.000 modifiche al mese.
 
+## Settima prova (4/12 pomeriggio, `claude/rete-versioni-schermo`, non unito su `main`)
+
+APK `SyncroFlow-4dic-rete9` su S25 e Poco (contiene anche i grafici di `claude/grafici-rete-moderni`). Provato su S25 e
+Poco: app nuova con app di prima 15 giri su 15 a 3,1-4,0 Mbit/s (prima 0,2 e poi collegamento sordo); tra app nuove
+10-15 Mbit/s, foto da 497 KB in 137-174 ms; Poco a schermo spento 1, 5, 15 min: modifica e chat sotto 0,4 s, internet
+sempre aperto (prima chiuso dopo 65 s); raffica di 50 p95 circa 152 ms (prima 176). Dettaglio e tabelle in
+`piani di implementazione/funzionalita/rete-resoconto.md`, «Settima prova».
+
 ## Che cosa manca
 
 - ***Fatto ma mai provato sui telefoni***: passaggio di mano delle foto tra più di due telefoni (3/12 notte; la foto
@@ -96,15 +104,16 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 
 ## Difetti noti
 
-- Con lo schermo spento il Poco (MIUI, a batteria) risponde con 10-12 s di ritardo o non risponde: timer JavaScript
-  fermi e richieste a Supabase lunghissime, anche con `TeamLinkService` in primo piano; l'app non è nella lista
-  bianca della batteria e sull'S25 «Batteria senza limiti» non è attiva (4/12). Messaggi, cambi e prove arrivano
-  solo quando il telefono si riaccende. Non corretto.
+- **Corretto il 4/12 su `claude/rete-versioni-schermo` (settima prova)**: con lo schermo spento si fermavano i timer
+  JavaScript (React Native li lega ai fotogrammi), quindi internet si chiudeva dopo 65 s e le richieste restavano
+  appese. Ora un colpo nativo ogni 200 ms (`TeamLinkService`, solo a schermo spento o app dietro) li fa partire:
+  sul Poco a 1, 5 e 15 min di schermo spento modifica 239-350 ms, chat 153-185 ms, internet sempre aperto.
+  Non provato: telefono fuori dalla lista bianca della batteria, ore di schermo spento.
 - Il costo per busta (106 ms di base64 e tweetnacl) è stato tolto il 4/12 su `claude/rete-senza-base64` (non unito
   su `main`): ora 1,4-1,8 ms. Restano uguali la raffica (p95 circa 230 ms) e l'andata e ritorno (circa 30 ms); il
   tetto dei pacchetti grossi della prova (9,7 Mbit/s) è forse la codifica UTF-8 in JavaScript: non misurato.
-- Sul Poco (Android 12) «Galleria» nella modifica del prodotto dice «Permesso negato» anche con il permesso dato
-  (`pickPhotos` chiede a Expo anche la scrittura). Non è della rete, trovato il 4/12.
+- Sul Poco (Android 12) «Galleria» diceva «Permesso negato»: corretto (`b385270`, galleria senza permessi) e provato
+  sul Poco il 4/12 su `claude/rete-versioni-schermo`; nei Permessi «Foto della galleria» ha un pulsante «Prova».
 
 - Sul telefono che salva passano 70-90 ms prima che il cambio parta (salvataggio della scheda). Su internet si manda
   ora sul websocket della coppia (3/12 notte); il 4/12 mattina S25 → Poco, 10 prove per strada: websocket circa 209 ms
@@ -112,8 +121,11 @@ modifiche al secondo, 25 circa 1,7; con 10 operatori 2 milioni bastano per circa
 - Tra due telefoni l'app fa 22-35 ms andata e ritorno e circa 2,5 Mbit/s, contro 4 ms e centinaia di Mbit/s della
   radio (3/12 notte). Il tempo andava in base64 e cifratura in JavaScript (misurato il 4/12 e tolto su
   `claude/rete-senza-base64`: 9,7 Mbit/s); l'andata e ritorno resta circa 30 ms, non spiegata.
-- **Da verificare prima di unire `claude/rete-senza-base64`**: S25 con l'app nuova verso Poco con l'app di prima,
-  pacchetti grossi a 0,2 Mbit/s (una prova sola, non spiegata); stretta di mano e pacchetti piccoli a posto.
+- **Spiegato e corretto il 4/12 (settima prova)**: gli 0,2 Mbit/s tra app nuova e app di prima erano un difetto del
+  lettore del Wi-Fi (`FrameReader.push` leggeva un a-capo oltre i byte validi quando una riga arrivava spezzata):
+  collegamento aperto ma sordo. Ora 3,1-4,0 Mbit/s in 15 giri su 15 con l'app di prima, 10-15 Mbit/s tra app nuove;
+  il saluto dichiara il livello (`p`), il titolare vede «ha una versione precedente dell'app». Le app `rete7` già
+  installate hanno ancora il difetto finché non si aggiornano.
 - Il blocco Wi-Fi senza risparmio (`4fa9ef1`, ping al Poco da 63-109 ms a 4-5 ms) sull'S25 vale solo con l'app davanti
   (Android 14+ ignora «alte prestazioni»); consumo di batteria non misurato.
 - MIUI chiude internet al Poco 40-50 s dopo l'uscita dall'app e ferma la parte JS fino a 65-75 s: con un collega sul
