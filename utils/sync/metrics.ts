@@ -415,7 +415,7 @@ export function peerHealth(p: PeerHealthInput, now: number): { state: PeerState;
     return { state: 'down', why: `non risponde da ${Math.round((now - p.lastHeard) / 1000)} s`, rtt };
   }
   const limit = p.route ? PEER_SLOW_MS[p.route] : PEER_SLOW_MS.bridge;
-  if (rtt !== null && rtt > limit) return { state: 'slow', why: 'risponde piano', rtt };
+  if (rtt !== null && rtt > limit) return { state: 'slow', why: 'ping alto', rtt };
   const st = p.stats && now - p.stats.at < PEER_STATS_FRESH_MS ? p.stats : null;
   if (st) {
     const urgent = st.q.slice(0, 5).reduce((a, b) => a + b, 0);

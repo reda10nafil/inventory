@@ -47,7 +47,7 @@ function ago(at: number, now: number): string {
 function routeText(p: NetPeerView, nameOf: (id: string) => string): string {
   if (p.route === 'lan') return 'Rete locale';
   if (p.route === 'net') return 'Cloud';
-  if (p.bridge) return `Ponte: passa da ${nameOf(p.bridge)}`;
+  if (p.bridge) return `Ponte: passa dal dispositivo di ${nameOf(p.bridge)}`;
   return 'Nessuna strada';
 }
 
@@ -290,7 +290,7 @@ export default function TeamNetworkScreen() {
             const open = openPeer === p.id;
             const line = h.state === 'down' && !p.route && !p.bridge
               ? `Fermo: ${h.why}${p.lastHeard ? `, sentito ${ago(p.lastHeard, now)}` : ''}`
-              : `${routeText(p, nameOf)} · risponde in ${ms(h.rtt)}${h.why ? ` · ${h.why}` : ''}`;
+              : `${routeText(p, nameOf)} · ping ${ms(h.rtt)}${h.why ? ` · ${h.why}` : ''}`;
             return (
               <Pressable key={p.id} onPress={() => setOpenPeer(open ? null : p.id)} style={styles.peer}
                 accessibilityRole="button" accessibilityState={{ expanded: open }}
