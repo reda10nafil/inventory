@@ -336,6 +336,14 @@ export default function TeamNetworkScreen() {
           </Pressable>
         </View>
 
+        <View style={styles.card} testID="rete-viaggio">
+          <Text style={styles.cardTitle}>Come viaggia ogni dato</Text>
+          <Text style={styles.hint}>Foto, video, modifiche, chat: scegli che cosa parte e guarda chi passa prima, corsia per corsia, rallentato.</Text>
+          <Pressable onPress={() => router.push(demo ? '/team/viaggio?demo=1' : '/team/viaggio')} style={styles.demoBtn} accessibilityRole="button" testID="rete-apri-viaggio">
+            <Text style={styles.demoText}>Guarda come viaggia</Text>
+          </Pressable>
+        </View>
+
         <View style={styles.card} testID="rete-dettagli">
           <Pressable onPress={() => setDetails(!details)} style={styles.rowBetween} accessibilityRole="button" accessibilityState={{ expanded: details }}>
             <Text style={styles.cardTitle}>Numeri per chi vuole capire di più</Text>

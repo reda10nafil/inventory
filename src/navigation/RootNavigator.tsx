@@ -37,6 +37,7 @@ import ChatThreadScreen from '../screens/chat/ChatThreadScreen';
 import TeamScreen from '../screens/team/TeamScreen';
 import TeamNetworkScreen from '../screens/team/TeamNetworkScreen';
 import { SpeedTestScreenHost } from '../screens/team/SpeedTestScreenHost';
+import { TravelScreenHost } from '../screens/team/TravelScreenHost';
 import ChatGroupScreen from '../screens/chat/ChatGroupScreen';
 
 import AutomationFlowScreen from '../screens/automations/AutomationFlowScreen';
@@ -80,6 +81,7 @@ export type RootStackParamList = {
   TeamJoin: { code?: string } | undefined;
   TeamNetwork: undefined;
   TeamSpeed: { demo?: string } | undefined;
+  TeamTravel: { demo?: string } | undefined;
   ChatGroup: { id?: string } | undefined;
   SettingsAutomationBuilder: { editId?: string } | undefined;
   AutomationFlow: { id: string } | undefined;
@@ -158,6 +160,7 @@ export default function RootNavigator() {
       <Stack.Screen name="TeamJoin" component={TeamScreen} options={{ headerShown: false }} />
       <Stack.Screen name="TeamNetwork" component={TeamNetworkScreen} options={{ headerShown: false }} />
       <Stack.Screen name="TeamSpeed" component={SpeedTestScreenHost} options={{ headerShown: false }} />
+      <Stack.Screen name="TeamTravel" component={TravelScreenHost} options={{ headerShown: false }} />
       <Stack.Screen name="ChatGroup" component={ChatGroupScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsAutomationBuilder" component={AutomationBuilderScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AutomationFlow" component={AutomationFlowScreen} options={{ headerShown: false }} />

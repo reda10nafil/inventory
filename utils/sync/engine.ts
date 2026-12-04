@@ -40,7 +40,7 @@ const FILE_IDLE_MS = 60_000;
 /** quante volte la stessa foto parte insieme da questo telefono; gli altri aspettano o vanno da chi ce l'ha già */
 const FILE_SLOTS = 2;
 /** video (4/12): pezzi al massimo nella corsia delle foto del Wi-Fi prima di leggerne altri dal disco (circa 1 MB) */
-const VIDEO_WINDOW = 48;
+export const VIDEO_WINDOW = 48;
 /** ms di lavoro di fila sul video prima di lasciare passare il resto dell'app (5/12: prima si fermava ogni 4 pezzi) */
 const VIDEO_SLICE_MS = 12;
 export const HAVE_MS = 30_000;
