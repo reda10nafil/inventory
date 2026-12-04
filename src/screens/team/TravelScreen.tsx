@@ -6,14 +6,14 @@
 // Wi-Fi parte dalla tua ultima prova di velocità nel negozio, i nomi sono quelli dei colleghi collegati.
 // Disegno: Skia per la scena e la linea del tempo (le scritte sono testo dell'app sopra la tela, Skia sul web non ha
 // font), icone con react-native-svg. Il tempo scorre in un orologio a parte: scena e linea si ridisegnano a ogni
-// fotogramma, il resto della schermata 4 volte al secondo.
+// fotogramma, il resto della schermata 4 volte al secondo. Niente animazioni di layout di Reanimated qui: con le liste
+// ridisegnate 4 volte al secondo facevano chiudere l'app sul Poco (Fabric, «Unable to find viewState», 4/12 notte).
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Path as SvgPath } from 'react-native-svg';
 import { Canvas, Circle, Group, Line as SkLine, Path, Rect, RoundedRect, Skia, vec, type SkPath } from '@shopify/react-native-skia';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from '../../navigation/compat';
 import { AppIcon } from '../../../components/ui/AppIcon';
 import { Backdrop } from '../../../components/ui/Backdrop';
@@ -491,14 +491,14 @@ export default function TravelScreen() {
         </View>
 
         {call && (
-          <Animated.View entering={FadeIn} style={[styles.card, { borderColor: RED }]}>
+          <View style={[styles.card, { borderColor: RED }]}>
             <View style={styles.rowBetween}>
               <Text style={[styles.cardTitle, { flex: 1 }]}>Chiamate e videochiamate non ci sono</Text>
               <Pressable onPress={() => setCall(false)} style={styles.close} accessibilityRole="button" accessibilityLabel="Chiudi"><AppIcon name="close" size={18} color={t.colors.textPrimary} /></Pressable>
             </View>
             <Text style={styles.body}>Oggi l’app non fa chiamate né videochiamate: non c’è niente da mettere in viaggio.</Text>
             <Text style={styles.body}>{`La rete ha già una corsia tenuta libera per loro, la numero 1, che passerebbe davanti a tutto tranne i segnali di controllo. Un pezzo di voce arrivato con più di ${(CALL_STALE_MS / 1000).toFixed(1).replace('.', ',')} secondi di ritardo verrebbe buttato, perché la chiamata va avanti.`}</Text>
-          </Animated.View>
+          </View>
         )}
 
         <View style={styles.card}>
@@ -538,7 +538,7 @@ export default function TravelScreen() {
           </View>
         </View>
 
-        <Animated.View key={k.k} entering={FadeIn.duration(250)} style={[styles.card, { borderColor: kc }]}>
+        <View style={[styles.card, { borderColor: kc }]}>
           <View style={styles.dcHead}>
             <View style={[styles.dcIcon, { backgroundColor: kc }]}><KindIcon k={k.k} color={DARK} size={24} width={2} /></View>
             <View style={{ flex: 1, gap: 1 }}>
@@ -568,7 +568,7 @@ export default function TravelScreen() {
               {k.inside.map(([a, b, bytes]) => (
                 <View key={a} style={styles.inside}>
                   <Text style={[styles.small, { flex: 1, color: t.colors.textPrimary }]}>{a} <Text style={styles.muted}>· {b}</Text></Text>
-                  <View style={styles.inTrack}><Animated.View layout={LinearTransition} style={{ width: `${(bytes / maxIn) * 100}%`, height: 8, borderRadius: 4, backgroundColor: kc }} /></View>
+                  <View style={styles.inTrack}><View style={{ width: `${(bytes / maxIn) * 100}%`, height: 8, borderRadius: 4, backgroundColor: kc }} /></View>
                   <Text style={[styles.num, { width: 56 }]}>{fmtBytes(bytes)}</Text>
                 </View>
               ))}
@@ -587,7 +587,7 @@ export default function TravelScreen() {
             </View>
           )}
           <Text style={styles.hint}>{more}</Text>
-        </Animated.View>
+        </View>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Come lavorano insieme</Text>
@@ -608,7 +608,7 @@ export default function TravelScreen() {
           {laneList.map((l) => {
             const open = lane === l.l;
             return (
-              <Animated.View key={l.l} layout={LinearTransition}>
+              <View key={l.l}>
                 <Pressable onPress={() => setLane(open ? null : l.l)} style={[styles.laneRow, open && { borderColor: gold, backgroundColor: gold + '14' }]}
                   accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`Corsia ${l.l}, ${l.name}: ${l.now}`}>
                   <View style={styles.rowCenter}>
@@ -618,7 +618,7 @@ export default function TravelScreen() {
                   </View>
                   {open && <Text style={[styles.body, { paddingLeft: 30 }]}>{l.v}</Text>}
                 </Pressable>
-              </Animated.View>
+              </View>
             );
           })}
         </View>
