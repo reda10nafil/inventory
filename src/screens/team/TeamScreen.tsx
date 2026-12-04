@@ -28,6 +28,7 @@ import { setStringAsync } from '../../lib/clipboard';
 import { codeError, teamLink } from '../../../utils/chat/wire';
 import { activeMembers, endOfDay, grantActive, grantLabel, remoteLabel, roleLabel } from '../../../utils/chat/team';
 import { presenceLabel } from '../../../utils/chat/view';
+import { olderAppNote } from '../../../utils/chat/proto';
 import type { PeerId, TeamMember, TeamRole } from '../../../utils/chat/types';
 
 import { confirm } from '../../../utils/feedback';
@@ -423,6 +424,16 @@ export default function TeamScreen() {
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Persone del team</Text>
               {members.map(memberRow)}
+              {/* 4/12: il titolare vede chi ha un'app più vecchia della sua (la rete funziona lo stesso, alla forma comune) */}
+              {chat.isOwner && members.filter((m) => m.id !== me).map((m) => {
+                const text = olderAppNote(m.name || 'Un collega', chat.state?.contacts[m.id]?.pv);
+                return text ? (
+                  <View key={`v-${m.id}`} style={styles.versionRow} testID={`team-versione-${m.name}`}>
+                    <AppIcon name="update" size={18} color={t.colors.warning} />
+                    <Text style={styles.versionText}>{text}</Text>
+                  </View>
+                ) : null;
+              })}
               {chat.isOwner && members.length < 2 && <Text style={styles.hint}>Ancora nessun operatore: tocca «Invita un operatore».</Text>}
               {members.length >= 2 && (
                 <Text style={styles.hint}>In linea: app aperta. Raggiungibile: app in secondo piano o schermo bloccato.</Text>
@@ -599,6 +610,8 @@ const useStyles = makeStyles((t) => ({
   },
   secondaryBtnText: { color: t.colors.onButtonSecondary, fontWeight: '600', fontSize: 15 },
   hint: { fontSize: 12.5, lineHeight: 17, color: t.colors.textMuted },
+  versionRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 6 },
+  versionText: { flex: 1, fontSize: 13.5, lineHeight: 19, color: t.colors.textSecondary },
   primaryBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48,
     backgroundColor: t.colors.button, borderRadius: t.radius.button, overflow: 'hidden', paddingHorizontal: 16,

@@ -6,6 +6,7 @@
 import { Buffer } from 'buffer';
 import { b64, isPeerId, unb64, utf8Bytes } from './crypto';
 import { isTeamRole } from './team';
+import { cleanProto } from './proto';
 import { normalizePermissions } from '../roles';
 import type { AnyEnvelope, BinEnvelope, Envelope, Payload, PeerId, RemoteGrant, TeamMember, TeamPerms, TeamRequest, TeamWire } from './types';
 
@@ -121,7 +122,9 @@ export function parsePayload(json: string): Payload | null {
       return { ...base, t: 'ack', eids: r.eids as string[] };
     case 'hello': {
       const addrs = cleanAddrs(r.addrs);
-      return { ...base, t: 'hello', name: cleanName(r.name), ...(r.back === true && { back: true }), ...(r.away === true && { away: true }), ...(addrs.length && { addrs }) };
+      // `pv` rotto: come assente (il «ci sono» resta buono)
+      const pv = cleanProto(r.pv);
+      return { ...base, t: 'hello', name: cleanName(r.name), ...(r.back === true && { back: true }), ...(r.away === true && { away: true }), ...(addrs.length && { addrs }), ...(pv !== undefined && { pv }) };
     }
     case 'join': {
       if (!isId(r.eid) || !isId(r.token)) return null;

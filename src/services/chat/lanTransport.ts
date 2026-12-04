@@ -9,7 +9,8 @@
 // - Non usa il vecchio centro (`src/services/meshServer.ts`, WebSocket fatto a mano con `require('crypto')`).
 // Non va su web (lì non ci sono prese TCP): `createLanTransport` restituisce null.
 import type { RandomBytes } from '../../../utils/chat/crypto';
-import { FrameReader, binSyncFrame, checkProof, frameLine, isPrivateIp, makeHi, makeProof, parseBinSync, parseFrame, peerKeyBytes, splitAddr, subnetCandidates, type LanFrame } from '../../../utils/chat/lan';
+import { FrameReader, binSyncFrame, checkProof, frameLine, hiFrame, isPrivateIp, makeHi, makeProof, parseBinSync, parseFrame, peerKeyBytes, splitAddr, subnetCandidates, type LanFrame } from '../../../utils/chat/lan';
+import { NET_PROTO, commonProto, hiProto, protoForms } from '../../../utils/chat/proto';
 import { isBinEnvelope, wireEnvelope } from '../../../utils/chat/wire';
 import type { AnyEnvelope, Envelope, PeerId } from '../../../utils/chat/types';
 import { loadSocketLib, type RawSocket } from './sfSocket';
@@ -49,6 +50,8 @@ export interface LanTransport {
   status(): LanStatus;
   /** quale presa si usa (`sf-socket`: byte senza base64) e quanti collegamenti parlano in cornici binarie */
   lib(): { name: string; binLinks: number };
+  /** il livello del protocollo che quel collega ha detto nel saluto (`proto.ts`); undefined se non è collegato sul Wi-Fi */
+  protoOf(peer: PeerId): number | undefined;
 }
 
 export interface LanConfig {
@@ -68,6 +71,8 @@ export interface LanConfig {
   onLink: (peer: PeerId, up: boolean) => void;
   onStatus?: (s: LanStatus) => void;
   log?: (msg: string) => void;
+  /** fatti da scrivere nel registro attività (`[team]`): livello del protocollo di un collega, lettura rotta */
+  event?: (msg: string) => void;
 }
 
 const HANDSHAKE_MS = 8_000;
@@ -93,7 +98,10 @@ interface Conn {
   myNonce: string;
   theirId?: PeerId;
   theirNonce?: string;
-  /** l'altro ha detto `b:1` nel suo `hi`: le buste della rete del team gli vanno in cornici binarie (4/12) */
+  /** il livello che l'altro ha detto nel suo `hi` (0: app di prima) e quello a cui ci parliamo (il più basso dei due) */
+  theirProto: number;
+  proto: number;
+  /** a questo livello le buste della rete del team gli vanno in cornici binarie (4/12) */
   bin: boolean;
   /** la sua chiave in byte (per controllare chi manda una cornice binaria) */
   theirKey?: Uint8Array;
@@ -112,6 +120,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
   if (!tcp) return null;
   const myKey = peerKeyBytes(cfg.myId);
   const log = cfg.log ?? (() => {});
+  const event = (msg: string) => { log(msg); try { cfg.event?.(msg); } catch { /* solo una riga del registro */ } };
   const conns = new Set<Conn>();
   const links = new Map<PeerId, Conn>();
   // indirizzo → quando è partita la chiamata. Con l'ora e non solo col «sì/no»: se i timer JS si fermano (schermo
@@ -199,7 +208,10 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       if (c.theirId || f.k === cfg.myId) { close(c); return; }
       c.theirId = f.k;
       c.theirNonce = f.n;
-      c.bin = f.b === 1;
+      // versione del protocollo: la forma comune più alta, mai una che l'altro non sa leggere
+      c.theirProto = hiProto(f);
+      c.proto = commonProto(NET_PROTO, c.theirProto);
+      c.bin = protoForms(c.proto).bin;
       c.theirKey = peerKeyBytes(f.k) ?? undefined;
       const proof = makeProof(cfg.myId, cfg.secretKey, f.k, c.myNonce, f.n, cfg.random);
       if (!proof) { close(c); return; }
@@ -215,6 +227,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       // due collegamenti con lo stesso telefono (ci siamo chiamati insieme): resta il più nuovo
       if (before && before !== c) { before.theirId = undefined; close(before); }
       log(`collegato sul Wi-Fi con ${c.theirId.slice(0, 6)} (${c.addr})`);
+      if (c.theirProto !== NET_PROTO) event(`Wi-Fi con ${c.theirId.slice(0, 6)}: la sua app è al livello ${c.theirProto}, la mia al ${NET_PROTO}: ci parliamo al livello ${c.proto} (${c.bin ? 'cornici binarie' : 'righe JSON, come prima'})`);
       try { cfg.onLink(c.theirId, true); } catch { /* niente */ }
       report();
       return;
@@ -268,12 +281,19 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
       return null;
     }
     const { nonce } = makeHi(cfg.myId, cfg.random);
-    const c: Conn = { socket, out, addr, reader: new FrameReader(), myNonce: nonce, bin: false, proven: false, openedAt: now, lastSeen: now, closed: false, queue: new LaneQueue<string | Uint8Array>(), writing: 0 };
+    const c: Conn = { socket, out, addr, reader: new FrameReader(), myNonce: nonce, theirProto: 0, proto: 0, bin: false, proven: false, openedAt: now, lastSeen: now, closed: false, queue: new LaneQueue<string | Uint8Array>(), writing: 0 };
     conns.add(c);
     socket.onData((data) => {
       if (c.closed) return;
+      // Una lettura che si rompe non deve lasciare il collegamento aperto e sordo (4/12: succedeva, e nessuno dei due
+      // se ne accorgeva): si scrive nel registro e si chiude, così si richiama e i pacchetti intanto passano da internet.
+      let items: ReturnType<FrameReader['push']>;
+      try { items = c.reader.push(data); } catch (e: any) {
+        event(`Wi-Fi con ${c.theirId?.slice(0, 6) ?? c.addr}: lettura rotta (${String(e?.message ?? e).slice(0, 80)}), richiamo`);
+        close(c);
+        return;
+      }
       c.lastSeen = Date.now();
-      const items = c.reader.push(data);
       for (const item of items) {
         if ('bin' in item) onBin(c, item.bin);
         else {
@@ -307,7 +327,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
   }
 
   // la cornice «hi» con il numero già scelto per quel collegamento
-  function makeHiFor(c: Conn): LanFrame { return { t: 'hi', v: 1, k: cfg.myId, n: c.myNonce, b: 1 }; }
+  function makeHiFor(c: Conn): LanFrame { return hiFrame(cfg.myId, c.myNonce); }
 
   function dial(addr: string, timeoutMs: number): Promise<boolean> {
     const target = splitAddr(addr);
@@ -454,6 +474,7 @@ export function createLanTransport(cfg: LanConfig): LanTransport | null {
     },
     status,
     lib: () => ({ name: tcp!.name, binLinks: [...links.values()].filter((c) => c.bin).length }),
+    protoOf: (peer) => links.get(peer)?.theirProto,
   };
 }
 

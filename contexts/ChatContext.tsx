@@ -272,6 +272,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           onLink: (peer, up) => { logEvent('team', `Wi-Fi con ${peer.slice(0, 6)}: ${up ? 'collegato' : 'perso'}`); if (up) { engine.linkUp(peer); syncRef.current?.linkUp(peer); } if (active) { setVersion((v) => v + 1); schedule(); } },
           onStatus: (st) => { if (active) setLanStatus(st); },
           log: (m) => console.log(`[chat-lan] ${m}`),
+          event: (m) => logEvent('team', m),
         });
         lanRef.current = lan;
         lan?.start();

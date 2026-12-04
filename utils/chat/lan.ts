@@ -17,6 +17,8 @@
 //    `[0][lunghezza, 4 byte][1][corsia][chiave di chi manda, 32 byte][numero, 24 byte][cifrato]`. Il primo byte 0 non
 //    può cominciare una riga JSON (comincia con `{`): chi legge (`FrameReader`) riconosce le due cose nella stessa presa.
 //    Verso un'app di prima tutto resta in righe JSON come allora.
+// 5. Versione del protocollo (4/12, settima prova): nel `hi` c'è anche `p`, il livello di chi manda (`proto.ts`). I due
+//    usano il più basso. `v` resta 1 per sempre: le app di prima rifiutano un `hi` con un altro `v`.
 // Chi è dall'altra parte non è ancora detto che sia del team: lo decide il motore della chat aprendo le buste.
 import { Buffer } from 'buffer';
 import { isLane, type Lane } from '../sync/lanes';
@@ -24,14 +26,15 @@ import { keyBytes, open, randomId, seal, sharedKey, type RandomBytes } from './c
 import { BIN_ENVELOPE_MAX, parseEnvelope } from './wire';
 import type { BinEnvelope, Envelope, PeerId } from './types';
 import { isPeerId } from './crypto';
+import { NET_PROTO, cleanProto } from './proto';
 
 export const LAN_VERSION = 1;
 /** una riga più lunga di così chiude il collegamento */
 export const MAX_LINE = 64_000;
 
 export type LanFrame =
-  /** `b`: so leggere le cornici binarie (4/12) */
-  | { t: 'hi'; v: number; k: PeerId; n: string; b?: 1 }
+  /** `b`: so leggere le cornici binarie (4/12); `p`: il mio livello del protocollo (`proto.ts`), assente nelle app di prima */
+  | { t: 'hi'; v: number; k: PeerId; n: string; b?: 1; p?: number }
   | { t: 'proof'; n: string; c: string }
   | { t: 'env'; e: Envelope }
   /** rete del team (mappa 5, 2/12): busta dei dati o del ponte, con la sua corsia (0-5, `utils/sync/lanes.ts`); le
@@ -51,7 +54,9 @@ export function parseFrame(line: string): LanFrame | null {
   } catch { return null; }
   if (r.t === 'hi') {
     if (r.v !== LAN_VERSION || !isPeerId(r.k) || typeof r.n !== 'string' || !NONCE.test(r.n)) return null;
-    return { t: 'hi', v: LAN_VERSION, k: r.k, n: r.n, ...(r.b === 1 && { b: 1 as const }) };
+    // `p` rotto o strano: come assente, il saluto resta buono
+    const p = cleanProto(r.p);
+    return { t: 'hi', v: LAN_VERSION, k: r.k, n: r.n, ...(r.b === 1 && { b: 1 as const }), ...(p !== undefined && { p }) };
   }
   if (r.t === 'proof') {
     if (typeof r.n !== 'string' || typeof r.c !== 'string' || r.n.length > 64 || r.c.length > 1000) return null;
@@ -92,9 +97,12 @@ export class LineReader {
   }
 }
 
+/** Il mio saluto: `b:1` per le app del 4/12 mattina, `p` per quelle da qui in poi. */
+export const hiFrame = (myId: PeerId, nonce: string): LanFrame => ({ t: 'hi', v: LAN_VERSION, k: myId, n: nonce, b: 1, p: NET_PROTO });
+
 export function makeHi(myId: PeerId, random: RandomBytes): { frame: LanFrame; nonce: string } {
   const nonce = randomId(random, 18);
-  return { frame: { t: 'hi', v: LAN_VERSION, k: myId, n: nonce, b: 1 }, nonce };
+  return { frame: hiFrame(myId, nonce), nonce };
 }
 
 // ---------------------------------------------------------------------------
@@ -151,6 +159,12 @@ function lineText(b: Uint8Array): string {
   return out;
 }
 
+/** Posizione del byte `v` tra `from` (compreso) e `end` (escluso); -1 se non c'è. */
+function indexOfByte(b: Uint8Array, v: number, from: number, end: number): number {
+  const i = b.indexOf(v, from);
+  return i >= 0 && i < end ? i : -1;
+}
+
 export type ReadItem = { line: string } | { bin: Uint8Array };
 
 /**
@@ -185,7 +199,8 @@ export class FrameReader {
         at += BIN_HEAD + size;
         continue;
       }
-      const nl = this.buf.indexOf(10, at);
+      // solo tra i byte arrivati: oltre `len` il buffer (riusato) ha ancora i byte di prima
+      const nl = indexOfByte(this.buf, 10, at, this.len);
       if (nl < 0) {
         if (this.len - at > MAX_LINE) { this.overflow = true; return items; }
         break;

@@ -29,6 +29,9 @@ export interface Contact {
   away?: boolean;
   /** da quando è in linea o raggiungibile senza interruzioni (per «In linea da 12 min») */
   since?: number;
+  /** il livello del protocollo detto nel suo ultimo «ci sono» (`proto.ts`): 0 se non l'ha detto (app di prima),
+   *  assente finché non si è fatto sentire con questa versione dell'app */
+  pv?: number;
 }
 
 export interface Conversation {
@@ -89,7 +92,7 @@ export type Payload = Base & (
   | { t: 'group'; eid: string; gid: string; name: string; admin: PeerId; members: { id: PeerId; name: string }[]; rev: number }
   | { t: 'ack'; eids: string[] }
   /** «ci sei?» (`back`: risposta, non chiede risposta); `away`: «esco», l'app va in secondo piano */
-  | { t: 'hello'; name: string; back?: boolean; addrs?: string[]; away?: boolean }
+  | { t: 'hello'; name: string; back?: boolean; addrs?: string[]; away?: boolean; pv?: number }
   | { t: 'join'; eid: string; token: string; name: string; addrs?: string[] }
   | { t: 'roster'; eid: string; team: TeamWire }
   | { t: 'ask'; eid: string; name: string }

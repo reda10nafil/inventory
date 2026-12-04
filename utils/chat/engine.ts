@@ -24,6 +24,7 @@
 // - SCONOSCIUTI: una busta di chi non è nel team si ignora, a meno che porti un invito valido.
 import { open, publicFromSecret, randomId, seal, sharedKey, type RandomBytes } from './crypto';
 import { LIMITS, buildTeamCode, cleanName, cleanPerms, cleanText, isWirePhoto, parseEnvelope, parsePayload, readTeamCode, type CodeCheck } from './wire';
+import { NET_PROTO } from './proto';
 import { canTalk, isActiveMember, isOwner, netLink, remoteAnswerText, roleLabel } from './team';
 import { can, normalizePermissions, type Action, type Permissions } from '../roles';
 import type {
@@ -558,6 +559,11 @@ export class ChatEngine {
         this.dirtyMeta = true;
       }
       if (p.t === 'hello' && p.addrs) this.learnAddrs(from, p.addrs);
+      // il livello della sua app: 0 se non lo dice (app di prima). Serve al titolare per vedere chi è rimasto indietro.
+      if (p.t === 'hello' && (this.state.contacts[from].pv ?? -1) !== (p.pv ?? 0)) {
+        this.state.contacts[from] = { ...this.state.contacts[from], pv: p.pv ?? 0 };
+        this.dirtyMeta = true;
+      }
       if (p.t === 'msg') this.onMsg(from, p);
       else if (p.t === 'read') this.onRead(from, p);
       else if (p.t === 'group') this.onGroup(from, p);
@@ -661,7 +667,8 @@ export class ChatEngine {
 
   private kick(): void { this.track(this.tick().catch(() => {})); }
 
-  private awayField(): { away?: true } { return this.awayNow ? { away: true } : {}; }
+  /** I campi di ogni «ci sono»: se l'app è dietro, e il livello del protocollo di questa app (`proto.ts`). */
+  private awayField(): { away?: true; pv: number } { return { ...(this.awayNow && { away: true as const }), pv: NET_PROTO }; }
 
   /** Busta che non si conferma e non si ripete (conferme, «ci sei?»). */
   private sendNow(peer: PeerId, body: Body<Extract<Payload, { t: 'ack' | 'hello' }>>): void {

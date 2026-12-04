@@ -121,10 +121,10 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
             const bs = r.burst?.length ? summary(r.burst) : null;
             const burstText = r.burst ? `raffica di ${r.burst.length + (r.burstLost ?? 0)} insieme: mediana ${msText(bs?.p50 ?? null)}, p95 ${msText(bs?.p95 ?? null)}, peggiore ${msText(bs?.max ?? null)}${r.burstLost ? `, ${r.burstLost} senza risposta` : ''}` : undefined;
             out.push({
-              id: `${p.id}-${via}${http ? '-http' : ''}`, name: nameOf(p.id), via, http, p50: r.rtt.length ? s.p50 : null, max: r.rtt.length ? s.max : null, p95: r.rtt.length ? s.p95 : null, burstText, lost: r.lost, mbps: r.mbps,
+              id: `${p.id}-${via}${http ? '-http' : ''}`, name: nameOf(p.id), via, http, p50: r.rtt.length ? s.p50 : null, max: r.rtt.length ? s.max : null, p95: r.rtt.length ? s.p95 : null, burstText, lost: r.lost + (r.bulkLost ?? 0), mbps: r.mbps,
               ...(!r.rtt.length && { note: 'nessuna risposta (strada assente o app di prima)' }),
             });
-            logEvent('team', `prova di velocità: ${p.id.slice(0, 8)} su ${via === 'lan' ? 'Wi-Fi' : http ? 'internet HTTP' : 'internet websocket'}: andata e ritorno ${r.rtt.map((x) => Math.round(x)).join('/') || '—'} ms, mediana ${r.rtt.length ? msText(s.p50) : '—'}, ${r.lost} senza risposta, ${r.mbps ?? '—'} Mbit/s${burstText ? `; ${burstText} (${r.burst!.map((x) => Math.round(x)).join('/')})` : ''}`);
+            logEvent('team', `prova di velocità: ${p.id.slice(0, 8)} su ${via === 'lan' ? 'Wi-Fi' : http ? 'internet HTTP' : 'internet websocket'}: andata e ritorno ${r.rtt.map((x) => Math.round(x)).join('/') || '—'} ms, mediana ${r.rtt.length ? msText(s.p50) : '—'}, ${r.lost} senza risposta, ${r.mbps ?? '—'} Mbit/s${r.bulkLost ? ` (${r.bulkLost} pacchetti grossi senza risposta)` : ''}${burstText ? `; ${burstText} (${r.burst!.map((x) => Math.round(x)).join('/')})` : ''}`);
             setResults([...out]);
           }
         }
