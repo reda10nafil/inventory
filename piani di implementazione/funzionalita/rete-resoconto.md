@@ -859,3 +859,47 @@ schermo e si riproduce (00:04 di 00:10). Sul Poco il video da 30 s arrivato dall
 **Limiti della prova.** Due telefoni soli; video sintetici (un video vero della fotocamera si comprime in modo
 diverso); i video non vanno online (archivio `product-photos` solo immagini), quindi su internet non passano. I due
 video restano in PROVA-RETE-1 e PROVA-RETE-2 per guardarli.
+
+## Video più veloci (4/12 sera, `claude/video-prodotti-c0fd08`, commit `a368c24`)
+
+Richiesta dell'utente: abbassare i tempi dei video sul Wi-Fi. La misura di prima diceva che il ritmo lo dava chi
+manda: 151 pezzi consegnati al trasporto in 711-814 ms con solo 0-26 ms di coda piena. Chi manda si fermava ogni 4
+pezzi (`setTimeout(0)`, circa un fotogramma a ogni pausa). Ora lavora di fila 12 ms, tiene in coda fino a 48 pezzi
+(prima 24) e a coda piena riprova ogni 4 ms (prima 20). Le righe `[team]` dividono il tempo per fase (coda piena,
+pause, lettura dal disco, chiusura e consegna; dall'altra parte scrittura sul disco e chiusura del file) e la riga
+`[video]` dice il tempo di compressione. APK `SyncroFlow-4dic-video2.apk` su S25 Ultra e Poco X3 Pro, stesso Wi-Fi,
+18:43-19:08, stessi video di prova sintetici (copiati in Download e poi tolti), prodotto nuovo `PROVA-VIDEO-A`
+(PROVA-RETE-1 aveva già 10 foto).
+
+| Verso | Video | Prima (dal primo pezzo) | Dopo | Chi manda: consegna (di cui pause) |
+|---|---|---|---|---|
+| Poco → S25 | 10 s, 2.257 KB, 51 pezzi | 308 ms | **214 ms** | 117 ms (4 pause, 61 ms) |
+| Poco → S25 | 30 s, 6.761 KB, 151 pezzi | 698 ms | **464 ms** | 314 ms (10 pause, 161 ms) |
+| S25 → Poco | 30 s, 6.761 KB, 151 pezzi | 747 ms | **308-395 ms** (5 prove: 395, 342, 323, 358, 308; più la 6ª, 372 ms) | 69-112 ms (3-5 pause, 15-39 ms) |
+
+S25 → Poco con il video da 10 s non rifatto. Scrittura sul disco di chi riceve 10-15 ms in tutto, lettura di chi
+manda 8-29 ms: il disco non pesa. Dall'S25 il limite è ora chi riceve (il Poco impiega 300-400 ms a prendere ciò che
+l'S25 consegna in 70-110 ms). Dal Poco metà del tempo di chi manda sono ancora le pause (circa 16 ms l'una).
+
+**Compressione** (dal «Fine» del selettore al video pronto, riga `[video]`): Poco 10 s **2,4 s**, 30 s **6,0 s**;
+S25 30 s **2,0-2,1 s** (5 volte).
+
+**Chat durante il passaggio.** Tocchi programmati sull'orologio dei due telefoni: salvataggio sull'S25 alle
+19:07:51,055 e invio sul Poco alle 19:07:51,477, mentre il video arrivava (19:07:51,308-786). Il Poco ha mandato il
+messaggio circa 100 ms dopo il tocco (era occupato a ricevere) e lo ha visto confermato in **208 ms**: in tutto
+circa 0,3 s. Senza video: **82 e 124 ms**. Con il messaggio partito appena finito il video: 184 e 231 ms. Il
+ritardo si vede nei numeri ma resta sotto mezzo secondo. Le modifiche del salvataggio sono partite prima dei video,
+con coda 0 ms (3 cambi in 53-64 ms).
+
+**Non fatto, con le ragioni** (DECISIONI_DA_RIVEDERE):
+
+- Pezzi più grandi: servirebbe un nuovo livello del protocollo (`BIN_ENVELOPE_MAX`, `MAX_BIN`), in file toccati
+  anche dalle sessioni della rete. Il disco e la cifratura costano poco: si guadagnerebbe soprattutto sulle pause.
+- Video che parte prima di essere arrivato tutto: il compressore scrive l'indice in fondo al file e da JS non si può
+  cambiare; il passaggio dura comunque meno di mezzo secondo.
+- Mandare mentre si comprime, o comprimere meno sul Wi-Fi del negozio: il file compresso è valido solo alla fine;
+  senza compressione 30 s pesano 60 MB, oltre il limite di 40 MB, e ci metterebbero di più a passare.
+
+**Da guardare**: sull'S25, in due casi su sette, dopo il «Fine» del selettore l'app è tornata alla Scheda invece
+che al modulo, e il video non è stato aggiunto (stessa app, nessun riavvio). Forse un mio tocco nella striscia delle
+miniature quando c'erano 5-6 video, non chiarito.

@@ -91,7 +91,9 @@ export async function pickVideo(from: 'gallery' | 'camera', say: Say, onWork?: (
     onWork?.(true);
     try {
       const before = asset.fileSize ?? (await sizeOf(asset.uri));
+      const c0 = Date.now();
       const small = await compress(asset.uri);
+      const squeezeMs = Date.now() - c0;
       const smallSize = small ? await sizeOf(small) : 0;
       const useSmall = !!small && smallSize > 0 && smallSize < before;
       const source = useSmall ? small! : asset.uri;
@@ -102,7 +104,7 @@ export async function pickVideo(from: 'gallery' | 'camera', say: Say, onWork?: (
       }
       const ext = useSmall ? 'mp4' : (asset.uri.match(/\.([a-z0-9]{2,4})(?:[?#]|$)/i)?.[1]?.toLowerCase() ?? 'mp4');
       const uri = await keep(source, /^(mp4|m4v|mov|3gp|webm|mkv)$/.test(ext) ? ext : 'mp4');
-      console.log(`[video] ${label}: ${Math.round(seconds)} s, ${mb(before)} → ${mb(bytes)}${useSmall ? ' (compresso)' : ' (originale)'}`);
+      console.log(`[video] ${label}: ${Math.round(seconds)} s, ${mb(before)} → ${mb(bytes)}${useSmall ? ` (compresso in ${(squeezeMs / 1000).toFixed(1).replace('.', ',')} s)` : ' (originale)'}`);
       return { uri, bytes, seconds, compressed: useSmall, before };
     } finally {
       onWork?.(false);

@@ -59,6 +59,11 @@ Richiesta dell'utente del 4/12: video nei prodotti per misurare quanto impiegano
   1080p): 10 s da 20,2 a 2,3 MB, 30 s da 60,5 a 6,8 MB (2,3 s di compressione sull'S25). Sul Wi-Fi del team
   271-308 ms (10 s) e 698-747 ms (30 s) dal primo pezzo, nei due versi; meno di 1 s dal salvataggio. Chat confermata
   in 136 ms durante il passaggio (139-161 ms senza). Riprodotti sull'altro telefono in tutti e due i versi.
+- **Più veloci** (4/12 sera, `a368c24`, APK `SyncroFlow-4dic-video2.apk`): chi manda lavora 12 ms di fila invece di
+  fermarsi ogni 4 pezzi. 10 s Poco → S25 214 ms (prima 308), 30 s Poco → S25 464 ms (prima 698), 30 s S25 → Poco
+  308-395 ms (prima 747). Compressione sul Poco 2,4 s (10 s) e 6,0 s (30 s). Chat durante il passaggio: circa
+  100 ms di attesa e conferma in 208 ms (82-124 senza). Pezzi più grandi, riproduzione anticipata e compressione più
+  leggera non fatti (DECISIONI_DA_RIVEDERE). Prodotto di prova `PROVA-VIDEO-A` con 8 video sui due telefoni.
 - **Non va online**: l'archivio `product-photos` accetta solo immagini; niente CSV, niente Drive, niente internet.
   **Domanda aperta per l'utente**: aprire l'archivio ai video (tipo `video/mp4` e un limite di peso)?
 - **Non fatto**: video nei campi personalizzati «Immagini»; «Gira video» e gli avvisi di limite mai provati sui
