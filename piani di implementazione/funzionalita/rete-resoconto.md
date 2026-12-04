@@ -689,3 +689,9 @@ conflitti) per provarli insieme sui telefoni: l'APK `SyncroFlow-4dic-rete9` li c
 **Internet subito dopo l'aggiornamento.** Le prime 3 prove su internet, nel minuto dopo l'installazione sul Poco, hanno
 dato «Nessuna risposta» (1 pacchetto senza risposta e la prova si ferma); le 7 successive 200-234 ms (websocket) e
 245-306 ms (HTTP), 0 persi. Probabile: il canale internet del Poco non era ancora aperto dopo il riavvio dell'app.
+
+**Test.** `npx tsc --noEmit` 0 errori. jest su tutto il ramo (con i grafici uniti): 77 file su 78, 1.104 passati, 2
+saltati, **1 fallito**: «15 telefoni in magazzino: tutti modificano insieme» in `__tests__/syncLoad.test.ts` (55,7 buste
+per modifica contro il tetto di 29) mentre girava con tutti gli altri file in parallelo (104 s); da solo passa (26 s).
+La prova dipende dal carico del computer; il conto delle buste non passa dal codice cambiato qui (lettore, saluto,
+scrittura raggruppata del Wi-Fi vero, timer di Android), ma non è dimostrato: da tenere d'occhio.
