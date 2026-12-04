@@ -242,7 +242,12 @@ describe('motore della rete del team', () => {
       expect(r.burst).toHaveLength(6);
       expect(r.burstLost).toBe(0);
       const none = await S.engine.speedTest(P.id, 'net', { count: 2, bulk: 1, size: 1_000, timeoutMs: 50 });
-      expect(none).toEqual({ rtt: [], lost: 2, mbps: null });
+      expect(none).toEqual({ rtt: [], lost: 2, mbps: null, gaveUp: true });
+      // chi non risponde ai primi tre pacchetti non fa aspettare gli altri (4/12)
+      const t0 = Date.now();
+      const gone = await S.engine.speedTest(P.id, 'net', { count: 10, bulk: 3, size: 1_000, timeoutMs: 50, warm: 2 });
+      expect(gone).toEqual({ rtt: [], lost: 1, mbps: null, gaveUp: true });
+      expect(Date.now() - t0).toBeLessThan(2_000);
     });
 
     it('percorsi non validi non si chiedono né si scrivono', () => {

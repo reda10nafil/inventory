@@ -8,7 +8,7 @@
 import { randomBytes } from 'crypto';
 import { newKeyPair, openBytes, sealRaw, sharedKey } from '../utils/chat/crypto';
 import { FrameReader, LineReader, binSyncFrame, frameLine, makeProof, parseBinSync, parseFrame, peerKeyBytes, type LanFrame } from '../utils/chat/lan';
-import { NET_PROTO, cleanProto, commonProto, hiProto, isOlderApp, olderAppNote, protoForms } from '../utils/chat/proto';
+import { NET_PROTO, answersBench, cleanProto, commonProto, hiProto, isOlderApp, noAnswerNote, olderAppNote, protoForms } from '../utils/chat/proto';
 import { parsePayload, wireEnvelope } from '../utils/chat/wire';
 import { LANE } from '../utils/sync/lanes';
 import type { AnyEnvelope, BinEnvelope } from '../utils/chat/types';
@@ -196,5 +196,16 @@ describe('«ci sono» della chat: il livello dell\'app arriva anche a chi è sol
     expect(olderAppNote('Mario', 3)).toBe('');
     expect(olderAppNote('Mario', 0)).toBe('Mario ha una versione precedente dell\'app: funziona, ma più lenta.');
     expect(olderAppNote('Mario', 1)).toBe('Mario ha una versione precedente dell\'app: funziona, ma conviene aggiornarla.');
+  });
+
+  it('prova di velocità: la frase dice quale delle tre cause è vera', () => {
+    expect(answersBench(0)).toBe(false);
+    expect(answersBench(1)).toBe(true);
+    expect(answersBench(undefined)).toBe(true);
+    expect(noAnswerNote('Mario', 'bench', 0)).toBe("Mario ha una versione precedente dell'app, che non sa fare questa misura. Il resto funziona.");
+    expect(noAnswerNote('Mario', 'bench', 2)).toBe("Il telefono di Mario non ha risposto: è fuori rete o l'app è chiusa.");
+    expect(noAnswerNote('Mario', 'lan', 2)).toBe("Mario non ha risposto sul Wi-Fi a 3 pacchetti di fila: il suo telefono non è su questa rete o l'app è chiusa.");
+    expect(noAnswerNote('Mario', 'net', 2)).toContain('su internet a 3 pacchetti di fila');
+    expect(noAnswerNote('Mario', 'net', 0)).toContain('versione precedente');
   });
 });

@@ -823,20 +823,28 @@ export class SyncEngine {
    * pacchetti da `size` caratteri tutti insieme (velocità: byte cifrati sul filo ÷ tempo fino all'ultima risposta,
    * meno un'andata e ritorno). Un'app di prima non risponde: tutto null.
    */
-  async speedTest(peer: PeerId, via: Via, o: { count: number; bulk: number; size: number; timeoutMs?: number; http?: boolean; warm?: number; burst?: number }): Promise<{ rtt: number[]; lost: number; mbps: number | null; burst?: number[]; burstLost?: number; bulkLost?: number }> {
+  async speedTest(peer: PeerId, via: Via, o: { count: number; bulk: number; size: number; timeoutMs?: number; http?: boolean; warm?: number; burst?: number }): Promise<{ rtt: number[]; lost: number; mbps: number | null; burst?: number[]; burstLost?: number; bulkLost?: number; gaveUp?: boolean }> {
     const timeoutMs = o.timeoutMs ?? 3_000;
     const http = !!o.http;
     const rtt: number[] = [];
     let lost = 0;
     // giri di riscaldamento non contati (su internet: il canale della coppia si sveglia)
-    for (let i = 0; i < (o.warm ?? 0); i += 1) {
-      await this.probeOnce(peer, via, '', timeoutMs, http);
+    // Chi non risponde ai primi tre pacchetti non risponderà agli altri: ci si ferma lì (4/12, richiesta dell'utente:
+    // prima la prova aspettava ogni pacchetto fino in fondo, uno o due minuti per un telefono che non c'è).
+    let tries = 0;
+    let heard = false;
+    const GIVE_UP = 3;
+    for (let i = 0; i < (o.warm ?? 0) && (heard || tries < GIVE_UP); i += 1) {
+      tries += 1;
+      if ((await this.probeOnce(peer, via, '', timeoutMs, http)) !== null) heard = true;
       await new Promise((r) => setTimeout(r, 300));
     }
-    for (let i = 0; i < o.count; i += 1) {
+    for (let i = 0; i < o.count && (heard || tries < GIVE_UP); i += 1) {
+      tries += 1;
       const r = await this.probeOnce(peer, via, '', timeoutMs, http);
-      if (r === null) lost += 1; else rtt.push(r);
+      if (r === null) lost += 1; else { rtt.push(r); heard = true; }
     }
+    if (!heard) return { rtt, lost, mbps: null, gaveUp: true };
     // raffica: tanti pacchetti minuscoli tutti insieme (come 10 colleghi che leggono codici nello stesso momento)
     let burst: number[] | undefined;
     let burstLost: number | undefined;

@@ -22,6 +22,8 @@ import { pingGateway } from '../../services/chat/teamLink';
 import { logEvent } from '../../../utils/activityLogCore';
 import { benchText, type BenchResult } from '../../../utils/sync/bench';
 import { phoneBench } from '../../services/sync/phoneBench';
+import { useChat } from '../../../contexts/ChatContext';
+import { answersBench, noAnswerNote } from '../../../utils/chat/proto';
 
 /** Riga corta per la scheda: costo di una busta prima e adesso. */
 const benchNote = (b: BenchResult): string =>
@@ -68,6 +70,9 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
   const [running, setRunning] = useState(false);
   const [results, setResults] = useState<Result[]>([]);
   const [step, setStep] = useState('');
+  const chat = useChat();
+  /** il livello dell'app di un collega, dal suo ultimo «ci sono» (0: app di prima; undefined: non ancora sentito) */
+  const pvOf = (id: string) => chat.state?.contacts[id]?.pv;
 
   const run = async () => {
     const engine = syncHub.engine;
@@ -87,8 +92,9 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
       // la stessa misura sui telefoni dei colleghi raggiungibili (4/12; un'app di prima non risponde)
       for (const p of peers.filter((x) => x.route !== null)) {
         setStep(`${nameOf(p.id)}, telefono…`);
-        const m = await engine.peerBench(p.id);
-        out.push({ id: `cpu-${p.id}`, name: `Telefono di ${nameOf(p.id)}`, via: 'modem', p50: null, max: null, lost: 0, mbps: null, note: m ? benchNote(m) : 'non ha risposto (app di prima?)' });
+        // un'app di prima non sa fare questa misura: non si aspetta la sua risposta
+        const m = answersBench(pvOf(p.id)) ? await engine.peerBench(p.id, 4_000) : null;
+        out.push({ id: `cpu-${p.id}`, name: `Telefono di ${nameOf(p.id)}`, via: 'modem', p50: null, max: null, lost: 0, mbps: null, note: m ? benchNote(m) : noAnswerNote(nameOf(p.id), 'bench', pvOf(p.id)) });
         logEvent('team', m ? benchText(m, `su ${p.id.slice(0, 8)}`) : `prova di velocità: busta da 45 KB su ${p.id.slice(0, 8)}: nessuna risposta`);
         setResults([...out]);
       }
@@ -122,7 +128,7 @@ export function SpeedTestCard({ peers, nameOf }: { peers: NetPeerView[]; nameOf:
             const burstText = r.burst ? `raffica di ${r.burst.length + (r.burstLost ?? 0)} insieme: mediana ${msText(bs?.p50 ?? null)}, p95 ${msText(bs?.p95 ?? null)}, peggiore ${msText(bs?.max ?? null)}${r.burstLost ? `, ${r.burstLost} senza risposta` : ''}` : undefined;
             out.push({
               id: `${p.id}-${via}${http ? '-http' : ''}`, name: nameOf(p.id), via, http, p50: r.rtt.length ? s.p50 : null, max: r.rtt.length ? s.max : null, p95: r.rtt.length ? s.p95 : null, burstText, lost: r.lost + (r.bulkLost ?? 0), mbps: r.mbps,
-              ...(!r.rtt.length && { note: 'nessuna risposta (strada assente o app di prima)' }),
+              ...(!r.rtt.length && { note: noAnswerNote(nameOf(p.id), via, pvOf(p.id), r.lost) }),
             });
             logEvent('team', `prova di velocità: ${p.id.slice(0, 8)} su ${via === 'lan' ? 'Wi-Fi' : http ? 'internet HTTP' : 'internet websocket'}: andata e ritorno ${r.rtt.map((x) => Math.round(x)).join('/') || '—'} ms, mediana ${r.rtt.length ? msText(s.p50) : '—'}, ${r.lost} senza risposta, ${r.mbps ?? '—'} Mbit/s${r.bulkLost ? ` (${r.bulkLost} pacchetti grossi senza risposta)` : ''}${burstText ? `; ${burstText} (${r.burst!.map((x) => Math.round(x)).join('/')})` : ''}`);
             setResults([...out]);

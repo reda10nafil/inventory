@@ -44,6 +44,13 @@ class TeamLinkModule(private val ctx: ReactApplicationContext) : ReactContextBas
     }
   }
 
+  /** L'app è andata dietro (o è tornata davanti): con l'app dietro il servizio dà il colpo dei timer (4/12). */
+  @ReactMethod
+  fun appBehind(behind: Boolean) {
+    TeamLinkService.appBehind = behind
+    if (behind) TeamLinkService.instance?.kickFast()
+  }
+
   /** Prova di velocità (3/12): l'indirizzo del modem (la strada predefinita della rete Wi-Fi), o null. */
   @ReactMethod
   fun gateway(promise: Promise) {

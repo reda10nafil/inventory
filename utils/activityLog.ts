@@ -12,6 +12,7 @@
 // Il resto lo scrivono i punti dell'app: tocchi e cambi di pagina (`App.tsx`), toast (`utils/feedback.ts`), NFC.
 import { AppState, Linking, NativeModules, Platform } from 'react-native';
 import { brief, logEvent, safeUrl, setLogSink } from './activityLogCore';
+import { bgTimers, realTimers } from './installBgTimers';
 
 export { logEvent } from './activityLogCore';
 
@@ -57,12 +58,14 @@ export function installActivityLog(): void {
 
   wrapFetch();
 
-  // battito: un intervallo di 1 s che arriva con più di mezzo secondo di ritardo vuol dire timer JS fermi
+  // battito: un intervallo di 1 s che arriva con più di mezzo secondo di ritardo vuol dire timer di React Native fermi.
+  // Gira apposta sui timer VERI (4/12): quelli dell'app adesso partono anche dal colpo di Android (`bgTimers.ts`), e
+  // qui si scrive quanti ne sono partiti da lì mentre quelli veri erano fermi.
   let last = Date.now();
-  setInterval(() => {
+  realTimers.setInterval(() => {
     const now = Date.now();
     const late = now - last - 1000;
-    if (late > 500) logEvent('battito', `timer JS in ritardo di ${late} ms (app ${AppState.currentState})`);
+    if (late > 500) logEvent('battito', `timer JS in ritardo di ${late} ms (app ${AppState.currentState})${bgTimers ? `; intanto ${bgTimers.takePumped()} timer partiti dal colpo di Android` : ''}`);
     last = now;
   }, 1000);
 }

@@ -47,3 +47,22 @@ export function olderAppNote(name: string, pv: number | undefined, mine = NET_PR
     ? `${name} ha una versione precedente dell'app: funziona, ma conviene aggiornarla.`
     : `${name} ha una versione precedente dell'app: funziona, ma più lenta.`;
 }
+
+/** Dal livello 1 l'app sa rispondere alla misura «quanto costa una busta sul telefono» della prova di velocità. */
+export const answersBench = (pv: number | undefined): boolean => pv === undefined || pv >= 1;
+
+/**
+ * Perché un collega non ha risposto alla prova di velocità, in parole (4/12, richiesta dell'utente: prima c'era una
+ * frase sola per tre cause diverse). `what`: la misura sul suo telefono, o una strada.
+ */
+export function noAnswerNote(name: string, what: 'bench' | 'lan' | 'net', pv: number | undefined, tries = 3): string {
+  if (what === 'bench') {
+    return pv === 0
+      ? `${name} ha una versione precedente dell'app, che non sa fare questa misura. Il resto funziona.`
+      : `Il telefono di ${name} non ha risposto: è fuori rete o l'app è chiusa.`;
+  }
+  const older = isOlderApp(pv) ? ` (${name} ha una versione precedente dell'app: questo di solito non c'entra)` : '';
+  return what === 'lan'
+    ? `${name} non ha risposto sul Wi-Fi a ${tries} pacchetti di fila: il suo telefono non è su questa rete o l'app è chiusa${older}.`
+    : `${name} non ha risposto su internet a ${tries} pacchetti di fila: il suo telefono è senza connessione, l'app è chiusa o il suo «da remoto» è spento${older}.`;
+}

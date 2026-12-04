@@ -1,3 +1,5 @@
+// 4/12: i timer che non si fermano a schermo spento, prima di ogni altro modulo dell'app (`utils/bgTimers.ts`)
+import './utils/installBgTimers';
 import { Alert, AppRegistry, Platform } from 'react-native';
 import App from './App';
 import { installWebAlert } from './utils/webAlert';

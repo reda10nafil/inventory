@@ -5,16 +5,22 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.redako35.syncroflow.log.SyncroLog
 import com.facebook.react.ReactApplication
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReactContext
@@ -39,6 +45,10 @@ import com.facebook.react.modules.core.DeviceEventManagerModule
  * - dà il colpo del battito da qui, ogni 30 s (evento `SyncroTeamLinkTick`): con lo schermo spento i timer JS di React
  *   Native non partono nemmeno col processore sveglio (vanno col ritmo dello schermo), mentre un evento da Android sì.
  *   Provato sul Poco il 2/12 con la versione m: wake lock preso, ma dopo 2 minuti il computer lo vedeva «Ultimo accesso».
+ * - dà il colpo dei timer, ogni 200 ms, solo con lo schermo spento o l'app dietro (evento `SyncroTimerTick`, 4/12):
+ *   la parte JS fa partire da lì i suoi `setTimeout` scaduti (`utils/bgTimers.ts`). Misurato sul Poco il 4/12: a
+ *   schermo spento il processore è sveglio e il Wi-Fi risponde, ma senza timer ogni richiesta a internet resta appesa
+ *   (182 e 341 s) e il canale di internet cade dopo circa 65 s. Con lo schermo acceso e l'app davanti il colpo è fermo.
  * Si avvia solo con l'app aperta (Android 12+ non permette di avviarlo da dietro) e si ferma quando si esce dal team o
  * si spegne «Raggiungibile con l'app chiusa».
  */
@@ -54,6 +64,62 @@ class TeamLinkService : Service() {
       emitTick()
       ticker.postDelayed(this, TICK_MS)
     }
+  }
+
+  // --- colpo dei timer (4/12) ---
+  private var timerThread: HandlerThread? = null
+  private var timerHandler: Handler? = null
+  @Volatile private var screenOff = false
+  @Volatile private var fastRunning = false
+  private val fast = object : Runnable {
+    override fun run() {
+      if (!wantFast()) { fastRunning = false; SyncroLog.log("battito", "colpo dei timer fermo (schermo acceso, app davanti)"); return }
+      emit(TIMER_EVENT)
+      timerHandler?.postDelayed(this, FAST_MS)
+    }
+  }
+  private val screenReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context?, intent: Intent?) {
+      screenOff = intent?.action == Intent.ACTION_SCREEN_OFF
+      kickFast()
+    }
+  }
+
+  private fun wantFast() = screenOff || appBehind
+
+  /** Accende il colpo dei timer se serve e non gira già. */
+  fun kickFast() {
+    val h = timerHandler ?: return
+    synchronized(this) {
+      if (fastRunning || !wantFast()) return
+      fastRunning = true
+    }
+    SyncroLog.log("battito", "colpo dei timer acceso (${if (screenOff) "schermo spento" else "app dietro"})")
+    h.post(fast)
+  }
+
+  private fun startFast() {
+    if (timerThread != null) return
+    val t = HandlerThread("sf-timer").apply { start() }
+    timerThread = t
+    timerHandler = Handler(t.looper)
+    screenOff = try { getSystemService(PowerManager::class.java)?.isInteractive == false } catch (_: Exception) { false }
+    try {
+      val filter = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }
+      ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    } catch (e: Exception) { Log.w(TAG, "schermo acceso/spento non ascoltato", e) }
+    instance = this
+    kickFast()
+  }
+
+  private fun stopFast() {
+    instance = null
+    try { unregisterReceiver(screenReceiver) } catch (_: Exception) { }
+    timerHandler?.removeCallbacksAndMessages(null)
+    timerThread?.quitSafely()
+    timerThread = null
+    timerHandler = null
+    fastRunning = false
   }
 
   override fun onBind(intent: Intent?): IBinder? = null
@@ -74,6 +140,7 @@ class TeamLinkService : Service() {
     startTask()
     ticker.removeCallbacks(tick)
     ticker.postDelayed(tick, TICK_MS)
+    startFast()
     // se il sistema chiude il processo non si riparte da soli: senza l'app aperta non c'è il motore della chat
     return START_NOT_STICKY
   }
@@ -122,13 +189,15 @@ class TeamLinkService : Service() {
   }
 
   /** Avvisa il JS che è ora del «ci sono» (ChatContext lo ascolta con `onTeamLinkTick`). */
-  private fun emitTick() {
+  private fun emitTick() = emit(TICK_EVENT)
+
+  private fun emit(event: String) {
     try {
       val context = (application as? ReactApplication)?.reactHost?.currentReactContext ?: return
       if (!context.hasActiveReactInstance()) return
-      context.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java).emit(TICK_EVENT, null)
+      context.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java).emit(event, null)
     } catch (e: Exception) {
-      Log.w(TAG, "colpo del battito non mandato", e)
+      Log.w(TAG, "colpo $event non mandato", e)
     }
   }
 
@@ -150,6 +219,7 @@ class TeamLinkService : Service() {
 
   override fun onDestroy() {
     ticker.removeCallbacks(tick)
+    stopFast()
     try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) { }
     wakeLock = null
     for (lock in wifiLocks) try { if (lock.isHeld) lock.release() } catch (_: Exception) { }
@@ -204,6 +274,12 @@ class TeamLinkService : Service() {
     const val NOTIFICATION_ID = 4782
     const val TICK_EVENT = "SyncroTeamLinkTick"
     const val TICK_MS = 30_000L
+    const val TIMER_EVENT = "SyncroTimerTick"
+    const val FAST_MS = 200L
+    /** il servizio acceso (per il colpo dei timer chiesto dalla parte JS) */
+    @Volatile var instance: TeamLinkService? = null
+    /** la parte JS dice che l'app è dietro (`SyncroTeamLink.appBehind`) */
+    @Volatile var appBehind = false
     const val EXTRA_TITLE = "title"
     const val EXTRA_TEXT = "text"
   }
