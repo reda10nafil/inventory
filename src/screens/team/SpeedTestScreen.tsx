@@ -54,7 +54,7 @@ function Gauge({ value, color, track, textColor, sub, big, unit, phase }: { valu
   const nr = useDerivedValue(() => (f.value > 0.004 ? 11 : 0));
   const ticks = [1, 10, 100, 1000].map((v) => { const [x, y] = gaugePt(v, v === 1 || v === 1000 ? 120 : 143); return { x, y: v === 1 || v === 1000 ? y + 22 : y + 4, t: v === 1000 ? '1.000' : String(v) }; });
   return (
-    <View style={{ width: 320, height: 190, alignSelf: 'center' }} accessible accessibilityRole="image" accessibilityLabel={`Velocità: ${big} ${unit}. ${phase}`}>
+    <View style={{ width: 320, height: 212, alignSelf: 'center' }} accessible accessibilityRole="image" accessibilityLabel={`Velocità: ${big} ${unit}. ${phase}`}>
       <Canvas style={{ width: 320, height: 190 }}>
         <Path path={arc} style="stroke" strokeWidth={16} strokeCap="round" color={track} />
         <Path path={arc} style="stroke" strokeWidth={16} strokeCap="round" color={color} start={0} end={f} />
@@ -72,9 +72,9 @@ function Gauge({ value, color, track, textColor, sub, big, unit, phase }: { valu
 }
 const gs = StyleSheet.create({
   tick: { position: 'absolute', width: 40, textAlign: 'center', fontSize: 10 },
-  big: { position: 'absolute', left: 0, right: 0, top: 84, textAlign: 'center', fontSize: 46, lineHeight: 54, fontWeight: '800' },
+  big: { position: 'absolute', left: 0, right: 0, top: 84, textAlign: 'center', fontSize: 46, lineHeight: 54, fontWeight: '600', fontVariant: ['tabular-nums'] },
   unit: { position: 'absolute', left: 0, right: 0, top: 146, textAlign: 'center', fontSize: 12 },
-  phase: { position: 'absolute', left: 0, right: 0, top: 170, textAlign: 'center', fontSize: 12 },
+  phase: { position: 'absolute', left: 16, right: 16, top: 192, textAlign: 'center', fontSize: 12, lineHeight: 16 },
 });
 
 // ── la velocità secondo per secondo, trascinabile ──
