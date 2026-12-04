@@ -669,7 +669,7 @@ export class SyncEngine {
       if (!data || data.length > size * SYNC_LIMITS.binParts) { void this.post(peer, { t: 'fno', u: uri }, LANE.data); return; }
       const n = Math.max(1, Math.ceil(data.length / size));
       this.filesOut += 1;
-      this.d.metrics?.net.begin(`out:${uri}:${peer}`, { kind: 'foto', dir: 'out', peer, via: 'lan', total: data.length, uri });
+      this.d.metrics?.net.begin(`out:${uri}:${peer}`, { kind: 'foto', dir: 'out', peer, via: 'lan', total: data.length, of: n, uri });
       this.d.trace?.(`foto ${uri.slice(-24)} → ${shortId(peer)}: ${Math.round(data.length / 1000)} KB in ${n} pezzi in binario`);
       for (let i = 0; i < n; i += 1) {
         if (i && i % 4 === 0) await new Promise((r) => setTimeout(r, 0));
@@ -697,7 +697,7 @@ export class SyncEngine {
     try {
       const n = Math.max(1, Math.ceil(r.size / size));
       this.filesOut += 1;
-      this.d.metrics?.net.begin(`out:${uri}:${peer}`, { kind: 'video', dir: 'out', peer, via: 'lan', total: r.size, uri });
+      this.d.metrics?.net.begin(`out:${uri}:${peer}`, { kind: 'video', dir: 'out', peer, via: 'lan', total: r.size, of: n, uri });
       const t0 = mono();
       // dove va il tempo (5/12): coda piena, pause per il resto dell'app, lettura dal disco, chiusura e consegna
       let waited = 0;
@@ -871,7 +871,7 @@ export class SyncEngine {
     if (!key) return false;
     this.d.metrics?.traffic('photos', 'out');
     this.d.metrics?.net.bytes(isVideoUri(header.u) ? 'video' : 'foto', 'out', data.length);
-    this.d.metrics?.net.progress(`out:${header.u}:${peer}`, data.length);
+    this.d.metrics?.net.progress(`out:${header.u}:${peer}`, data.length, 1);
     try {
       const { n, c } = sealRaw(fileBinBytes({ ...header, s: this.d.myId, r: peer }, data, utf8Bytes), key, this.d.random);
       return (await this.d.send(peer, { v: 1, f: this.d.myId, n, c }, LANE.media)) === true;

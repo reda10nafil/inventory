@@ -235,7 +235,7 @@ describe('motore della rete del team', () => {
       const got = P.metrics.net.events().find((e) => e.kind === 'foto');
       expect(got).toMatchObject({ dir: 'in', state: 'done', peer: S.id, parts: 3, of: 3, uri });
       expect(got!.bytes).toBeGreaterThan(100_000);
-      expect(S.metrics.net.events().find((e) => e.kind === 'foto')).toMatchObject({ dir: 'out', state: 'done', total: 100_000, bytes: 100_000 });
+      expect(S.metrics.net.events().find((e) => e.kind === 'foto')).toMatchObject({ dir: 'out', state: 'done', total: 100_000, bytes: 100_000, parts: 3, of: 3 });
       expect(P.metrics.net.recent(5).k.foto).toBeGreaterThan(100_000);
     });
 
@@ -254,7 +254,7 @@ describe('motore della rete del team', () => {
       expect(P.engine.filesIn).toBe(1);
       expect(P.metrics.net.events().find((e) => e.kind === 'video')).toMatchObject({ dir: 'in', state: 'done', parts: 156, of: 156 });
       for (let k = 0; k < 5; k += 1) { net.flush(); await new Promise((r) => setTimeout(r, 1)); } // torna il `fok`
-      expect(S.metrics.net.events().find((e) => e.kind === 'video')).toMatchObject({ dir: 'out', state: 'done', total: 7_000_000 });
+      expect(S.metrics.net.events().find((e) => e.kind === 'video')).toMatchObject({ dir: 'out', state: 'done', total: 7_000_000, parts: 156, of: 156 });
     }, 120_000); // 156 pezzi chiusi e aperti in JS: lento in jest
 
     it('un video non va alle app di prima (né in base64 né in binario senza `v`)', async () => {
