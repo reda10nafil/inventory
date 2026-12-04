@@ -619,3 +619,50 @@ circa 110 ms sull'S25 e 190-220 ms sul Poco (cifratura in JavaScript, base64 due
 resto del tempo non è stato scomposto in questa prova (filo unico di JavaScript, attese tra un pezzo e l'altro: da
 misurare). La prova di velocità manda solo 3 pacchetti grossi e conta anche un'andata e ritorno: sottostima; la foto
 vera dà il numero più onesto (23 Mbit/s).
+
+## Video (4/12 sera): video nei prodotti sul Wi-Fi (`claude/video-prodotti-c0fd08`, da `a1e7700`, commit `c03a8bb`)
+
+Richiesta dell'utente del 4/12: «caricare e visualizzare anche i video, così li testiamo tramite i prodotti per vedere
+quanto impiegano». APK `SyncroFlow-4dic-video1.apk` su S25 Ultra e Poco X3 Pro, stesso Wi-Fi, 16:27-16:41.
+
+**Video di prova**: generati sul computer con ffmpeg (barre colorate con rumore, 1080p 30 fps, H.264 a 16 Mbit/s con
+audio, come una fotocamera di telefono), copiati in Download sui due telefoni e scelti col selettore dell'app; non
+sono video dell'utente. Dopo la prova cancellati da Download e dall'archivio dei media.
+
+| Video | File scelto | Dopo la compressione dell'app (`auto`) |
+|---|---|---|
+| 10 s | 20,2 MB | **2,3 MB** (2.257-2.259 KB) |
+| 30 s | 60,5 MB | **6,8 MB** (6.761 KB) |
+
+Compressione sull'S25: dal tocco su «Fine» del selettore al video pronto **2,3 s** per quello da 30 s. Sul Poco non
+misurata a parte (il video da 30 s era pronto meno di 20 s dopo il tocco).
+
+**Passaggio sul Wi-Fi** (righe `[team]` dei due telefoni, pezzi da 45 KB in binario, letti e scritti a pezzi sul
+disco):
+
+| Verso | Prodotto | Video | Pezzi | Tempo dal primo pezzo | Velocità |
+|---|---|---|---|---|---|
+| Poco → S25 | PROVA-RETE-1 | 10 s, 2.257 KB | 51 | **308 ms** | circa 59 Mbit/s |
+| Poco → S25 | PROVA-RETE-1 | 30 s, 6.761 KB | 151 | **698 ms** | circa 77 Mbit/s |
+| S25 → Poco | PROVA-RETE-2 | 10 s, 2.259 KB | 51 | **271 ms** | circa 67 Mbit/s |
+| S25 → Poco | PROVA-RETE-2 | 30 s, 6.761 KB | 151 | **747 ms** | circa 72 Mbit/s |
+
+Dal salvataggio all'ultimo video arrivato: Poco → S25 **0,9 s** (scheda arrivata alle 16:28:58,803, secondo video
+scritto alle 16:28:59,708, orologio dell'S25); S25 → Poco **0,86 s** (16:38:43,935 → 16:38:44,799, orologio del
+Poco). Chi manda ha consegnato i 151 pezzi al trasporto in 711-814 ms, aspettando la coda della corsia delle foto
+26 ms e 0 ms (al massimo 24 pezzi in coda). La velocità è più alta della foto vera della sesta prova (23 Mbit/s):
+lì 12 pezzi, qui 51-151 di fila, ma è un confronto tra prove diverse.
+
+**Effetto su modifiche e chat.** Le 3 modifiche del salvataggio (scheda e Cronologia) sono partite prima dei video e
+arrivate con coda 0 ms. Un messaggio di chat mandato dal Poco all'S25 mezzo secondo dopo il salvataggio sull'S25,
+mentre i video andavano dall'S25 al Poco, è stato confermato in **136 ms**; subito dopo, senza video, tre messaggi
+uguali: **161, 139, 140 ms**. Nessun ritardo visibile. Non provata una modifica di un altro prodotto durante il
+passaggio.
+
+**Riproduzione.** Sull'S25 il video arrivato dal Poco si vede nella Scheda (fotogramma col play), si apre a tutto
+schermo e si riproduce (00:04 di 00:10). Sul Poco il video da 30 s arrivato dall'S25 si riproduce nel visore
+(00:06 di 00:30). Nel modulo di Modifica il lettore ha i comandi nativi di expo-video.
+
+**Limiti della prova.** Due telefoni soli; video sintetici (un video vero della fotocamera si comprime in modo
+diverso); i video non vanno online (archivio `product-photos` solo immagini), quindi su internet non passano. I due
+video restano in PROVA-RETE-1 e PROVA-RETE-2 per guardarli.

@@ -61,6 +61,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **366** | |
 | Aggiunte il 4/12 pomeriggio (picchi e grafici toccabili, `claude/grafici-rete-moderni`): rete e telefoni 3, interfaccia 2 | 5 | 4/12 |
 | **Totale con questo branch** | **371** | |
+| Aggiunte il 4/12 sera (video nei prodotti, `claude/video-prodotti-c0fd08`, da `claude/rete-versioni-schermo`): foto 6, rete e telefoni 2 | 8 | 4/12 |
+| **Totale con questo branch** | **379** | |
 
 ## Le domande aperte per l'utente (36)
 
