@@ -3,6 +3,13 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 4 dicembre 2026, sera tardi (2) — Video più veloci uniti su `main`, APK finale3 (`claude/rete-internet-grafici-00f966`)
+
+- Unito `a368c24` e `7dff169` di `claude/video-prodotti-c0fd08` (`b9ddbe2`); decisioni 404. jest 79 file, 1.120 passati, 2 saltati; tsc 0.
+- APK `D:/tmp/SyncroFlow-4dic-finale3.apk` con `install -r` su S25 e Poco: internet 2 su 2 (websocket 219 ms, HTTP 261 ms), Wi-Fi
+  41 ms e 13,9 Mbit/s (raffica di 50: mediana 208 ms), PROVA-VIDEO-A con 8 video aperto sull'S25. Tempi dei video: misure della
+  sessione dei video con il suo APK `video2` (rete-resoconto, «Video più veloci»), non rifatte qui.
+
 ## 4 dicembre 2026, sera — Video più veloci sul Wi-Fi (`claude/video-prodotti-c0fd08`, `a368c24`; unito su `main` il 4/12 sera tardi)
 
 - **Richiesta dell'utente** (4/12): abbassare i tempi dei video sul Wi-Fi.
