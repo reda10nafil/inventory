@@ -128,7 +128,7 @@ export function delta(k: MetricKey, view: SpeedView, v: number, prev: number | n
 
 // ── la prova ──
 
-export interface Phase { key: 'modem' | 'ping' | 'down' | 'up'; label: string; short: string; a: number; b: number }
+export interface Phase { key: 'modem' | 'ping' | 'down' | 'up'; label: string; short: string; a: number; b: number; /** fase non fatta (nessun collega, collega che non risponde) */ skipped?: boolean }
 export interface Packet { i: number; at: number; phase: number; rtt: number | null }
 export interface FlowSample { at: number; bytes: number; dn: boolean }
 
@@ -145,6 +145,10 @@ export interface SpeedRun {
   /** il modem ha risposto (nel negozio) */
   modem: string | null;
   m: Record<MetricKey, number | null>;
+  /** perché un numero manca, in parole (5/12): «nessun collega collegato adesso…» */
+  why?: Partial<Record<MetricKey, string>>;
+  /** il collega non ha risposto ai primi pacchetti: la prova si è fermata lì */
+  dead?: boolean;
 }
 
 const median = (v: readonly number[]): number | null => {

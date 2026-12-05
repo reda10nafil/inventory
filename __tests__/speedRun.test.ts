@@ -1,5 +1,5 @@
 // Motore della prova di velocità 13 con un collegamento finto: fasi, pacchetti, campioni, costo da fuori.
-import { AWAY_BYTES, runSpeed, type SpeedLink } from '../utils/sync/speedRun';
+import { AWAY_BYTES, DEAD_AFTER, WHY, peerLap, runSpeed, type SpeedLink } from '../utils/sync/speedRun';
 
 const fake = (o: { modem?: boolean; unsupported?: boolean } = {}): SpeedLink & { probes: number; pieces: number } => {
   const l = {
@@ -55,5 +55,58 @@ describe('motore della prova 13', () => {
     expect(r.m.rtt).not.toBeNull();
     expect(r.m.down).toBeNull();
     expect(r.samples).toHaveLength(0);
+    // il motivo è scritto, e le fasi saltate sono segnate
+    expect(r.why?.down).toBe(WHY.noPeerShop);
+    expect(r.why?.up).toBe(WHY.noPeerShop);
+    expect(r.why?.rtt).toBeUndefined();
+    expect(r.phases.map((p) => !!p.skipped)).toEqual([false, true, true]);
+  });
+
+  it('un collega che non risponde ferma la prova dopo 3 pacchetti e non conta come pacchetti persi', async () => {
+    const link = { ...fake({ modem: false }), probes: 0, probe: async () => { link.probes += 1; return null; } };
+    const r = await runSpeed({ view: 'away', link, peer: 'm', peerName: 'dispositivo di Marco' });
+    expect(link.probes).toBe(DEAD_AFTER);
+    expect(r.dead).toBe(true);
+    expect(r.m.lost).toBeNull();
+    expect(r.m.rtt).toBeNull();
+    expect(r.samples).toHaveLength(0);
+    expect(r.why?.lost).toBe("Il dispositivo di Marco non ha risposto da remoto a 3 pacchetti di fila: ha l'app chiusa o internet spento");
+    expect(r.phases[1].skipped && r.phases[2].skipped).toBe(true);
+  });
+
+  it('senza modem e senza collega dice perché manca il ping', async () => {
+    const r = await runSpeed({ view: 'shop', link: fake({ modem: false }), peer: null, peerName: null });
+    expect(r.m.rtt).toBeNull();
+    expect(r.why?.rtt).toBe(WHY.noModem);
+    expect(r.phases[0].skipped).toBe(true);
+  });
+
+  it("con l'app di prima il motivo del download mancante è scritto", async () => {
+    const r = await runSpeed({ view: 'shop', link: fake({ unsupported: true }), peer: 'a', peerName: 'Anna' });
+    expect(r.why?.down).toBe("Anna ha una versione precedente dell'app: il download non si misura");
+  });
+});
+
+describe('giro dei colleghi', () => {
+  it('ping di mezzo e peggiore, download e upload sulla rete locale', async () => {
+    const seq = [9, 30, 7, null, 12];
+    let n = 0;
+    const link = { ...fake(), probe: async () => (n < seq.length ? seq[n++] : 8) };
+    const lap = await peerLap({ link, view: 'shop', name: 'dispositivo di Anna', flowMs: 1000 });
+    expect(lap).toMatchObject({ rtt: 12, worst: 30, sent: 5, lost: 1, why: null });
+    expect(lap.down).not.toBeNull();
+    expect(lap.up).not.toBeNull();
+  });
+
+  it('da remoto solo il ping; chi non risponde si lascia dopo 3 pacchetti, col motivo', async () => {
+    const link = fake();
+    const a = await peerLap({ link, view: 'away', name: 'Marco' });
+    expect(a.rtt).toBe(8);
+    expect(a.down).toBeNull();
+    expect(link.pieces).toBe(0);
+    let tries = 0;
+    const b = await peerLap({ link: { ...fake(), probe: async () => { tries += 1; return null; } }, view: 'shop', name: 'dispositivo di Marco' });
+    expect(tries).toBe(DEAD_AFTER);
+    expect(b.why).toBe("Il dispositivo di Marco non ha risposto sulla rete locale a 3 pacchetti di fila: ha l'app chiusa o è uscito dalla rete");
   });
 });

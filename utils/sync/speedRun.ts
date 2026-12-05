@@ -8,7 +8,7 @@
 // arrivo e 3 s in partenza con 6 in viaggio insieme, e intanto un pacchetto piccolo ogni 150 ms (la risposta sotto
 // carico). Da fuori: 12 pacchetti piccoli, poi al massimo 3 pezzi da circa 19 KB (busta chiusa) per verso e 6 pacchetti piccoli per verso:
 // circa 120 KB per collega, solo dopo la conferma.
-import { summarize, type FlowSample, type MetricKey, type Packet, type Phase, type SpeedRun, type SpeedView } from './speedReport';
+import { flowMbps, summarize, type FlowSample, type MetricKey, type Packet, type Phase, type SpeedRun, type SpeedView } from './speedReport';
 
 export interface SpeedLink {
   /** `count` ping al modem; null se non si può (web, app di prima, niente Wi-Fi) */
@@ -39,6 +39,19 @@ export const AWAY_BYTES = (() => {
 })();
 
 export const UPDATE_MS = 120;
+/** Chi non risponde ai primi pacchetti non risponderà agli altri: ci si ferma lì e lo si dice. */
+export const DEAD_AFTER = 3;
+
+/** Perché un numero manca, in parole (5/12, richiesta dell'utente: mai un «—» senza motivo). */
+export const WHY = {
+  noPeerShop: 'nessun collega collegato adesso sulla rete locale: misuro solo il modem',
+  noPeerAway: 'nessun collega raggiungibile da remoto adesso',
+  noModem: 'il modem non si può misurare da questo dispositivo',
+  modemSilent: 'il modem non ha risposto a nessun pacchetto',
+  dead: (who: string, view: SpeedView) => `${who} non ha risposto ${view === 'shop' ? 'sulla rete locale' : 'da remoto'} a ${DEAD_AFTER} pacchetti di fila: ha l'app chiusa o ${view === 'shop' ? 'è uscito dalla rete' : 'internet spento'}`,
+  older: (who: string, dir: 'down' | 'up') => `${who} ha una versione precedente dell'app: ${dir === 'down' ? 'il download' : "l'upload"} non si misura`,
+  noPieces: (who: string) => `${who} non ha rimandato nessun pezzo: la rete era ferma o l'app si è chiusa a metà`,
+};
 
 export interface SpeedProgress { run: SpeedRun; t: number; phase: number; label: string }
 
@@ -65,15 +78,18 @@ export async function runSpeed(o: {
   ];
   const packets: Packet[] = [];
   const samples: FlowSample[] = [];
-  const run: SpeedRun = { view: o.view, when: o.when ?? Date.now(), phases, samples, packets, peer: o.peer, peerName: o.peerName, modem: null, m: empty() };
+  const why: Partial<Record<MetricKey, string>> = {};
+  const run: SpeedRun = { view: o.view, when: o.when ?? Date.now(), phases, samples, packets, peer: o.peer, peerName: o.peerName, modem: null, m: empty(), why };
   let phase = 0;
   let last = -Infinity;
+  // un collega che non risponde non è una rete che perde pacchetti: i numeri restano vuoti, col motivo
+  const sum = () => (run.dead ? empty() : summarize(phases, packets, samples));
   const update = (force = false) => {
     if (!o.onUpdate) return;
     const t = at();
     if (!force && t - last < UPDATE_MS) return;
     last = t;
-    run.m = summarize(phases, packets, samples);
+    run.m = sum();
     o.onUpdate({ run, t, phase, label: phases[phase]?.label ?? '' });
   };
   const stop = () => !!o.cancelled?.();
@@ -86,23 +102,31 @@ export async function runSpeed(o: {
     run.modem = gw.host;
     const span = Math.max(1, at() - phases[0].a);
     gw.rtt.forEach((rtt, i) => packets.push({ i: packets.length, at: phases[0].a + ((i + 0.5) * span) / gw.rtt.length, phase: 0, rtt }));
+    if (gw.rtt.every((x) => x === null)) { why.rtt = WHY.modemSilent; why.jit = WHY.modemSilent; }
   } else if (o.peer) {
     if (o.view === 'shop') phases[0] = { ...phases[0], label: `Ping ${who.startsWith('il ') ? `al ${who.slice(3)}` : `a ${who}`}…` };
     for (let i = 0; i < plan.ping.count && !stop(); i++) {
       const sent = at();
       const rtt = await o.link.probe();
       packets.push({ i: packets.length, at: sent, phase: 0, rtt });
+      if (packets.length >= DEAD_AFTER && packets.every((p) => p.rtt === null)) { run.dead = true; break; }
       update();
     }
+  } else {
+    phases[0] = { ...phases[0], skipped: true };
+    for (const k of ['rtt', 'jit', 'lost'] as const) why[k] = WHY.noModem;
   }
   phases[0].b = at();
+  if (run.dead) for (const k of ['down', 'up', 'rtt', 'load', 'jit', 'lost'] as const) why[k] = WHY.dead(cap(who), o.view);
+  else if (!o.peer) for (const k of ['down', 'up', 'load'] as const) why[k] = o.view === 'shop' ? WHY.noPeerShop : WHY.noPeerAway;
 
   // 2-3. in arrivo e in partenza, con i pacchetti piccoli intanto
   for (const [k, dir] of [[1, 'down'], [2, 'up']] as const) {
     phase = k;
     phases[k].a = at();
     update(true);
-    if (o.peer && !stop()) {
+    if (!o.peer || run.dead) phases[k] = { ...phases[k], skipped: true };
+    else if (!stop()) {
       let flowing = true;
       const loads = (async () => {
         for (let n = 0; n < plan.load.max && flowing && !stop(); n++) {
@@ -118,16 +142,50 @@ export async function runSpeed(o: {
       const r = await o.link.flow(dir, { ...plan.flow, onSample: (s) => { samples.push({ at: start + s.at, bytes: s.bytes, dn: dir === 'down' }); update(); } });
       flowing = false;
       await loads;
-      if (r.unsupported) phases[k] = { ...phases[k], label: `${cap(who)} ha l'app di prima: ${dir === 'down' ? 'il download' : "l'upload"} non si misura` };
+      if (r.unsupported) { phases[k] = { ...phases[k], label: `${cap(who)} ha l'app di prima: ${dir === 'down' ? 'il download' : "l'upload"} non si misura`, skipped: true }; why[dir] = WHY.older(cap(who), dir); }
+      else if (!samples.some((x) => x.dn === (dir === 'down'))) why[dir] = WHY.noPieces(cap(who));
     }
     phases[k].b = at();
   }
   packets.sort((a, b) => a.at - b.at).forEach((p, i) => { p.i = i; });
   samples.sort((a, b) => a.at - b.at);
-  run.m = summarize(phases, packets, samples);
+  run.m = sum();
+  if (!run.dead && o.peer && run.m.load === null && !why.load) why.load = WHY.noPieces(cap(who));
   phase = 3;
   o.onUpdate?.({ run, t: at(), phase, label: '' });
   return run;
+}
+
+// ── il giro dei colleghi ──
+
+/** La misura con UN collega nel giro di tutti: ping (valore di mezzo e peggiore) e, sulla rete locale, un secondo di
+ *  download e uno di upload. `why`: perché manca, in parole. */
+export interface PeerLap { rtt: number | null; worst: number | null; sent: number; lost: number; down: number | null; up: number | null; why: string | null }
+
+/**
+ * Giro corto con un collega (5/12, dalla vecchia «prova tecnica» che li misurava tutti): `count` pacchetti piccoli, e se
+ * `flowMs` > 0 un flusso in arrivo e uno in partenza. Si ferma dopo `DEAD_AFTER` pacchetti senza risposta.
+ */
+export async function peerLap(o: { link: SpeedLink; view: SpeedView; name: string; count?: number; flowMs?: number; cancelled?: () => boolean }): Promise<PeerLap> {
+  const plan = SPEED_PLANS[o.view];
+  const rtts: (number | null)[] = [];
+  const who = cap(/^(dispositivo|PC) /.test(o.name) ? `il ${o.name}` : o.name);
+  for (let i = 0; i < (o.count ?? 5) && !o.cancelled?.(); i++) {
+    rtts.push(await o.link.probe());
+    if (rtts.length >= DEAD_AFTER && rtts.every((x) => x === null)) return { rtt: null, worst: null, sent: rtts.length, lost: rtts.length, down: null, up: null, why: WHY.dead(who, o.view) };
+  }
+  const ok = rtts.filter((x): x is number => x !== null).sort((a, b) => a - b);
+  const r1 = (x: number) => Math.round(x * 10) / 10;
+  const lap: PeerLap = { rtt: ok.length ? r1(ok[Math.floor(ok.length / 2)]) : null, worst: ok.length ? r1(ok[ok.length - 1]) : null, sent: rtts.length, lost: rtts.length - ok.length, down: null, up: null, why: null };
+  if (!ok.length || !(o.flowMs && o.flowMs > 0)) return lap;
+  for (const dir of ['down', 'up'] as const) {
+    if (o.cancelled?.()) break;
+    const got: FlowSample[] = [];
+    const r = await o.link.flow(dir, { ...plan.flow, ms: o.flowMs, onSample: (s) => got.push({ at: s.at, bytes: s.bytes, dn: dir === 'down' }) });
+    if (r.unsupported) lap.why = WHY.older(who, dir);
+    else lap[dir] = flowMbps(got, dir === 'down', 0);
+  }
+  return lap;
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
