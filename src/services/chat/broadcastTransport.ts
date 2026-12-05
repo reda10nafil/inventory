@@ -30,6 +30,10 @@ export interface ChatTransport {
   wake(): void;
   /** La rete del telefono è cambiata: le connessioni HTTP di prima non valgono più (4/12). */
   netChanged(): void;
+  /** Prova di velocità (5/12): `count` pacchetti che questo dispositivo manda a sé stesso attraverso il cloud, uno
+   *  alla volta; `size` caratteri di riempimento per pacchetto (0: pacchetto piccolo). Torna i ms di andata e ritorno
+   *  (null: non tornato), oppure null se il cloud non è collegato. Solo su richiesta: non parte mai da solo. */
+  echo(o: { count: number; size?: number; timeoutMs?: number; onEach?: (rtt: number | null) => void }): Promise<(number | null)[] | null>;
   stop(): void;
 }
 
@@ -58,6 +62,8 @@ const EVENT = 'env';
 const SYNC_EVENT = 'sync';
 /** «ci sono» sul canale di una coppia */
 const PAIR_HELLO = 'hi';
+/** il pacchetto della prova di velocità che il dispositivo manda a sé stesso (5/12) */
+const ECHO_EVENT = 'eco';
 /** invii HTTP senza risposta di fila prima di rifare le connessioni (4/12) */
 export const HTTP_FAILS_RESET = 2;
 /** non più di una volta ogni tanto */
@@ -99,6 +105,42 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
       if (up) sayHello();
     });
     pairChannels.set(inbox, ch);
+  };
+
+  // ── prova di velocità: un canale a parte dove il dispositivo sente anche sé stesso; si chiude da solo dopo 8 s ──
+  const mono = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+  let probe: { ch: RealtimeChannel; ready: Promise<boolean>; wait: Map<number, () => void>; gen: number } | null = null;
+  let probeIdle: ReturnType<typeof setTimeout> | null = null;
+  let probeSeq = 0;
+  const closeProbe = (): void => {
+    if (probeIdle) { clearTimeout(probeIdle); probeIdle = null; }
+    const p = probe;
+    probe = null;
+    if (p && client && p.gen === generation) { try { void client.removeChannel(p.ch).catch(() => undefined); } catch { /* già chiuso */ } }
+  };
+  const openProbe = (): NonNullable<typeof probe> | null => {
+    if (!client || !myTopic || stopped) return null;
+    if (probe && probe.gen === generation) return probe;
+    const ch = client.channel(`${myTopic}-prova`, { config: { broadcast: { self: true, ack: false } } });
+    const wait = new Map<number, () => void>();
+    ch.on('broadcast', { event: ECHO_EVENT }, (m) => { const n = (m?.payload as { n?: unknown } | undefined)?.n; if (typeof n === 'number') wait.get(n)?.(); });
+    const ready = new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), 6_000);
+      ch.subscribe((status) => {
+        if (status === 'SUBSCRIBED') { clearTimeout(timer); resolve(true); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { clearTimeout(timer); resolve(false); }
+      });
+    });
+    probe = { ch, ready, wait, gen: generation };
+    log('internet: canale della prova di velocità aperto');
+    return probe;
+  };
+  /** riempimento che non si comprime (lettere a caso): se no il viaggio compresso darebbe una velocità finta */
+  const padding = (size: number): string => {
+    const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    let s = '';
+    for (let i = 0; i < size; i++) s += abc[Math.floor(Math.random() * 64)];
+    return s;
   };
 
   const pokePair = (inbox: string): void => {
@@ -227,8 +269,31 @@ export function createBroadcastTransport(cfg: BroadcastConfig): ChatTransport {
       resetHttp('rete cambiata');
     },
 
+    async echo(o) {
+      const p = openProbe();
+      if (!p) return null;
+      if (probeIdle) { clearTimeout(probeIdle); probeIdle = null; }
+      if (!(await p.ready)) { closeProbe(); return null; }
+      const out: (number | null)[] = [];
+      const pad = o.size ? padding(o.size) : undefined;
+      for (let i = 0; i < o.count && probe === p && !stopped; i++) {
+        const n = ++probeSeq;
+        const rtt = await new Promise<number | null>((resolve) => {
+          const t0 = mono();
+          const timer = setTimeout(() => { p.wait.delete(n); resolve(null); }, o.timeoutMs ?? 4_000);
+          p.wait.set(n, () => { clearTimeout(timer); p.wait.delete(n); resolve(Math.round((mono() - t0) * 10) / 10); });
+          void p.ch.send({ type: 'broadcast', event: ECHO_EVENT, payload: { n, ...(pad && { pad }) } }).catch(() => undefined);
+        });
+        out.push(rtt);
+        o.onEach?.(rtt);
+      }
+      if (probe === p) probeIdle = setTimeout(closeProbe, 8_000);
+      return out;
+    },
+
     stop() {
       stopped = true;
+      closeProbe();
       if (countTimer) { clearTimeout(countTimer); flushCount(); }
       generation += 1;
       const c = client;

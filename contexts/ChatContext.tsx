@@ -220,6 +220,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           log: (m) => logEvent('team', m),
           resetHttp,
         });
+        // prova di velocità: il dispositivo scrive a sé stesso attraverso il cloud, solo se internet è acceso qui
+        syncHub.cloudEcho = (o) => (netEnabledRef.current && netOnlineRef.current ? transport.echo(o) : Promise.resolve(null));
         let lan: LanTransport | null = null;
         let saver: Saver | null = null;
         let saveFailing = false;
@@ -395,6 +397,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       void saverRef.current?.flush();
       try { syncRef.current?.stop(); } catch { /* già fermo */ }
       syncRef.current = null;
+      syncHub.cloudEcho = null;
       try { transportRef.current?.stop(); } catch { /* già fermo */ }
       try { lanRef.current?.stop(); } catch { /* già fermo */ }
       lanRef.current = null;

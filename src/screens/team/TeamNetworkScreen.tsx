@@ -7,7 +7,7 @@
 // - «Corsie»: lo stesso grafico, piccolo, per ogni corsia.
 // - «Colleghi»: Bene / Lento / Fermo, la strada usata e l'andata e ritorno in parole; i numeri sotto «Dettagli».
 // - Traffico (grafici 1, 4 e 5, `TrafficCards.tsx`), Prova di velocità (13, `SpeedTestScreen.tsx`, schermata sua), poi i numeri per
-//   chi vuole capire di più, chiusi (con la prova tecnica di prima, `SpeedTestCard`).
+//   chi vuole capire di più, chiusi. La prova tecnica di prima (`SpeedTestCard`) è entrata nella Prova di velocità (5/12).
 // Si aggiorna una volta al secondo; con la schermata aperta l'andata e ritorno si misura ogni 3 s.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -28,7 +28,6 @@ import {
 } from '../../../utils/sync/metrics';
 import { NetLoadChartHost, PeakChartHost, type LoadKey, type LoadPoint } from './NetLoadChartHost';
 import { loadPeakHistory, peakHistory } from '../../services/sync/netHistory';
-import { SpeedTestCard } from './SpeedTestCard';
 import { DEMO_NAMES, demoLoad, demoNet, demoNetSecond, demoPeaks, demoTraffic, demoView } from './netDemo';
 import { LayersCard, TrafficFlowCard, TransfersCard } from './TrafficCards';
 import type { NetTraffic } from '../../../utils/sync/netTraffic';
@@ -365,7 +364,7 @@ export default function TeamNetworkScreen() {
               <Text style={styles.note}>Rete locale: l'app non mette limiti, conta solo la velocità del Wi-Fi del negozio.</Text>
               <Text style={styles.note}>{`Cloud: ${view.netRate} pacchetti al secondo da questo dispositivo${view.netHeld ? ' (adesso al limite)' : ''}. Il cloud regge ${view.planRate} messaggi al secondo per tutto il team; oltre, le modifiche aspettano in coda, non si perdono.`}</Text>
               <Text style={styles.note}>{`Il più vecchio in coda aspetta da ${ms(view.oldest)}.`}</Text>
-              <SpeedTestCard peers={view.peers} nameOf={nameOf} />
+              <Text style={styles.note}>I numeri di ogni collega, del modem, del cloud e il costo di una busta sono nella «Prova di velocità» qui sopra.</Text>
             </View>
           )}
         </View>

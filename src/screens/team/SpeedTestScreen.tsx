@@ -2,7 +2,11 @@
 // fatta schermata. Tutto si tocca e si muove: il tachimetro segue la prova dal vivo, il grafico della velocità si
 // trascina, sulla mappa i puntini fanno la strada della fase in corso, ogni barra, numero e riga apre il suo perché.
 // - Rete locale: ping al modem, poi download e upload con un collega sul Wi-Fi del negozio (non usa internet).
-// - Cloud: la strada attraverso il cloud (come per un collega fuori dal negozio); circa 120 KB, solo dopo la conferma.
+// - Cloud: prima il cloud da solo (il dispositivo scrive a sé stesso: c'è un numero anche senza colleghi), poi download
+//   e upload con un collega raggiunto da remoto; circa 120 KB, solo dopo la conferma.
+// - 5/12: è l'unica prova di velocità (la «prova tecnica» di prima, `SpeedTestCard`, è entrata qui): giro di tutti i
+//   colleghi su tutte e due le strade, costo di una busta, le due strade a confronto, e per ogni numero che manca il
+//   motivo scritto (`run.why`). Chi non risponde a 3 pacchetti si lascia: non conta come «100 % persi».
 // Logica pura in `utils/sync/speedRun.ts` (la prova) e `utils/sync/speedReport.ts` (soglie, potenza del modem,
 // consigli). Grafici: Skia (tachimetro, mappa, barre) e Victory Native XL (velocità nel tempo); sul web la schermata
 // intera si apre dopo Skia (`SpeedTestScreenHost.web.tsx`). Dove non c'è misura si scrive «—», mai numeri inventati;
@@ -23,14 +27,14 @@ import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import { useChat } from '../../../contexts/ChatContext';
 import { logEvent } from '../../../utils/activityLogCore';
 import { syncHub, type NetPeerView } from '../../services/sync/hub';
-import { engineLink } from '../../services/sync/speedLink';
+import { engineLink, myEnvelopeMs, peerEnvelopeMs } from '../../services/sync/speedLink';
 import { wifiLink } from '../../services/sync/wifiInfo';
 import {
   METRICS, METRIC_KEYS, advice, bandOfFreq, delta, fiveGhzGuess, judge, linkNow, linkOfWire, mbText, metricText, modemPower,
   msText, parseHistory, pushHistory, speedSeries, stdCode, stdName, transferSecs,
   type Device, type Judge, type MetricKey, type PastRun, type SpeedRun, type SpeedView, type WifiLink,
 } from '../../../utils/sync/speedReport';
-import { AWAY_BYTES, runSpeed, SPEED_PLANS } from '../../../utils/sync/speedRun';
+import { AWAY_BYTES, DEAD_AFTER, peerLap, runSpeed, SPEED_PLANS, type PeerLap } from '../../../utils/sync/speedRun';
 import { demoSpeedLink } from './netDemo';
 
 const HISTORY_KEY = '@syncro/prova-velocita';
@@ -299,6 +303,9 @@ export default function SpeedTestScreen() {
   const [adv, setAdv] = useState<string | null>(null);
   const [peers, setPeers] = useState<NetPeerView[]>([]);
   const [me, setMe] = useState<WifiLink | null>(null);
+  // il giro dei colleghi dell'ultima prova (chiave «strada:collega») e il costo di una busta per dispositivo («me» o il collega)
+  const [laps, setLaps] = useState<Record<string, PeerLap>>({});
+  const [bench, setBench] = useState<Record<string, number | null>>({});
   const signals = useRef(new Map<string, number[]>());
   const [, setTick] = useState(0);
   const cancelled = useRef(false);
@@ -331,8 +338,10 @@ export default function SpeedTestScreen() {
   const lanPeers = demo ? [{ id: 'demo-a', rtt: 9.1 }] : peers.filter((p) => p.route === 'lan').map((p) => ({ id: p.id, rtt: p.rttLan }));
   // Cloud: chi si raggiunge da internet adesso, anche se è sul Wi-Fi del negozio (4/12 notte: prima solo chi era fuori,
   // e con tutti nel negozio la prova dal cloud non partiva). Prima chi è fuori, poi chi ha internet acceso.
-  const netPeers = demo ? [{ id: 'demo-m', rtt: 190 }] : [...peers.filter((p) => p.route === 'net'), ...peers.filter((p) => p.route !== 'net' && p.net)]
-    .map((p) => ({ id: p.id, rtt: p.rttNet }));
+  // 5/12: in fondo chi ha solo il permesso ma dal cloud adesso non si sente (app chiusa): prima si partiva da lui e
+  // la prova dava «100 % persi».
+  const netPeers = demo ? [{ id: 'demo-m', rtt: 190 as number | null, live: true }] : [...peers.filter((p) => p.route === 'net'), ...peers.filter((p) => p.route !== 'net' && p.net && p.netLive), ...peers.filter((p) => p.route !== 'net' && p.net && !p.netLive)]
+    .map((p) => ({ id: p.id, rtt: p.rttNet, live: p.route === 'net' || !!p.netLive }));
   const devices: DevRow[] = demo ? DEMO_DEVS : [
     ...(me ? [{ id: 'me', name: 'Il tuo dispositivo', me: true, link: me }] : []),
     ...peers.filter((p) => p.route === 'lan').map((p) => ({ id: p.id, name: nameOf(p.id), me: false, link: linkOfWire(p.stats?.wl) })).filter((d): d is DevRow => !!d.link),
@@ -345,12 +354,24 @@ export default function SpeedTestScreen() {
 
   const start = async (v: SpeedView, only?: string) => {
     if (live) return;
-    const peer = v === 'shop' ? (only ?? lanPeers[0]?.id ?? null) : (only ?? netPeers[0]?.id ?? null);
+    const cands = only ? [only] : (v === 'shop' ? lanPeers : netPeers).map((p) => p.id);
+    const via = v === 'shop' ? 'lan' : 'net';
+    const stopped = () => cancelled.current;
     setView(v); setAsk(null); setPk(null); setSp(null);
-    if (v === 'away' && !peer) return;
-    const link = demo ? demoSpeedLink(v) : engineLink(peer, v === 'shop' ? 'lan' : 'net');
     setLive({ view: v, t: 0, phase: 0, label: SPEED_PLANS[v].ping.label });
     try {
+      // 1. chi risponde: la prova grande si fa col primo collega vivo; chi tace a 3 pacchetti resta scritto nel suo giro
+      const found: Record<string, PeerLap> = {};
+      let peer: string | null = demo ? cands[0] ?? null : null;
+      if (!demo) for (const id of cands) {
+        setLive({ view: v, t: 0, phase: 0, label: `Cerco ${withArticle(nameOf(id))}…` });
+        const lap = await peerLap({ link: engineLink(id, via), view: v, name: nameOf(id), count: DEAD_AFTER, cancelled: stopped });
+        if (stopped()) return;
+        if (lap.rtt !== null) { peer = id; break; }
+        found[`${v}:${id}`] = lap;
+      }
+      const link = demo ? demoSpeedLink(v) : engineLink(peer, via);
+      // 2. la prova grande
       const run = await runSpeed({
         view: v, link, peer, peerName: peer ? nameOf(peer) : null, cancelled: () => cancelled.current,
         onUpdate: (p) => {
@@ -360,7 +381,30 @@ export default function SpeedTestScreen() {
         },
       });
       if (cancelled.current) return;
+      // nessuno dei colleghi ha risposto: il motivo vero, non «nessun collega»
+      const silent = Object.values(found);
+      if (!peer && silent.length) for (const k of ['down', 'up', 'load'] as const) run.why = { ...run.why, [k]: silent.length === 1 ? silent[0].why ?? '' : `nessuno dei ${silent.length} colleghi ha risposto ${v === 'shop' ? 'sulla rete locale' : 'da remoto'}: hanno l'app chiusa` };
       setRuns((r) => ({ ...r, [v]: run }));
+      // 3. il giro dei colleghi: ping di mezzo e peggiore con ognuno; sulla rete locale anche un secondo di download e
+      //    uno di upload (con chi ha fatto la prova grande valgono i suoi numeri). Da remoto solo il ping: costa internet.
+      const endT = run.phases[2]?.b ?? 0;
+      if (!demo) for (const id of cands) {
+        if (found[`${v}:${id}`] || stopped()) continue;
+        setLive({ view: v, t: endT, phase: 3, label: `Giro dei colleghi: ${nameOf(id)}…` });
+        const lap = await peerLap({ link: engineLink(id, via), view: v, name: nameOf(id), count: 5, flowMs: v === 'shop' && id !== peer ? 1_000 : 0, cancelled: stopped });
+        found[`${v}:${id}`] = id === peer ? { ...lap, down: run.m.down, up: run.m.up, why: run.why?.down ?? run.why?.up ?? lap.why } : lap;
+      } else if (peer) found[`${v}:${peer}`] = { rtt: v === 'shop' ? 9.1 : 190, worst: v === 'shop' ? 14 : 260, sent: 5, lost: 0, down: run.m.down, up: run.m.up, why: null };
+      if (stopped()) return;
+      setLaps((l) => ({ ...Object.fromEntries(Object.entries(l).filter(([k]) => !k.startsWith(`${v}:`) || (only !== undefined && k !== `${v}:${only}`))), ...found }));
+      // 4. quanto costa una busta da 45 KB: qui e sui colleghi che hanno risposto e sanno dirlo
+      setLive({ view: v, t: endT, phase: 3, label: 'Costo di una busta sui dispositivi…' });
+      const cost: Record<string, number | null> = { me: demo ? 3.2 : myEnvelopeMs() };
+      if (!demo) for (const id of cands) {
+        if (found[`${v}:${id}`]?.rtt == null || stopped()) continue;
+        cost[id] = await peerEnvelopeMs(id, chat.state?.contacts[id]?.pv);
+      } else if (peer) cost[peer] = 4.6;
+      if (stopped()) return;
+      setBench((b) => ({ ...b, ...cost }));
       // una prova senza nessuna misura (collega non raggiunto) non diventa la «prova di prima» dei confronti (5/12)
       if (METRIC_KEYS.some((k) => k !== 'lost' && run.m[k] != null)) setHist((h) => {
         const next = { ...h, [v]: pushHistory(h[v], run) };
@@ -368,7 +412,7 @@ export default function SpeedTestScreen() {
         return next;
       });
       setHistSel(null);
-      logEvent('team', `prova di velocità ${v === 'shop' ? 'rete locale' : 'cloud'}${peer ? ` con ${peer.slice(0, 8)}` : ''}: ${METRIC_KEYS.map((k) => `${k} ${run.m[k] ?? '—'}`).join(', ')}${run.modem ? `, modem ${run.modem}` : ''}`);
+      logEvent('team', `prova di velocità ${v === 'shop' ? 'rete locale' : 'cloud'}${peer ? ` con ${peer.slice(0, 8)}` : ''}: ${METRIC_KEYS.map((k) => `${k} ${run.m[k] ?? '—'}`).join(', ')}${run.modem ? `, modem ${run.modem}` : ''}${run.echoMbps != null ? `, andata e ritorno col cloud ${run.echoMbps} Mbit/s` : ''}; giro: ${Object.entries(found).map(([k, l]) => `${k.slice(k.indexOf(':') + 1, k.indexOf(':') + 9)} ${l.rtt ?? 'muto'}`).join(', ') || 'nessun collega'}`);
     } finally {
       if (!cancelled.current) setLive(null);
     }
@@ -382,27 +426,49 @@ export default function SpeedTestScreen() {
   const accent = shop ? gold : BLUE;
   const phases = R?.phases ?? [];
   const planMs = shop ? [1_500, 3_000, 3_000] : [1_200, 1_500, 1_500];
-  const lastPast = hist[view].length ? hist[view][hist[view].length - (isLive || !R ? 1 : 2)] : undefined;
+  // «la prova di prima»: l'ultima dello storico che non è quella a schermo (una prova senza misure non entra nello storico)
+  const shownInHist = !!R && !isLive && hist[view].length > 0 && hist[view][hist[view].length - 1].when === R.when;
+  const lastPast = hist[view].length ? hist[view][hist[view].length - (shownInHist ? 2 : 1)] : undefined;
+  // la prova grande è ancora in corso: i numeri sono parziali, niente confronti (5/12: «+100 da prima» a metà prova)
+  const measuring = isLive && live!.phase < 3;
+  // senza colleghi restano due misure vere: il collegamento col modem letto dal dispositivo, e l'andata e ritorno col cloud
+  const meRx = me ? me.rx ?? me.link : null;
+  const meTx = me ? me.tx ?? me.link : null;
+  const altOf = (k: MetricKey): { v: number; sub: string; row: string } | null => {
+    if (!R || measuring || R.m[k] !== null) return null;
+    if (shop && k === 'down' && meRx) return { v: meRx, sub: 'col modem', row: 'Collegamento col modem, in arrivo' };
+    if (shop && k === 'up' && meTx) return { v: meTx, sub: 'col modem', row: 'Collegamento col modem, in partenza' };
+    if (!shop && k === 'down' && R.echoMbps) return { v: R.echoMbps, sub: 'col cloud', row: 'Andata e ritorno col cloud (pezzi da 14 KB)' };
+    return null;
+  };
 
   let val = 0; let unit = ''; let big = '—';
   if (!has) { unit = shop ? 'tocca «Prova la rete locale»' : 'prova dal cloud non ancora fatta'; }
-  else if (isLive && live && (live.phase === 1 || live.phase === 2)) {
+  else if (measuring && live && (live.phase === 1 || live.phase === 2)) {
     const ph = phases[live.phase];
     const s = speedSeries(R.samples.filter((x) => x.dn === (live.phase === 1)), ph.a, live.t);
     val = s.length ? s[s.length - 1].v : 0;
     big = val > 0 ? mbText(val) : '…'; unit = live.phase === 1 ? 'Mbit/s in download' : 'Mbit/s in upload';
-  } else if (isLive) { big = '…'; unit = ''; }
-  else { val = R.m.down ?? 0; big = R.m.down !== null ? mbText(R.m.down) : '—'; unit = R.m.down !== null ? 'Mbit/s in download' : (R.peer ? 'download non misurato' : 'nessun collega sulla rete locale'); }
+  } else if (measuring) { big = '…'; unit = ''; }
+  else if (R.m.down !== null) { val = R.m.down; big = mbText(R.m.down); unit = 'Mbit/s in download'; }
+  // senza download con un collega: quello che si è misurato davvero, col suo nome
+  else if (altOf('down')) { const a = altOf('down')!; val = a.v; big = mbText(a.v); unit = shop ? 'Mbit/s, collegamento col modem' : 'Mbit/s di andata e ritorno col cloud'; }
+  else if (R.m.rtt !== null) { big = msText(R.m.rtt); unit = shop ? 'ms di ping al modem' : 'ms di ping al cloud'; }
+  else { unit = 'nessuna misura: tocca un numero per il motivo'; }
   const phaseText = isLive ? live!.label : has ? `Prova finita · ${shop ? 'rete locale' : 'cloud'}` : shop ? '' : 'Tocca «Prova dal cloud»';
   const steps = [0, 1, 2].map((k) => {
-    const f = !has ? 0 : !isLive ? 1 : live!.phase > k ? 1 : live!.phase === k ? Math.min(1, (live!.t - (phases[k]?.a ?? 0)) / planMs[k]) : 0;
-    return { f, t: phases[k]?.short ?? [SPEED_PLANS[view].ping.short, 'Download', 'Upload'][k], on: f > 0 && f < 1 };
+    const skipped = !!phases[k]?.skipped;
+    const f = !has || skipped ? 0 : !isLive ? 1 : live!.phase > k ? 1 : live!.phase === k ? Math.min(1, (live!.t - (phases[k]?.a ?? 0)) / planMs[k]) : 0;
+    return { f, t: `${phases[k]?.short ?? [SPEED_PLANS[view].ping.short, 'Download', 'Upload'][k]}${skipped ? ' · saltato' : ''}`, on: f > 0 && f < 1 };
   });
   const M = R?.m;
   const tiles = METRIC_KEYS.map((k) => {
     const v = M?.[k] ?? null;
-    const d = v === null ? null : delta(k, view, v, lastPast?.m[k]);
-    return { k, v, c: v === null ? t.colors.textMuted : tone[judge(k, view, v)], d };
+    const d = v === null || measuring ? null : delta(k, view, v, lastPast?.m[k]);
+    const alt = altOf(k);
+    // a prova in corso i pacchetti persi sono un conto a metà: si scrivono alla fine
+    const text = measuring && (v === null || k === 'lost') ? '…' : v !== null ? metricText(k, v) : alt ? mbText(alt.v) : '—';
+    return { k, v, alt, text, c: v === null ? (alt ? t.colors.textPrimary : t.colors.textMuted) : tone[judge(k, view, v)], d };
   });
   const td = tile ? (() => {
     const D = METRICS[tile]; const [g, m, top, hi] = D.th[view]; const v = M?.[tile] ?? null;
@@ -413,8 +479,8 @@ export default function SpeedTestScreen() {
     : shop ? (isLive ? 'Durante la prova l’app continua a funzionare: le modifiche passano davanti.'
       : R.m.down ? `Un video da 7 MB si scarica in circa ${nf(transferSecs(VIDEO, R.m.down) ?? 0, 0)} secondi; una foto in ${(transferSecs(PHOTO, R.m.down) ?? 0) < 1 ? 'meno di 1' : `circa ${nf(transferSecs(PHOTO, R.m.down) ?? 0, 0)}`}.` : '')
       : isLive ? 'La prova passa da internet, attraverso il cloud.'
-        : R.m.rtt !== null ? `Dal cloud una modifica arriva in circa ${nf(R.m.rtt / 2000 + 0.05, 1)} secondi. Foto e video non passano dal cloud.` : '';
-  const runTxt = isLive ? `Prova in corso… ${Math.round((steps.reduce((a, s) => a + s.f, 0) / 3) * 100)} %` : shop ? (has ? 'Rifai la prova della rete locale' : 'Prova la rete locale') : has ? 'Rifai la prova dal cloud' : 'Prova dal cloud';
+        : R.m.rtt !== null ? `Attraverso il cloud una modifica arriva in circa ${Math.round((R.cloud ? R.m.rtt : R.m.rtt / 2) + 50)} ms (normale sotto 300 ms). Foto e video non passano dal cloud.` : '';
+  const runTxt = isLive ? (measuring ? `Prova in corso… ${Math.round((steps.reduce((a, s) => a + s.f, 0) / Math.max(1, steps.filter((s) => !/saltato/.test(s.t)).length)) * 100)} %` : 'Giro dei colleghi…') : shop ? (has ? 'Rifai la prova della rete locale' : 'Prova la rete locale') : has ? 'Rifai la prova dal cloud' : 'Prova dal cloud';
   const awayPeer = netPeers[0]?.id;
 
   // velocità nel tempo
@@ -441,8 +507,8 @@ export default function SpeedTestScreen() {
   const edges: MapEdge[] = [
     { a: 'tu', b: 'modem', label: `${shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—'}${myLink ? ` · ${mbText(myLink)}` : ''}`, color: tone.good },
     ...(lanId ? [{ a: 'modem' as NodeKey, b: 'lan' as NodeKey, label: wi && cand?.id === lanId && candGuess ? `stima: ${mbText(candGuess)}` : `${lanPeers[0].rtt != null ? `${msText(lanPeers[0].rtt)} ms` : '—'}${lanLink ? ` · ${mbText(lanLink)}` : ''}`, color: lanLink && lanLink > 400 ? tone.good : tone.mid }] : []),
-    { a: 'modem', b: 'cloud', label: 'internet', color: BLUE, dash: true },
-    ...(netId ? [{ a: 'cloud' as NodeKey, b: 'net' as NodeKey, label: awayRun?.m.rtt != null ? `${msText(awayRun.m.rtt)} ms` : netPeers[0].rtt != null ? `${msText(netPeers[0].rtt)} ms` : '—', color: BLUE, dash: true }] : []),
+    { a: 'modem', b: 'cloud', label: awayRun?.cloud && awayRun.m.rtt != null ? `${msText(awayRun.m.rtt)} ms` : 'internet', color: BLUE, dash: true },
+    ...(netId ? [{ a: 'cloud' as NodeKey, b: 'net' as NodeKey, label: laps[`away:${netId}`]?.rtt != null ? `${msText(laps[`away:${netId}`].rtt!)} ms` : netPeers[0].rtt != null ? `${msText(netPeers[0].rtt)} ms` : '—', color: BLUE, dash: true }] : []),
   ];
   const ph = isLive ? phases[live!.phase]?.key : null;
   const route: NodeKey[] | null = !isLive || !ph ? null : shop
@@ -454,8 +520,8 @@ export default function SpeedTestScreen() {
     if (node === 'tu') return { title: 'Il tuo dispositivo', sub: meDev ? `Collegato al modem sui ${bandOfFreq(meDev.link.freq) ?? '—'}.` : 'Il collegamento Wi-Fi non si legge su questo dispositivo.', rows: meDev ? [['Collegato a', `${linkNow(meDev.link) != null ? mbText(linkNow(meDev.link)!) : '—'} Mbit/s`], ['Standard', `${stdName(meDev.link.std) ?? '—'}${bandOfFreq(meDev.link.freq) ? `, ${bandOfFreq(meDev.link.freq)}` : ''}`], ['Segnale', meDev.link.signal != null ? `${meDev.link.signal} %` : '—'], ['Ping al modem', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—']] : [] };
     if (node === 'modem') return { title: 'Il modem del negozio', sub: 'Tutto quello che passa sulla rete locale del negozio passa da qui. Standard e velocità li leggono i dispositivi dal loro collegamento.', rows: [['Standard', modem.std ? `${stdName(modem.std)} (${stdCode(modem.std)})` : '—'], ['Massimo visto', modem.max ? `${mbText(modem.max)} Mbit/s${modem.band ? `, ${modem.band}` : ''}` : '—'], ...(Object.entries(modem.byBand).map(([b, v]) => [`Massimo sui ${b}`, `${mbText(v as number)} Mbit/s`] as [string, string])), ['Ping', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—'], ...(shopRun?.modem ? [['Indirizzo', shopRun.modem] as [string, string]] : [])] };
     if (node === 'lan' && lanDev) return { title: cap(lanDev.name), sub: `È sui ${bandOfFreq(lanDev.link.freq) ?? '—'}${bandOfFreq(lanDev.link.freq) === '2,4 GHz' ? ', la banda più lenta: per questo i file con lui vanno più piano.' : '.'}`, rows: [['Collegato a', `${lanLink != null ? mbText(lanLink) : '—'} Mbit/s${wi && cand?.id === lanDev.id ? ' (stima sui 5 GHz)' : ''}`], ['Standard', `${stdName(lanDev.link.std) ?? '—'}${bandOfFreq(lanDev.link.freq) ? `, ${bandOfFreq(lanDev.link.freq)}` : ''}`], ['Segnale', lanDev.link.signal != null ? `${lanDev.link.signal} %` : '—'], ['Ping', lanPeers[0]?.rtt != null ? `${msText(lanPeers[0].rtt!)} ms` : '—'], ['Sa fare', stdName(Math.max(0, ...lanDev.link.can)) ?? '—']] };
-    if (node === 'cloud') return { title: 'Il cloud', sub: 'Il server dove passano modifiche e chat quando la rete locale non basta, per esempio con un collega fuori dal negozio. Foto e video non passano da qui.', rows: [['Che cosa passa', 'modifiche, prodotti, spostamenti, chat'], ['Prova dal cloud', awayRun ? whenText(awayRun.when) : 'non fatta oggi']] };
-    if (node === 'net' && netId) return { title: cap(nameOf(netId)), sub: 'Raggiunto da internet, attraverso il cloud.', rows: [['Ping', awayRun?.m.rtt != null ? `${msText(awayRun.m.rtt)} ms (veloce sotto 300 ms)` : netPeers[0]?.rtt != null ? `${msText(netPeers[0].rtt!)} ms` : '—'], ['Download / upload', awayRun ? `${awayRun.m.down != null ? mbText(awayRun.m.down) : '—'} / ${awayRun.m.up != null ? mbText(awayRun.m.up) : '—'} Mbit/s` : '— (fai la prova dal cloud)'], ['Foto e video', 'solo sulla rete locale del negozio']] };
+    if (node === 'cloud') return { title: 'Il cloud', sub: 'Il server dove passano modifiche e chat quando la rete locale non basta, per esempio con un collega fuori dal negozio. Foto e video non passano da qui.', rows: [['Che cosa passa', 'modifiche, prodotti, spostamenti, chat'], ['Ping al cloud', awayRun?.cloud && awayRun.m.rtt != null ? `${msText(awayRun.m.rtt)} ms (normale sotto 300 ms)` : '— (fai la prova dal cloud)'], ['Andata e ritorno', awayRun?.echoMbps != null ? `${mbText(awayRun.echoMbps)} Mbit/s con pezzi da 14 KB` : '—'], ['Prova dal cloud', awayRun ? whenText(awayRun.when) : 'non fatta oggi']] };
+    if (node === 'net' && netId) return { title: cap(nameOf(netId)), sub: 'Raggiunto da internet, attraverso il cloud.', rows: [['Ping', laps[`away:${netId}`]?.rtt != null ? `${msText(laps[`away:${netId}`].rtt!)} ms (normale sotto 600 ms)` : netPeers[0]?.rtt != null ? `${msText(netPeers[0].rtt!)} ms` : '—'], ['Download / upload', awayRun?.peer === netId ? `${awayRun.m.down != null ? mbText(awayRun.m.down) : '—'} / ${awayRun.m.up != null ? mbText(awayRun.m.up) : '—'} Mbit/s` : '— (fai la prova dal cloud)'], ['Foto e video', 'solo sulla rete locale del negozio']] };
     return { title: 'Nessuno qui', sub: '', rows: [] };
   };
   const nd = ndRows();
@@ -487,10 +553,22 @@ export default function SpeedTestScreen() {
   const vidSecs = (mbit: number) => 56 / Math.min(mbit * 0.2, 60);
 
   // colleghi
+  // le righe del giro: ping di mezzo e peggiore di questa prova, download e upload, costo di una busta, e il motivo se manca
+  const lapRows = (l: PeerLap | undefined, id: string): [string, string][] => [
+    ['Ping in questa prova', !l ? 'non ancora provato' : l.rtt === null ? 'non ha risposto' : `${msText(l.rtt)} ms, il peggiore ${msText(l.worst ?? l.rtt)} ms${l.lost ? ` · ${l.lost} persi su ${l.sent}` : ''}`],
+    ['Download / upload', l && (l.down !== null || l.up !== null) ? `${l.down !== null ? mbText(l.down) : '—'} / ${l.up !== null ? mbText(l.up) : '—'} Mbit/s` : '—'],
+    ['Busta da 45 KB', bench[id] != null ? `${msText(bench[id]!)} ms per chiuderla e aprirla` : '—'],
+  ];
+  const mateOf = (p: { id: string; rtt: number | null }, v: SpeedView) => {
+    const l = laps[`${v}:${p.id}`];
+    const rtt = l ? l.rtt : p.rtt;
+    const fast = v === 'shop' ? 20 : 600;
+    return { l, v: rtt != null ? `${msText(rtt)} ms` : '—', ok: rtt != null && rtt <= fast, mute: !!l && l.rtt === null };
+  };
   const mates = [
-    { k: 'me', name: 'Tu', sub: 'rete locale', v: shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—', w: 'dal modem', c: tone.good, rows: [['Strada', 'rete locale del negozio'], ['Ping al modem', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—'], ['Download / upload', shopRun ? `${shopRun.m.down != null ? mbText(shopRun.m.down) : '—'} / ${shopRun.m.up != null ? mbText(shopRun.m.up) : '—'} Mbit/s` : '—']] as [string, string][], pass: [1, 1, 1, 1], via: null as SpeedView | null },
-    ...lanPeers.map((p) => ({ k: p.id, name: cap(nameOf(p.id)), sub: 'rete locale', v: p.rtt != null ? `${msText(p.rtt)} ms` : '—', w: p.rtt != null && p.rtt <= 20 ? 'veloce' : 'lento', c: p.rtt != null && p.rtt <= 20 ? tone.good : tone.mid, rows: [['Strada', `rete locale${bandOfFreq(devices.find((d) => d.id === p.id)?.link.freq) ? `, ${bandOfFreq(devices.find((d) => d.id === p.id)?.link.freq)}` : ''}`], ['Ping', p.rtt != null ? `${msText(p.rtt)} ms` : '—'], ['Video da 7 MB', shopRun?.peer === p.id && shopRun.m.down ? `circa ${nf(transferSecs(VIDEO, shopRun.m.down) ?? 0, 0)} s` : '—']] as [string, string][], pass: [1, 1, 1, 1], via: 'shop' as SpeedView })),
-    ...netPeers.map((p) => ({ k: p.id, name: cap(nameOf(p.id)), sub: 'dal cloud', v: p.rtt != null ? `${msText(p.rtt)} ms` : '—', w: p.rtt != null && p.rtt <= 300 ? 'veloce per modifiche e chat' : 'lento', c: BLUE, rows: [['Strada', 'internet, attraverso il cloud'], ['Ping', p.rtt != null ? `${msText(p.rtt)} ms` : '—'], ['Download / upload', awayRun?.peer === p.id ? `${awayRun.m.down != null ? mbText(awayRun.m.down) : '—'} / ${awayRun.m.up != null ? mbText(awayRun.m.up) : '—'} Mbit/s` : 'non misurato oggi'], ['Ultima prova', awayRun?.peer === p.id ? whenText(awayRun.when) : hist.away.length ? whenText(hist.away[hist.away.length - 1].when) : 'mai']] as [string, string][], pass: [1, 1, 0, 0], via: 'away' as SpeedView })),
+    { k: 'me', name: 'Tu', sub: 'rete locale', v: shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—', w: 'dal modem', c: tone.good, why: null as string | null, rows: [['Strada', 'rete locale del negozio'], ['Ping al modem', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms (normale sotto 20 ms)` : '—'], ['Ping al cloud', awayRun?.cloud && awayRun.m.rtt != null ? `${msText(awayRun.m.rtt)} ms (normale sotto 300 ms)` : '—'], ['Collegamento col modem', meRx || meTx ? `${meRx ? mbText(meRx) : '—'} / ${meTx ? mbText(meTx) : '—'} Mbit/s` : '—'], ['Busta da 45 KB', bench.me != null ? `${msText(bench.me)} ms per chiuderla e aprirla` : '—']] as [string, string][], pass: [1, 1, 1, 1], via: null as SpeedView | null },
+    ...lanPeers.map((p) => { const m = mateOf(p, 'shop'); const band = bandOfFreq(devices.find((d) => d.id === p.id)?.link.freq); return { k: p.id, name: cap(nameOf(p.id)), sub: 'rete locale', v: m.v, w: m.mute ? 'non risponde' : m.ok ? 'veloce' : 'lento', c: m.mute ? tone.bad : m.ok ? tone.good : tone.mid, why: m.l?.why ?? null, rows: [['Strada', `rete locale${band ? `, ${band}` : ''}`], ...lapRows(m.l, p.id), ['Video da 7 MB', m.l?.down ? `circa ${nf(transferSecs(VIDEO, m.l.down) ?? 0, 0)} s` : '—']] as [string, string][], pass: [1, 1, 1, 1], via: 'shop' as SpeedView }; }),
+    ...netPeers.map((p) => { const m = mateOf(p, 'away'); return { k: p.id, name: cap(nameOf(p.id)), sub: p.live ? 'dal cloud' : 'dal cloud · adesso non si sente', v: m.v, w: m.mute ? 'non risponde' : m.ok ? 'veloce per modifiche e chat' : m.v === '—' ? 'non misurato' : 'lento', c: m.mute ? tone.bad : BLUE, why: m.l?.why ?? null, rows: [['Strada', 'internet, attraverso il cloud'], ...lapRows(m.l, p.id), ['Ultima prova', awayRun?.peer === p.id ? whenText(awayRun.when) : hist.away.length ? whenText(hist.away[hist.away.length - 1].when) : 'mai']] as [string, string][], pass: [1, 1, 0, 0], via: 'away' as SpeedView }; }),
   ];
 
   // storico (in arrivo, delle ultime prove su questa strada)
@@ -557,11 +635,11 @@ export default function SpeedTestScreen() {
             <View style={[styles.ask, { borderColor: BLUE }]}>
               <Text style={styles.askTitle}>Fare la prova dal cloud?</Text>
               <Text style={styles.note}>{ask || awayPeer
-                ? `Passa da internet e usa circa ${Math.round(AWAY_BYTES / 1000)} KB di dati con ${withArticle(nameOf(ask || awayPeer!))}. La prova della rete locale non usa internet.`
-                : 'Adesso nessun collega è raggiungibile dal cloud: serve internet acceso su tutti e due i dispositivi.'}</Text>
+                ? `Passa da internet e usa circa ${Math.round(AWAY_BYTES / 1000)} KB di dati: prima il cloud da solo, poi ${withArticle(nameOf(ask || awayPeer!))}${netPeers.find((p) => p.id === (ask || awayPeer))?.live === false ? ', che adesso dal cloud non si sente: se non risponde restano i numeri del cloud' : ''}. La prova della rete locale non usa internet.`
+                : `Passa da internet e usa circa ${Math.round(AWAY_BYTES / 1000)} KB di dati: pochi pacchetti che questo dispositivo manda a sé stesso attraverso il cloud. Adesso nessun collega è raggiungibile da remoto: download e upload con un collega non si misurano.`}</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Pressable onPress={() => setAsk(null)} style={[styles.btn, styles.btnGhost]} accessibilityRole="button"><Text style={styles.btnGhostText}>Non ora</Text></Pressable>
-                {(ask || awayPeer) ? <Pressable onPress={() => void start('away', ask || awayPeer)} style={[styles.btn, { backgroundColor: BLUE }]} accessibilityRole="button"><Text style={styles.btnText}>Sì, prova</Text></Pressable> : null}
+                <Pressable onPress={() => void start('away', ask || undefined)} style={[styles.btn, { backgroundColor: BLUE }]} accessibilityRole="button" testID="velocita-cloud-si"><Text style={styles.btnText}>Sì, prova</Text></Pressable>
               </View>
             </View>
           )}
@@ -569,10 +647,10 @@ export default function SpeedTestScreen() {
           <View style={styles.tiles}>
             {tiles.map((n) => (
               <Pressable key={n.k} onPress={() => setTile(tile === n.k ? null : n.k)} style={[styles.tile, { borderColor: tile === n.k ? gold : 'transparent' }]}
-                accessibilityRole="button" accessibilityState={{ expanded: tile === n.k }} accessibilityLabel={`${METRICS[n.k].name}: ${n.v === null ? 'non misurato' : `${metricText(n.k, n.v)} ${METRICS[n.k].unit}`}`}>
+                accessibilityRole="button" accessibilityState={{ expanded: tile === n.k }} accessibilityLabel={`${METRICS[n.k].name}: ${n.v !== null ? `${metricText(n.k, n.v)} ${METRICS[n.k].unit}` : n.alt ? `${mbText(n.alt.v)} Mbit/s ${n.alt.sub}` : `non misurato${R?.why?.[n.k] ? `: ${R.why[n.k]}` : ''}`}`}>
                 <Text style={styles.tileK}>{METRICS[n.k].name}</Text>
-                <Text style={[styles.tileV, { color: n.c }]}>{n.v === null ? '—' : metricText(n.k, n.v)}</Text>
-                <Text style={[styles.tileD, n.d?.better === true && { color: tone.good }, n.d?.better === false && { color: tone.bad }]} numberOfLines={1}>{n.d ? n.d.text : METRICS[n.k].unit}</Text>
+                <Text style={[styles.tileV, { color: n.c }]}>{n.text}</Text>
+                <Text style={[styles.tileD, n.d?.better === true && { color: tone.good }, n.d?.better === false && { color: tone.bad }]} numberOfLines={1}>{n.d ? n.d.text : n.alt ? n.alt.sub : n.v === null && has && !measuring ? 'tocca: perché' : METRICS[n.k].unit}</Text>
               </Pressable>
             ))}
           </View>
@@ -580,9 +658,11 @@ export default function SpeedTestScreen() {
             <View style={styles.panel}>
               <View style={styles.kv}>
                 <Text style={styles.panelTitle}>{`${td.D.name}, ${shop ? 'rete locale' : 'cloud'}`}</Text>
-                <Text style={[styles.panelValue, { color: td.v === null ? t.colors.textMuted : tone[judge(tile!, view, td.v)] }]}>{td.v === null ? 'in attesa' : `${metricText(tile!, td.v)} ${td.D.unit}`}</Text>
+                <Text style={[styles.panelValue, { color: td.v === null ? t.colors.textMuted : tone[judge(tile!, view, td.v)] }]}>{td.v === null ? (measuring ? 'in misura…' : has ? 'non misurato' : 'in attesa') : `${metricText(tile!, td.v)} ${td.D.unit}`}</Text>
               </View>
               <Text style={styles.note}>{td.D.what}</Text>
+              {td.v === null && has && !measuring && R?.why?.[tile!] ? <Text style={[styles.note, { color: tone.mid }]} testID="velocita-perche">{`Perché manca: ${R.why[tile!]}.`}</Text> : null}
+              {altOf(tile!) ? <Row k={altOf(tile!)!.row} v={`${mbText(altOf(tile!)!.v)} Mbit/s`} /> : null}
               <View style={styles.thBar}>
                 <View style={{ width: `${td.g}%`, backgroundColor: (td.hi ? tone.bad : tone.good) + '66' }} />
                 <View style={{ width: `${td.a}%`, backgroundColor: tone.mid + '66' }} />
@@ -599,7 +679,31 @@ export default function SpeedTestScreen() {
             style={[styles.run, { backgroundColor: accent, opacity: live && !isLive ? 0.5 : 1 }]} accessibilityRole="button" testID="velocita-avvia">
             <Text style={[styles.runText, shop && { color: t.colors.onAccent ?? '#0B0B0C' }]}>{runTxt}</Text>
           </Pressable>
-          <Text style={[styles.small, { textAlign: 'center' }]}>{shop ? (lanPeers.length ? 'La prova resta sulla rete locale: non usa internet.' : 'Nessun collega sulla rete locale adesso: si misura solo il ping del modem.') : `Circa ${Math.round(AWAY_BYTES / 1000)} KB di internet, solo dopo la tua conferma.`}</Text>
+          <Text style={[styles.small, { textAlign: 'center' }]}>{shop ? (lanPeers.length ? 'La prova resta sulla rete locale: non usa internet.' : 'Nessun collega sulla rete locale adesso: si misurano il modem e il collegamento di questo dispositivo.') : `Circa ${Math.round(AWAY_BYTES / 1000)} KB di internet, solo dopo la tua conferma.`}</Text>
+        </View>
+
+        <View style={styles.card} testID="velocita-strade">
+          <View style={styles.kv}><Text style={styles.cardTitle}>Le due strade a confronto</Text><Text style={styles.small}>tocca una riga</Text></View>
+          <View style={styles.kv}>
+            <Text style={[styles.small, { flex: 1.5 }]}> </Text>
+            <Text style={[styles.small, { flex: 1, textAlign: 'right', color: gold }]}>Rete locale</Text>
+            <Text style={[styles.small, { flex: 1, textAlign: 'right', color: BLUE }]}>Cloud</Text>
+          </View>
+          {METRIC_KEYS.map((k) => {
+            const cell = (v: SpeedView) => {
+              const m = runs[v] ? runs[v]!.m[k] : hist[v][hist[v].length - 1]?.m[k] ?? null;
+              return { text: m === null ? '—' : `${metricText(k, m)} ${METRICS[k].unit}`, c: m === null ? t.colors.textMuted : tone[judge(k, v, m)] };
+            };
+            const a = cell('shop'); const b = cell('away');
+            return (
+              <Pressable key={k} onPress={() => setTile(k)} style={styles.kv} accessibilityRole="button" accessibilityLabel={`${METRICS[k].name}: rete locale ${a.text}, cloud ${b.text}`}>
+                <Text style={[styles.k, { flex: 1.5 }]}>{METRICS[k].name}</Text>
+                <Text style={[styles.v, { flex: 1, textAlign: 'right', color: a.c }]}>{a.text}</Text>
+                <Text style={[styles.v, { flex: 1, textAlign: 'right', color: b.c }]}>{b.text}</Text>
+              </Pressable>
+            );
+          })}
+          <Text style={styles.hint}>{`${runs.shop || hist.shop.length ? '' : 'Rete locale: prova non ancora fatta. '}${runs.away || hist.away.length ? '' : 'Cloud: prova non ancora fatta. '}La rete locale resta nel negozio e non usa internet; il cloud è la strada di riserva, da remoto.`}</Text>
         </View>
 
         <View style={styles.card} testID="velocita-tempo">
@@ -738,6 +842,7 @@ export default function SpeedTestScreen() {
                 {open && (
                   <View style={styles.devOpen}>
                     {m.rows.map(([k, v]) => <Row key={k} k={k} v={v} />)}
+                    {m.why ? <Text style={[styles.note, { color: tone.mid }]}>{`${cap(m.why)}.`}</Text> : null}
                     <View style={styles.chips}>
                       {['modifiche', 'chat', 'foto', 'video'].map((x, i) => (
                         <Text key={x} style={[styles.chip, { backgroundColor: (m.pass[i] ? tone.good : tone.bad) + '22', color: m.pass[i] ? tone.good : tone.bad }]}>{`${x}: ${m.pass[i] ? 'sì' : 'no'}`}</Text>

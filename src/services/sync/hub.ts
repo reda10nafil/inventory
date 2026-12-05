@@ -100,6 +100,8 @@ export interface NetPeerView {
   rttNet: number | null;
   /** si può provare dal cloud: internet acceso qui e il collega lo accetta, anche se adesso è sulla rete locale */
   net?: boolean;
+  /** sentito dal cloud direttamente da lui nell'ultimo minuto: la prova dal cloud ha con chi parlare (5/12) */
+  netLive?: boolean;
   lastHeard: number;
   lastData: number;
   /** come sta lui, detto da lui (ogni 30 s) */
@@ -163,6 +165,9 @@ export class Hub {
   private space = 'local';
   replica: Replica | null = null;
   engine: SyncEngine | null = null;
+  /** prova di velocità (5/12): pacchetti che questo dispositivo manda a sé stesso attraverso il cloud; la mette la
+   *  chat quando il cloud è collegato. Torna null se internet è spento qui. */
+  cloudEcho: ((o: { count: number; size?: number; onEach?: (rtt: number | null) => void }) => Promise<(number | null)[] | null>) | null = null;
   choice: Choice | null = null;
   private backups: BackupInfo[] = [];
   /** ticket 59: prodotti appena rimessi da un backup completo: al primo confronto non tornano tra gli eliminati */

@@ -17,6 +17,12 @@ export interface SpeedLink {
   probe(): Promise<number | null>;
   /** pezzi da `size` caratteri per `ms` ms; `onSample` a ogni pezzo tornato (ms dall'inizio del flusso, byte) */
   flow(dir: 'up' | 'down', o: { ms: number; size: number; inflight: number; max?: number; onSample: (s: { at: number; bytes: number }) => void }): Promise<{ lost: number; unsupported: boolean }>;
+  /** `count` pacchetti piccoli che il dispositivo manda a sé stesso attraverso il cloud (5/12): misura il cloud anche
+   *  senza colleghi. null se il cloud non è collegato qui. */
+  cloud?(count: number): Promise<{ rtt: (number | null)[] } | null>;
+  /** pezzi da `size` caratteri mandati a sé stessi attraverso il cloud, uno alla volta: una velocità sola, di andata e
+   *  ritorno (`at`: ms dall'inizio, `bytes`: il pezzo tornato) */
+  cloudFlow?(o: { size: number; max: number; onSample: (s: { at: number; bytes: number }) => void }): Promise<{ lost: number }>;
 }
 
 export interface SpeedPlan {
@@ -48,6 +54,8 @@ export const WHY = {
   noPeerAway: 'nessun collega raggiungibile da remoto adesso',
   noModem: 'il modem non si può misurare da questo dispositivo',
   modemSilent: 'il modem non ha risposto a nessun pacchetto',
+  cloudOff: 'il cloud non è collegato su questo dispositivo: internet è spento, sul dispositivo o nelle impostazioni del team',
+  cloudSilent: 'il cloud non ha risposto a nessun pacchetto: internet non passa',
   dead: (who: string, view: SpeedView) => `${who} non ha risposto ${view === 'shop' ? 'sulla rete locale' : 'da remoto'} a ${DEAD_AFTER} pacchetti di fila: ha l'app chiusa o ${view === 'shop' ? 'è uscito dalla rete' : 'internet spento'}`,
   older: (who: string, dir: 'down' | 'up') => `${who} ha una versione precedente dell'app: ${dir === 'down' ? 'il download' : "l'upload"} non si misura`,
   noPieces: (who: string) => `${who} non ha rimandato nessun pezzo: la rete era ferma o l'app si è chiusa a metà`,
@@ -98,7 +106,24 @@ export async function runSpeed(o: {
   phases[0].a = at();
   update(true);
   const gw = o.view === 'shop' ? await o.link.modem(plan.ping.count) : null;
-  if (gw) {
+  // da remoto: prima il cloud da solo (il dispositivo scrive a sé stesso), così c'è un numero anche senza colleghi
+  const cl = o.view === 'away' && o.link.cloud ? await o.link.cloud(plan.ping.count) : null;
+  const cloudUp = !!cl && cl.rtt.some((x) => x !== null);
+  // il collega da remoto non risponde: i numeri del cloud restano, download e upload no
+  let peerDead = false;
+  if (cl) {
+    run.cloud = true;
+    phases[0] = { ...phases[0], label: 'Ping al cloud…' };
+    const span = Math.max(1, at() - phases[0].a);
+    cl.rtt.forEach((rtt, i) => packets.push({ i: packets.length, at: phases[0].a + ((i + 0.5) * span) / cl.rtt.length, phase: 0, rtt }));
+    if (!cloudUp) { why.rtt = WHY.cloudSilent; why.jit = WHY.cloudSilent; }
+    else if (o.peer) {
+      let heard = false;
+      for (let i = 0; i < DEAD_AFTER && !heard && !stop(); i++) heard = (await o.link.probe()) !== null;
+      peerDead = !heard;
+    }
+    update(true);
+  } else if (gw) {
     run.modem = gw.host;
     const span = Math.max(1, at() - phases[0].a);
     gw.rtt.forEach((rtt, i) => packets.push({ i: packets.length, at: phases[0].a + ((i + 0.5) * span) / gw.rtt.length, phase: 0, rtt }));
@@ -114,26 +139,39 @@ export async function runSpeed(o: {
     }
   } else {
     phases[0] = { ...phases[0], skipped: true };
-    for (const k of ['rtt', 'jit', 'lost'] as const) why[k] = WHY.noModem;
+    for (const k of ['rtt', 'jit', 'lost'] as const) why[k] = o.view === 'shop' ? WHY.noModem : WHY.cloudOff;
   }
   phases[0].b = at();
+  const flowOff = !o.peer || !!run.dead || peerDead || (!!cl && !cloudUp);
   if (run.dead) for (const k of ['down', 'up', 'rtt', 'load', 'jit', 'lost'] as const) why[k] = WHY.dead(cap(who), o.view);
+  else if (cl && !cloudUp) for (const k of ['down', 'up', 'load'] as const) why[k] = WHY.cloudSilent;
+  else if (peerDead) for (const k of ['down', 'up', 'load'] as const) why[k] = WHY.dead(cap(who), o.view);
   else if (!o.peer) for (const k of ['down', 'up', 'load'] as const) why[k] = o.view === 'shop' ? WHY.noPeerShop : WHY.noPeerAway;
+  // i pacchetti piccoli durante i flussi: sulla stessa strada della fase a rete ferma, se no il confronto non vale
+  const small = cl ? async () => (await o.link.cloud!(1))?.rtt[0] ?? null : () => o.link.probe();
 
   // 2-3. in arrivo e in partenza, con i pacchetti piccoli intanto
   for (const [k, dir] of [[1, 'down'], [2, 'up']] as const) {
     phase = k;
     phases[k].a = at();
     update(true);
-    if (!o.peer || run.dead) phases[k] = { ...phases[k], skipped: true };
-    else if (!stop()) {
+    if (flowOff) {
+      // senza colleghi da remoto: pochi pezzi mandati a sé stessi attraverso il cloud, una velocità di andata e ritorno
+      if (k === 1 && !o.peer && cloudUp && o.link.cloudFlow && !stop()) {
+        phases[1] = { ...phases[1], label: 'Andata e ritorno col cloud…', short: 'Cloud' };
+        update(true);
+        const got: FlowSample[] = [];
+        await o.link.cloudFlow({ size: plan.flow.size, max: plan.flow.max ?? 3, onSample: (s) => { got.push({ at: s.at, bytes: s.bytes, dn: true }); update(); } });
+        run.echoMbps = flowMbps(got, true, 0);
+      } else phases[k] = { ...phases[k], skipped: true };
+    } else if (!stop()) {
       let flowing = true;
       const loads = (async () => {
         for (let n = 0; n < plan.load.max && flowing && !stop(); n++) {
           await wait(plan.load.every);
           if (!flowing) break;
           const sent = at();
-          const rtt = await o.link.probe();
+          const rtt = await small();
           packets.push({ i: packets.length, at: sent, phase: k, rtt });
           update();
         }

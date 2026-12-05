@@ -87,6 +87,61 @@ describe('motore della prova 13', () => {
   });
 });
 
+describe('cloud da soli', () => {
+  const cloud = (o: { silent?: boolean; peer?: 'ok' | 'dead' } = {}): SpeedLink & { echoes: number } => {
+    const l = {
+      echoes: 0,
+      modem: async () => null,
+      probe: async () => (o.peer === 'ok' ? 180 : null),
+      flow: async (_d: 'up' | 'down', f: { max?: number; onSample: (s: { at: number; bytes: number }) => void }) => { for (let i = 0; i < (f.max ?? 3); i++) f.onSample({ at: (i + 1) * 40, bytes: 19_000 }); return { lost: 0, unsupported: false }; },
+      cloud: async (n: number) => { l.echoes += n; return { rtt: Array.from({ length: n }, (_, i) => (o.silent ? null : 60 + i)) }; },
+      cloudFlow: async (f: { size: number; max: number; onSample: (s: { at: number; bytes: number }) => void }) => { for (let i = 0; i < f.max; i++) f.onSample({ at: (i + 1) * 100, bytes: f.size }); return { lost: 0 }; },
+    };
+    return l;
+  };
+
+  it('senza colleghi misura il cloud: ping pieno e una velocità di andata e ritorno', async () => {
+    const r = await runSpeed({ view: 'away', link: cloud(), peer: null, peerName: null });
+    expect(r.cloud).toBe(true);
+    expect(r.phases[0].skipped).toBeUndefined();
+    expect(r.m.rtt).not.toBeNull();
+    expect(r.m.lost).toBe(0);
+    expect(r.echoMbps).toBeGreaterThan(0);
+    expect(r.m.down).toBeNull();
+    expect(r.why?.down).toBe(WHY.noPeerAway);
+    expect(r.phases[1].short).toBe('Cloud');
+    expect(r.phases[2].skipped).toBe(true);
+  });
+
+  it('un collega da remoto che non risponde non svuota i numeri del cloud', async () => {
+    const r = await runSpeed({ view: 'away', link: cloud({ peer: 'dead' }), peer: 'm', peerName: 'dispositivo di Marco' });
+    expect(r.dead).toBeUndefined();
+    expect(r.m.rtt).not.toBeNull();
+    expect(r.m.lost).toBe(0);
+    expect(r.why?.down).toBe(WHY.dead('Il dispositivo di Marco', 'away'));
+    expect(r.phases[1].skipped).toBe(true);
+    expect(r.echoMbps).toBeUndefined();
+  });
+
+  it('col collega da remoto misura download e upload, e i pacchetti piccoli restano sul cloud', async () => {
+    const link = cloud({ peer: 'ok' });
+    const r = await runSpeed({ view: 'away', link, peer: 'm', peerName: 'dispositivo di Marco' });
+    expect(r.m.down).not.toBeNull();
+    expect(r.m.up).not.toBeNull();
+    expect(r.why?.down).toBeUndefined();
+  });
+
+  it('cloud muto o spento: lo dice e salta il resto', async () => {
+    const r = await runSpeed({ view: 'away', link: cloud({ silent: true }), peer: null, peerName: null });
+    expect(r.m.rtt).toBeNull();
+    expect(r.why?.rtt).toBe(WHY.cloudSilent);
+    expect(r.why?.down).toBe(WHY.cloudSilent);
+    expect(r.phases[1].skipped).toBe(true);
+    const off = await runSpeed({ view: 'away', link: { modem: async () => null, probe: async () => null, flow: async () => ({ lost: 0, unsupported: false }) }, peer: null, peerName: null });
+    expect(off.why?.rtt).toBe(WHY.cloudOff);
+  });
+});
+
 describe('giro dei colleghi', () => {
   it('ping di mezzo e peggiore, download e upload sulla rete locale', async () => {
     const seq = [9, 30, 7, null, 12];

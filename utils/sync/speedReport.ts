@@ -99,7 +99,7 @@ type Th = [number, number, number, boolean];
 export const METRICS: Record<MetricKey, { name: string; unit: string; th: Record<SpeedView, Th>; what: string; from: Record<SpeedView, string> }> = {
   down: { name: 'Download', unit: 'Mbit/s', th: { shop: [10, 3, 30, true], away: [2, 0.5, 6, true] }, what: 'Quanti dati riceve il tuo dispositivo al secondo, da un collega verso di te.', from: { shop: '3 secondi di pezzi da 45 KB mandati da un collega sulla rete locale, come una foto vera', away: 'pezzi da 20 KB mandati da un collega attraverso il cloud' } },
   up: { name: 'Upload', unit: 'Mbit/s', th: { shop: [10, 3, 30, true], away: [1, 0.3, 4, true] }, what: 'Quanti dati manda il tuo dispositivo al secondo, da te verso un collega.', from: { shop: '3 secondi di pezzi da 45 KB mandati a un collega sulla rete locale', away: 'pezzi da 20 KB mandati a un collega attraverso il cloud' } },
-  rtt: { name: 'Ping', unit: 'ms', th: { shop: [20, 80, 150, false], away: [300, 800, 1000, false] }, what: 'Il tempo di andata e ritorno di un pacchetto piccolo, a rete ferma. Più è basso, prima arriva una modifica.', from: { shop: '10 pacchetti verso il modem: il valore di mezzo', away: '12 pacchetti verso il collega attraverso il cloud: il valore di mezzo' } },
+  rtt: { name: 'Ping', unit: 'ms', th: { shop: [20, 80, 150, false], away: [300, 800, 1000, false] }, what: 'Il tempo di andata e ritorno di un pacchetto piccolo, a rete ferma. Più è basso, prima arriva una modifica.', from: { shop: '10 pacchetti verso il modem: il valore di mezzo', away: '12 pacchetti che il dispositivo manda a sé stesso attraverso il cloud: il valore di mezzo' } },
   load: { name: 'Ping sotto carico', unit: 'ms', th: { shop: [30, 100, 150, false], away: [400, 900, 1000, false] }, what: 'Il ping mentre passano download e upload. Se sale molto, il modem mette tutto in coda e anche le modifiche aspettano.', from: { shop: 'i pacchetti piccoli mandati durante download e upload', away: 'i pacchetti piccoli mandati durante download e upload' } },
   jit: { name: 'Jitter', unit: 'ms', th: { shop: [5, 20, 40, false], away: [30, 80, 120, false] }, what: 'Quanto cambia il ping da un pacchetto all’altro. Un jitter basso vuol dire una rete regolare.', from: { shop: 'la differenza media tra due pacchetti di fila, a rete ferma', away: 'la differenza media tra due pacchetti di fila' } },
   lost: { name: 'Pacchetti persi', unit: '%', th: { shop: [1, 3, 6, false], away: [1, 3, 6, false] }, what: 'Pacchetti partiti e mai tornati. L’app li rimanda da sola, ma ogni perdita costa tempo.', from: { shop: 'tutti i pacchetti della prova', away: 'tutti i pacchetti della prova' } },
@@ -149,6 +149,10 @@ export interface SpeedRun {
   why?: Partial<Record<MetricKey, string>>;
   /** il collega non ha risposto ai primi pacchetti: la prova si è fermata lì */
   dead?: boolean;
+  /** la fase a rete ferma è il dispositivo che scrive a sé stesso attraverso il cloud (5/12), non un collega */
+  cloud?: boolean;
+  /** senza colleghi da remoto: Mbit/s di andata e ritorno col cloud (una velocità sola, non download e upload) */
+  echoMbps?: number | null;
 }
 
 const median = (v: readonly number[]): number | null => {
