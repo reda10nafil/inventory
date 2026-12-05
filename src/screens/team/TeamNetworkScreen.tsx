@@ -140,7 +140,7 @@ export default function TeamNetworkScreen() {
     if (!view || now - logged.current < 5_000) return;
     logged.current = now;
     const short = (id: string) => id.slice(0, 6);
-    logEvent('rete', `schermo: collegati ${linkedCount(devs)}; ${devs.map((d) => `${short(d.id)} ${d.group} ${d.state} ${d.under}${d.rtt !== null ? (d.pair ? ' coppia' : ' qui') : ''}${d.seenBy ? ` sentito da ${short(d.seenBy)}` : ''}`).join(', ') || 'nessun collega'}; `
+    logEvent('rete', `schermo: collegati ${linkedCount(devs)}; ${devs.map((d) => `${short(d.id)} ${d.group} ${d.state} ${d.under}${d.rtt !== null ? (d.pair ? ' coppia' : ' qui') : ''}${d.seenBy ? ` sentito da ${short(d.seenBy)}` : ''}${d.state === 'slow' ? ` (${d.why})` : ''}`).join(', ') || 'nessun collega'}; `
       + `modifiche/min ${perMin.out + perMin.in} (${perMin.out} mandate, ${perMin.in} arrivate); quota cloud ${view.netRate}/s su ${view.planRate}; `
       + `carico ${pct}% ${band}; più vecchio ${msText(view.oldest)}; code ${view.queues.join('/')}; `
       + `attese ${lanes.map((l) => `${l.lane}:${l.wait}`).join(' ')}; `
