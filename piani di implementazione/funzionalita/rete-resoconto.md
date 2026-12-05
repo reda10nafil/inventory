@@ -974,3 +974,67 @@ trovava nessuno perché il controllo chiedeva una busta recente da internet, che
 (`094b5f5`). Con l'S25 bloccato e lo schermo spento la prova perde il 100% dei pacchetti: il collega deve avere l'app
 aperta, come per la rete locale. Dopo: la fase sotto il quadrante non copre più «1» e «1.000» (`caba688`) e una prova
 senza misure non diventa la «prova di prima» (`a691379`), controllate sul computer.
+
+## Tavola 20 nell'app, con i dati veri (5 dicembre 2026, pomeriggio, `claude/rete-dati-reali-e4e7c9`)
+
+### Commit
+
+| Commit | Cosa |
+| --- | --- |
+| `92199b8` | le sette schede della tavola 20 nella Rete del team, tolti i doppioni (Picchi, In viaggio adesso, Colleghi, Numeri, dati simulati) |
+| `fbb6e3c` | Chi è collegato: foto del profilo o simbolo del dispositivo nei cerchi, Tu nel suo gruppo con la luce azzurra, «Rete locale» al posto di «modem», linee colorate dallo stato; il saluto della chat dice il tipo di dispositivo (`dev`) |
+| `fe7ce70` | decisioni della tavola 20 nell'app |
+| `b385ae3` | luci di rete locale e cloud: accese se qualcuno ci passa, colore dal carico (verde, giallo, rosso a lampi corti); tolta la riga doppia del modem |
+| `070a3eb` | la prova di velocità usa la stessa mappa di Chi è collegato (si accendono i nodi attraversati dalla prova); dettagli per ogni collega |
+| `5282c8e` | Carico della rete come la variante 18 «linea e soglia»: percentuale, barra delle fasce, linea dell'ultimo minuto con soglie tratteggiate al 30 e al 100 %, pillola al tocco; niente frasi né riquadri sotto |
+
+### Dispositivi della prova (team di Sara)
+
+| Chi | Dispositivo | Come arriva all'S25 |
+| --- | --- | --- |
+| Sara (titolare) | S25 Ultra | — |
+| Mario | Poco X3 Pro | rete locale |
+| Prova telefono | emulatore telefono (Android 16, immagine 36.1) | rete locale (l'emulatore usa la rete del computer) |
+| Prova tablet | emulatore tablet (immagine 36.1) | ponte |
+| Computer | app web sul computer (porta 8097) | cloud, col permesso «Sì, per oggi» |
+
+Un secondo «Computer» fermo dal 3/12 resta nell'elenco: lo può togliere solo il titolare dalla pagina Team.
+
+### Schermo contro registro del motore (S25, 17:49-17:52)
+
+Riga del registro: `[rete] schermo: collegati 4 su 5; qT8R1Y net ok 193-208 ms, FUHjux lan ok 55-84 ms, JkNUQN lan
+ok 63-72 ms, iiEO4P bridge ok ponte; quota cloud 20/s su 100; carico 0% light`.
+
+| Sullo schermo | Nel registro | Esito |
+| --- | --- | --- |
+| Collegati 4 su 5 | 4 su 5 | uguale |
+| Mario 65 ms, Prova 67 ms (rete locale) | 55-84, 63-72 ms | dentro l'intervallo |
+| Computer 205 ms (cloud) | 193-208 ms | dentro l'intervallo |
+| Prova tablet «ponte» | bridge ok | uguale |
+| Quota del cloud 20 al secondo | 20/s su 100 (100 × 0,8 / 2 / 2 dispositivi sul cloud) | uguale, formula verificata |
+| Sulla rete locale 3 dispositivi | 3 righe lan + ponte | uguale |
+| Ping al modem 5,6 ms (prova di velocità, 14 min fa) | ultima prova salvata | uguale |
+| Carico 0 %, leggero | carico 0% light | uguale |
+
+Una modifica (nota «M1» su PROVA-RETE-1) salvata dal computer è arrivata sull'S25 passando dal Poco: 136 ms in tutto,
+tappe 0,0 + 27,5 + 0,1 + 20,1 + 19 ms. Dati di prova, nessun dato vero.
+
+### Cose trovate
+
+- **Aperta, «modifiche nell'ultimo minuto» conta le righe, non i salvataggi**: un salvataggio di un prodotto cambia la
+  scheda e la Cronologia, quindi sullo schermo vale 2 («2 arrivate»). Resta aperta perché bisogna scegliere che cosa
+  è «una modifica» per l'utente: il registro del motore oggi non dice quali righe vengono dallo stesso salvataggio.
+- **Aperta, «Massimo sui 2,4 GHz 11 Mbit/s»** viene dal Wi-Fi finto degli emulatori, non da un telefono vero: sui
+  telefoni il dato è corretto.
+- **Aperta, errori «Aborted()» di CanvasKit sul web** dopo molti tocchi di fila, visti nei registri vecchi e non
+  riprodotti; riguardano i grafici del Traffico (Skia), non le schede su SVG.
+- **Corretta**: le linee della rete locale sembravano spente (grigie) mentre il cloud era blu; ora prendono il colore
+  dello stato della riga.
+- **Corretta**: la mappa della prova di velocità era un disegno diverso da Chi è collegato; ora è la stessa mappa.
+- **Corretta**: il Carico della rete non era quello della tavola (frasi e riquadro sotto, grafico diverso).
+- **Limite delle prove**: con le animazioni infinite (luci) `uiautomator dump` non trova lo schermo fermo; letture
+  fatte con screenshot.
+
+### Ancora da decidere
+
+- **Come viaggia ogni dato**: modifiche vere arrivate (com'è adesso) o simulazione dell'app. Domanda all'utente.

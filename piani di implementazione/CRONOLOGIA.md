@@ -3,6 +3,19 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 5 dicembre 2026, sera — Tavola 20 nell'app con i dati veri, provata su due telefoni, due emulatori e il computer (`claude/rete-dati-reali-e4e7c9`)
+
+- **Fatto**: le sette schede della tavola 20 nella Rete del team (`92199b8`), doppioni tolti. Chi è collegato con foto o
+  simbolo del dispositivo, Tu nel suo gruppo con la luce azzurra, «Rete locale», linee colorate dallo stato, tipo di
+  dispositivo nel saluto della chat (`fbb6e3c`); luci di rete locale e cloud col colore del carico (`b385ae3`); la
+  prova di velocità usa la stessa mappa (`070a3eb`); Carico della rete come la variante 18 «linea e soglia» (`5282c8e`).
+- **Prove**: S25 (titolare), Poco, emulatore telefono e tablet, computer (web 8097, dal cloud). Numeri dello schermo
+  uguali alle righe `[rete] schermo:` del motore (collegati 4 su 5, ping, quota cloud 20/s, carico). Una modifica dal
+  computer all'S25 passando dal Poco in 136 ms. jest 209 test della rete, chat e team verdi; `tsc` pulito.
+  Dettaglio in `funzionalita/rete-resoconto.md`.
+- **Aperto**: «modifiche nell'ultimo minuto» conta le righe (2 per salvataggio); Come viaggia ogni dato, vere o
+  simulazione (domanda all'utente); APK `5282c8e` da provare sui telefoni se non installato in questa sessione.
+
 ## 5 dicembre 2026 — Variante 20 dei grafici della rete: le sei schede scelte, con soli dati veri (`claude/rete-dati-reali-e4e7c9`)
 
 - **Fatto**: tavola 20 sulla tela «Rete del team: grafici nuovi» (https://claude.ai/artifact/CocDVRzYUsuQFrBkbp1cEP),

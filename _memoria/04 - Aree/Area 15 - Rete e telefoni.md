@@ -259,3 +259,18 @@ velocità della 17; Carico della rete della 18; Corsie e Come viaggia della 19).
 e dati dei piani è stata bocciata; la tavola corretta (e94a4f0) mette solo dati con una fonte nel codice. Tabella delle
 fonti in `funzionalita/grafici-rete-scelta-5-dicembre.md`. Aperti: «Come viaggia» con le modifiche vere arrivate o con
 la simulazione dell'app; tre proposte della prova di carico. Guardata solo in anteprima locale, non sulla tela vera.
+
+## Tavola 20 nell'app (5/12 sera, ramo `claude/rete-dati-reali-e4e7c9`)
+
+Le sette schede della tavola 20 sono nella Rete del team con i dati veri, senza doppioni (`92199b8`). Chi è collegato:
+foto o simbolo del dispositivo nei cerchi, Tu nel suo gruppo con la luce azzurra, «Rete locale», linee colorate dallo
+stato, luci di rete locale e cloud col colore del carico (`fbb6e3c`, `b385ae3`). La prova di velocità usa la stessa
+mappa (`070a3eb`). Carico della rete come la variante 18 «linea e soglia» (`5282c8e`, `LoadCard` in `BoardCards.tsx`).
+
+- **Provato** su S25 (titolare), Poco, emulatore telefono e tablet e computer (web, dal cloud): numeri dello schermo
+  uguali alle righe `[rete] schermo:` del motore; quota del cloud 20/s con due dispositivi sul cloud; una modifica
+  computer → Poco → S25 in 136 ms. Il Carico nuovo è provato solo sul computer finché l'APK `5282c8e` non è sui telefoni.
+- **Difetti aperti**: «modifiche nell'ultimo minuto» conta le righe (2 per salvataggio); un vecchio «Computer» fermo
+  nell'elenco del team; «Aborted()» di CanvasKit sul web dopo molti tocchi, non riprodotto.
+- **Domanda aperta**: Come viaggia ogni dato, modifiche vere o simulazione.
+- Dettaglio: `piani di implementazione/funzionalita/rete-resoconto.md`, sezione del 5/12 pomeriggio.
