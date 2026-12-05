@@ -4,8 +4,8 @@ kind: "panoramica"
 status: "active"
 project: "syncro-flow"
 type: "index"
-updated: "2026-12-04T19:19:14.748031+01:00"
-sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b966af7b7", "CHANGELOG.md": "bd7ef24412e26e033e4a3e517edbbf48486f29c57c76d3e2958065f726d19aeb", "CLAUDE.md": "2235e48521dfa56ae761155190cad4f0a2277137dc95e26acdd052b055e859bc", "PROJECT.md": "ea465dc068c9bcaab9fbf73cdc459645d81c9f242a836e7be64e5b753a127a04", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
+updated: "2026-12-05T01:16:47.503614+01:00"
+sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b966af7b7", "CHANGELOG.md": "7c1888274f6bdfd6d30c8a1669f45d8ab9508a5a84ee482e5b20a2f01dd24ae6", "CLAUDE.md": "2235e48521dfa56ae761155190cad4f0a2277137dc95e26acdd052b055e859bc", "PROJECT.md": "4ee1b8a1df60930401bc8ea573467c7edf1caf6d924c8459abf4074ca77cd859", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
 ---
 # Syncro Flow - Mappa
 
@@ -13,8 +13,9 @@ Gestionale di magazzino in React Native 0.81 + React 19 (versione web con Expo),
 
 Il quadro completo, area per area, è in [[Syncro Flow - Panoramica]]. Questa nota dice solo dove stanno le cose.
 
-## Stato (4 dicembre 2026, sera)
+## Stato (5 dicembre 2026, notte)
 
+- Su `main` e GitHub dal 5/12 notte: grafici della rete nell'app (1, 4, 5, prova di velocità a tachimetro, «Come viaggia ogni dato»), aperti da ogni membro del team; parole chiare (Download, Upload, Ping, «Rete locale» e «Cloud»); prova dal cloud provata vera Poco → S25 (ping 225 ms, 0,5 Mbit/s, 0 persi, serve l'app aperta sul collega).
 - Su `main` e GitHub dal 4/12 sera: rete del team più veloce (Wi-Fi senza base64, versioni diverse, schermo spento), internet che riparte dopo un guasto di rete, grafici di «Rete del team» con picchi per giorno, settimana, mese e anno, video nei prodotti, video più veloci sul Wi-Fi, Permessi con l'interruttore e galleria col permesso vero. Provati su S25 e Poco con l'APK finale.
 
 - In uso: inventario e magazzino, campi e moduli, scaffali, codici e NFC, foto, export, automazioni, Cronologia, interfaccia in 5 stili.

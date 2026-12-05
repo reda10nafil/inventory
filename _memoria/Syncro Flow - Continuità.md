@@ -4,8 +4,8 @@ kind: "decisioni"
 status: "active"
 project: "syncro-flow"
 type: "reference"
-updated: "2026-12-04T19:19:14.839573+01:00"
-sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b966af7b7", "CHANGELOG.md": "bd7ef24412e26e033e4a3e517edbbf48486f29c57c76d3e2958065f726d19aeb", "CLAUDE.md": "2235e48521dfa56ae761155190cad4f0a2277137dc95e26acdd052b055e859bc", "PROJECT.md": "ea465dc068c9bcaab9fbf73cdc459645d81c9f242a836e7be64e5b753a127a04", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
+updated: "2026-12-05T01:16:47.442566+01:00"
+sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b966af7b7", "CHANGELOG.md": "7c1888274f6bdfd6d30c8a1669f45d8ab9508a5a84ee482e5b20a2f01dd24ae6", "CLAUDE.md": "2235e48521dfa56ae761155190cad4f0a2277137dc95e26acdd052b055e859bc", "PROJECT.md": "4ee1b8a1df60930401bc8ea573467c7edf1caf6d924c8459abf4074ca77cd859", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
 ---
 # Syncro Flow - Continuità
 
@@ -34,6 +34,7 @@ decisioni di ogni argomento sono nella sezione «Decisioni prese» della sua not
 - **Chat cifrata** (1 e 2/12): tra chi manda e chi riceve; prima il Wi-Fi del negozio, poi internet solo se tutti e due i telefoni hanno il permesso (il titolare sempre).
 - **Cloud vecchio e rete del team** (2/12): quando la rete del team è attiva il vecchio cloud dell'inventario riceve la copia ma non riscrive gli elenchi.
 - **Backup automatico a programma** (2/12): non deve dipendere dal titolare né da un pulsante; si fa dopo la chat (ticket 54). Fatto col ticket 59 (3/12 sera): ogni telefono fa il suo backup completo all'apertura e al ritorno in primo piano, secondo l'intervallo scelto; mai da chiuso.
+- **Parole della rete** (5/12, utente): Download (verso di te), Upload (da te), Ping; le strade sono «Rete locale» e «Cloud». Mai «in arrivo», «in partenza», «da fuori», «nel negozio» come nome di strada.
 - **Dati**: per spazio, campi nuovi facoltativi, nessuna perdita.
 
 Fonti: [PROJECT.md](../PROJECT.md), [CLAUDE.md](../CLAUDE.md), [AGENTS.md](../AGENTS.md),
