@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/CRONOLOGIA.md": {
-    "mtime": 1796489930.1133442,
-    "seen": 1796490056.3750498,
-    "ast_hash": "b6ed2191a027b0e636b2b71af5607da8",
+    "mtime": 1796494651.091012,
+    "seen": 1796494737.5244439,
+    "ast_hash": "85c6aa93087e5020eb953af92e9ded7f",
     "semantic_hash": ""
   },
   "piani di implementazione/PIANO_IMPLEMENTAZIONE.md": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/DECISIONI_DA_RIVEDERE.md": {
-    "mtime": 1796489974.8371322,
-    "seen": 1796490056.3750498,
-    "ast_hash": "7a7b1b739513521c9cb57d76f157e669",
+    "mtime": 1796493748.3020356,
+    "seen": 1796494737.5244439,
+    "ast_hash": "66a6db78eed16658c0f0867a73512589",
     "semantic_hash": ""
   },
   "piani di implementazione/NOTTE_22_23.md": {
@@ -4512,9 +4512,9 @@
     "semantic_hash": ""
   },
   "__tests__/syncEngine.test.ts": {
-    "mtime": 1796459269.111807,
-    "seen": 1796462731.2220864,
-    "ast_hash": "4a9847cae8812c319cef873a1ae7cf16",
+    "mtime": 1796491986.5133767,
+    "seen": 1796494737.2345057,
+    "ast_hash": "cb3ffa9b3f3162eac8f7a0bfb11ce60e",
     "semantic_hash": ""
   },
   "__tests__/syncLoad.test.ts": {
@@ -4596,9 +4596,9 @@
     "semantic_hash": ""
   },
   "src/screens/team/TeamNetworkScreen.tsx": {
-    "mtime": 1796489824.1118865,
-    "seen": 1796490056.3321278,
-    "ast_hash": "d4e9c2fe28cfea460107d8af14ce8847",
+    "mtime": 1796493182.5348413,
+    "seen": 1796494737.4257143,
+    "ast_hash": "230fd3adcc2d15a333b5cc724b691030",
     "semantic_hash": ""
   },
   "src/services/chat/notify.ts": {
@@ -4614,15 +4614,15 @@
     "semantic_hash": ""
   },
   "src/services/sync/hub.ts": {
-    "mtime": 1796461698.4207215,
-    "seen": 1796462731.223088,
-    "ast_hash": "279e513f422ce05a90dc08eb724eada6",
+    "mtime": 1796491569.310855,
+    "seen": 1796494737.4369175,
+    "ast_hash": "e5f487fdb130192486fc8255629fe844",
     "semantic_hash": ""
   },
   "src/services/sync/teamSync.ts": {
-    "mtime": 1796461698.4217188,
-    "seen": 1796462731.223088,
-    "ast_hash": "101cb8e061589cb9b91e673fc4b927e4",
+    "mtime": 1796491569.310855,
+    "seen": 1796494737.4384499,
+    "ast_hash": "5f47375594db43806e1b64494d9068e9",
     "semantic_hash": ""
   },
   "src/services/sync/useShared.ts": {
@@ -4644,9 +4644,9 @@
     "semantic_hash": ""
   },
   "utils/sync/engine.ts": {
-    "mtime": 1796459269.2284622,
-    "seen": 1796462731.223088,
-    "ast_hash": "841fa444fa44a11f30200c773ca24d89",
+    "mtime": 1796491569.3088539,
+    "seen": 1796494737.48258,
+    "ast_hash": "9aeb4b8a729bf2c38ed293177145925e",
     "semantic_hash": ""
   },
   "utils/sync/hlc.ts": {
@@ -4662,9 +4662,9 @@
     "semantic_hash": ""
   },
   "utils/sync/metrics.ts": {
-    "mtime": 1796485758.3106222,
-    "seen": 1796490056.356523,
-    "ast_hash": "3c191c130e21eda47684feeb306692a2",
+    "mtime": 1796491569.309853,
+    "seen": 1796494737.483279,
+    "ast_hash": "d30590c2cf1b8d67860ecdffa6d0ff62",
     "semantic_hash": ""
   },
   "utils/sync/netQueue.ts": {
@@ -4686,9 +4686,9 @@
     "semantic_hash": ""
   },
   "utils/sync/wire.ts": {
-    "mtime": 1796459269.2351942,
-    "seen": 1796462731.223088,
-    "ast_hash": "8f816268c7ed3914090d7c915ba1b063",
+    "mtime": 1796491569.2745185,
+    "seen": 1796494737.488852,
+    "ast_hash": "cba67787ce2eb549bf902c825b26b00d",
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
@@ -4794,9 +4794,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/rete-resoconto.md": {
-    "mtime": 1796489913.6807258,
-    "seen": 1796490056.3895612,
-    "ast_hash": "ace47f00032135f4f84e73293d5e96d8",
+    "mtime": 1796494651.0844717,
+    "seen": 1796494737.564398,
+    "ast_hash": "f1cb8fac66b3b68f358029ffa5796137",
     "semantic_hash": ""
   },
   "_memoria/03 - Resources/Grafo del codice.md": {
@@ -4896,9 +4896,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 15 - Rete e telefoni.md": {
-    "mtime": 1796489991.1803367,
-    "seen": 1796490056.36506,
-    "ast_hash": "e70d65f189d2adfe9934ff3883bba332",
+    "mtime": 1796494651.0921025,
+    "seen": 1796494737.5062196,
+    "ast_hash": "888ea3847b50a4377aad62d2c5c4e94b",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 16 - Accesso cloud e primo avvio.md": {
@@ -4956,9 +4956,9 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Decisioni da rivedere.md": {
-    "mtime": 1796489980.9272192,
-    "seen": 1796490056.3680594,
-    "ast_hash": "44089e1327b6e6424c3ef1ab41b3e42a",
+    "mtime": 1796493748.3035476,
+    "seen": 1796494737.5117452,
+    "ast_hash": "e73f9dd2f77bcc241cb26b4f59f89046",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Panoramica.md": {
@@ -5364,9 +5364,9 @@
     "semantic_hash": ""
   },
   "__tests__/speedReport.test.ts": {
-    "mtime": 1796459269.1034672,
-    "seen": 1796462731.2220864,
-    "ast_hash": "1617c447df32ba3b7911661c9add54eb",
+    "mtime": 1796491714.1195276,
+    "seen": 1796494737.2320583,
+    "ast_hash": "27e3bf2965a09a2383a74f71f7bbddc0",
     "semantic_hash": ""
   },
   "__tests__/speedRun.test.ts": {
@@ -5430,9 +5430,9 @@
     "semantic_hash": ""
   },
   "src/screens/team/SpeedTestScreen.tsx": {
-    "mtime": 1796489186.255105,
-    "seen": 1796490056.3321278,
-    "ast_hash": "95fb2b5be9374c522087b35a99ba5c8b",
+    "mtime": 1796493539.1248312,
+    "seen": 1796494737.4237258,
+    "ast_hash": "026582a46b5057cc6ef52144c3d05477",
     "semantic_hash": ""
   },
   "src/screens/team/SpeedTestScreenHost.tsx": {
@@ -5544,9 +5544,9 @@
     "semantic_hash": ""
   },
   "__tests__/netBoard.test.ts": {
-    "mtime": 1796487023.8879783,
-    "seen": 1796490056.229759,
-    "ast_hash": "53abbafb7590253cc45f065e08335e48",
+    "mtime": 1796493182.6060216,
+    "seen": 1796494737.2229393,
+    "ast_hash": "ddf824d03dbfe7d0ee199719156c8908",
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/grafici-rete-template/canvas.json": {
@@ -5586,9 +5586,9 @@
     "semantic_hash": ""
   },
   "utils/sync/netBoard.ts": {
-    "mtime": 1796488306.4721937,
-    "seen": 1796490056.356523,
-    "ast_hash": "83e5e6c36a6f7bed2a04abd2fe8dd69b",
+    "mtime": 1796493182.5338364,
+    "seen": 1796494737.483279,
+    "ast_hash": "811225abb3785fedc754f5d5fec0c4a9",
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/grafici-rete-scelta-5-dicembre.md": {
