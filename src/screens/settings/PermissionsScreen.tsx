@@ -181,13 +181,14 @@ export default function PermissionsScreen() {
   return <PermissionsPanel />;
 }
 
-/** All'avvio: se manca un permesso importante e la schermata non è già stata vista per questa installazione o questo
- *  aggiornamento, copre l'app finché l'utente non tocca «Continua» o «Più tardi». */
+/** Alla prima apertura dopo l'installazione, se manca un permesso importante, copre l'app finché l'utente non tocca
+ *  «Continua» o «Più tardi». Una volta sola: dopo un aggiornamento l'app si apre sulla Home (5/12 sera, utente). */
 export function PermissionsPrompt() {
   const [show, setShow] = useState(false);
   useEffect(() => {
     let alive = true;
-    void shouldPromptPermissions().then((s) => { if (alive && s) setShow(true); });
+    // vista appena compare: anche chiudendo l'app senza toccare niente non torna alla prossima apertura
+    void shouldPromptPermissions().then((s) => { if (alive && s) { setShow(true); void markPermissionsSeen(s); } });
     return () => { alive = false; };
   }, []);
   if (!show) return null;

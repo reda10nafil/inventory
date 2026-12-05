@@ -100,13 +100,15 @@ export function missing(s: PermState, keys: PermKey[] = IMPORTANT): PermKey[] {
   return keys.filter((k) => isOn(s, k) === false);
 }
 
-/** All'avvio: la schermata si mostra se manca qualcosa di importante e non è già stata vista per questa installazione
- *  o questo aggiornamento (su MIUI un aggiornamento spegne di nuovo la bolla). */
+/** All'avvio: la schermata si mostra da sola una volta sola, alla prima apertura dopo l'installazione, se manca
+ *  qualcosa di importante. Dopo un aggiornamento o a ogni riapertura no (5/12 sera, utente: l'app deve aprirsi sulla
+ *  Home, non su Permessi e autorizzazioni); i permessi restano in Impostazioni › Permessi e autorizzazioni. */
 export async function shouldPromptPermissions(): Promise<PermState | null> {
+  const seen = await AsyncStorage.getItem(SEEN_KEY).catch(() => null);
+  if (seen !== null) return null;
   const s = await readPermissions();
   if (!s || missing(s).length === 0) return null;
-  const seen = await AsyncStorage.getItem(SEEN_KEY).catch(() => null);
-  return seen === String(s.updated) ? null : s;
+  return s;
 }
 
 export async function markPermissionsSeen(s: PermState | null): Promise<void> {
