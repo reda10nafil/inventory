@@ -75,8 +75,26 @@ completa va disegnata nei due temi.
    (`NetHistoryRecorder`): quello che è passato prima di questa modifica non si può rivedere.
 2. **«Stress test»**: è la prova di velocità o una prova di carico nuova (tanti pacchetti insieme per vedere quando la
    rete cede)?
-3. **Nomi delle due strade**: oggi «Rete locale» e «Cloud»; l'utente ha chiesto «Locale (stessa rete Wi-Fi)» e
-   «Remoto (via internet)». La nota della sessione sull'architettura offline-first non è arrivata (sessione fermata).
+3. ~~Nomi delle due strade~~: chiusa, vedi «Nomi e architettura» qui sotto.
+
+## Nomi e architettura (dalla sessione offline-first, 5/12)
+
+Nota intera in [`grafici-rete-template/architettura-rete-per-grafici.md`](grafici-rete-template/architettura-rete-per-grafici.md)
+(è una nota di lavoro di un'altra sessione, ramo `claude/rete-offline-first-234f94`, non unito). Per le tavole conta:
+
+- **Modalità** di un dispositivo (parole dell'utente): «Locale (stessa rete Wi-Fi)» e «Remoto (via internet)».
+- **Strade** di una busta: «Rete locale», «tramite <collega>» (ponte), «Cloud» (di riserva: «riserva» va nella
+  descrizione, non nel nome) e, in arrivo, «Collegamento diretto» tra due dispositivi lontani. I grafici devono reggere
+  una strada in più senza rompersi.
+- **Cloud chiuso non è un guasto**: con tutto il team in rete locale il collegamento al cloud resta chiuso apposta.
+  Chiuso e «in ascolto» sono stati normali (grigio, «Non serve adesso»), mai rossi. Serve uno stato vuoto che lo dica
+  («Oggi niente è passato dal cloud») al posto di un grafico piatto.
+- **Misure vere da mostrare**: quota del traffico in locale, buste e byte passati dal cloud oggi e nel mese da questo
+  dispositivo, «senza passare dal cloud», stato del collegamento al cloud col motivo, permesso da remoto di ogni
+  persona, stato dell'invito (codice che scade in un minuto, «Collegato dalle HH:MM», «Revocato alle HH:MM»). Niente
+  «messaggi risparmiati»: sarebbe un numero inventato. Niente confronto col limite del piano.
+- **Parole da non usare**: «sincronizzazione continua», «sempre collegato al cloud», e tutto ciò che fa pensare che il
+  lavoro di ogni giorno passi da server esterni.
 
 ## Dove salvare i template
 
