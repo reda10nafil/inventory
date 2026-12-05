@@ -3,6 +3,19 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 5 dicembre 2026 — Variante 20 dei grafici della rete: le sei schede scelte, con le informazioni dei piani (`claude/rete-dati-reali-e4e7c9`)
+
+- **Fatto**: tavola 20 sulla tela «Rete del team: grafici nuovi» (https://claude.ai/artifact/CocDVRzYUsuQFrBkbp1cEP),
+  temi chiaro e scuro: solo le schede scelte dall'utente (Traffico, Proprio ora e Prova di velocità della 17, Carico
+  della rete della 18, Corsie e Come viaggia della 19), con filtri, spiegazioni, colleghi, sei corsie, rivedere il
+  passato, prova di carico e «Dove passa la prova» dentro quelle schede. Elenco in
+  `funzionalita/grafici-rete-scelta-5-dicembre.md`. Le prime tavole 20.1-20.4, ridisegnate da zero, sono state tolte
+  su richiesta dell'utente.
+- **Prove**: anteprima locale nei due temi, tutti gli stati aperti (nessun testo tagliato). Non guardata sulla tela
+  vera con l'accesso dell'utente. Nessun codice dell'app toccato.
+- **Aperto**: approvazione scheda per scheda; tre proposte della prova di carico (buste finte, stop al primo
+  cedimento con durata massima, risponde solo chi ha l'app aggiornata).
+
 ## 5 dicembre 2026 — Una sola prova di velocità, cloud e modem misurati anche da soli (`claude/rete-dati-reali-e4e7c9`)
 
 - **Fatto**: elenco vero di ciò che viaggia e tabelle delle schermate (`9647d11`); il motore dice perché un numero

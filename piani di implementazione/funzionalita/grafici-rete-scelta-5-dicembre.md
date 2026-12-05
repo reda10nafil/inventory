@@ -148,3 +148,31 @@ Nota intera in [`grafici-rete-template/architettura-rete-per-grafici.md`](grafic
 
 Richiesta dell'utente: a lavoro finito i template vanno salvati. Stanno in `grafici-rete-template/` in questo
 documento (sorgenti della tela) e sulla tela in Claude Design; la variante 20 va aggiunta nello stesso posto.
+
+Variante 20 (5/12, approvata nella forma dall'utente: «questa è la tavola che volevo»): `grafici-rete-template/V20.dc.html`
+(tema chiaro) e `V20-scuro.dc.html` (scuro), sulla tela a destra della 19. Si generano da un sorgente solo:
+`grafici-rete-template/v20/src/0-rete.tpl.html` con `node build.mjs` (cartella `v20/`, colori dei due temi in
+`build.mjs`, funzioni comuni in `base.js`); `node canvas.mjs <altezza>` scrive `canvas.json`; `node preview.mjs anteprima
+"V20"` apre un'anteprima locale (anche accanto a `Main|V18|V19`).
+
+## Variante 20: che cosa contiene (5/12)
+
+Solo le sei schede scelte, nell'aspetto di 17, 18 e 19; le informazioni dei piani sono messe **dentro** di loro, con i
+pezzi che quelle schede hanno già (selettore a pulsanti, etichette, barre, righe a tappe, trattini):
+- **Traffico** (17): spiegazione, filtri Data e ora (fino a un anno), Tipo di dato, Collega, Strada; sei tipi
+  (anche Recupero e Controllo); stato vuoto «Oggi niente è passato dal cloud»; picco del periodo; buste dal cloud.
+- **Proprio ora** (17): sei corsie con quante in attesa e verso chi; tocco sul «3» → colleghi con modalità, strada,
+  ping e motivo («—»); modalità di questo dispositivo e cloud chiuso in grigio; buste dal cloud oggi e nel mese.
+- **Carico della rete** (18): Rete locale / Da remoto / Prova di carico; filtri periodo e data e ora; tocco sul
+  numero → corsie, tipi di dato, colleghi e consigli. Prova di carico: gradini da 20 a 200 pacchetti al secondo,
+  «qui cede», ping, jitter, persi e buste in attesa a ogni gradino, chi cede prima, frase finale e consigli; solo
+  rete locale; le tre proposte da decidere sono scritte sotto il pulsante.
+- **Prova di velocità** (17): Rete locale / Cloud / Prove di prima; riquadri Download, Upload, Ping, Ping sotto
+  carico, Jitter, Pacchetti persi; «Dove passa la prova» fatta coi riquadri, uno per dispositivo (regge quanti
+  dispositivi servono): modem con Wi-Fi e banda, cloud, ogni collega con modalità e stato; consigli con «Nasce da».
+- **Le corsie, adesso** (19): sei corsie, trattini colorati per collega, quanti in attesa e verso chi, trattino
+  toccabile coi suoi dati; Dal vivo / Rivedi con data e ora: ogni busta per 7 giorni, poi il riassunto per minuto.
+- **Come viaggia ogni dato** (19): Dal vivo / Prodotto da «Aggiungi» (scheda + Cronologia, richiesta, 2 foto, video,
+  conferma) / Tutti i tipi dell'elenco, con «—» e motivo; filtri tipo, collega, strada.
+
+Resta da fare: approvazione dell'utente scheda per scheda e le tre proposte della prova di carico. Poi il codice.
