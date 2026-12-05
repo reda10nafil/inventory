@@ -28,6 +28,20 @@ export const NET_BATCH = { msgs: 20, bytes: 200_000, inflight: 4 } as const;
 
 interface Pending { msg: NetMessage; size: number; done: (ok: boolean) => void }
 
+/**
+ * «Adesso» senza timer dove si può (5/12 sera): in una scheda del browser in secondo piano i timer vanno al massimo una
+ * volta al secondo, e dopo qualche minuto una volta al minuto; le risposte ai ping aspettavano lì e i telefoni
+ * misuravano il computer a 12.000 ms. Un messaggio di `MessageChannel` non è rallentato e lascia comunque insieme le
+ * buste messe in coda nello stesso giro. Sul telefono (Hermes, senza `MessageChannel`) resta `setTimeout`.
+ */
+const channel = typeof MessageChannel !== 'undefined' && typeof document !== 'undefined' ? new MessageChannel() : null;
+const waiting: (() => void)[] = [];
+if (channel) channel.port1.onmessage = () => { const fns = waiting.splice(0); fns.forEach((f) => f()); };
+function soon(fn: () => void, ms: number): void {
+  if (ms <= 0 && channel) { waiting.push(fn); channel.port2.postMessage(0); return; }
+  setTimeout(fn, ms);
+}
+
 export class NetQueue {
   private readonly q: LaneQueue<Pending>;
   private readonly now: () => number;
@@ -45,7 +59,7 @@ export class NetQueue {
 
   constructor(private readonly d: NetQueueDeps) {
     this.now = d.now ?? Date.now;
-    this.later = d.later ?? ((fn, ms) => { setTimeout(fn, ms); });
+    this.later = d.later ?? soon;
     this.q = new LaneQueue<Pending>(this.now);
     this.tokens = Math.max(1, d.rate());
     this.refillAt = this.now();
