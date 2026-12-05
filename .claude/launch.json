@@ -19,6 +19,16 @@
         "Set-Location -LiteralPath 'D:/FurInventory Pro/inventory/.claude/worktrees/epic-thompson-3972ac'; npx setup-skia-web public; $env:BROWSER='none'; npx expo start --web --port 8096"
       ],
       "port": 8096
+    },
+    {
+      "name": "web-rete-dati",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Set-Location -LiteralPath 'D:/FurInventory Pro/inventory/.claude/worktrees/rete-dati-reali-e4e7c9'; npx setup-skia-web public; $env:BROWSER='none'; npx expo start --web --port 8097"
+      ],
+      "port": 8097
     }
   ]
 }

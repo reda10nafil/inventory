@@ -73,6 +73,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **405** | |
 | Aggiunte il 4/12 notte (grafici 1, 4, 5, prova di velocità 13, schermata 16, `claude/epic-thompson-3972ac`): rete e telefoni 9, interfaccia 3 | 12 | 4/12 |
 | **Totale con questo branch** | **429** (righe contate nel file il 5/12 notte: 9 di altri rami non ripartite per area) | |
+| Aggiunte il 5/12 (una sola prova di velocità, cloud e modem da soli, `claude/rete-dati-reali-e4e7c9`): rete e telefoni 5, interfaccia 1 | 6 | 5/12 |
+| **Totale con questo branch** | **435** (più le 3 righe del 5/12 notte di `claude/epic-thompson-3972ac`, se non erano già nel conto: non ricontate) | |
 
 ## Le domande aperte per l'utente (36)
 

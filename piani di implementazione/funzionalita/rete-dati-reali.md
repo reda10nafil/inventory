@@ -168,6 +168,8 @@ messaggio, prova di velocità.
 
 1. **«Prova tecnica»** (`SpeedTestCard.tsx`, dentro «Numeri per chi vuole capire di più») e **«Prova di velocità»**.
    Da unire: nella prova nuova entrano tutti i colleghi, il modem, il costo di una busta e le due strade a confronto.
+   **Fatto il 5/12 (`b8f310b`)**: `SpeedTestCard.tsx` tolto; in più il cloud si misura anche senza colleghi. Non
+   portati: confronto websocket / HTTP e tempi della busta tappa per tappa.
 2. **«Cosa è passato»** in «Rete del team» e **«Come viaggia ogni dato»**: due elenchi di trasferimenti con fonti
    diverse. Devono leggere lo stesso registro dei trasferimenti.
 3. **«Quanto ci mette una modifica ad arrivare qui»** (testo nei numeri) e i tempi di «Come viaggia»: stessa misura,

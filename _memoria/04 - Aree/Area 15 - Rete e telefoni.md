@@ -133,6 +133,16 @@ Poco → S25, tutti e due sul Wi-Fi del negozio: ping 225 ms, ping sotto carico 
 avere l'app aperta. Una prova senza misure non diventa più la «prova di prima» (`a691379`); la fase sotto il
 quadrante non copre più la scala (`caba688`).
 
+**Una sola prova di velocità (5/12, `claude/rete-dati-reali-e4e7c9`, `debc2ef`, `b8f310b`, non unito su `main`).** La «prova tecnica»
+di prima è tolta: giro di tutti i colleghi sulle due strade, costo di una busta da 45 KB e tabella «Le due strade a
+confronto» sono nella Prova di velocità. Il cloud si misura anche senza colleghi (il dispositivo scrive a sé stesso su
+un canale di prova, solo su richiesta, circa 15 messaggi); senza colleghi sulla rete locale i riquadri Download e Upload
+mostrano il collegamento col modem. Ogni numero vuoto dice perché; chi non risponde a 3 pacchetti si salta. Provato
+solo sul computer (jest 85 suite; eco col cloud vero: ping 50-75 ms; anteprima web: prova dal cloud senza colleghi con
+ping 60,6 ms e 0 % persi). **Mai provato sui due dispositivi.** Ancora da fare in questo ramo: registro dei trasferimenti
+veri, «Come viaggia» sui dati veri, grafici nuovi (varianti 17-19 in attesa della scelta dell'utente), ms ovunque.
+Elenco vero dei trasferimenti: `piani di implementazione/funzionalita/rete-dati-reali.md`.
+
 ## Che cosa manca
 
 - ***Fatto ma mai provato sui telefoni***: passaggio di mano delle foto tra più di due telefoni (3/12 notte; la foto
@@ -212,7 +222,7 @@ quadrante non copre più la scala (`caba688`).
 - **Rete nuova, tutta su `main`**: `utils/sync/*.ts` (replica, hlc, engine, lanes, netQueue, metrics, stockMerge,
   collections, wire) e `src/services/sync/` (`hub.ts`, `teamSync.ts`, `useShared.ts`: una riga in ogni contesto
   condiviso). Strade: `src/services/chat/lanTransport.ts` (porta 47821), `broadcastTransport.ts`.
-  Internet sul websocket: `utils/sync/pairs.ts`. Prova di velocità: `src/screens/team/SpeedTestCard.tsx`,
+  Internet sul websocket: `utils/sync/pairs.ts`. Prova di velocità: `src/screens/team/SpeedTestScreen.tsx` (l'unica dal 5/12; `SpeedTestCard.tsx` tolto), `utils/sync/speedRun.ts`,
   `TeamLinkModule.kt` (`gateway`, `pingHost`).
   Schermate: `src/screens/team/TeamNetworkScreen.tsx` e `TeamDataCard.tsx`. Grafici rifatti il 4/12 su
   `claude/grafici-rete-moderni` (unito su `main` il 4/12 sera, inviato a GitHub): `NetLoadChart.tsx` (Victory Native XL 41.26 su Skia),

@@ -3,6 +3,30 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 5 dicembre 2026 — Una sola prova di velocità, cloud e modem misurati anche da soli (`claude/rete-dati-reali-e4e7c9`)
+
+- **Fatto**: elenco vero di ciò che viaggia e tabelle delle schermate (`9647d11`); il motore dice perché un numero
+  manca, si ferma dopo 3 pacchetti senza risposta e fa il giro di ogni collega (`debc2ef`); la «prova tecnica» di prima
+  (`SpeedTestCard.tsx`) è tolta e le sue misure sono nella Prova di velocità: giro di tutti i colleghi sulle due strade,
+  costo di una busta da 45 KB, tabella «Le due strade a confronto»; dispositivo ↔ cloud misurato anche senza colleghi
+  (il dispositivo scrive a sé stesso su un canale di prova, solo su richiesta); dispositivo ↔ modem: nei riquadri
+  Download e Upload il collegamento col modem quando non c'è un collega; niente confronti «da prima» a prova in corso
+  (`b8f310b`). Tre varianti dei grafici nuovi in Claude Design (17 vetro, 18 linee e soglie, 19 colonne e tappe):
+  l'utente deve ancora scegliere.
+- **File**: `utils/sync/speedRun.ts`, `speedReport.ts`; `src/services/chat/broadcastTransport.ts` (`echo`);
+  `src/services/sync/hub.ts` (`cloudEcho`, `netLive`), `teamSync.ts`, `speedLink.ts`; `contexts/ChatContext.tsx`;
+  `src/screens/team/SpeedTestScreen.tsx`, `TeamNetworkScreen.tsx`; `__tests__/speedRun.test.ts`,
+  `__tests__/netRealSizes.test.ts`, `scripts/eco-cloud-prova.test.ts`.
+- **Prove**: `tsc` 0 errori; jest 85 suite, 1.169 test verdi; eco col cloud vero dal computer (5 pacchetti piccoli in
+  50-75 ms, 3 da 14.000 caratteri in circa 70 ms l'uno); anteprima web a 390 px: prova con i dati simulati, prova
+  vera senza colleghi (ogni «—» col motivo), prova dal cloud vera senza colleghi: ping 60,6 ms, jitter 12,6 ms, 0 %
+  persi, 0,6 Mbit/s di andata e ritorno.
+- **Non provato**: niente sui due dispositivi (nessun APK di questo ramo): giro dei colleghi vero, collegamento col
+  modem nei riquadri, costo di una busta dai colleghi, prova dal cloud con un collega che non risponde.
+- **Resta aperto**: scelta della variante dei grafici; prova del gesto su un dispositivo; registro dei trasferimenti
+  veri e «Come viaggia» sui trasferimenti veri (`travelSim.ts` è ancora la fonte); grafici nuovi; ms e testi ovunque;
+  APK e prove sui due dispositivi. Il ramo non è unito su `main`.
+
 ## 5 dicembre 2026, notte — Parole chiare, prova dal cloud, archi del cloud, Unslop (`claude/epic-thompson-3972ac`)
 
 - **Fatto**: Download, Upload, Ping al posto di «in arrivo», «in partenza», «risponde in»; strade «Rete locale» e
