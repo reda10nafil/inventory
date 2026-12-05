@@ -1,0 +1,255 @@
+@num 20
+@title Rete del team
+@file V20
+@h 2900
+---body---
+  <section style="%%card%%">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start">
+      <div>
+        <div style="font-size: 13px; color: %%mu%%">Traffico · {{rangeLong}}</div>
+        <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 2px">
+          <span style="font-size: 34px; font-weight: 700; letter-spacing: -0.5px">{{nowText}}</span>
+          <span style="font-size: 12px; font-weight: 600; color: %%good%%; background: %%goodBg%%; padding: 3px 8px; border-radius: 999px">leggero</span>
+        </div>
+      </div>
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: %%insBg%%; border: 1px solid %%insBd%%"><span class="pu" style="width: 8px; height: 8px; border-radius: 50%; background: %%goodF%%"></span>dal vivo</span>
+    </div>
+    <div style="display: flex; padding: 4px; border-radius: 14px; background: %%insBg%%; border: 1px solid %%insBd%%">
+      <sc-for list="{{ranges}}" as="r" hint-placeholder-count="5">
+        <button onClick="{{ r.pick }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 600; color: {{r.fg}}; background: {{r.bg}}">{{r.label}}</button>
+      </sc-for>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <sc-for list="{{legend}}" as="l" hint-placeholder-count="4">
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 10px; border-radius: 12px; background: %%insBg%%; border: 1px solid %%insBd%%"><span style="width: 9px; height: 9px; border-radius: 3px; background: {{l.c}}"></span>{{l.name}} <b style="font-weight: 600">{{l.v}}</b></span>
+      </sc-for>
+    </div>
+    <div class="sc" onPointerDown="{{ scrub }}" onPointerMove="{{ scrub }}" style="position: relative; height: 210px">
+      <svg viewBox="0 0 340 200" width="100%" height="210" role="img" aria-label="Traffico per tipo di dato nel tempo">
+        <sc-for list="{{grid}}" as="g" hint-placeholder-count="4">
+          <line x1="34" x2="338" y1="{{g.y}}" y2="{{g.y}}" stroke="%%grid%%" style="stroke-dasharray: 2 4"></line>
+          <text x="0" y="{{g.ty}}" fill="%%mu%%" style="font-size: 9.5px">{{g.t}}</text>
+        </sc-for>
+        <sc-for list="{{areas}}" as="a" hint-placeholder-count="4">
+          <path class="mv" d="{{a.fill}}" fill="{{a.c}}" opacity="0.82"></path>
+          <path class="mv" d="{{a.line}}" fill="none" stroke="{{a.c}}" style="stroke-width: 1.6"></path>
+        </sc-for>
+        <sc-for list="{{xl}}" as="t" hint-placeholder-count="4">
+          <text x="{{t.x}}" y="194" fill="%%mu%%" text-anchor="{{t.a}}" style="font-size: 9.5px">{{t.t}}</text>
+        </sc-for>
+        <sc-if value="{{hasPick}}" hint-placeholder-val="{{ false }}">
+          <line x1="{{px}}" x2="{{px}}" y1="8" y2="176" stroke="%%mu%%" style="stroke-dasharray: 3 3"></line>
+          <circle cx="{{px}}" cy="{{py}}" r="5" fill="%%bg%%" stroke="%%tx%%" style="stroke-width: 2"></circle>
+        </sc-if>
+      </svg>
+      <sc-if value="{{hasPick}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; top: 6px; {{tipSide}}; width: 168px; padding: 10px 12px; border-radius: 14px; background: %%tipBg%%; border: 1px solid %%tipBd%%; box-shadow: %%tipSh%%; pointer-events: none">
+          <div style="font-size: 11px; color: %%mu%%">{{tipWhen}}</div>
+          <div style="font-size: 18px; font-weight: 700; margin: 2px 0 6px">{{tipTotal}}</div>
+          <sc-for list="{{tipRows}}" as="r" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 19px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{r.c}}"></span><span style="flex: 1; color: %%sub%%">{{r.name}}</span><b style="font-weight: 600">{{r.v}}</b></div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <div style="display: flex; gap: 4px; height: 12px">
+      <sc-for list="{{share}}" as="s" hint-placeholder-count="4">
+        <div class="gw" style="width: {{s.w}}; background: {{s.c}}; border-radius: 6px"></div>
+      </sc-for>
+    </div>
+    <sc-for list="{{share}}" as="s" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{s.c}}"></span><span style="flex: 1">{{s.name}}</span><span style="color: %%mu%%">{{s.kb}} · {{s.pct}}</span></div>
+    </sc-for>
+  </section>
+
+  <section style="%%card%%">
+    <div>
+      <h2 style="%%h2%%">Proprio ora</h2>
+      <div style="font-size: 13px; color: %%mu%%">Quanto aspetta ogni corsia prima di partire</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 14px">
+      <span style="font-size: 52px; font-weight: 700; letter-spacing: -1px; line-height: 1">3</span>
+      <span style="font-size: 13px; color: %%sub%%; line-height: 18px">dispositivi<br>collegati</span>
+      <svg viewBox="0 0 120 40" width="120" height="40" style="margin-left: auto" aria-hidden="true"><path class="mv" d="{{sparkFill}}" fill="%%accBg%%"></path><path class="mv" d="{{spark}}" fill="none" stroke="%%acc%%" style="stroke-width: 1.8"></path></svg>
+    </div>
+    <sc-for list="{{lanes}}" as="l" hint-placeholder-count="4">
+      <div style="display: flex; flex-direction: column; gap: 5px">
+        <div style="display: flex; justify-content: space-between; font-size: 13px"><span>{{l.name}}</span><span><b style="font-weight: 600">{{l.ms}}</b> <span style="color: %%mu%%">· normale sotto {{l.lim}}</span></span></div>
+        <div style="height: 8px; border-radius: 4px; background: %%track%%; overflow: hidden"><div class="gw" style="height: 8px; border-radius: 4px; width: {{l.w}}; background: {{l.c}}"></div></div>
+      </div>
+    </sc-for>
+    <div style="display: flex; align-items: center; gap: 14px; padding-top: 6px; border-top: 1px solid %%line%%">
+      <svg viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Quota del traffico in locale"><circle cx="32" cy="32" r="26" fill="none" stroke="%%track%%" style="stroke-width: 7"></circle><circle class="gw" cx="32" cy="32" r="26" fill="none" stroke="%%acc%%" transform="rotate(-90 32 32)" style="stroke-width: 7; stroke-linecap: round; stroke-dasharray: {{ringDash}}"></circle><text x="32" y="36" fill="%%tx%%" text-anchor="middle" style="font-size: 13px; font-weight: 700">{{localPct}}</text></svg>
+      <div style="font-size: 13px; line-height: 19px"><b style="font-weight: 600">in locale, tra i dispositivi</b><br><span style="color: %%mu%%">Oggi solo {{cloudMsgs}} messaggi sono passati dal cloud, di riserva.</span></div>
+    </div>
+  </section>
+
+  <section style="%%card%%; gap: 10px">
+    <h2 style="%%h2%%">Carico della rete</h2>
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <span style="flex: none; white-space: nowrap; font-size: 40px; font-weight: 700; letter-spacing: -1px; color: {{loadC}}">{{loadV}}</span>
+      <span style="font-size: 14px; color: %%mu%%">{{loadWord}} · il più vecchio aspetta {{loadWait}}</span>
+    </div>
+    <div style="position: relative; height: 26px">
+      <div style="position: absolute; left: 0; right: 0; top: 8px; height: 10px; display: flex; gap: 3px">
+        <div style="width: 40%; background: %%goodF%%; border-radius: 5px; opacity: 0.75"></div>
+        <div style="width: 35%; background: %%midF%%; border-radius: 5px; opacity: 0.75"></div>
+        <div style="flex: 1; background: %%badF%%; border-radius: 5px; opacity: 0.75"></div>
+      </div>
+      <div class="gw" style="position: absolute; top: 2px; left: {{loadL}}; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; background: %%hand%%"></div>
+    </div>
+    <div style="display: flex; font-size: 11.5px; color: %%mu%%"><span style="width: 40%">leggero</span><span style="width: 35%">medio</span><span style="white-space: nowrap">collo di bottiglia</span></div>
+    <div class="sc" onPointerDown="{{ scrubL }}" onPointerMove="{{ scrubL }}" style="position: relative; height: 130px">
+      <svg viewBox="0 0 340 130" width="100%" height="130" role="img" aria-label="Carico dell'ultimo minuto con le soglie">
+        <rect x="0" y="6" width="340" height="27.5" fill="%%badF%%" opacity="0.10"></rect>
+        <rect x="0" y="33.5" width="340" height="38.5" fill="%%midF%%" opacity="0.09"></rect>
+        <line x1="0" x2="340" y1="33.5" y2="33.5" stroke="%%badF%%" style="stroke-dasharray: 3 4"></line>
+        <line x1="0" x2="340" y1="72" y2="72" stroke="%%midF%%" style="stroke-dasharray: 3 4"></line>
+        <path class="mv" d="{{loadD}}" fill="none" stroke="%%hand%%" style="stroke-width: 2.2; stroke-linecap: round"></path>
+        <sc-if value="{{hasL}}" hint-placeholder-val="{{ false }}">
+          <line x1="{{lx}}" x2="{{lx}}" y1="6" y2="116" stroke="%%hand%%" opacity="0.5"></line>
+          <circle cx="{{lx}}" cy="{{ly}}" r="5" fill="%%hand%%" stroke="%%bg%%" style="stroke-width: 2"></circle>
+        </sc-if>
+        <text x="0" y="128" fill="%%mu%%" style="font-size: 10px">60 s fa</text>
+        <text x="340" y="128" fill="%%mu%%" text-anchor="end" style="font-size: 10px">adesso</text>
+      </svg>
+      <sc-if value="{{hasL}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; top: -4px; left: {{lPillL}}; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: %%hand%%; color: %%handIn%%; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none">{{lPillT}}</div>
+      </sc-if>
+    </div>
+  </section>
+
+  <section style="%%card%%">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h2 style="%%h2%%">Prova di velocità</h2>
+      <span style="font-size: 12px; color: %%mu%%">{{testWhen}}</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+        <div style="border-radius: 18px; padding: 12px; background: %%insBg%%; border: 1px solid %%insBd%%; display: flex; flex-direction: column; gap: 4px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 12px; color: %%mu%%">{{t.k}}</span><span style="width: 26px; height: 26px; border-radius: 9px; background: {{t.c}}; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #0A0A0A">{{t.i}}</span></div>
+          <div style="font-size: 22px; font-weight: 700">{{t.v}} <span style="font-size: 12px; font-weight: 500; color: %%mu%%">{{t.u}}</span></div>
+          <div style="font-size: 11.5px; color: %%mu%%; line-height: 15px">{{t.s}}</div>
+          <svg viewBox="0 0 120 30" width="100%" height="30" aria-hidden="true"><path class="mv" d="{{t.fill}}" fill="{{t.c}}" opacity="0.16"></path><path class="mv" d="{{t.line}}" fill="none" stroke="{{t.c}}" style="stroke-width: 1.6"></path></svg>
+        </div>
+      </sc-for>
+    </div>
+    <button onClick="{{ runTest }}" style="min-height: 48px; border: 0; border-radius: 14px; background: %%acc%%; color: %%onAcc%%; font-size: 15px; font-weight: 700">{{testBtn}}</button>
+    <div style="font-size: 12px; color: %%mu%%; text-align: center">Misura il modem, il cloud e ogni collega collegato. Se un numero manca, c'è scritto perché.</div>
+  </section>
+
+  <section style="%%card%%">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h2 style="%%h2%%">Le corsie, adesso</h2>
+      <span style="font-size: 12px; font-weight: 600; color: %%good%%; border: 1px solid %%good%%; padding: 3px 9px; border-radius: 999px">98 % in locale</span>
+    </div>
+    <sc-for list="{{beadLanes}}" as="l" hint-placeholder-count="4">
+      <div style="display: flex; flex-direction: column; gap: 5px">
+        <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>{{l.name}}</span><span style="flex: none; white-space: nowrap"><b style="font-weight: 700; color: {{l.tc}}">{{l.ms}}</b> <span style="color: %%mu%%">in coda · normale sotto {{l.lim}}</span></span></div>
+        <div style="position: relative; height: 22px; border-radius: 11px; background: %%track%%; overflow: hidden">
+          <sc-for list="{{l.beads}}" as="b" hint-placeholder-count="4">
+            <span class="bd" style="background: {{l.c}}; animation-duration: {{l.dur}}; animation-delay: {{b.del}}; width: {{l.bw}}"></span>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+    <div style="font-size: 12.5px; color: %%mu%%">Ogni trattino è una busta vera che parte. Passa prima la corsia più in alto. Dal cloud oggi sono passati {{cloudMsgs}} messaggi, di riserva.</div>
+  </section>
+  <section style="%%card%%; gap: 8px">
+    <h2 style="%%h2%%">Come viaggia ogni dato</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: %%sub%%">
+      <sc-for list="{{key}}" as="k" hint-placeholder-count="5"><span style="display: inline-flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 2px; background: {{k.c}}"></span>{{k.name}}</span></sc-for>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: %%mu%%; border-bottom: 1px solid %%line%%; padding-bottom: 4px"><span>0 ms</span><span>50</span><span>100</span><span>150</span><span>200 ms</span></div>
+    <sc-for list="{{moves}}" as="m" hint-placeholder-count="7">
+      <button class="in" onClick="{{ m.open }}" style="text-align: left; color: inherit; border: 0; padding: 4px 0 6px; background: transparent; display: flex; flex-direction: column; gap: 5px">
+        <span style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; font-size: 13.5px; font-weight: 600">{{m.name}}</span><span style="font-size: 11.5px; color: {{m.rc}}">{{m.road}}</span><span style="font-size: 13.5px; font-weight: 700; color: {{m.tc}}">{{m.total}}</span></span>
+        <span style="position: relative; display: block; height: 14px; border-radius: 4px; background: %%track%%; overflow: hidden">
+          <sc-for list="{{m.stages}}" as="s" hint-placeholder-count="5"><span style="position: absolute; top: 0; height: 14px; left: {{s.l}}; width: {{s.w}}; background: {{s.c}}; border-radius: 3px"></span></sc-for>
+        </span>
+        <sc-if value="{{m.isOpen}}" hint-placeholder-val="{{ false }}">
+          <span style="display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; border-radius: 10px; background: %%insBg%%">
+            <sc-for list="{{m.stages}}" as="s" hint-placeholder-count="5"><span style="display: flex; gap: 8px; font-size: 12px"><span style="width: 9px; height: 9px; margin-top: 4px; border-radius: 2px; background: {{s.c}}"></span><span style="flex: 1; color: %%sub%%">{{s.name}}</span><span style="color: %%mu%%">da {{s.from}}</span><b style="width: 56px; text-align: right; font-weight: 700">{{s.ms}}</b></span></sc-for>
+            <span style="font-size: 12px; color: %%mu%%">{{m.note}}</span>
+          </span>
+        </sc-if>
+      </button>
+    </sc-for>
+  </section>
+---js---
+  state = { range: 1, pick: null, pl: null, tick: 0, test: -9, open: null };
+  spark(seed, w, h) { const t = this.state.tick; const p = Array.from({ length: 12 }, (_, i) => [i * (w / 11), h - 3 - this.wave(i + t, seed) * (h - 8)]); const line = this.smooth(p); return { line, fill: line + ' L' + w + ' ' + h + ' L0 ' + h + ' Z' }; }
+  vals() {
+    const { range, tick, pick, pl, test, open } = this.state;
+    // 19, Come viaggia ogni dato
+    const K = [['Prodotto nuovo', 1123, 0], ['Modifica di una scheda', 612, 0], ['Messaggio', 321, 1], ['Spostamento', 647, 0], ['Vendita', 658, 0], ['Foto, 12 pezzi', 540000, 2], ['Posizione nuova', 288, 0], ['Riga di Cronologia', 410, 0], ['Recupero, 40 schede', 38000, 3], ['Ingresso nel team', 96000, 3]];
+    const SN = ['Dal tocco alla partenza', 'In coda', 'In viaggio (circa)', 'Scritto dal collega', 'A schermo da lui'];
+    const first = Math.floor(tick / 2);
+    const moves = Array.from({ length: 7 }, (_, n) => {
+      const id = first - n; const k = K[((id % K.length) + K.length) % K.length]; const far = this.rnd(id, 4) > 0.8 && k[2] < 2;
+      const d = [2 + 9 * this.rnd(id, 1), 1 + 6 * this.rnd(id, 2), (far ? 110 : 4) + (far ? 90 : 9) * this.rnd(id, 3) + (k[1] > 30000 ? k[1] / 900 : 0), 3 + 8 * this.rnd(id, 5), 8 + 12 * this.rnd(id, 6)];
+      const sum = d.reduce((a, b) => a + b, 0); const SC = ['%%cCtrl%%', '%%midF%%', far ? '%%cChat%%' : '%%acc%%', '%%goodF%%', '%%cVideo%%'];
+      let at = 0;
+      const stages = d.map((v, q) => { const st = { name: SN[q], ms: this.ms(v), from: Math.round(at) + ' ms', l: Math.min(100, (at / 200) * 100) + '%', w: Math.max(1.5, (v / 200) * 100) + '%', c: SC[q] }; at += v; return st; });
+      return { name: k[0], road: far ? 'Remoto' : 'Locale', rc: far ? '%%cChat%%' : '%%accT%%', total: this.ms(sum), tc: sum < (k[1] > 30000 ? 1500 : far ? 500 : 80) ? '%%good%%' : '%%mid%%', isOpen: open === id, open: () => this.setState({ open: open === id ? null : id }), stages,
+        note: 'A dispositivo di Anna · ' + k[1].toLocaleString('it-IT') + ' byte' + (sum > 200 ? ' · più lungo della scala: ' + this.ms(sum) + ' in tutto' : '') };
+    });
+    // 17, Traffico
+    const N = 24, X0 = 34, X1 = 338, Y0 = 176, Y1 = 10;
+    const R = [['30 s', 'ultimi 30 secondi', 1], ['5 min', 'ultimi 5 minuti', 1.5], ['1 h', 'ultima ora', 2.3], ['24 h', 'ultime 24 ore', 3.1], ['7 g', 'ultimi 7 giorni', 3.8]];
+    const T = [['Modifiche', '%%cMod%%', 46, 1], ['Chat', '%%cChat%%', 22, 2], ['Foto', '%%cFoto%%', 70, 3], ['Video', '%%cVideo%%', 40, 4]];
+    const sc = R[range][2];
+    const live = range < 2 ? tick : 0;
+    const rows = Array.from({ length: N }, (_, i) => T.map((t) => Math.max(2, Math.round(t[2] * sc * this.wave(i + live, t[3] + range * 3)))));
+    const tot = rows.map((r) => r.reduce((a, b) => a + b, 0));
+    const top = Math.ceil(Math.max(...tot) / 100) * 100;
+    const x = (i) => X0 + (i * (X1 - X0)) / (N - 1);
+    const y = (v) => Y0 - (v / top) * (Y0 - Y1);
+    const areas = T.map((t, j) => { const pts = rows.map((r, i) => [x(i), y(r.slice(0, j + 1).reduce((a, b) => a + b, 0))]); const line = this.smooth(pts); return { c: t[1], line, fill: line + ' L' + X1 + ' ' + Y0 + ' L' + X0 + ' ' + Y0 + ' Z' }; }).reverse();
+    const sums = T.map((_, j) => rows.reduce((a, r) => a + r[j], 0));
+    const all = sums.reduce((a, b) => a + b, 0);
+    const span = ['30 s', '5 min', '1 h', '24 h', '7 giorni'][range];
+    const ago = (i) => { const f = (N - 1 - i) / (N - 1); return i === N - 1 ? 'adesso' : range === 0 ? Math.round(f * 30) + ' s fa' : range === 1 ? Math.round(f * 300) + ' s fa' : range === 2 ? Math.round(f * 60) + ' min fa' : range === 3 ? Math.round(f * 24) + ' ore fa' : Math.round(f * 7) + ' giorni fa'; };
+    const p = pick;
+    // 17, Proprio ora
+    const lanes = [['Modifiche e Cronologia', 4 + 14 * this.wave(tick, 9), 50, '%%cMod%%'], ['Chat', 3 + 10 * this.wave(tick, 5), 300, '%%cChat%%'], ['Recupero', 40 + 300 * this.wave(tick, 7), 2000, '%%cRec%%'], ['Foto e video', 200 + 900 * this.wave(tick, 2), 2000, '%%cFoto%%']];
+    const sp = this.spark(21, 120, 40);
+    // 18, Carico della rete
+    const NL = 30; const lxf = (i) => (i * 340) / (NL - 1);
+    const load = Array.from({ length: NL }, (_, i) => Math.max(4, Math.min(98, 20 + 62 * this.wave(i + tick, 31))));
+    const ly = (v) => 116 - (v / 100) * 110;
+    const ls = pl === null ? NL - 1 : pl; const lv = load[ls];
+    // 17, Prova di velocità
+    const testing = tick - test < 3;
+    const j = (s) => 0.9 + 0.2 * this.rnd(test, s);
+    const tl = [['Modem', 'M', '%%acc%%', this.ms(2.8 * j(1)), 'ping', 'collegamento 866 Mbit/s · veloce sotto 20 ms', 11], ['Cloud', 'C', '%%cChat%%', this.ms(142 * j(2)), 'ping', 'di riserva · veloce sotto 300 ms', 12], ['Dispositivo di Anna', 'A', '%%cFoto%%', this.ms(9.1 * j(3)), 'ping', 'Download 84 · Upload 61 Mbit/s', 13], ['Dispositivo di Marco', 'R', '%%cVideo%%', '—', '', 'non collegato adesso: app chiusa o fuori rete', 14]];
+    // 19, Le corsie, adesso
+    const bl = [['Modifiche e Cronologia', 4 + 14 * this.wave(tick, 9), 50, '%%cMod%%', '1.6s', 4, '14px'], ['Chat', 3 + 10 * this.wave(tick, 5), 300, '%%cChat%%', '2.4s', 2, '14px'], ['Recupero', 40 + 300 * this.wave(tick, 7), 2000, '%%cRec%%', '3.4s', 2, '22px'], ['Foto e video', 200 + 900 * this.wave(tick, 2), 2000, '%%cFoto%%', '4.6s', 5, '30px']];
+    return {
+      rangeLong: R[range][1], nowText: this.kb(tot[N - 1]),
+      ranges: R.map((r, i) => ({ label: r[0], fg: i === range ? '%%onAcc%%' : '%%sub%%', bg: i === range ? '%%acc%%' : 'transparent', pick: () => this.setState({ range: i, pick: null }) })),
+      legend: T.map((t, k) => ({ name: t[0], c: t[1], v: this.kb(rows[N - 1][k]) })),
+      grid: [0, 1, 2, 3].map((g) => ({ y: y((top * g) / 3), ty: y((top * g) / 3) - 3, t: this.kb((top * g) / 3) })),
+      areas,
+      xl: [[0, 'start'], [8, 'middle'], [16, 'middle'], [N - 1, 'end']].map(([i, a]) => ({ x: x(i), a, t: i === 0 ? span + ' fa' : ago(i) })),
+      scrub: (e) => { const r = e.currentTarget.getBoundingClientRect(); const vx = ((e.clientX - r.left) / r.width) * 340; const i = Math.max(0, Math.min(N - 1, Math.round(((vx - X0) / (X1 - X0)) * (N - 1)))); if (i !== this.state.pick) this.setState({ pick: i }); },
+      hasPick: p !== null, px: p === null ? 0 : x(p), py: p === null ? 0 : y(tot[p]),
+      tipSide: p !== null && p > N / 2 ? 'left: ' + Math.max(0, ((x(p) - 190) / 340) * 100) + '%' : 'left: ' + Math.min(52, ((x(p ?? 0) + 12) / 340) * 100) + '%',
+      tipWhen: p === null ? '' : ago(p), tipTotal: p === null ? '' : this.kb(tot[p]),
+      tipRows: p === null ? [] : T.map((t, k) => ({ name: t[0], c: t[1], v: this.kb(rows[p][k]) })).reverse(),
+      share: T.map((t, k) => ({ name: t[0], c: t[1], w: (sums[k] / all) * 100 + '%', pct: Math.round((sums[k] / all) * 100) + ' %', kb: this.kb(sums[k] / N) })),
+      spark: sp.line, sparkFill: sp.fill,
+      lanes: lanes.map((l) => ({ name: l[0], ms: this.ms(l[1]), lim: this.ms(l[2]), w: Math.min(100, (l[1] / l[2]) * 100) + '%', c: l[1] > l[2] * 0.8 ? '%%midF%%' : l[3] })),
+      ringDash: 0.98 * 163.4 + ' 163.4', localPct: '98 %', cloudMsgs: 41 + Math.floor(tick / 20),
+      loadV: Math.round(lv) + ' %', loadC: this.col(lv), loadWord: this.word(lv), loadWait: this.ms(lv * 1.4), loadL: lv + '%',
+      loadD: this.smooth(load.map((v, i) => [lxf(i), ly(v)])),
+      scrubL: (e) => { const i = this.idx(e, NL); if (i !== this.state.pl) this.setState({ pl: i }); },
+      hasL: pl !== null, lx: lxf(ls), ly: ly(lv), lPillL: Math.max(18, Math.min(82, (lxf(ls) / 340) * 100)) + '%', lPillT: Math.round(lv) + ' % · ' + this.word(lv) + ' · ' + (ls === NL - 1 ? 'adesso' : (NL - 1 - ls) * 2 + ' s fa'),
+      tiles: tl.map((t) => { const s = this.spark(t[6], 120, 30); return { k: t[0], i: t[1], c: t[2], v: testing ? '…' : t[3], u: testing ? '' : t[4], s: testing ? 'misuro…' : t[5], line: s.line, fill: s.fill }; }),
+      testBtn: testing ? 'Prova in corso…' : 'Prova adesso', testWhen: testing ? 'in corso' : test < 0 ? 'ultima: 2 min fa' : 'ultima: adesso',
+      runTest: () => this.setState({ test: this.state.tick }),
+      key: SN.map((nm, q) => ({ name: nm, c: ['%%cCtrl%%', '%%midF%%', '%%acc%%', '%%goodF%%', '%%cVideo%%'][q] })),
+      moves,
+      beadLanes: bl.map((l) => ({ name: l[0], ms: this.ms(l[1]), lim: this.ms(l[2]), tc: l[1] > l[2] * 0.8 ? '%%mid%%' : '%%tx%%', c: l[3], dur: l[4], bw: l[6], beads: Array.from({ length: l[5] }, (_, q) => ({ del: '-' + ((q * parseFloat(l[4])) / l[5]).toFixed(2) + 's' })) })),
+    };
+  }
