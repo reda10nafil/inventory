@@ -4,6 +4,12 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-05 — Grafici della rete: la scelta dell'utente e la tavola completa in disegno (ramo `claude/rete-dati-reali-e4e7c9`, non su `main`)
+
+- Viste le varianti 17, 18 e 19, l'utente ha scelto un misto: stile della 17, «Carico della rete» della 18 (locale e remoto, con i consigli al tocco), corsie e «Come viaggia» della 19. Mancavano filtri, informazioni e tutte le altre schermate.
+- Decisioni dell'utente: lo «stress test» è una prova di carico nuova, solo sulla rete locale; il passato delle corsie si rivede con ogni pacchetto per 7 giorni e un riassunto per minuto fino a un anno.
+- Scritto in `funzionalita/grafici-rete-scelta-5-dicembre.md`; template delle varianti in `funzionalita/grafici-rete-template/`. Solo documenti: nessun codice, nessuna prova. La variante 20 è in disegno in un'altra sessione e va approvata prima del codice.
+
 ## 2026-12-05 — Una sola prova di velocità, cloud e modem misurati da soli (ramo `claude/rete-dati-reali-e4e7c9`, non su `main`)
 
 - L'utente ha chiesto dati reali, niente doppioni e grafici moderni che seguono il dito. Elenco vero di ciò che viaggia in `funzionalita/rete-dati-reali.md`; tre varianti dei grafici in Claude Design (17, 18, 19), scelta in attesa.

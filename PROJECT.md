@@ -12,8 +12,12 @@ nuovi. Fatto e provato solo sul computer: elenco vero di ciò che viaggia (`funz
 prova di velocità** (tolta la «prova tecnica» di prima; giro di tutti i colleghi, costo di una busta, le due strade a
 confronto, motivo scritto per ogni numero che manca), **cloud misurato anche senza colleghi** (il dispositivo scrive a
 sé stesso, solo su richiesta: ping 60,6 ms e 0 % persi dall'anteprima web) e collegamento col modem nei riquadri.
-**Mai provato sui due dispositivi.** Blocco: l'utente deve scegliere la variante dei grafici (17, 18 o 19 in Claude
-Design). Prossimo passo: prova del gesto su un dispositivo, registro dei trasferimenti veri, «Come viaggia» sui dati
+**Mai provato sui due dispositivi.** L'utente ha scelto (5/12): stile della variante 17, carico della rete della 18,
+corsie e «Come viaggia» della 19, una **prova di carico nuova** (solo sulla rete locale) e il passato delle corsie da
+rivedere (ogni pacchetto per 7 giorni, poi un riassunto per minuto fino a un anno): tutto in
+`piani di implementazione/funzionalita/grafici-rete-scelta-5-dicembre.md`. Blocco: la tavola completa (variante 20, tutte
+le schermate della rete nei due temi) è in disegno in un'altra sessione sullo stesso ramo e va approvata dall'utente
+prima del codice. Prossimo passo dopo l'approvazione: prova del gesto su un dispositivo, registro dei trasferimenti veri, «Come viaggia» sui dati
 veri, grafici nuovi, ms ovunque, APK su S25 e Poco, poi unione. In parallelo un'altra sessione disegna la rete
 offline-first (cloud solo di riserva): i testi delle due modalità vanno allineati alla sua nota. Scelte da rivedere: 435.
 

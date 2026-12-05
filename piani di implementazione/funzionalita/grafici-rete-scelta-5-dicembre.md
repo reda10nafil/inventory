@@ -70,12 +70,9 @@ completa va disegnata nei due temi.
 
 ## Domande ancora aperte
 
-1. **Rivedere fino a un anno**: tenere ogni pacchetto per un anno occupa molto spazio sul dispositivo. Proposta da far
-   decidere: ogni pacchetto con i suoi dati per gli ultimi 7 giorni; oltre, un riassunto per minuto (quanti, di che
-   tipo, verso chi, quanto hanno aspettato) fino a un anno. Oggi l'app tiene solo i picchi per ora, giorno e mese
-   (`NetHistoryRecorder`): quello che è passato prima di questa modifica non si può rivedere.
+1. ~~Rivedere fino a un anno~~: chiusa, vedi «Rivedere le corsie» qui sotto.
 2. ~~«Stress test»~~: chiusa, l'utente ha risposto «prova di carico nuova» (5/12). Vedi «Prova di carico» qui sotto.
-4. **Prova di carico dal cloud**: sì o no? Proposta: solo sulla rete locale, vedi sotto.
+4. ~~Prova di carico dal cloud~~: chiusa, l'utente ha detto solo sulla rete locale (5/12).
 3. ~~Nomi delle due strade~~: chiusa, vedi «Nomi e architettura» qui sotto.
 
 ## Prova di carico (nuova, risposta dell'utente del 5/12)
@@ -91,11 +88,24 @@ Da mostrare nella tavola:
 - **chi cede prima**: quale collega e quale strada;
 - alla fine una frase semplice («la rete regge fino a N pacchetti al secondo») e i consigli per alleggerire.
 
+**Deciso dall'utente (5/12): solo sulla rete locale, mai dal cloud** (dal cloud manderebbe moltissimi messaggi, e il
+cloud è di riserva). Nella tavola la prova di carico non ha la scelta della strada: se non c'è nessun collega sulla
+rete locale dice perché non può partire.
+
 Proposte da far decidere, non ancora scelte:
-- **solo sulla rete locale**: dal cloud manderebbe moltissimi messaggi, e il cloud è di riserva;
 - pacchetti di prova finti, che non toccano i dati veri e non restano sui dispositivi;
 - si ferma da sola al primo cedimento e ha una durata massima; si può fermare a mano;
 - risponde solo chi ha l'app aggiornata; per gli altri «—» col motivo.
+
+## Rivedere le corsie (deciso dall'utente, 5/12)
+
+L'utente ha approvato la proposta («esattamente come me l'hai descritto»):
+- **ultimi 7 giorni**: ogni pacchetto con i suoi dati (tipo, grandezza, collega, strada, tempi); si rivede come una
+  ripresa e ogni pacchetto si può toccare;
+- **da 7 giorni a un anno**: un riassunto per minuto (quanti, di che tipo, verso chi, quanto hanno aspettato); si
+  rivede l'andamento, non il singolo pacchetto, e la scheda lo dice in una riga;
+- quello che è passato prima di questa modifica non si può rivedere: oggi l'app tiene solo i picchi per ora, giorno e
+  mese (`NetHistoryRecorder`). Dove il dato non c'è, «—» col motivo.
 
 ## Nomi e architettura (dalla sessione offline-first, 5/12)
 
