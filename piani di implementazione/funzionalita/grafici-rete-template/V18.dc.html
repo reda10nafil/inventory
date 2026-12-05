@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Variante 18, linee e soglie</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0A}
+button{font-family:inherit;cursor:pointer}
+.sc{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.mv{transition:d .9s linear}
+.gw{transition:width .6s ease,left .6s ease,stroke-dasharray .8s ease}
+@keyframes up{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.in{animation:up .4s ease both}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2500px; box-sizing: border-box; padding: 20px 14px; display: flex; flex-direction: column; gap: 12px; font-family: Inter, system-ui, sans-serif; color: #FFFFFF; background: #0A0A0A">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 6px">
+    <h1 style="margin: 0; font-size: 24px; font-weight: 700">Rete del team</h1>
+    <span style="font-size: 12px; color: #B8BEC9">dati di esempio</span>
+  </div>
+
+  <section style="border-radius: 18px; padding: 16px; background: #141414; border: 1px solid #2A2A2A; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #D5D9E0">Traffico</h2>
+      <div style="display: flex; gap: 2px">
+        <sc-for list="{{ranges}}" as="r" hint-placeholder-count="5">
+          <button onClick="{{ r.pick }}" style="min-height: 44px; min-width: 44px; padding: 0 6px; border: 0; background: transparent; font-size: 13px; font-weight: 600; color: {{r.fg}}; border-bottom: 2px solid {{r.ul}}">{{r.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <span style="font-size: 40px; font-weight: 700; letter-spacing: -1px">{{headV}}</span>
+      <span style="font-size: 14px; color: #B8BEC9">{{headU}} · {{headWhen}}</span>
+    </div>
+    <div style="font-size: 12.5px; color: {{cmpC}}">{{cmpText}}</div>
+    <div class="sc" onPointerDown="{{ scrub }}" onPointerMove="{{ scrub }}" style="position: relative; height: 170px">
+      <svg viewBox="0 0 340 170" width="100%" height="170" role="img" aria-label="Traffico totale nel tempo, con il periodo prima tratteggiato">
+        <defs><linearGradient id="g18" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: #D4AF37; stop-opacity: 0.35"></stop><stop offset="1" style="stop-color: #D4AF37; stop-opacity: 0"></stop></linearGradient></defs>
+        <line x1="0" x2="340" y1="150" y2="150" stroke="#2A2A2A"></line>
+        <path class="mv" d="{{fillD}}" fill="url(#g18)"></path>
+        <path class="mv" d="{{prevD}}" fill="none" stroke="#9CA3AF" style="stroke-width: 1.4; stroke-dasharray: 4 4"></path>
+        <path class="mv" d="{{lineD}}" fill="none" stroke="#D4AF37" style="stroke-width: 2.4; stroke-linecap: round"></path>
+        <sc-if value="{{hasPick}}" hint-placeholder-val="{{ false }}">
+          <line x1="{{px}}" x2="{{px}}" y1="26" y2="150" stroke="#D4AF37" style="stroke-width: 1"></line>
+          <circle cx="{{px}}" cy="{{py}}" r="5.5" fill="#D4AF37" stroke="#0A0A0A" style="stroke-width: 2.5"></circle>
+        </sc-if>
+        <text x="0" y="166" fill="#B8BEC9" style="font-size: 10px">{{x0}}</text>
+        <text x="340" y="166" fill="#B8BEC9" text-anchor="end" style="font-size: 10px">adesso</text>
+      </svg>
+      <sc-if value="{{hasPick}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; top: 0; left: {{pillL}}; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: #D4AF37; color: #0A0A0A; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none">{{pillT}}</div>
+      </sc-if>
+    </div>
+    <sc-for list="{{types}}" as="t" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid #222222">
+        <span style="width: 86px; font-size: 13px">{{t.name}}</span>
+        <svg viewBox="0 0 120 26" style="flex: 1; height: 26px" aria-hidden="true"><path class="mv" d="{{t.d}}" fill="none" stroke="{{t.c}}" style="stroke-width: 1.8"></path></svg>
+        <span style="width: 78px; text-align: right; font-size: 13px; font-weight: 600">{{t.v}}</span>
+      </div>
+    </sc-for>
+  </section>
+
+  <section style="border-radius: 18px; padding: 16px; background: #141414; border: 1px solid #2A2A2A; display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #D5D9E0">Carico della rete</h2>
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <span style="font-size: 40px; font-weight: 700; letter-spacing: -1px; color: {{loadC}}">{{loadV}}</span>
+      <span style="font-size: 14px; color: #B8BEC9">{{loadWord}} · il più vecchio aspetta {{loadWait}}</span>
+    </div>
+    <div style="position: relative; height: 26px">
+      <div style="position: absolute; left: 0; right: 0; top: 8px; height: 10px; display: flex; gap: 3px">
+        <div style="width: 40%; background: #34D399; border-radius: 5px; opacity: 0.75"></div>
+        <div style="width: 35%; background: #F5B544; border-radius: 5px; opacity: 0.75"></div>
+        <div style="flex: 1; background: #F87171; border-radius: 5px; opacity: 0.75"></div>
+      </div>
+      <div class="gw" style="position: absolute; top: 2px; left: {{loadL}}; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; background: #FFFFFF"></div>
+    </div>
+    <div style="display: flex; font-size: 11.5px; color: #B8BEC9"><span style="width: 40%">leggero</span><span style="width: 35%">medio</span><span>collo di bottiglia</span></div>
+    <div class="sc" onPointerDown="{{ scrubL }}" onPointerMove="{{ scrubL }}" style="position: relative; height: 130px">
+      <svg viewBox="0 0 340 130" width="100%" height="130" role="img" aria-label="Carico dell'ultimo minuto con le soglie">
+        <rect x="0" y="6" width="340" height="27.5" fill="#F87171" opacity="0.10"></rect>
+        <rect x="0" y="33.5" width="340" height="38.5" fill="#F5B544" opacity="0.09"></rect>
+        <line x1="0" x2="340" y1="33.5" y2="33.5" stroke="#F87171" style="stroke-dasharray: 3 4"></line>
+        <line x1="0" x2="340" y1="72" y2="72" stroke="#F5B544" style="stroke-dasharray: 3 4"></line>
+        <path class="mv" d="{{loadD}}" fill="none" stroke="#FFFFFF" style="stroke-width: 2.2; stroke-linecap: round"></path>
+        <sc-if value="{{hasL}}" hint-placeholder-val="{{ false }}">
+          <line x1="{{lx}}" x2="{{lx}}" y1="6" y2="116" stroke="#FFFFFF" opacity="0.5"></line>
+          <circle cx="{{lx}}" cy="{{ly}}" r="5" fill="#FFFFFF" stroke="#0A0A0A" style="stroke-width: 2"></circle>
+        </sc-if>
+        <text x="0" y="128" fill="#B8BEC9" style="font-size: 10px">60 s fa</text>
+        <text x="340" y="128" fill="#B8BEC9" text-anchor="end" style="font-size: 10px">adesso</text>
+      </svg>
+      <sc-if value="{{hasL}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; top: -4px; left: {{lPillL}}; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: #FFFFFF; color: #0A0A0A; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none">{{lPillT}}</div>
+      </sc-if>
+    </div>
+  </section>
+
+  <section style="border-radius: 18px; padding: 16px; background: #141414; border: 1px solid #2A2A2A; display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #D5D9E0">Prova di velocità</h2>
+    <svg viewBox="0 0 220 124" width="100%" height="170" role="img" aria-label="Tachimetro della velocità">
+      <path d="M 30 112 A 80 80 0 0 1 190 112" fill="none" stroke="#2A2A2A" style="stroke-width: 12; stroke-linecap: round"></path>
+      <path class="gw" d="M 30 112 A 80 80 0 0 1 190 112" fill="none" stroke="#D4AF37" style="stroke-width: 12; stroke-linecap: round; stroke-dasharray: {{gDash}}"></path>
+      <text x="110" y="92" fill="#FFFFFF" text-anchor="middle" style="font-size: 34px; font-weight: 700">{{gV}}</text>
+      <text x="110" y="112" fill="#B8BEC9" text-anchor="middle" style="font-size: 11px">{{gU}}</text>
+    </svg>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{nums}}" as="n" hint-placeholder-count="3">
+        <div style="padding: 10px; border-radius: 12px; background: #1B1B1B; border: 1px solid #2A2A2A">
+          <div style="font-size: 11.5px; color: #B8BEC9">{{n.k}}</div>
+          <div style="font-size: 18px; font-weight: 700; color: {{n.c}}">{{n.v}}</div>
+          <div style="font-size: 11px; color: #B8BEC9; line-height: 14px">{{n.s}}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="font-size: 12.5px; color: #B8BEC9">Dispositivo di Marco: non collegato adesso (app chiusa o fuori rete), per questo non ha numeri.</div>
+    <button onClick="{{ runTest }}" style="min-height: 48px; border: 1px solid #D4AF37; border-radius: 12px; background: transparent; color: #D4AF37; font-size: 15px; font-weight: 700">{{testBtn}}</button>
+  </section>
+
+  <section style="border-radius: 18px; padding: 16px; background: #141414; border: 1px solid #2A2A2A; display: flex; flex-direction: column; gap: 4px">
+    <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #D5D9E0">Come viaggia ogni dato</h2>
+    <div style="font-size: 12.5px; color: #B8BEC9; margin-bottom: 4px">Dal vivo. Tocca una riga per le tappe.</div>
+    <sc-for list="{{moves}}" as="m" hint-placeholder-count="7">
+      <button class="in" onClick="{{ m.open }}" style="text-align: left; color: inherit; border: 0; border-top: 1px solid #222222; padding: 10px 0; background: transparent; display: flex; flex-direction: column; gap: 6px">
+        <span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 14px; font-weight: 600">{{m.name}}</span><span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: {{m.rc}}; border: 1px solid {{m.rc}}">{{m.road}}</span><span style="width: 62px; text-align: right; font-size: 14px; font-weight: 700; color: {{m.tc}}">{{m.total}}</span></span>
+        <span style="display: flex; gap: 2px; height: 4px"><sc-for list="{{m.stages}}" as="s" hint-placeholder-count="5"><span style="width: {{s.w}}; background: {{s.c}}; border-radius: 2px"></span></sc-for></span>
+        <sc-if value="{{m.isOpen}}" hint-placeholder-val="{{ false }}">
+          <span style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px">
+            <sc-for list="{{m.stages}}" as="s" hint-placeholder-count="5"><span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 12.5px; font-weight: 700; color: {{s.c}}">{{s.ms}}</b><span style="font-size: 10.5px; line-height: 13px; color: #B8BEC9">{{s.name}}</span></span></sc-for>
+          </span>
+          <span style="font-size: 12px; color: #B8BEC9">{{m.note}}</span>
+        </sc-if>
+      </button>
+    </sc-for>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2500}}'>
+class Component extends DCLogic {
+  state = { range: 1, pick: null, pl: null, tick: 0, open: null, test: -9 };
+  componentDidMount() { this.t = setInterval(() => this.setState((s) => ({ tick: s.tick + 1 })), 1000); }
+  componentWillUnmount() { clearInterval(this.t); }
+  rnd(i, s) { const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); }
+  wave(i, s) { return 0.5 + 0.5 * Math.sin(i / 2.6 + s) * Math.cos(i / 5.3 + s * 2) + 0.25 * (this.rnd(i, s) - 0.5); }
+  smooth(p) { let d = 'M' + p[0][0].toFixed(1) + ' ' + p[0][1].toFixed(1); for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], m = ((a[0] + b[0]) / 2).toFixed(1); d += ' C' + m + ' ' + a[1].toFixed(1) + ' ' + m + ' ' + b[1].toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1); } return d; }
+  kb(v) { return v >= 1000 ? [(v / 1000).toFixed(1).replace('.', ','), 'MB/s'] : [String(Math.round(v)), 'KB/s']; }
+  ms(v) { return (v < 10 ? v.toFixed(1).replace('.', ',') : String(Math.round(v))) + ' ms'; }
+  idx(e, n) { const r = e.currentTarget.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width) * (n - 1)))); }
+  renderVals() {
+    const { range, tick, pick, pl, open, test } = this.state;
+    const N = 30;
+    const R = [['30 s', 1, 30, 's'], ['5 min', 1.5, 300, 's'], ['1 h', 2.3, 60, 'min'], ['24 h', 3.1, 24, 'ore'], ['7 g', 3.8, 7, 'giorni']];
+    const T = [['Modifiche', '#D4AF37', 46, 1], ['Chat', '#7DB4F5', 22, 2], ['Foto', '#F472B6', 70, 3], ['Video', '#A78BFA', 40, 4]];
+    const sc = R[range][1]; const live = range < 2 ? tick : 0;
+    const rows = Array.from({ length: N }, (_, i) => T.map((t) => Math.max(2, t[2] * sc * this.wave(i + live, t[3] + range * 3))));
+    const tot = rows.map((r) => r.reduce((a, b) => a + b, 0));
+    const prev = rows.map((_, i) => T.reduce((a, t) => a + Math.max(2, t[2] * sc * 0.85 * this.wave(i + live + 40, t[3] + range * 3)), 0));
+    const top = Math.max(...tot, ...prev) * 1.1;
+    const x = (i) => (i * 340) / (N - 1); const y = (v) => 150 - (v / top) * 122;
+    const line = this.smooth(tot.map((v, i) => [x(i), y(v)]));
+    const ago = (i) => { const f = (N - 1 - i) / (N - 1); return i === N - 1 ? 'adesso' : Math.max(1, Math.round(f * R[range][2])) + ' ' + R[range][3] + ' fa'; };
+    const p = pick; const shown = p === null ? N - 1 : p; const hv = this.kb(tot[shown]);
+    const diff = Math.round(((tot[shown] - prev[shown]) / prev[shown]) * 100);
+    const load = Array.from({ length: N }, (_, i) => Math.max(4, Math.min(98, 20 + 62 * this.wave(i + tick, 31))));
+    const ly = (v) => 116 - (v / 100) * 110;
+    const ls = pl === null ? N - 1 : pl; const lv = load[ls];
+    const word = (v) => (v < 40 ? 'leggero' : v < 75 ? 'medio' : 'collo di bottiglia'); const col = (v) => (v < 40 ? '#34D399' : v < 75 ? '#F5B544' : '#F87171');
+    const prog = Math.min(1, (tick - test) / 3); const testing = tick - test < 3;
+    const K = [['Prodotto nuovo', 1123, 0], ['Modifica di una scheda', 612, 0], ['Messaggio', 321, 1], ['Spostamento', 647, 0], ['Vendita', 658, 0], ['Foto, 12 pezzi', 540000, 2], ['Posizione nuova', 288, 0], ['Riga di Cronologia', 410, 0], ['Recupero, 40 schede', 38000, 3], ['Ingresso nel team', 96000, 3]];
+    const first = Math.floor(tick / 2);
+    const moves = Array.from({ length: 7 }, (_, n) => {
+      const id = first - n; const k = K[((id % K.length) + K.length) % K.length]; const far = this.rnd(id, 4) > 0.8 && k[2] < 2;
+      const st = [['dal tocco alla partenza', 2 + 9 * this.rnd(id, 1)], ['in coda', 1 + 6 * this.rnd(id, 2)], ['in viaggio (circa)', (far ? 110 : 4) + (far ? 90 : 9) * this.rnd(id, 3) + (k[1] > 30000 ? k[1] / 900 : 0)], ['scritto dal collega', 3 + 8 * this.rnd(id, 5)], ['a schermo da lui', 8 + 12 * this.rnd(id, 6)]];
+      const sum = st.reduce((a, s) => a + s[1], 0); const SC = ['#9CA3AF', '#F5B544', far ? '#7DB4F5' : '#D4AF37', '#34D399', '#A78BFA'];
+      return { name: k[0], road: far ? 'Remoto' : 'Locale', rc: far ? '#7DB4F5' : '#D4AF37', total: this.ms(sum), tc: sum < (k[1] > 30000 ? 1500 : far ? 500 : 80) ? '#34D399' : '#F5B544', isOpen: open === id, open: () => this.setState({ open: open === id ? null : id }),
+        stages: st.map((s, q) => ({ name: s[0], ms: this.ms(s[1]), w: Math.max(3, (s[1] / sum) * 100) + '%', c: SC[q] })), note: 'A dispositivo di Anna · ' + k[1].toLocaleString('it-IT') + ' byte · normale sotto ' + (k[1] > 30000 ? '1.500' : far ? '500' : '80') + ' ms' };
+    });
+    return {
+      ranges: R.map((r, i) => ({ label: r[0], fg: i === range ? '#FFFFFF' : '#B8BEC9', ul: i === range ? '#D4AF37' : 'transparent', pick: () => this.setState({ range: i, pick: null }) })),
+      headV: hv[0], headU: hv[1], headWhen: ago(shown),
+      cmpText: (diff >= 0 ? '+' : '−') + Math.abs(diff) + ' % rispetto al periodo prima (linea tratteggiata)', cmpC: '#B8BEC9',
+      lineD: line, fillD: line + ' L340 150 L0 150 Z', prevD: this.smooth(prev.map((v, i) => [x(i), y(v)])),
+      scrub: (e) => { const i = this.idx(e, N); if (i !== this.state.pick) this.setState({ pick: i }); },
+      hasPick: p !== null, px: x(shown), py: y(tot[shown]), pillL: Math.max(14, Math.min(86, (x(shown) / 340) * 100)) + '%', pillT: hv[0] + ' ' + hv[1] + ' · ' + ago(shown),
+      x0: R[range][2] + ' ' + R[range][3] + ' fa',
+      types: T.map((t, j) => { const mx = Math.max(...rows.map((r) => r[j])); const v = this.kb(rows[shown][j]); return { name: t[0], c: t[1], v: v[0] + ' ' + v[1], d: this.smooth(rows.map((r, i) => [(i * 120) / (N - 1), 23 - (r[j] / mx) * 20])) }; }),
+      loadV: Math.round(lv) + ' %', loadC: col(lv), loadWord: word(lv), loadWait: this.ms(lv * 1.4), loadL: lv + '%',
+      loadD: this.smooth(load.map((v, i) => [x(i), ly(v)])),
+      scrubL: (e) => { const i = this.idx(e, N); if (i !== this.state.pl) this.setState({ pl: i }); },
+      hasL: pl !== null, lx: x(ls), ly: ly(lv), lPillL: Math.max(18, Math.min(82, (x(ls) / 340) * 100)) + '%', lPillT: Math.round(lv) + ' % · ' + word(lv) + ' · ' + (ls === N - 1 ? 'adesso' : (N - 1 - ls) * 2 + ' s fa'),
+      gDash: (testing ? prog : 1) * 0.72 * 251.3 + ' 251.3', gV: testing ? String(Math.round(84 * prog)) : '84', gU: testing ? 'misuro il Download…' : 'Mbit/s in Download · Upload 61',
+      nums: [['Modem', '2,8 ms', 'veloce sotto 20 ms', '#34D399'], ['Cloud', '142 ms', 'di riserva, sotto 300 ms', '#34D399'], ['Anna', '9,1 ms', 'Locale, sotto 20 ms', '#34D399']].map((n) => ({ k: 'Ping · ' + n[0], v: testing ? '…' : n[1], s: n[2], c: n[3] })),
+      testBtn: testing ? 'Prova in corso…' : 'Prova adesso', runTest: () => this.setState({ test: this.state.tick }),
+      moves,
+    };
+  }
+}
+</script>
+</body>
+</html>

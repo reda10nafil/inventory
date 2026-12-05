@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Variante 19, colonne, corsie e tappe</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0A}
+button{font-family:inherit;cursor:pointer}
+.sc{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.gh{transition:height .5s ease,opacity .2s ease}
+.gw{transition:stroke-dasharray .8s ease,width .6s ease}
+@keyframes run{from{left:-6%}to{left:104%}}
+.bd{position:absolute;top:50%;width:14px;height:8px;margin-top:-4px;border-radius:4px;animation:run linear infinite}
+@keyframes up{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.in{animation:up .4s ease both}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2500px; box-sizing: border-box; padding: 20px 14px; display: flex; flex-direction: column; gap: 12px; font-family: Inter, system-ui, sans-serif; color: #FFFFFF; background: linear-gradient(180deg, #121008 0%, #0A0A0A 22%)">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 6px">
+    <h1 style="margin: 0; font-size: 24px; font-weight: 700">Rete del team</h1>
+    <span style="font-size: 12px; color: #B8BEC9">dati di esempio</span>
+  </div>
+
+  <section style="border-radius: 22px; padding: 16px; background: #151515; border: 1px solid #2A2A2A; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600">Traffico</h2>
+      <span style="font-size: 13px; color: #B8BEC9">{{when}}</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{heads}}" as="h" hint-placeholder-count="4">
+        <div style="padding: 8px; border-radius: 12px; background: #1C1C1C; border-top: 3px solid {{h.c}}">
+          <div style="font-size: 11px; color: #B8BEC9">{{h.name}}</div>
+          <div style="font-size: 17px; font-weight: 700">{{h.v}}</div>
+          <div style="font-size: 10.5px; color: #B8BEC9">{{h.u}}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div class="sc" onPointerDown="{{ scrub }}" onPointerMove="{{ scrub }}" style="height: 170px; display: flex; align-items: flex-end; gap: 3px; padding-top: 6px; border-bottom: 1px solid #2A2A2A">
+      <sc-for list="{{cols}}" as="c" hint-placeholder-count="24">
+        <div class="gh" style="flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; opacity: {{c.o}}">
+          <sc-for list="{{c.parts}}" as="p" hint-placeholder-count="4">
+            <div class="gh" style="height: {{p.h}}; background: {{p.c}}; border-radius: 3px"></div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 11px; color: #B8BEC9"><span>{{x0}}</span><span>striscia il dito sulle colonne</span><span>adesso</span></div>
+    <div style="display: flex; gap: 6px; flex-wrap: wrap">
+      <sc-for list="{{ranges}}" as="r" hint-placeholder-count="5">
+        <button onClick="{{ r.pick }}" style="min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid {{r.bd}}; background: {{r.bg}}; color: {{r.fg}}; font-size: 13px; font-weight: 600">{{r.label}}</button>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="border-radius: 22px; padding: 16px; background: #151515; border: 1px solid #2A2A2A; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600">Le corsie, adesso</h2>
+      <span style="font-size: 12px; font-weight: 600; color: #34D399; border: 1px solid #34D399; padding: 3px 9px; border-radius: 999px">98 % in locale</span>
+    </div>
+    <sc-for list="{{lanes}}" as="l" hint-placeholder-count="4">
+      <div style="display: flex; flex-direction: column; gap: 5px">
+        <div style="display: flex; justify-content: space-between; font-size: 13px"><span>{{l.name}}</span><span><b style="font-weight: 700; color: {{l.tc}}">{{l.ms}}</b> <span style="color: #B8BEC9">in coda · normale sotto {{l.lim}}</span></span></div>
+        <div style="position: relative; height: 22px; border-radius: 11px; background: #1F1F1F; overflow: hidden">
+          <sc-for list="{{l.beads}}" as="b" hint-placeholder-count="4">
+            <span class="bd" style="background: {{l.c}}; animation-duration: {{l.dur}}; animation-delay: {{b.del}}; width: {{l.bw}}"></span>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+    <div style="font-size: 12.5px; color: #B8BEC9">Ogni trattino è una busta vera che parte. Passa prima la corsia più in alto. Dal cloud oggi sono passati {{cloudMsgs}} messaggi, di riserva.</div>
+  </section>
+
+  <section style="border-radius: 22px; padding: 16px; background: #151515; border: 1px solid #2A2A2A; display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-size: 17px; font-weight: 600">Prova di velocità</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{rings}}" as="r" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center">
+          <svg viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="{{r.k}}"><circle cx="48" cy="48" r="40" fill="none" stroke="#242424" style="stroke-width: 8"></circle><circle class="gw" cx="48" cy="48" r="40" fill="none" stroke="{{r.c}}" transform="rotate(-90 48 48)" style="stroke-width: 8; stroke-linecap: round; stroke-dasharray: {{r.dash}}"></circle><text x="48" y="48" fill="#FFFFFF" text-anchor="middle" style="font-size: 19px; font-weight: 700">{{r.v}}</text><text x="48" y="63" fill="#B8BEC9" text-anchor="middle" style="font-size: 10px">ms di ping</text></svg>
+          <div style="font-size: 13px; font-weight: 600">{{r.k}}</div>
+          <div style="font-size: 11px; line-height: 14px; color: #B8BEC9">{{r.s}}</div>
+        </div>
+      </sc-for>
+    </div>
+    <sc-for list="{{flows}}" as="f" hint-placeholder-count="3">
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 150px">{{f.k}}</span><div style="flex: 1; height: 8px; border-radius: 4px; background: #242424; overflow: hidden"><div class="gw" style="height: 8px; border-radius: 4px; width: {{f.w}}; background: {{f.c}}"></div></div><b style="width: 74px; text-align: right; font-weight: 700">{{f.v}}</b></div>
+    </sc-for>
+    <div style="font-size: 12.5px; color: #B8BEC9">Dispositivo di Marco: non collegato adesso (app chiusa o fuori rete), per questo non ha numeri.</div>
+    <button onClick="{{ runTest }}" style="min-height: 48px; border: 0; border-radius: 24px; background: #D4AF37; color: #0A0A0A; font-size: 15px; font-weight: 700">{{testBtn}}</button>
+  </section>
+
+  <section style="border-radius: 22px; padding: 16px; background: #151515; border: 1px solid #2A2A2A; display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0; font-size: 17px; font-weight: 600">Come viaggia ogni dato</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: #D5D9E0">
+      <sc-for list="{{key}}" as="k" hint-placeholder-count="5"><span style="display: inline-flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 2px; background: {{k.c}}"></span>{{k.name}}</span></sc-for>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: #B8BEC9; border-bottom: 1px solid #2A2A2A; padding-bottom: 4px"><span>0 ms</span><span>50</span><span>100</span><span>150</span><span>200 ms</span></div>
+    <sc-for list="{{moves}}" as="m" hint-placeholder-count="7">
+      <button class="in" onClick="{{ m.open }}" style="text-align: left; color: inherit; border: 0; padding: 4px 0 6px; background: transparent; display: flex; flex-direction: column; gap: 5px">
+        <span style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; font-size: 13.5px; font-weight: 600">{{m.name}}</span><span style="font-size: 11.5px; color: {{m.rc}}">{{m.road}}</span><span style="font-size: 13.5px; font-weight: 700; color: {{m.tc}}">{{m.total}}</span></span>
+        <span style="position: relative; display: block; height: 14px; border-radius: 4px; background: #1F1F1F; overflow: hidden">
+          <sc-for list="{{m.stages}}" as="s" hint-placeholder-count="5"><span style="position: absolute; top: 0; height: 14px; left: {{s.l}}; width: {{s.w}}; background: {{s.c}}; border-radius: 3px"></span></sc-for>
+        </span>
+        <sc-if value="{{m.isOpen}}" hint-placeholder-val="{{ false }}">
+          <span style="display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; border-radius: 10px; background: #1C1C1C">
+            <sc-for list="{{m.stages}}" as="s" hint-placeholder-count="5"><span style="display: flex; gap: 8px; font-size: 12px"><span style="width: 9px; height: 9px; margin-top: 4px; border-radius: 2px; background: {{s.c}}"></span><span style="flex: 1; color: #D5D9E0">{{s.name}}</span><span style="color: #B8BEC9">da {{s.from}}</span><b style="width: 56px; text-align: right; font-weight: 700">{{s.ms}}</b></span></sc-for>
+            <span style="font-size: 12px; color: #B8BEC9">{{m.note}}</span>
+          </span>
+        </sc-if>
+      </button>
+    </sc-for>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2500}}'>
+class Component extends DCLogic {
+  state = { range: 1, pick: null, tick: 0, open: null, test: -9 };
+  componentDidMount() { this.t = setInterval(() => this.setState((s) => ({ tick: s.tick + 1 })), 1000); }
+  componentWillUnmount() { clearInterval(this.t); }
+  rnd(i, s) { const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); }
+  wave(i, s) { return 0.5 + 0.5 * Math.sin(i / 2.6 + s) * Math.cos(i / 5.3 + s * 2) + 0.25 * (this.rnd(i, s) - 0.5); }
+  kb(v) { return v >= 1000 ? [(v / 1000).toFixed(1).replace('.', ','), 'MB/s'] : [String(Math.round(v)), 'KB/s']; }
+  ms(v) { return (v < 10 ? v.toFixed(1).replace('.', ',') : String(Math.round(v))) + ' ms'; }
+  renderVals() {
+    const { range, tick, pick, open, test } = this.state;
+    const N = 24;
+    const R = [['30 s', 1, 30, 's'], ['5 min', 1.5, 300, 's'], ['1 h', 2.3, 60, 'min'], ['24 h', 3.1, 24, 'ore'], ['7 giorni', 3.8, 7, 'giorni']];
+    const T = [['Modifiche', '#D4AF37', 46, 1], ['Chat', '#7DB4F5', 22, 2], ['Foto', '#F472B6', 70, 3], ['Video', '#A78BFA', 40, 4]];
+    const sc = R[range][1]; const live = range < 2 ? tick : 0;
+    const rows = Array.from({ length: N }, (_, i) => T.map((t) => Math.max(2, t[2] * sc * this.wave(i + live, t[3] + range * 3))));
+    const top = Math.max(...rows.map((r) => r.reduce((a, b) => a + b, 0)));
+    const shown = pick === null ? N - 1 : pick;
+    const ago = (i) => { const f = (N - 1 - i) / (N - 1); return i === N - 1 ? 'adesso' : Math.max(1, Math.round(f * R[range][2])) + ' ' + R[range][3] + ' fa'; };
+    const lanes = [['Modifiche e Cronologia', 4 + 14 * this.wave(tick, 9), 50, '#D4AF37', '1.6s', 4, '14px'], ['Chat', 3 + 10 * this.wave(tick, 5), 300, '#7DB4F5', '2.4s', 2, '14px'], ['Recupero', 40 + 300 * this.wave(tick, 7), 2000, '#34D399', '3.4s', 2, '22px'], ['Foto e video', 200 + 900 * this.wave(tick, 2), 2000, '#F472B6', '4.6s', 5, '30px']];
+    const prog = Math.min(1, (tick - test) / 3); const testing = tick - test < 3;
+    const K = [['Prodotto nuovo', 1123, 0], ['Modifica di una scheda', 612, 0], ['Messaggio', 321, 1], ['Spostamento', 647, 0], ['Vendita', 658, 0], ['Foto, 12 pezzi', 540000, 2], ['Posizione nuova', 288, 0], ['Riga di Cronologia', 410, 0], ['Recupero, 40 schede', 38000, 3], ['Ingresso nel team', 96000, 3]];
+    const SN = ['Dal tocco alla partenza', 'In coda', 'In viaggio (circa)', 'Scritto dal collega', 'A schermo da lui'];
+    const first = Math.floor(tick / 2);
+    const moves = Array.from({ length: 7 }, (_, n) => {
+      const id = first - n; const k = K[((id % K.length) + K.length) % K.length]; const far = this.rnd(id, 4) > 0.8 && k[2] < 2;
+      const d = [2 + 9 * this.rnd(id, 1), 1 + 6 * this.rnd(id, 2), (far ? 110 : 4) + (far ? 90 : 9) * this.rnd(id, 3) + (k[1] > 30000 ? k[1] / 900 : 0), 3 + 8 * this.rnd(id, 5), 8 + 12 * this.rnd(id, 6)];
+      const sum = d.reduce((a, b) => a + b, 0); const SC = ['#9CA3AF', '#F5B544', far ? '#7DB4F5' : '#D4AF37', '#34D399', '#A78BFA'];
+      let at = 0;
+      const stages = d.map((v, q) => { const s = { name: SN[q], ms: this.ms(v), from: Math.round(at) + ' ms', l: Math.min(100, (at / 200) * 100) + '%', w: Math.max(1.5, (v / 200) * 100) + '%', c: SC[q] }; at += v; return s; });
+      return { name: k[0], road: far ? 'Remoto' : 'Locale', rc: far ? '#7DB4F5' : '#D4AF37', total: this.ms(sum), tc: sum < (k[1] > 30000 ? 1500 : far ? 500 : 80) ? '#34D399' : '#F5B544', isOpen: open === id, open: () => this.setState({ open: open === id ? null : id }), stages,
+        note: 'A dispositivo di Anna · ' + k[1].toLocaleString('it-IT') + ' byte' + (sum > 200 ? ' · più lungo della scala: ' + this.ms(sum) + ' in tutto' : '') };
+    });
+    return {
+      when: ago(shown),
+      heads: T.map((t, j) => { const v = this.kb(rows[shown][j]); return { name: t[0], c: t[1], v: v[0], u: v[1] }; }),
+      cols: rows.map((r, i) => ({ o: pick === null || pick === i ? 1 : 0.35, parts: r.map((v, j) => ({ h: Math.max(2, (v / top) * 150) + 'px', c: T[j][1] })) })),
+      scrub: (e) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.max(0, Math.min(N - 1, Math.floor(((e.clientX - r.left) / r.width) * N))); if (i !== this.state.pick) this.setState({ pick: i }); },
+      x0: R[range][2] + ' ' + R[range][3] + ' fa',
+      ranges: R.map((r, i) => ({ label: r[0], fg: i === range ? '#0A0A0A' : '#D5D9E0', bg: i === range ? '#D4AF37' : 'transparent', bd: i === range ? '#D4AF37' : '#3A3A3A', pick: () => this.setState({ range: i, pick: null }) })),
+      lanes: lanes.map((l) => ({ name: l[0], ms: this.ms(l[1]), lim: this.ms(l[2]), tc: l[1] > l[2] * 0.8 ? '#F5B544' : '#FFFFFF', c: l[3], dur: l[4], bw: l[6], beads: Array.from({ length: l[5] }, (_, q) => ({ del: '-' + ((q * parseFloat(l[4])) / l[5]).toFixed(2) + 's' })) })),
+      cloudMsgs: 41 + Math.floor(tick / 20),
+      rings: [['Modem', 2.8, 20, '#D4AF37', 'veloce sotto 20 ms'], ['Cloud', 142, 300, '#7DB4F5', 'di riserva, veloce sotto 300 ms'], ['Dispositivo di Anna', 9.1, 20, '#F472B6', 'Locale, veloce sotto 20 ms']].map((r) => ({ k: r[0], c: r[3], s: r[4], v: testing ? '…' : (r[1] < 10 ? r[1].toFixed(1).replace('.', ',') : String(r[1])), dash: (testing ? prog : 1) * (1 - Math.min(0.9, r[1] / r[2] / 1.4)) * 251.3 + ' 251.3' })),
+      flows: [['Download da Anna', 84, '#D4AF37'], ['Upload verso Anna', 61, '#7DB4F5'], ['Collegamento col modem', 866, '#34D399']].map((f) => ({ k: f[0], c: f[2], v: testing ? '…' : f[1] + ' Mbit/s', w: (testing ? prog : 1) * Math.min(100, (Math.log10(f[1]) / 3) * 100) + '%' })),
+      testBtn: testing ? 'Prova in corso…' : 'Prova adesso', runTest: () => this.setState({ test: this.state.tick }),
+      key: SN.map((n, q) => ({ name: n, c: ['#9CA3AF', '#F5B544', '#D4AF37', '#34D399', '#A78BFA'][q] })),
+      moves,
+    };
+  }
+}
+</script>
+</body>
+</html>

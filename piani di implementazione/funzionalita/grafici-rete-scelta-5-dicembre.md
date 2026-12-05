@@ -1,0 +1,73 @@
+# Grafici della rete: la scelta dell'utente (5 dicembre 2026)
+
+Risposta dell'utente alle varianti 17, 18 e 19 della tela «Rete del team: grafici nuovi»
+(https://claude.ai/artifact/CocDVRzYUsuQFrBkbp1cEP, slug `5f9670df-6d1e-41de-90f3-468b2c5662e4`).
+I file delle tre varianti sono salvati in [`grafici-rete-template/`](grafici-rete-template/): `Main.dc.html` è la 17,
+`V18.dc.html` la 18, `V19.dc.html` la 19, `canvas.json` la disposizione.
+
+## Giudizio
+
+Lo stile è quello giusto («era proprio quello a cui miravo»): vetro scuro, aree morbide, come nel video. Mancano
+**i filtri, le informazioni e tutte le altre schermate**: le varianti ridisegnavano solo quattro pezzi, mentre sui
+dispositivi i grafici sono molti di più. Prima del codice serve una tavola completa (variante 20), da far approvare.
+
+## Che cosa prendere da ogni variante
+
+| Pezzo | Da dove | Note dell'utente |
+|---|---|---|
+| Stile di tutto | 17 (vetro) | base di ogni scheda |
+| Traffico per tipo di dato | 17 | aree impilate, periodi, etichette col valore |
+| Carico di rete | 18, seconda scheda («Carico di rete»), portata nello stile della 17 | nelle altre non c'è e lo vuole |
+| Corsie di adesso | 19 | con le modifiche qui sotto |
+| «Come viaggia ogni dato» | 19, ultima scheda | perché mostra locale, remoto e tanti dati |
+| Prova di velocità | un misto delle tre (riquadri della 17, tachimetro della 18, anelli e barre della 19) | l'utente ha detto anche «stress test»: nell'app non esiste una prova di carico, letto come la stessa prova di velocità; da confermare |
+
+## Che cosa manca e va aggiunto
+
+**Corsie**
+- quanti pacchetti ci sono in ogni corsia e **verso chi** vanno;
+- le corsie **in attesa** (la coda), che in nessuna delle tre si vedono;
+- toccare un pacchetto in viaggio per vedere **che cos'è** e i suoi dati (tipo, grandezza, collega, strada, tempi);
+- **dal vivo oppure rivisto**: come una videocamera che ha ripreso le corsie, si sceglie una data e un'ora (oggi, una
+  settimana fa, due, tre… fino a un anno) e si rivede che cosa è passato.
+
+**«Come viaggia ogni dato»**
+- partire da come funziona l'app: dove si vede la creazione di un prodotto fatta dalla schermata «Aggiungi», con le
+  foto e tutto; dove passa ogni suo pezzo (riga del prodotto, riga di Cronologia, foto, video);
+- tutti i tipi di dato dell'elenco in [`rete-dati-reali.md`](rete-dati-reali.md), non un campione.
+
+**Filtri e orari** su tutti i grafici: periodo, data e ora, tipo di dato, collega, strada.
+
+**Tutte le schermate, non quattro pezzi.** Da ridisegnare nello stile scelto ogni scheda che oggi c'è:
+- «Rete del team» (`TeamNetworkScreen.tsx`, `TrafficCards.tsx`, `NetLoadChart.tsx`, `NetTrafficCharts.tsx`,
+  `PeakChart.tsx`, `TeamDataCard.tsx`): stato, colleghi, corsie, carico, traffico (grafici 1, 4 e 5), picchi, «Cosa è
+  passato», numeri per chi vuole capire di più;
+- «Prova di velocità» (`SpeedTestScreen.tsx`): tachimetro e riquadri, le due strade a confronto, velocità secondo per
+  secondo, **«Dove passa la prova»**, ping pacchetto per pacchetto, potenza del modem, dispositivi sulla rete locale,
+  colleghi, prove di prima, consigli;
+- «Come viaggia ogni dato» (`TravelScreen.tsx`).
+
+**«Dove passa la prova»** (schermata mandata dall'utente: Tu, Modem, Mario, Cloud, Computer): rifarla meglio, in modo che
+regga altri dispositivi quando si aggiungono, e che dica chi è collegato, chi è online e da dove (locale o remoto).
+
+**Spiegazioni**: per chi non sa leggere un grafico, ogni scheda ha due righe che dicono che cos'è, come si legge e a che
+cosa serve.
+
+**Tema**: l'utente usa il tema chiaro (la schermata che ha mandato è chiara); le varianti sono scure. La tavola
+completa va disegnata nei due temi.
+
+## Domande ancora aperte
+
+1. **Rivedere fino a un anno**: tenere ogni pacchetto per un anno occupa molto spazio sul dispositivo. Proposta da far
+   decidere: ogni pacchetto con i suoi dati per gli ultimi 7 giorni; oltre, un riassunto per minuto (quanti, di che
+   tipo, verso chi, quanto hanno aspettato) fino a un anno. Oggi l'app tiene solo i picchi per ora, giorno e mese
+   (`NetHistoryRecorder`): quello che è passato prima di questa modifica non si può rivedere.
+2. **«Stress test»**: è la prova di velocità o una prova di carico nuova (tanti pacchetti insieme per vedere quando la
+   rete cede)?
+3. **Nomi delle due strade**: oggi «Rete locale» e «Cloud»; l'utente ha chiesto «Locale (stessa rete Wi-Fi)» e
+   «Remoto (via internet)». La nota della sessione sull'architettura offline-first non è arrivata (sessione fermata).
+
+## Dove salvare i template
+
+Richiesta dell'utente: a lavoro finito i template vanno salvati. Stanno in `grafici-rete-template/` in questo
+documento (sorgenti della tela) e sulla tela in Claude Design; la variante 20 va aggiunta nello stesso posto.
