@@ -1,8 +1,44 @@
 @num 20
 @title Rete del team
 @file V20
-@h 3120
+@h 3800
 ---body---
+  <section style="%%card%%; gap: 10px">
+    <div>
+      <h2 style="%%h2%%">Chi è collegato</h2>
+      <div style="font-size: 13px; color: %%mu%%">{{onCount}} colleghi collegati · tocca un punto</div>
+    </div>
+    <div style="display: flex; gap: 6px; flex-wrap: wrap">
+      <sc-for list="{{stateCount}}" as="c" hint-placeholder-count="3">
+        <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 4px 9px; border-radius: 999px; background: %%insBg%%; border: 1px solid %%insBd%%"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{c.c}}"></span>{{c.n}}</span>
+      </sc-for>
+    </div>
+    <svg viewBox="0 0 340 {{mapH}}" width="100%" height="{{mapH}}" role="img" aria-label="Mappa dei dispositivi del team: rete locale, cloud e chi non è collegato">
+      <sc-for list="{{mapEdges}}" as="e" hint-placeholder-count="8">
+        <line x1="{{e.x1}}" y1="{{e.y1}}" x2="{{e.x2}}" y2="{{e.y2}}" stroke="{{e.c}}" opacity="{{e.o}}" style="stroke-width: {{e.w}}; stroke-dasharray: {{e.dash}}; stroke-linecap: round"></line>
+      </sc-for>
+      <sc-for list="{{mapTags}}" as="g" hint-placeholder-count="3">
+        <text x="{{g.x}}" y="{{g.y}}" fill="{{g.c}}" text-anchor="{{g.a}}" style="font-size: 10px">{{g.t}}</text>
+      </sc-for>
+      <sc-for list="{{mapNodes}}" as="n" hint-placeholder-count="10">
+        <circle cx="{{n.x}}" cy="{{n.y}}" r="{{n.r}}" fill="%%bg%%" stroke="{{n.ring}}" style="stroke-width: {{n.sw}}"></circle>
+        <circle cx="{{n.x}}" cy="{{n.y}}" r="{{n.r}}" fill="%%insBg%%"></circle>
+        <text x="{{n.x}}" y="{{n.ty}}" fill="%%tx%%" text-anchor="middle" style="font-size: {{n.fs}}; font-weight: 700">{{n.i}}</text>
+        <circle cx="{{n.dx}}" cy="{{n.dy}}" r="4" fill="{{n.dot}}" stroke="%%bg%%" style="stroke-width: 1.5"></circle>
+        <text x="{{n.x}}" y="{{n.ly}}" fill="%%sub%%" text-anchor="middle" style="font-size: 9.5px">{{n.name}}</text>
+        <text x="{{n.x}}" y="{{n.vy}}" fill="{{n.vc}}" text-anchor="middle" style="font-size: 9.5px; font-weight: 600">{{n.v}}</text>
+        <circle cx="{{n.x}}" cy="{{n.y}}" r="{{n.hit}}" fill="transparent" onClick="{{ n.pick }}" style="cursor: pointer"></circle>
+      </sc-for>
+    </svg>
+    <div style="font-size: 12px; color: %%mu%%">La linea più spessa è il collegamento Wi-Fi più veloce; sotto il nome c'è il ping. Normale: rete locale 20-40 ms, cloud 200-350 ms.</div>
+    <div style="%%inset%%; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 15px; font-weight: 700">{{nd.title}}</div>
+      <sc-if value="{{nd.hasSub}}" hint-placeholder-val="{{ true }}"><div style="font-size: 12.5px; color: %%mu%%; line-height: 18px">{{nd.sub}}</div></sc-if>
+      <sc-for list="{{nd.rows}}" as="r" hint-placeholder-count="5">
+        <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px"><span style="color: %%sub%%">{{r.k}}</span><span style="text-align: right; font-weight: 600">{{r.v}}</span></div>
+      </sc-for>
+    </div>
+  </section>
   <section style="%%card%%">
     <div style="display: flex; justify-content: space-between; align-items: flex-start">
       <div>
@@ -66,22 +102,13 @@
   <section style="%%card%%">
     <div>
       <h2 style="%%h2%%">Proprio ora</h2>
-      <div style="font-size: 13px; color: %%mu%%">Quanto aspetta ogni corsia prima di partire, negli ultimi 10 minuti</div>
+      <div style="font-size: 13px; color: %%mu%%">Le modifiche dell'ultimo minuto e il cloud</div>
     </div>
     <div style="display: flex; align-items: center; gap: 14px">
-      <span style="font-size: 52px; font-weight: 700; letter-spacing: -1px; line-height: 1">2</span>
-      <span style="font-size: 13px; color: %%sub%%; line-height: 18px">su 3 colleghi<br>collegati</span>
-      <div style="margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
-        <svg viewBox="0 0 120 40" width="120" height="40" role="img" aria-label="Modifiche al secondo nell'ultimo minuto"><path class="mv" d="{{sparkFill}}" fill="%%accBg%%"></path><path class="mv" d="{{spark}}" fill="none" stroke="%%acc%%" style="stroke-width: 1.8"></path></svg>
-        <span style="font-size: 11px; color: %%mu%%; white-space: nowrap">{{perMin}} modifiche nell'ultimo minuto</span>
-      </div>
+      <span style="font-size: 52px; font-weight: 700; letter-spacing: -1px; line-height: 1">{{perMin}}</span>
+      <span style="font-size: 13px; color: %%sub%%; line-height: 18px">modifiche<br>nell'ultimo minuto</span>
+      <svg viewBox="0 0 120 40" width="120" height="40" style="margin-left: auto; flex: none" role="img" aria-label="Modifiche al secondo nell'ultimo minuto"><path class="mv" d="{{sparkFill}}" fill="%%accBg%%"></path><path class="mv" d="{{spark}}" fill="none" stroke="%%acc%%" style="stroke-width: 1.8"></path></svg>
     </div>
-    <sc-for list="{{lanes}}" as="l" hint-placeholder-count="4">
-      <div style="display: flex; flex-direction: column; gap: 5px">
-        <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>{{l.name}}</span><span style="flex: none; white-space: nowrap"><b style="font-weight: 600">{{l.ms}}</b> <span style="color: %%mu%%">· {{l.lim}}</span></span></div>
-        <div style="height: 8px; border-radius: 4px; background: %%track%%; overflow: hidden"><div class="gw" style="height: 8px; border-radius: 4px; width: {{l.w}}; background: {{l.c}}"></div></div>
-      </div>
-    </sc-for>
     <div style="display: flex; align-items: center; gap: 14px; padding-top: 6px; border-top: 1px solid %%line%%">
       <svg viewBox="0 0 64 64" width="64" height="64" style="flex: none" role="img" aria-label="Uso del cloud da questo dispositivo"><circle cx="32" cy="32" r="26" fill="none" stroke="%%track%%" style="stroke-width: 7"></circle><circle class="gw" cx="32" cy="32" r="26" fill="none" stroke="%%cChat%%" transform="rotate(-90 32 32)" style="stroke-width: 7; stroke-linecap: round; stroke-dasharray: {{ringDash}}"></circle><text x="32" y="36" fill="%%tx%%" text-anchor="middle" style="font-size: 13px; font-weight: 700">{{netRate}}</text></svg>
       <div style="font-size: 13px; line-height: 19px"><b style="font-weight: 600">pacchetti al secondo: la quota di questo dispositivo sul cloud</b><br><span style="color: %%mu%%">Il cloud regge 100 messaggi al secondo per tutto il team e il margine si divide tra chi lo usa adesso; oltre, le modifiche aspettano in coda, non si perdono.</span></div>
@@ -153,6 +180,7 @@
     <sc-for list="{{beadLanes}}" as="l" hint-placeholder-count="5">
       <div style="display: flex; flex-direction: column; gap: 5px">
         <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>{{l.name}}</span><span style="flex: none; white-space: nowrap"><b style="font-weight: 700; color: {{l.tc}}">{{l.word}}</b> <span style="color: %%mu%%">· attesa {{l.ms}}</span></span></div>
+        <div style="font-size: 11.5px; color: %%mu%%; margin-top: -3px">{{l.lim}}</div>
         <div style="position: relative; height: 22px; border-radius: 11px; background: %%track%%; overflow: hidden">
           <sc-for list="{{l.beads}}" as="b" hint-placeholder-count="4">
             <span class="bd" style="background: {{l.c}}; animation-duration: {{l.dur}}; animation-delay: {{b.del}}; width: {{l.bw}}"></span>
@@ -160,7 +188,7 @@
         </div>
       </div>
     </sc-for>
-    <div style="font-size: 12.5px; color: %%mu%%">Ogni trattino è una busta in coda su quella corsia. Passa prima la corsia più in alto; la chat passa davanti dopo 300 ms di attesa, il recupero dopo 2 s.</div>
+    <div style="font-size: 12.5px; color: %%mu%%">Ogni trattino è una busta in coda su quella corsia. Passa prima la corsia più in alto; l'attesa è a metà degli ultimi 10 minuti.</div>
   </section>
   <section style="%%card%%; gap: 8px">
     <div>
@@ -190,10 +218,10 @@
 ---js---
   // Ogni numero qui sotto ha la sua fonte nel codice dell'app: vedi «Variante 20: da dove viene ogni dato» in
   // grafici-rete-scelta-5-dicembre.md. I valori sono simulati, le grandezze, i nomi e le soglie sono quelli veri.
-  state = { range: 1, pick: null, pl: null, tick: 0, test: -9, open: null };
+  state = { range: 1, pick: null, pl: null, tick: 0, test: -9, open: null, node: 'modem' };
   spark(seed, w, h) { const t = this.state.tick; const p = Array.from({ length: 12 }, (_, i) => [i * (w / 11), h - 3 - this.wave(i + t, seed) * (h - 8)]); const line = this.smooth(p); return { line, fill: line + ' L' + w + ' ' + h + ' L0 ' + h + ' Z' }; }
   vals() {
-    const { range, tick, pick, pl, test, open } = this.state;
+    const { range, tick, pick, pl, test, open, node } = this.state;
     // Come viaggia ogni dato: `metrics.arrivals` (Arrival: sender, net, wait, open, apply, screen, peer, via, n).
     const SN = ['Partenza, da chi l’ha fatta', 'Viaggio (circa)', 'Attesa qui', 'Apertura', 'Scrittura', 'A schermo'];
     const SCOL = ['%%cCtrl%%', '%%acc%%', '%%midF%%', '%%cRec%%', '%%goodF%%', '%%cVideo%%'];
@@ -229,7 +257,7 @@
     const vol = (kbs) => (kbs >= 3000 ? 'pesante' : kbs >= 500 ? 'medio' : kbs >= 10 ? 'leggero' : 'tranquillo');
     const p = pick;
     // Proprio ora: attesa in coda per corsia, `metrics.writeStages()`; soglie da `LANE_MAX_WAIT` e `NET_MEDIUM` (300 ms).
-    const lanes = [['Schede e Cronologia', 4 + 40 * this.wave(tick, 9), 300, '%%cMod%%', 'leggero sotto 300 ms'], ['Chat', 3 + 30 * this.wave(tick, 5), 300, '%%cChat%%', 'passa davanti a 300 ms'], ['Recupero', 40 + 500 * this.wave(tick, 7), 2000, '%%cRec%%', 'passa davanti a 2 s'], ['Foto e video', 200 + 900 * this.wave(tick, 2), 2000, '%%cFoto%%', 'aspetta tutto il resto']];
+    const lanes = [['Schede e Cronologia', 4 + 40 * this.wave(tick, 9), 300, '%%cMod%%', 'leggero sotto 300 ms'], ['Chat', 3 + 30 * this.wave(tick, 5), 300, '%%cChat%%', 'passa davanti dopo 300 ms'], ['Recupero', 40 + 500 * this.wave(tick, 7), 2000, '%%cRec%%', 'passa davanti dopo 2 s'], ['Foto e video', 200 + 900 * this.wave(tick, 2), 2000, '%%cFoto%%', 'aspettano tutto il resto']];
     const sp = this.spark(21, 120, 40);
     const perMin = 8 + Math.round(10 * this.wave(tick, 17));
     // `api.netRate()` in teamSync.ts: 100 × 0,8 / 2 messaggi a pacchetto / 2 dispositivi sul cloud (questo e Luca) = 20.
@@ -246,11 +274,81 @@
     const testing = tick - test < 3;
     const j = (s) => 0.9 + 0.2 * this.rnd(test, s);
     const tl = [['Modem', 'M', '%%acc%%', this.ms(2.8 * j(1)), 'ping', 'collegamento 866 Mbit/s · veloce sotto 20 ms', 11], ['Cloud', 'C', '%%cChat%%', this.ms(142 * j(2)), 'ping', 'veloce sotto 300 ms', 12], ['Dispositivo di Anna', 'A', '%%cFoto%%', this.ms(9.1 * j(3)), 'ping', 'Download 84 · Upload 61 Mbit/s', 13], ['Dispositivo di Marco', 'R', '%%cVideo%%', '—', '', 'non collegato adesso: app chiusa o fuori rete', 14]];
+
+    // Chi è collegato: ogni collega da `view.peers` (route, bridge, rttLan, rttNet, lastHeard, lastData, stats),
+    // stato da `peerHealth` (Lento oltre 150 ms in rete locale, 800 dal cloud, 1.200 col ponte; Fermo senza strada o
+    // muto da 15 s), Wi-Fi di ogni dispositivo da `sf-wifi` mandato nel `have` (Mbit/s, standard, banda, segnale).
+    // Regge quanti dispositivi servono: i punti vanno a capo, quattro per riga.
+    const jit = (s0) => 0.92 + 0.16 * this.wave(tick, s0);
+    const TEAM = [
+      ['anna', 'Anna', 'lan', null, 866, 'Wi-Fi 5', '5 GHz', 82, 9.1, 40, 3],
+      ['mario', 'Mario', 'lan', null, 650, 'Wi-Fi 5', '5 GHz', 74, 14, 300, 1],
+      ['giulia', 'Giulia', 'lan', null, 433, 'Wi-Fi 5', '5 GHz', 61, 22, 900, 2],
+      ['paolo', 'Paolo', 'lan', null, 72, 'Wi-Fi 4', '2,4 GHz', 35, 186, 1500, 1],
+      ['elena', 'Elena', 'lan', null, 585, 'Wi-Fi 5', '5 GHz', 70, 11, 120, 3],
+      ['pc', 'Computer', 'lan', null, null, null, null, null, 6.4, 60, 2],
+      ['chiara', 'Chiara', null, 'Anna', null, null, null, null, null, 400, 1],
+      ['luca', 'Luca', 'net', null, 780, 'Wi-Fi 6', '5 GHz', 88, 142, 50, 2],
+      ['davide', 'Davide', 'net', null, null, null, null, null, 231, 2400, 1],
+      ['marco', 'Marco', null, null, null, null, null, null, null, 7200, 0],
+    ].map((t, k) => ({ id: t[0], name: t[1], route: t[2], bridge: t[3], link: t[4], std: t[5], band: t[6], sig: t[7], ping: t[8] === null ? null : t[8] * jit(60 + k), lastData: t[9], heard: t[2] || t[3] ? 1 + Math.round(2 * this.rnd(tick, k)) : t[9], q: t[10] }));
+    const health = (d) => { if (!d.route && !d.bridge) return ['down', 'non collegato']; const lim = d.route === 'lan' ? 150 : d.route === 'net' ? 800 : 1200; return d.ping !== null && d.ping > lim ? ['slow', 'ping alto'] : ['ok', '']; };
+    const SC = { ok: '%%goodF%%', slow: '%%midF%%', down: '%%mu%%' }; const PSN = { ok: 'Bene', slow: 'Lento', down: 'Fermo' };
+    const agoT = (sec) => (sec < 60 ? sec + ' s fa' : sec < 3600 ? Math.round(sec / 60) + ' min fa' : Math.round(sec / 3600) + (sec < 5400 ? ' ora fa' : ' ore fa'));
+    const lanD = TEAM.filter((d) => d.route === 'lan' || d.bridge), netD = TEAM.filter((d) => d.route === 'net'), offD = TEAM.filter((d) => !d.route && !d.bridge);
+    const COLS = [170, 212, 254, 296], ROW = 72, BUS = 24;
+    const place = (list, y0) => list.map((d, k) => ({ d, x: COLS[k % 4], y: y0 + Math.floor(k / 4) * ROW }));
+    const rowsOf = (n) => Math.max(1, Math.ceil(n / 4));
+    const lanP = place(lanD, 58); const lanRows = rowsOf(lanD.length); const yM = 58 - BUS;
+    const netTop = 58 + lanRows * ROW + 24; const netP = place(netD, netTop); const netRows = rowsOf(netD.length); const yC = netTop - BUS;
+    const offTop = netTop + netRows * ROW - 26; const offP = place(offD, offTop + 30);
+    const mapH = offTop + 30 + rowsOf(offD.length) * ROW - 22;
+    const MX = 82, TX = 24, BX = 136;
+    const meLink = 780, mePing = 2.8 * jit(71);
+    const wOf = (mb) => (mb === null ? 1.4 : 1.2 + 3.4 * Math.min(1, mb / 866));
+    // una linea principale per riga (dal modem o dal cloud), poi un ramo per dispositivo: niente incroci con dieci o più
+    const edges = [{ x1: TX + 15, y1: yM, x2: MX - 21, y2: yM, c: '%%goodF%%', w: wOf(meLink), dash: 'none', o: 1 }, { x1: MX, y1: yM + 21, x2: MX, y2: yC - 21, c: '%%cChat%%', w: 1.6, dash: '4 4', o: 0.9 }];
+    const trunk = (hx, hy, list, n, c, dash) => {
+      if (!list.length) return;
+      const lastY = hy + (n - 1) * ROW;
+      edges.push({ x1: hx + 21, y1: hy, x2: BX, y2: hy, c, w: 2, dash, o: 0.8 });
+      if (n > 1) edges.push({ x1: BX, y1: hy, x2: BX, y2: lastY, c, w: 2, dash, o: 0.8 });
+      for (let r = 0; r < n; r++) { const inRow = list.filter((p) => p.y === hy + BUS + r * ROW); if (inRow.length) edges.push({ x1: BX, y1: hy + r * ROW, x2: inRow[inRow.length - 1].x, y2: hy + r * ROW, c, w: 2, dash, o: 0.8 }); }
+      list.forEach((p) => { const h = health(p.d)[0]; edges.push({ x1: p.x, y1: p.y - BUS, x2: p.x, y2: p.y - 15, c: dash === 'none' ? SC[h] : '%%cChat%%', w: p.d.bridge ? 1.6 : dash === 'none' ? wOf(p.d.link) : 1.6, dash: p.d.bridge ? '2 3' : dash, o: 1 }); });
+    };
+    trunk(MX, yM, lanP, lanRows, '%%line%%', 'none');
+    trunk(MX, yC, netP, netRows, '%%cChat%%', '4 4');
+    const pickN = (id) => () => this.setState({ node: id });
+    const dev = (p) => { const h = health(p.d); const sel = node === p.d.id; return { x: p.x, y: p.y, r: 15, hit: 22, ring: sel ? '%%tx%%' : SC[h[0]], sw: sel ? 3 : 1.6, fill: 'transparent', fo: 0, i: p.d.name.slice(0, 1), fs: '12px', ty: p.y + 4, dx: p.x + 11, dy: p.y - 11, dot: SC[h[0]], name: p.d.name, ly: p.y + 27, v: h[0] === 'down' ? 'fermo' : p.d.bridge ? 'ponte' : p.d.ping === null ? '—' : this.ms(p.d.ping), vc: h[0] === 'slow' ? '%%mid%%' : h[0] === 'down' ? '%%mu%%' : p.d.route === 'net' ? '%%cChat%%' : '%%good%%', vy: p.y + 38, pick: pickN(p.d.id) }; };
+    const hub = (id, x, y, i, name, v, vc) => ({ x, y, r: 21, hit: 24, ring: node === id ? '%%tx%%' : '%%insBd%%', sw: node === id ? 3 : 1.6, fill: '%%insBg%%', fo: 1, i, fs: '11px', ty: y + 4, dx: -20, dy: -20, dot: 'transparent', name, ly: y + 33, v, vc, vy: y + 44, pick: pickN(id) });
+    const mapNodes = [hub('tu', TX, yM, 'Tu', '', this.ms(mePing), '%%good%%'), hub('modem', MX, yM, 'Modem', '', '', '%%mu%%'), hub('cloud', MX, yC, 'Cloud', '', this.ms(142 * jit(72)), '%%cChat%%'), ...lanP.map(dev), ...netP.map(dev), ...offP.map(dev)];
+    mapNodes[0].r = 15; mapNodes[0].hit = 20; mapNodes[0].fs = '11px'; mapNodes[0].ly = yM + 27; mapNodes[0].vy = yM + 27; mapNodes[1].fs = '9.5px'; mapNodes[1].vy = yM + 33; mapNodes[2].fs = '10px';
+    const mapTags = [{ x: MX + 6, y: (yM + yC) / 2 + 3, t: 'internet', c: '%%cChat%%', a: 'start' }, { x: BX + 4, y: yM - 5, t: 'rete locale', c: '%%mu%%', a: 'start' }, { x: BX + 4, y: yC - 5, t: 'dal cloud', c: '%%cChat%%', a: 'start' }, ...(offD.length ? [{ x: 0, y: offTop + 34, t: 'Non collegati', c: '%%mu%%', a: 'start' }] : [])];
+    const onCount = TEAM.filter((d) => d.route || d.bridge).length + ' su ' + TEAM.length;
+    const cnt = { ok: 0, slow: 0, down: 0 }; TEAM.forEach((d) => { cnt[health(d)[0]] += 1; });
+    const stateCount = ['ok', 'slow', 'down'].filter((k) => cnt[k]).map((k) => ({ n: cnt[k] + ' ' + PSN[k].toLowerCase(), c: SC[k] }));
+    const R2 = (k, v) => ({ k, v });
+    const detail = () => {
+      if (node === 'modem') return { title: 'Il modem del negozio', sub: 'Tutto quello che passa sulla rete locale del negozio passa da qui. Standard e velocità li leggono i dispositivi dal loro collegamento.', rows: [R2('Standard', 'Wi-Fi 5 (802.11ac)'), R2('Massimo visto', '866 Mbit/s, 5 GHz'), R2('Massimo sui 2,4 GHz', '72 Mbit/s'), R2('Ping', this.ms(mePing)), R2('Sulla rete locale', lanD.filter((d) => d.route === 'lan').length + 1 + ' dispositivi')] };
+      if (node === 'tu') return { title: 'Il tuo dispositivo', sub: 'Collegato al modem sui 5 GHz.', rows: [R2('Collegato a', meLink + ' Mbit/s'), R2('Standard', 'Wi-Fi 6, 5 GHz'), R2('Segnale', '79 %'), R2('Ping al modem', this.ms(mePing))] };
+      if (node === 'cloud') return { title: 'Il cloud', sub: 'Di riserva: lo usa chi non è sulla rete locale del negozio, solo col permesso. Foto e video non passano da qui.', rows: [R2('Ping dal cloud', this.ms(142 * jit(72)) + ' (veloce sotto 300 ms)'), R2('Colleghi dal cloud', String(netD.length)), R2('Quota di questo dispositivo', netRate + ' pacchetti al secondo')] };
+      const d = TEAM.find((x) => x.id === node); const h = health(d);
+      const road = d.route === 'lan' ? 'Rete locale' + (d.band ? ', ' + d.band : '') : d.route === 'net' ? 'Cloud, da internet' : d.bridge ? 'Ponte: passa dal dispositivo di ' + d.bridge : 'Nessuna strada';
+      const rows2 = [R2('Stato', PSN[h[0]] + (h[1] ? ': ' + h[1] : '')), R2('Strada', road)];
+      if (h[0] !== 'down') rows2.push(R2('Ping', d.ping === null ? '— non ancora misurato' : this.ms(d.ping)));
+      if (d.route === 'lan') rows2.push(R2('Collegato al modem', d.link === null ? '— il Wi-Fi qui non si legge' : d.link + ' Mbit/s, ' + d.std + (d.sig ? ', segnale ' + d.sig + ' %' : '')));
+      if (d.route === 'net') rows2.push(R2('Foto e video', 'solo sulla rete locale del negozio'));
+      rows2.push(R2('Ultima modifica', agoT(d.lastData)), R2('Sentito', agoT(d.heard)));
+      if (h[0] !== 'down') rows2.push(R2('Ha in coda', d.q + ' pacchetti da mandare'));
+      return { title: d.id === 'pc' ? 'Computer' : 'Dispositivo di ' + d.name, sub: '', rows: rows2 };
+    };
+    const ndv = detail(); const nd = { title: ndv.title, sub: ndv.sub, hasSub: !!ndv.sub, rows: ndv.rows };
     // Le corsie, adesso: `view.queues` per corsia e le parole di `TeamNetworkScreen.tsx` (libera, N in coda, aspettano).
     const q = (s, m) => Math.max(0, Math.round(m * this.wave(tick, s) - m * 0.25));
-    const bl = [['Controllo', q(41, 2), 1 + 4 * this.wave(tick, 41), '%%cCtrl%%', '1.2s', '10px'], ['Schede e Cronologia', q(9, 6), lanes[0][1], '%%cMod%%', '1.6s', '14px'], ['Chat', q(5, 3), lanes[1][1], '%%cChat%%', '2.4s', '14px'], ['Recupero', q(7, 4), lanes[2][1], '%%cRec%%', '3.4s', '22px'], ['Foto e video', q(2, 9), lanes[3][1], '%%cFoto%%', '4.6s', '30px']];
+    const bl = [['Controllo', q(41, 2), 1 + 4 * this.wave(tick, 41), '%%cCtrl%%', '1.2s', '10px', 'misure e segnali piccolissimi · passa per primo'], ['Schede e Cronologia', q(9, 6), lanes[0][1], '%%cMod%%', '1.6s', '14px', 'schede, Cronologia, impostazioni · ' + lanes[0][4]], ['Chat', q(5, 3), lanes[1][1], '%%cChat%%', '2.4s', '14px', 'messaggi · ' + lanes[1][4]], ['Recupero', q(7, 4), lanes[2][1], '%%cRec%%', '3.4s', '22px', 'modifiche vecchie per chi era via · ' + lanes[2][4]], ['Foto e video', q(2, 9), lanes[3][1], '%%cFoto%%', '4.6s', '30px', 'file interi, a pezzi · ' + lanes[3][4]]];
     const held = BAND(load[NL - 1]) === 2;
     return {
+      mapH, mapEdges: edges, mapNodes, mapTags, onCount, stateCount, nd,
       rangeLong: R[range][1], nowText: this.kb(tot[N - 1]), volWord: vol(tot[N - 1]),
       ranges: R.map((r, i) => ({ label: r[0], fg: i === range ? '%%onAcc%%' : '%%sub%%', bg: i === range ? '%%acc%%' : 'transparent', pick: () => this.setState({ range: i, pick: null }) })),
       legend: T.map((t, k) => ({ name: t[0], c: t[1], v: this.kb(rows[N - 1][k]) })),
@@ -276,6 +374,6 @@
       key: SN.map((nm, k) => ({ name: nm.split(',')[0], c: SCOL[k] })),
       moves,
       qTot: bl.reduce((a, l) => a + l[1], 0),
-      beadLanes: bl.map((l, k) => { const foto = k === 4; const word = foto && held ? 'aspettano' : l[1] === 0 ? 'libera' : l[1] + ' in coda'; return { name: l[0], word, ms: this.ms(l[2]), tc: foto && held ? '%%bad%%' : l[1] === 0 ? '%%mu%%' : '%%tx%%', c: l[3], dur: l[4], bw: l[5], beads: Array.from({ length: Math.min(6, l[1]) }, (_, b) => ({ del: '-' + ((b * parseFloat(l[4])) / Math.min(6, l[1])).toFixed(2) + 's' })) }; }),
+      beadLanes: bl.map((l, k) => { const foto = k === 4; const word = foto && held ? 'aspettano' : l[1] === 0 ? 'libera' : l[1] + ' in coda'; return { name: l[0], word, lim: l[6], ms: this.ms(l[2]), tc: foto && held ? '%%bad%%' : l[1] === 0 ? '%%mu%%' : '%%tx%%', c: l[3], dur: l[4], bw: l[5], beads: Array.from({ length: Math.min(6, l[1]) }, (_, b) => ({ del: '-' + ((b * parseFloat(l[4])) / Math.min(6, l[1])).toFixed(2) + 's' })) }; }),
     };
   }
