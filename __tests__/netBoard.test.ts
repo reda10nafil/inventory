@@ -136,17 +136,23 @@ describe('tavola 20: numeri delle schede', () => {
     const fromP = peer('s', { rttLan: 61, told: { ms: 68, via: 0, at: now - 20_000 }, stats: { q: [0], w: 0, at: now - 8_000, rt: [['p', 116, 0, 2]] } });
     const [onS] = boardDevices([fromS], nameOf, now, 's');
     const [onP] = boardDevices([fromP], nameOf, now, 'p');
-    expect(onS.rtt).toBe(92);
-    expect(onP.rtt).toBe(92);
+    expect(onS.rtt).toBe(68);
+    expect(onP.rtt).toBe(68);
     expect(onS.under).toBe(onP.under);
     expect(onS.pair).toBe(true);
     expect(nodeDetail('p', { devs: [onS], peers: [fromS], me: null, runs: { shop: null, away: null }, netRate: 40, now, nameOf }).rows)
-      .toContainEqual(['Ping', '92,0 ms, lo stesso sui due dispositivi (media delle due misure, ogni 30 s)']);
+      .toContainEqual(['Ping', '68,0 ms, lo stesso sui due dispositivi (il più basso delle due misure, ogni 30 s)']);
     // strada diversa, conto vecchio o niente da lui: la misura di qui
     expect(pairRtt({ ...fromS, route: 'net' }, 's', now)).toBeNull();
     expect(pairRtt({ ...fromS, told: { ms: 116, via: 0, at: now - 200_000 } }, 's', now)).toBeNull();
     const [alone] = boardDevices([peer('p', { rttLan: 116 })], nameOf, now, 's');
     expect([alone.rtt, alone.pair]).toEqual([116, false]);
+    // il computer in secondo piano misura 2.016 ms (coda piena), il telefono 216: tutti e due vedono 216 e «bene»
+    const pc = peer('c', { route: 'net', rttLan: null, rttNet: 216, told: { ms: 216, via: 1, at: now - 5_000 }, stats: { q: [0], w: 0, at: now - 5_000, rt: [['s', 2016, 1, 1]] } });
+    const ph = peer('s', { route: 'net', rttLan: null, rttNet: 2016, told: { ms: 2016, via: 1, at: now - 5_000 }, stats: { q: [0], w: 0, at: now - 5_000, rt: [['c', 216, 1, 1]] } });
+    const [onPhone] = boardDevices([pc], nameOf, now, 's');
+    const [onPc] = boardDevices([ph], nameOf, now, 'c');
+    expect([onPhone.rtt, onPhone.state, onPc.rtt, onPc.state]).toEqual([216, 'ok', 216, 'ok']);
   });
 
   it('fermo solo se nessuno del team lo sente: il conto di un collega basta', () => {

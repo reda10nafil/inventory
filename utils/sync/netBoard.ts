@@ -87,9 +87,11 @@ const STATS_FRESH_MS = 75_000;
 const nodeId = (id: string): string => id.slice(0, 11);
 
 /**
- * Il ping di una coppia A–B, uguale sui due dispositivi (5/12 sera, utente): la media fra quello che io ho detto a lui
- * nel mio ultimo conto e quello che lui ha detto a me nel suo, sulla stessa strada di adesso. I due conti partono ogni
- * 30 s: A e B fanno la media degli stessi due numeri. null se manca uno dei due (i primi 30 s, app di prima).
+ * Il ping di una coppia A–B, uguale sui due dispositivi (5/12 sera, utente): il più basso fra quello che io ho detto
+ * a lui nel mio ultimo conto e quello che lui ha detto a me nel suo, sulla stessa strada di adesso. I due conti partono
+ * ogni 30 s: A e B guardano gli stessi due numeri. Il più basso e non la media: un dispositivo con la coda piena
+ * (scheda del computer in secondo piano) misura anche la sua attesa e farebbe sembrare lento il collega; la coda
+ * lunga la dice già lo stato. null se manca uno dei due (i primi 30 s, app di prima).
  */
 export function pairRtt(p: BoardPeer, myId: string | undefined, now: number): number | null {
   if (!myId || !p.route || !p.told || now - p.told.at >= STATS_FRESH_MS) return null;
@@ -97,7 +99,7 @@ export function pairRtt(p: BoardPeer, myId: string | undefined, now: number): nu
   if (p.told.via !== via) return null;
   const st = p.stats && now - p.stats.at < STATS_FRESH_MS ? p.stats : null;
   const his = st?.rt?.find((r) => r[0] === nodeId(myId) && r[2] === via);
-  return his ? (p.told.ms + his[1]) / 2 : null;
+  return his ? Math.min(p.told.ms, his[1]) : null;
 }
 
 /**
@@ -301,7 +303,7 @@ export function peerDetail(d: BoardDevice, p: BoardPeer | null, nameOf: (id: str
       : d.state !== 'down' && d.seenBy ? `Nessuna da qui; lo sente il dispositivo di ${nameOf(d.seenBy)}` : 'Nessuna strada';
   const rows: [string, string][] = [['Stato', `${PEER_STATE_NAMES[d.state]}${d.why ? `: ${d.why}` : ''}`], ['Strada', road]];
   if (d.state !== 'down' || d.rtt !== null) {
-    rows.push(['Ping', d.rtt === null ? '— non ancora misurato' : `${msText(d.rtt)}${d.pair ? ', lo stesso sui due dispositivi (media delle due misure, ogni 30 s)' : ', misurato da qui'}`]);
+    rows.push(['Ping', d.rtt === null ? '— non ancora misurato' : `${msText(d.rtt)}${d.pair ? ', lo stesso sui due dispositivi (il più basso delle due misure, ogni 30 s)' : ', misurato da qui'}`]);
   }
   if (d.group === 'lan') {
     rows.push(['Collegato al modem', d.wifi && d.link !== null
