@@ -285,5 +285,6 @@ mappa (`070a3eb`). Carico della rete come la variante 18 «linea e soglia» (`52
   un emulatore, «fermo» su S25 e Poco dopo circa 20 s.
 - **Prova di velocità**: restano tachimetro con riquadri e pulsante, velocità al secondo, mappa, ping per pacchetto,
   prove di prima, consigli; tolte le altre quattro (scelta lasciata dall'utente). Da ridisegnare con varianti numerate.
-- **Non verificato**: computer (scheda web in secondo piano: timer una volta al minuto, coda dei ping che cresce).
+- **Non verificato**: computer (scheda web in secondo piano: timer una volta al minuto, coda dei ping che cresce); un
+  collega tenuto «collegato» solo dai conti degli altri oltre i 15 s (solo jest). APK finale `9e9927f`.
 - Dettaglio: `piani di implementazione/funzionalita/rete-resoconto.md`, «Quattro segnalazioni sulla tavola 20».

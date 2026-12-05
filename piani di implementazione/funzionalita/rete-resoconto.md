@@ -1054,7 +1054,10 @@ tappe 0,0 + 27,5 + 0,1 + 20,1 + 19 ms. Dati di prova, nessun dato vero.
 | `ab9fca2` | ping della coppia = il più basso delle due misure, non la media; nella riga `[rete] schermo:` ogni collega dice «coppia» o «qui» e chi lo sente |
 | `e0fda87` | prova di velocità: tolte quattro schede che ripetevano riquadri e mappa; costo della busta e ping della coppia nel riquadro della mappa |
 
-APK `D:/tmp/SyncroFlow-5dic-prova.apk` (`e0fda87`) su S25, Poco, emulator-5554 ed emulator-5556.
+| `9e9927f` | il consiglio dei 5 GHz porta alla mappa senza mettere la stima al posto del collegamento misurato |
+
+APK `D:/tmp/SyncroFlow-5dic-prova2.apk` (`9e9927f`) su S25, Poco, emulator-5554 ed emulator-5556 (le prove qui sotto
+sono state fatte con `e0fda87`).
 
 ### Le quattro segnalazioni
 
@@ -1082,6 +1085,11 @@ APK `D:/tmp/SyncroFlow-5dic-prova.apk` (`e0fda87`) su S25, Poco, emulator-5554 e
 | Stato dei colleghi per 200 s (40 righe) | nessun cambio | nessun cambio | nessun «fermo» per sbaglio |
 | App chiusa sull'emulatore (19:12:49) | fermo alle 19:13:08 | fermo alle 19:13:09 | uguale sui due, circa 20 s |
 | Collegati | 4 su 5 | 4 su 5 | uguale (il quinto è il vecchio «Computer») |
+
+Prova di velocità aperta sull'S25: ci sono esattamente le cinque schede tenute. Il percorso «sentito da un collega»
+compare nelle righe del registro (9 righe su S25 e Poco, per esempio il computer «sentito da» Mario sull'S25), ma un
+collega rimasto «collegato» solo grazie agli altri oltre i 15 s non è stato provato a parte: per quel caso ci sono
+solo i test jest.
 
 Il dispositivo chiuso è diventato «fermo» in 20 s e non in 70 perché, chiusa la rete locale, i conti nuovi dei
 colleghi non lo nominano più: vale l'ultimo conto di ognuno.
