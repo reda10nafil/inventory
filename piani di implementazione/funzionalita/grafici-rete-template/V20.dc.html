@@ -30,7 +30,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #765900;outline-offset:2p
 @media (prefers-reduced-motion: reduce){.mv,.gw,.go,.in,.pu,.fl,.bd{animation:none!important;transition:none}}
 </style>
 </helmet>
-<div style="width: 390px; min-height: 5800px; box-sizing: border-box; padding: 20px 14px 28px; display: flex; flex-direction: column; gap: 14px; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #15171C; background: radial-gradient(520px 420px at 15% 4%, rgba(212,175,55,0.30), transparent 70%), radial-gradient(480px 520px at 100% 38%, rgba(96,165,250,0.22), transparent 70%), radial-gradient(520px 520px at 0% 78%, rgba(244,114,182,0.18), transparent 70%), #F3F1EC">
+<div style="width: 390px; min-height: 3080px; box-sizing: border-box; padding: 20px 14px 28px; display: flex; flex-direction: column; gap: 14px; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #15171C; background: radial-gradient(520px 420px at 15% 4%, rgba(212,175,55,0.30), transparent 70%), radial-gradient(480px 520px at 100% 38%, rgba(96,165,250,0.22), transparent 70%), radial-gradient(520px 520px at 0% 78%, rgba(244,114,182,0.18), transparent 70%), #F3F1EC">
   <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 6px">
     <h1 style="margin: 0; font-size: 24px; font-weight: 700">Rete del team</h1>
     <span style="flex: none; font-size: 12px; color: #566070">20 · dati di esempio</span>
@@ -41,40 +41,21 @@ button:focus-visible,a:focus-visible{outline:2px solid #765900;outline-offset:2p
         <div style="font-size: 13px; color: #566070">Traffico · {{rangeLong}}</div>
         <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 2px">
           <span style="font-size: 34px; font-weight: 700; letter-spacing: -0.5px">{{nowText}}</span>
-          <span style="font-size: 12px; font-weight: 600; color: #047857; background: rgba(16,185,129,0.15); padding: 3px 8px; border-radius: 999px">leggero</span>
+          <span style="font-size: 12px; font-weight: 600; color: #047857; background: rgba(16,185,129,0.15); padding: 3px 8px; border-radius: 999px">{{volWord}}</span>
         </div>
       </div>
-      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09); white-space: nowrap"><span class="pu" style="width: 8px; height: 8px; border-radius: 50%; background: {{liveC}}"></span>{{liveT}}</span>
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)"><span class="pu" style="width: 8px; height: 8px; border-radius: 50%; background: #10B981"></span>dal vivo</span>
     </div>
-    <p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #566070">Quanti dati passano tra i dispositivi del team, divisi per tipo. Striscia il dito sul grafico per leggere un momento; i filtri scelgono quando, che cosa, con chi e da quale strada.</p>
     <div style="display: flex; padding: 4px; border-radius: 14px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)">
-      <sc-for list="{{ranges}}" as="r" hint-placeholder-count="5">
-        <button onClick="{{ r.pick }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 600; color: {{r.fg}}; background: {{r.bg}}">{{r.label}}</button>
+      <sc-for list="{{ranges}}" as="r" hint-placeholder-count="7">
+        <button onClick="{{ r.pick }}" style="flex: 1 1 auto; min-height: 44px; padding: 0 3px; border: 0; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; color: {{r.fg}}; background: {{r.bg}}">{{r.label}}</button>
       </sc-for>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 8px">
-      <div class="hs" style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px">
-        <sc-for list="{{ft.chips}}" as="c" hint-placeholder-count="4">
-          <button onClick="{{ c.tap }}" style="flex: none; min-height: 40px; padding: 6px 10px; border-radius: 12px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: #15171C; font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px"><span style="color: #566070">{{c.k}}</span><b style="font-weight: 600">{{c.v}}</b></button>
-        </sc-for>
-      </div>
-      <sc-if value="{{ft.isOpen}}" hint-placeholder-val="{{ false }}">
-        <div class="in" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 14px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)">
-          <sc-for list="{{ft.opts}}" as="o" hint-placeholder-count="5">
-            <button onClick="{{ o.pick }}" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid {{o.bd}}; background: {{o.bg}}; color: {{o.fg}}; font-size: 12.5px; font-weight: 600">{{o.t}}</button>
-          </sc-for>
-        </div>
-      </sc-if>
     </div>
     <div style="display: flex; gap: 8px; flex-wrap: wrap">
       <sc-for list="{{legend}}" as="l" hint-placeholder-count="4">
         <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 10px; border-radius: 12px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)"><span style="width: 9px; height: 9px; border-radius: 3px; background: {{l.c}}"></span>{{l.name}} <b style="font-weight: 600">{{l.v}}</b></span>
       </sc-for>
     </div>
-    <sc-if value="{{tEmpty}}" hint-placeholder-val="{{ false }}">
-      <div style="padding: 16px 12px; border-radius: 14px; background: rgba(21,23,28,0.045); font-size: 13px; line-height: 18px; color: #566070">{{tEmptyT}}</div>
-    </sc-if>
-    <sc-if value="{{tFull}}" hint-placeholder-val="{{ true }}">
     <div class="sc" onPointerDown="{{ scrub }}" onPointerMove="{{ scrub }}" style="position: relative; height: 210px">
       <svg viewBox="0 0 340 200" width="100%" height="210" role="img" aria-label="Traffico per tipo di dato nel tempo">
         <sc-for list="{{grid}}" as="g" hint-placeholder-count="4">
@@ -111,131 +92,70 @@ button:focus-visible,a:focus-visible{outline:2px solid #765900;outline-offset:2p
     <sc-for list="{{share}}" as="s" hint-placeholder-count="4">
       <div style="display: flex; align-items: center; gap: 8px; font-size: 13px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{s.c}}"></span><span style="flex: 1">{{s.name}}</span><span style="color: #566070">{{s.kb}} · {{s.pct}}</span></div>
     </sc-for>
-    </sc-if>
-    <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid rgba(21,23,28,0.10)">
-      <div style="display: flex; justify-content: space-between; font-size: 13px"><span>Picco del periodo</span><b style="font-weight: 600">{{peak}}</b></div>
-      <div style="display: flex; justify-content: space-between; font-size: 13px"><span>Dal cloud, di riserva</span><b style="font-weight: 600; color: {{cloudC}}">{{cloudT}}</b></div>
-      <div style="font-size: 12px; color: #566070">{{tFoot}}</div>
-    </div>
+    <div style="font-size: 12px; color: #566070">Si misura su questo dispositivo mentre l'app è aperta: dove manca, l'app era chiusa o la rete del team spenta.</div>
   </section>
 
   <section style="border-radius: 24px; padding: 18px 16px; background: rgba(255,255,255,0.66); border: 1px solid rgba(255,255,255,0.95); box-shadow: 0 12px 32px rgba(80,62,16,0.10); display: flex; flex-direction: column; gap: 12px">
     <div>
       <h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #15171C">Proprio ora</h2>
-      <div style="font-size: 13px; color: #566070">Quanto aspetta ogni corsia prima di partire. Più la barra è lunga, più le buste aspettano; tocca il numero per vedere chi è collegato.</div>
+      <div style="font-size: 13px; color: #566070">Quanto aspetta ogni corsia prima di partire, negli ultimi 10 minuti</div>
     </div>
     <div style="display: flex; align-items: center; gap: 14px">
-      <button onClick="{{ togglePeers }}" style="display: flex; align-items: center; gap: 14px; border: 0; padding: 0; background: transparent; color: inherit; text-align: left">
-        <span style="font-size: 52px; font-weight: 700; letter-spacing: -1px; line-height: 1">3</span>
-        <span style="font-size: 13px; color: #2F3541; line-height: 18px">dispositivi<br>collegati <span style="color: #765900">{{peersArrow}}</span></span>
-      </button>
-      <svg viewBox="0 0 120 40" width="120" height="40" style="margin-left: auto" aria-hidden="true"><path class="mv" d="{{sparkFill}}" fill="rgba(212,175,55,0.24)"></path><path class="mv" d="{{spark}}" fill="none" stroke="#D4AF37" style="stroke-width: 1.8"></path></svg>
+      <span style="font-size: 52px; font-weight: 700; letter-spacing: -1px; line-height: 1">2</span>
+      <span style="font-size: 13px; color: #2F3541; line-height: 18px">su 3 colleghi<br>collegati</span>
+      <div style="margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+        <svg viewBox="0 0 120 40" width="120" height="40" role="img" aria-label="Modifiche al secondo nell'ultimo minuto"><path class="mv" d="{{sparkFill}}" fill="rgba(212,175,55,0.24)"></path><path class="mv" d="{{spark}}" fill="none" stroke="#D4AF37" style="stroke-width: 1.8"></path></svg>
+        <span style="font-size: 11px; color: #566070; white-space: nowrap">{{perMin}} modifiche nell'ultimo minuto</span>
+      </div>
     </div>
-    <div style="font-size: 12.5px; color: #566070">Questo dispositivo: <b style="font-weight: 600; color: #2F3541">Locale (stessa rete Wi-Fi)</b> · collegamento al cloud chiuso, non serve adesso.</div>
-    <sc-if value="{{peersOpen}}" hint-placeholder-val="{{ false }}">
-      <sc-for list="{{peers}}" as="l" hint-placeholder-count="5">
-        <div class="in" style="display: flex; flex-direction: column; gap: 5px">
-          <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>{{l.name}}</span><b style="flex: none; font-weight: 600; color: {{l.tc}}">{{l.ms}}</b></div>
-          <div style="height: 8px; border-radius: 4px; background: rgba(21,23,28,0.10); overflow: hidden"><div class="gw" style="height: 8px; border-radius: 4px; width: {{l.w}}; background: {{l.c}}"></div></div>
-          <div style="font-size: 11.5px; color: #566070">{{l.s}}</div>
-        </div>
-      </sc-for>
-    </sc-if>
-    <sc-for list="{{lanes}}" as="l" hint-placeholder-count="6">
+    <sc-for list="{{lanes}}" as="l" hint-placeholder-count="4">
       <div style="display: flex; flex-direction: column; gap: 5px">
-        <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>{{l.name}}</span><span style="flex: none; white-space: nowrap"><b style="font-weight: 600; color: {{l.tc}}">{{l.ms}}</b> <span style="color: #566070">· normale sotto {{l.lim}}</span></span></div>
+        <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>{{l.name}}</span><span style="flex: none; white-space: nowrap"><b style="font-weight: 600">{{l.ms}}</b> <span style="color: #566070">· {{l.lim}}</span></span></div>
         <div style="height: 8px; border-radius: 4px; background: rgba(21,23,28,0.10); overflow: hidden"><div class="gw" style="height: 8px; border-radius: 4px; width: {{l.w}}; background: {{l.c}}"></div></div>
-        <div style="font-size: 11.5px; color: #566070">{{l.s}}</div>
       </div>
     </sc-for>
     <div style="display: flex; align-items: center; gap: 14px; padding-top: 6px; border-top: 1px solid rgba(21,23,28,0.10)">
-      <svg viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Quota del traffico in locale"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(21,23,28,0.10)" style="stroke-width: 7"></circle><circle class="gw" cx="32" cy="32" r="26" fill="none" stroke="#D4AF37" transform="rotate(-90 32 32)" style="stroke-width: 7; stroke-linecap: round; stroke-dasharray: {{ringDash}}"></circle><text x="32" y="36" fill="#15171C" text-anchor="middle" style="font-size: 13px; font-weight: 700">{{localPct}}</text></svg>
-      <div style="font-size: 13px; line-height: 19px"><b style="font-weight: 600">in locale, tra i dispositivi</b><br><span style="color: #566070">Oggi solo {{cloudMsgs}} messaggi sono passati dal cloud, di riserva ({{cloudKb}}). Nel mese: {{cloudMonth}}.</span></div>
+      <svg viewBox="0 0 64 64" width="64" height="64" style="flex: none" role="img" aria-label="Uso del cloud da questo dispositivo"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(21,23,28,0.10)" style="stroke-width: 7"></circle><circle class="gw" cx="32" cy="32" r="26" fill="none" stroke="#3B82F6" transform="rotate(-90 32 32)" style="stroke-width: 7; stroke-linecap: round; stroke-dasharray: {{ringDash}}"></circle><text x="32" y="36" fill="#15171C" text-anchor="middle" style="font-size: 13px; font-weight: 700">{{netRate}}</text></svg>
+      <div style="font-size: 13px; line-height: 19px"><b style="font-weight: 600">pacchetti al secondo dal cloud</b><br><span style="color: #566070">Da questo dispositivo. Il cloud ne regge 100 al secondo per tutto il team; oltre, le modifiche aspettano in coda, non si perdono.</span></div>
     </div>
   </section>
 
   <section style="border-radius: 24px; padding: 18px 16px; background: rgba(255,255,255,0.66); border: 1px solid rgba(255,255,255,0.95); box-shadow: 0 12px 32px rgba(80,62,16,0.10); display: flex; flex-direction: column; gap: 12px; gap: 10px">
     <h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #15171C">Carico della rete</h2>
-    <p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #566070">{{loadHelp}}</p>
-    <div style="display: flex; padding: 4px; border-radius: 14px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)">
-      <sc-for list="{{loadTabs}}" as="r" hint-placeholder-count="3">
-        <button onClick="{{ r.pick }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: {{r.fg}}; background: {{r.bg}}">{{r.t}}</button>
-      </sc-for>
-    </div>
-    <sc-if value="{{isLoad}}" hint-placeholder-val="{{ true }}">
-      <div style="display: flex; flex-direction: column; gap: 8px">
-      <div class="hs" style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px">
-        <sc-for list="{{fl.chips}}" as="c" hint-placeholder-count="4">
-          <button onClick="{{ c.tap }}" style="flex: none; min-height: 40px; padding: 6px 10px; border-radius: 12px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: #15171C; font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px"><span style="color: #566070">{{c.k}}</span><b style="font-weight: 600">{{c.v}}</b></button>
-        </sc-for>
-      </div>
-      <sc-if value="{{fl.isOpen}}" hint-placeholder-val="{{ false }}">
-        <div class="in" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 14px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)">
-          <sc-for list="{{fl.opts}}" as="o" hint-placeholder-count="5">
-            <button onClick="{{ o.pick }}" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid {{o.bd}}; background: {{o.bg}}; color: {{o.fg}}; font-size: 12.5px; font-weight: 600">{{o.t}}</button>
-          </sc-for>
-        </div>
-      </sc-if>
-    </div>
-    </sc-if>
-    <button onClick="{{ toggleLoad }}" style="display: flex; align-items: baseline; gap: 10px; border: 0; padding: 0; background: transparent; color: inherit; text-align: left">
+    <div style="display: flex; align-items: baseline; gap: 10px">
       <span style="flex: none; white-space: nowrap; font-size: 40px; font-weight: 700; letter-spacing: -1px; color: {{loadC}}">{{loadV}}</span>
-      <span style="font-size: 14px; color: #566070">{{loadWord}}</span>
-    </button>
+      <span style="font-size: 14px; color: #566070">{{loadWord}} · il più vecchio aspetta {{loadWait}}</span>
+    </div>
+    <div style="font-size: 13px; color: #2F3541">{{loadSay}}</div>
     <div style="position: relative; height: 26px">
       <div style="position: absolute; left: 0; right: 0; top: 8px; height: 10px; display: flex; gap: 3px">
-        <div style="width: 40%; background: #10B981; border-radius: 5px; opacity: 0.75"></div>
-        <div style="width: 35%; background: #F59E0B; border-radius: 5px; opacity: 0.75"></div>
+        <div style="width: 20%; background: #10B981; border-radius: 5px; opacity: 0.75"></div>
+        <div style="width: 46.7%; background: #F59E0B; border-radius: 5px; opacity: 0.75"></div>
         <div style="flex: 1; background: #EF4444; border-radius: 5px; opacity: 0.75"></div>
       </div>
       <div class="gw" style="position: absolute; top: 2px; left: {{loadL}}; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; background: #15171C"></div>
     </div>
-    <div style="display: flex; font-size: 11.5px; color: #566070"><span style="width: 40%">leggero</span><span style="width: 35%">medio</span><span style="white-space: nowrap">collo di bottiglia</span></div>
+    <div style="display: flex; font-size: 11.5px; color: #566070"><span style="width: 20%">leggero</span><span style="width: 46.7%">medio</span><span style="white-space: nowrap">collo di bottiglia</span></div>
     <div class="sc" onPointerDown="{{ scrubL }}" onPointerMove="{{ scrubL }}" style="position: relative; height: 130px">
-      <svg viewBox="0 0 340 130" width="100%" height="130" role="img" aria-label="Carico nel tempo con le soglie">
-        <rect x="0" y="6" width="340" height="27.5" fill="#EF4444" opacity="0.10"></rect>
-        <rect x="0" y="33.5" width="340" height="38.5" fill="#F59E0B" opacity="0.09"></rect>
-        <line x1="0" x2="340" y1="33.5" y2="33.5" stroke="#EF4444" style="stroke-dasharray: 3 4"></line>
-        <line x1="0" x2="340" y1="72" y2="72" stroke="#F59E0B" style="stroke-dasharray: 3 4"></line>
+      <svg viewBox="0 0 340 130" width="100%" height="130" role="img" aria-label="Carico dell'ultimo minuto con le soglie">
+        <rect x="0" y="6" width="340" height="36.7" fill="#EF4444" opacity="0.10"></rect>
+        <rect x="0" y="42.7" width="340" height="51.3" fill="#F59E0B" opacity="0.09"></rect>
+        <line x1="0" x2="340" y1="42.7" y2="42.7" stroke="#EF4444" style="stroke-dasharray: 3 4"></line>
+        <line x1="0" x2="340" y1="94" y2="94" stroke="#F59E0B" style="stroke-dasharray: 3 4"></line>
+        <text x="338" y="39" fill="#566070" text-anchor="end" style="font-size: 9.5px">100 %</text>
+        <text x="338" y="91" fill="#566070" text-anchor="end" style="font-size: 9.5px">30 %</text>
         <path class="mv" d="{{loadD}}" fill="none" stroke="#15171C" style="stroke-width: 2.2; stroke-linecap: round"></path>
         <sc-if value="{{hasL}}" hint-placeholder-val="{{ false }}">
           <line x1="{{lx}}" x2="{{lx}}" y1="6" y2="116" stroke="#15171C" opacity="0.5"></line>
           <circle cx="{{lx}}" cy="{{ly}}" r="5" fill="#15171C" stroke="#F3F1EC" style="stroke-width: 2"></circle>
         </sc-if>
-        <text x="0" y="128" fill="#566070" style="font-size: 10px">{{lx0}}</text>
-        <text x="340" y="128" fill="#566070" text-anchor="end" style="font-size: 10px">{{lx1}}</text>
+        <text x="0" y="128" fill="#566070" style="font-size: 10px">60 s fa</text>
+        <text x="340" y="128" fill="#566070" text-anchor="end" style="font-size: 10px">adesso</text>
       </svg>
       <sc-if value="{{hasL}}" hint-placeholder-val="{{ false }}">
         <div style="position: absolute; top: -4px; left: {{lPillL}}; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: #15171C; color: #FFFFFF; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none">{{lPillT}}</div>
       </sc-if>
     </div>
-    <sc-if value="{{isTest}}" hint-placeholder-val="{{ false }}">
-      <div style="display: flex; gap: 8px; flex-wrap: wrap">
-        <sc-for list="{{stepVals}}" as="l" hint-placeholder-count="4">
-          <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 10px; border-radius: 12px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)">{{l.k}} <b style="font-weight: 600; color: {{l.c}}">{{l.v}}</b></span>
-        </sc-for>
-      </div>
-      <button onClick="{{ runLoad }}" style="min-height: 48px; border: 0; border-radius: 14px; background: #D4AF37; color: #15171C; font-size: 15px; font-weight: 700">{{loadBtn}}</button>
-    </sc-if>
-    <div style="font-size: 12px; color: #566070">{{loadHint}}</div>
-    <sc-if value="{{loadOpen}}" hint-placeholder-val="{{ false }}">
-      <div class="in" style="display: flex; flex-direction: column; gap: 10px; padding-top: 8px; border-top: 1px solid rgba(21,23,28,0.10)">
-        <sc-for list="{{loadBlocks}}" as="b" hint-placeholder-count="3">
-          <div style="font-size: 13px; font-weight: 600; padding-top: 4px">{{b.t}}</div>
-          <sc-for list="{{b.rows}}" as="l" hint-placeholder-count="4">
-            <div style="display: flex; flex-direction: column; gap: 5px">
-              <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>{{l.name}}</span><b style="flex: none; font-weight: 600; color: {{l.tc}}">{{l.v}}</b></div>
-              <div style="height: 8px; border-radius: 4px; background: rgba(21,23,28,0.10); overflow: hidden"><div class="gw" style="height: 8px; border-radius: 4px; width: {{l.w}}; background: {{l.c}}"></div></div>
-              <sc-if value="{{l.s}}" hint-placeholder-val="{{ false }}"><div style="font-size: 11.5px; color: #566070">{{l.s}}</div></sc-if>
-            </div>
-          </sc-for>
-        </sc-for>
-        <div style="font-size: 13px; font-weight: 600; padding-top: 4px">{{tipsT}}</div>
-        <sc-for list="{{tips}}" as="k" hint-placeholder-count="3">
-          <div style="display: flex; gap: 8px; font-size: 13px; line-height: 18px"><span style="width: 9px; height: 9px; margin-top: 5px; flex: none; border-radius: 2px; background: {{k.c}}"></span><span style="color: #2F3541">{{k.t}}</span></div>
-        </sc-for>
-      </div>
-    </sc-if>
   </section>
 
   <section style="border-radius: 24px; padding: 18px 16px; background: rgba(255,255,255,0.66); border: 1px solid rgba(255,255,255,0.95); box-shadow: 0 12px 32px rgba(80,62,16,0.10); display: flex; flex-direction: column; gap: 12px">
@@ -243,122 +163,49 @@ button:focus-visible,a:focus-visible{outline:2px solid #765900;outline-offset:2p
       <h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #15171C">Prova di velocità</h2>
       <span style="font-size: 12px; color: #566070">{{testWhen}}</span>
     </div>
-    <p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #566070">Misura quanto è veloce la rete adesso. I riquadri in alto sono i numeri della prova, quelli sotto dicono dove passa: chi è collegato, da dove, e quanto risponde.</p>
-    <div style="display: flex; padding: 4px; border-radius: 14px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)">
-      <sc-for list="{{testTabs}}" as="r" hint-placeholder-count="3">
-        <button onClick="{{ r.pick }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: {{r.fg}}; background: {{r.bg}}">{{r.t}}</button>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+        <div style="border-radius: 18px; padding: 12px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09); display: flex; flex-direction: column; gap: 4px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 12px; color: #566070">{{t.k}}</span><span style="width: 26px; height: 26px; border-radius: 9px; background: {{t.c}}; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #0A0A0A">{{t.i}}</span></div>
+          <div style="font-size: 22px; font-weight: 700">{{t.v}} <span style="font-size: 12px; font-weight: 500; color: #566070">{{t.u}}</span></div>
+          <div style="font-size: 11.5px; color: #566070; line-height: 15px">{{t.s}}</div>
+          <svg viewBox="0 0 120 30" width="100%" height="30" aria-hidden="true"><path class="mv" d="{{t.fill}}" fill="{{t.c}}" opacity="0.16"></path><path class="mv" d="{{t.line}}" fill="none" stroke="{{t.c}}" style="stroke-width: 1.6"></path></svg>
+        </div>
       </sc-for>
     </div>
-    <sc-for list="{{tileGroups}}" as="g" hint-placeholder-count="2">
-      <div style="font-size: 13px; color: #566070; padding-top: 2px">{{g.t}}</div>
-      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-        <sc-for list="{{g.tiles}}" as="t" hint-placeholder-count="4">
-          <div style="border-radius: 18px; padding: 12px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09); display: flex; flex-direction: column; gap: 4px">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px"><span style="font-size: 12px; color: #566070">{{t.k}}</span><span style="flex: none; width: 26px; height: 26px; border-radius: 9px; background: {{t.c}}; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #0A0A0A">{{t.i}}</span></div>
-            <div style="font-size: 22px; font-weight: 700">{{t.v}} <span style="font-size: 12px; font-weight: 500; color: #566070">{{t.u}}</span></div>
-            <div style="font-size: 11.5px; color: #566070; line-height: 15px">{{t.s}}</div>
-            <svg viewBox="0 0 120 30" width="100%" height="30" aria-hidden="true"><path class="mv" d="{{t.fill}}" fill="{{t.c}}" opacity="0.16"></path><path class="mv" d="{{t.line}}" fill="none" stroke="{{t.c}}" style="stroke-width: 1.6"></path></svg>
-          </div>
-        </sc-for>
-      </div>
-    </sc-for>
     <button onClick="{{ runTest }}" style="min-height: 48px; border: 0; border-radius: 14px; background: #D4AF37; color: #15171C; font-size: 15px; font-weight: 700">{{testBtn}}</button>
-    <div style="font-size: 12px; color: #566070; text-align: center">{{testNote}}</div>
-    <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(21,23,28,0.10)">
-      <div style="font-size: 13px; font-weight: 600">Consigli</div>
-      <sc-for list="{{testTips}}" as="k" hint-placeholder-count="3">
-        <div style="display: flex; gap: 8px; font-size: 13px; line-height: 18px"><span style="width: 9px; height: 9px; margin-top: 5px; flex: none; border-radius: 2px; background: {{k.c}}"></span><span style="color: #2F3541">{{k.t}}</span></div>
-      </sc-for>
-    </div>
+    <div style="font-size: 12px; color: #566070; text-align: center">Misura il modem, il cloud e i colleghi collegati; download e upload con un collega alla volta. Se un numero manca, c'è scritto perché.</div>
   </section>
 
   <section style="border-radius: 24px; padding: 18px 16px; background: rgba(255,255,255,0.66); border: 1px solid rgba(255,255,255,0.95); box-shadow: 0 12px 32px rgba(80,62,16,0.10); display: flex; flex-direction: column; gap: 12px">
     <div style="display: flex; justify-content: space-between; align-items: center">
       <h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #15171C">Le corsie, adesso</h2>
-      <span style="font-size: 12px; font-weight: 600; color: #047857; border: 1px solid #047857; padding: 3px 9px; border-radius: 999px">98 % in locale</span>
+      <span style="font-size: 12px; font-weight: 600; color: #2F3541; border: 1px solid rgba(21,23,28,0.09); padding: 3px 9px; border-radius: 999px">{{qTot}} in coda</span>
     </div>
-    <p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #566070">Ogni trattino è una busta vera che parte; il colore dice il collega a cui va. Passa prima la corsia più in alto. Tocca un trattino per sapere che cos'è.</p>
-    <div style="display: flex; padding: 4px; border-radius: 14px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)">
-      <sc-for list="{{laneTabs}}" as="r" hint-placeholder-count="2">
-        <button onClick="{{ r.pick }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 600; color: {{r.fg}}; background: {{r.bg}}">{{r.t}}</button>
-      </sc-for>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 8px">
-      <div class="hs" style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px">
-        <sc-for list="{{fc.chips}}" as="c" hint-placeholder-count="4">
-          <button onClick="{{ c.tap }}" style="flex: none; min-height: 40px; padding: 6px 10px; border-radius: 12px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: #15171C; font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px"><span style="color: #566070">{{c.k}}</span><b style="font-weight: 600">{{c.v}}</b></button>
-        </sc-for>
-      </div>
-      <sc-if value="{{fc.isOpen}}" hint-placeholder-val="{{ false }}">
-        <div class="in" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 14px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)">
-          <sc-for list="{{fc.opts}}" as="o" hint-placeholder-count="5">
-            <button onClick="{{ o.pick }}" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid {{o.bd}}; background: {{o.bg}}; color: {{o.fg}}; font-size: 12.5px; font-weight: 600">{{o.t}}</button>
-          </sc-for>
-        </div>
-      </sc-if>
-    </div>
-    <sc-if value="{{replay}}" hint-placeholder-val="{{ false }}">
-      <div style="font-size: 12.5px; line-height: 17px; color: {{replayC}}">{{replayT}}</div>
-    </sc-if>
-    <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: #2F3541">
-      <sc-for list="{{whoKey}}" as="k" hint-placeholder-count="4"><span style="display: inline-flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 2px; background: {{k.c}}"></span>{{k.name}}</span></sc-for>
-    </div>
-    <sc-for list="{{beadLanes}}" as="l" hint-placeholder-count="6">
+    <sc-for list="{{beadLanes}}" as="l" hint-placeholder-count="5">
       <div style="display: flex; flex-direction: column; gap: 5px">
-        <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>{{l.name}}</span><span style="flex: none; white-space: nowrap"><b style="font-weight: 700; color: {{l.tc}}">{{l.ms}}</b> <span style="color: #566070">in coda · normale sotto {{l.lim}}</span></span></div>
+        <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>{{l.name}}</span><span style="flex: none; white-space: nowrap"><b style="font-weight: 700; color: {{l.tc}}">{{l.word}}</b> <span style="color: #566070">· attesa {{l.ms}}</span></span></div>
         <div style="position: relative; height: 22px; border-radius: 11px; background: rgba(21,23,28,0.10); overflow: hidden">
           <sc-for list="{{l.beads}}" as="b" hint-placeholder-count="4">
-            <button class="bd" onClick="{{ b.tap }}" aria-label="{{b.label}}" style="border: 0; padding: 0; background: {{b.c}}; animation-duration: {{l.dur}}; animation-delay: {{b.del}}; animation-play-state: {{b.ps}}; width: {{l.bw}}; box-shadow: {{b.ring}}"></button>
+            <span class="bd" style="background: {{l.c}}; animation-duration: {{l.dur}}; animation-delay: {{b.del}}; width: {{l.bw}}"></span>
           </sc-for>
         </div>
-        <div style="font-size: 11.5px; color: #566070">{{l.s}}</div>
       </div>
     </sc-for>
-    <sc-if value="{{hasBead}}" hint-placeholder-val="{{ false }}">
-      <span class="in" style="display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; border-radius: 10px; background: rgba(21,23,28,0.045)">
-        <b style="font-size: 13px; font-weight: 600">{{beadName}}</b>
-        <sc-for list="{{beadRows}}" as="s" hint-placeholder-count="5"><span style="display: flex; gap: 8px; font-size: 12px"><span style="flex: 1; color: #2F3541">{{s.k}}</span><b style="text-align: right; font-weight: 700">{{s.v}}</b></span></sc-for>
-      </span>
-    </sc-if>
-    <div style="font-size: 12.5px; color: #566070">{{laneFoot}}</div>
+    <div style="font-size: 12.5px; color: #566070">Ogni trattino è una busta in coda su quella corsia. Passa prima la corsia più in alto; la chat passa davanti dopo 300 ms di attesa, il recupero dopo 2 s.</div>
   </section>
-
   <section style="border-radius: 24px; padding: 18px 16px; background: rgba(255,255,255,0.66); border: 1px solid rgba(255,255,255,0.95); box-shadow: 0 12px 32px rgba(80,62,16,0.10); display: flex; flex-direction: column; gap: 12px; gap: 8px">
-    <h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #15171C">Come viaggia ogni dato</h2>
-    <p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #566070">Ogni busta dal tocco sul tuo dispositivo allo schermo del collega, divisa nelle sue tappe. Tocca una riga per vedere i tempi di ogni tappa.</p>
-    <div style="display: flex; padding: 4px; border-radius: 14px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09); margin-top: 4px">
-      <sc-for list="{{modes}}" as="r" hint-placeholder-count="3">
-        <button onClick="{{ r.pick }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: {{r.fg}}; background: {{r.bg}}">{{r.t}}</button>
-      </sc-for>
+    <div>
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #15171C">Come viaggia ogni dato</h2>
+      <div style="font-size: 13px; color: #566070">Le ultime modifiche arrivate qui, tappa per tappa</div>
     </div>
-    <div style="display: flex; flex-direction: column; gap: 8px">
-      <div class="hs" style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px">
-        <sc-for list="{{fv.chips}}" as="c" hint-placeholder-count="4">
-          <button onClick="{{ c.tap }}" style="flex: none; min-height: 40px; padding: 6px 10px; border-radius: 12px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: #15171C; font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px"><span style="color: #566070">{{c.k}}</span><b style="font-weight: 600">{{c.v}}</b></button>
-        </sc-for>
-      </div>
-      <sc-if value="{{fv.isOpen}}" hint-placeholder-val="{{ false }}">
-        <div class="in" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 14px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09)">
-          <sc-for list="{{fv.opts}}" as="o" hint-placeholder-count="5">
-            <button onClick="{{ o.pick }}" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid {{o.bd}}; background: {{o.bg}}; color: {{o.fg}}; font-size: 12.5px; font-weight: 600">{{o.t}}</button>
-          </sc-for>
-        </div>
-      </sc-if>
-    </div>
-    <div style="font-size: 12.5px; color: #566070">{{lead}}</div>
     <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: #2F3541">
       <sc-for list="{{key}}" as="k" hint-placeholder-count="5"><span style="display: inline-flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 2px; background: {{k.c}}"></span>{{k.name}}</span></sc-for>
     </div>
     <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: #566070; border-bottom: 1px solid rgba(21,23,28,0.10); padding-bottom: 4px"><span>0 ms</span><span>50</span><span>100</span><span>150</span><span>200 ms</span></div>
-    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
-      <div style="padding: 14px 0; font-size: 13px; color: #566070">{{emptyT}}</div>
-    </sc-if>
     <sc-for list="{{moves}}" as="m" hint-placeholder-count="7">
-      <sc-if value="{{m.head}}" hint-placeholder-val="{{ false }}">
-        <div style="padding-top: 8px; font-size: 12px; font-weight: 600; color: #566070">{{m.head}}</div>
-      </sc-if>
       <button class="in" onClick="{{ m.open }}" style="text-align: left; color: inherit; border: 0; padding: 4px 0 6px; background: transparent; display: flex; flex-direction: column; gap: 5px">
-        <span style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600">{{m.name}}</span><span style="flex: none; font-size: 11.5px; color: {{m.rc}}">{{m.road}}</span><span style="flex: none; font-size: 13.5px; font-weight: 700; color: {{m.tc}}">{{m.total}}</span></span>
+        <span style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; font-size: 13.5px; font-weight: 600">{{m.name}}</span><span style="font-size: 11.5px; color: {{m.rc}}">{{m.road}}</span><span style="font-size: 13.5px; font-weight: 700; color: {{m.tc}}">{{m.total}}</span></span>
         <span style="position: relative; display: block; height: 14px; border-radius: 4px; background: rgba(21,23,28,0.10); overflow: hidden">
           <sc-for list="{{m.stages}}" as="s" hint-placeholder-count="5"><span style="position: absolute; top: 0; height: 14px; left: {{s.l}}; width: {{s.w}}; background: {{s.c}}; border-radius: 3px"></span></sc-for>
         </span>
@@ -370,11 +217,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #765900;outline-offset:2p
         </sc-if>
       </button>
     </sc-for>
-    <div style="font-size: 12.5px; color: #566070; padding-top: 4px">{{foot}}</div>
+    <div style="font-size: 12px; color: #566070">Il viaggio è metà del ping con quel collega: una stima. Per le modifiche mandate da qui e per la chat i tempi del collega non arrivano: chi riceve non li rimanda.</div>
   </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":5800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3080}}'>
 class Component extends DCLogic {
   componentDidMount() {
     this.t = setInterval(() => this.setState((s) => ({ tick: s.tick + 1 })), 1000);
@@ -419,242 +266,94 @@ class Component extends DCLogic {
   startL(fv) { return this.dur(this.FD().per.s[fv.per]) + (fv.quando ? ' prima' : ' fa'); }
   seg(list, cur, set) { return list.map((t, i) => ({ t: Array.isArray(t) ? t[0] : t, s: Array.isArray(t) ? t[1] : '', bg: i === cur ? '#D4AF37' : 'transparent', fg: i === cur ? '#15171C' : '#15171C', pick: () => set(i) })); }
 
-  state = { range: 1, pick: null, pl: null, tick: 0, test: -9, open: null, f: {}, fo: null, peersOpen: false, lt: 0, loadOpen: false, lrun: -99, tt: 0, rv: 0, bead: null, mode: 0 };
+  // Ogni numero qui sotto ha la sua fonte nel codice dell'app: vedi «Variante 20: da dove viene ogni dato» in
+  // grafici-rete-scelta-5-dicembre.md. I valori sono simulati, le grandezze, i nomi e le soglie sono quelli veri.
+  state = { range: 1, pick: null, pl: null, tick: 0, test: -9, open: null };
   spark(seed, w, h) { const t = this.state.tick; const p = Array.from({ length: 12 }, (_, i) => [i * (w / 11), h - 3 - this.wave(i + t, seed) * (h - 8)]); const line = this.smooth(p); return { line, fill: line + ' L' + w + ' ' + h + ' L0 ' + h + ' Z' }; }
-  tabs(list, cur, key) { return list.map((t, i) => ({ t, fg: i === cur ? '#15171C' : '#2F3541', bg: i === cur ? '#D4AF37' : 'transparent', pick: () => this.setState({ [key]: i, fo: null, bead: null, open: null, pl: null }) })); }
   vals() {
-    const { range, tick, pick, pl, test, open, peersOpen, lt, loadOpen, lrun, tt, rv, bead, mode } = this.state;
-    const FD = this.FD();
-    // Colleghi: [nome, modalità, strada, ping ms, nota, colore]
-    const CO = [['Anna', 'Locale', 'Rete locale', 9.1, 'Locale (stessa rete Wi-Fi) · collegata', '#EC4899'], ['Mario', 'Locale', 'Rete locale', 38, 'Locale · segnale debole, Wi-Fi a 2,4 GHz', '#3B82F6'], ['Luca', 'Locale', 'tramite Anna', null, 'Locale, fuori portata: passa tramite Anna · app di prima, non dice i tempi', '#10B981'], ['Sara', 'Remoto', 'Collegamento diretto', 64, 'Remoto (via internet) · permesso fino alle 19:00', '#8B5CF6'], ['Marco', '—', '—', null, 'non collegato adesso: app chiusa dalle 10:42', '#A3ABB8']];
-    const coC = (n) => (CO.find((c) => c[0] === n) || CO[0])[5];
-
-    // 17, Traffico, con i filtri
-    const FT = this.flt('ft', ['quando', 'tipo', 'coll', 'via'], {}); const ft = FT.v;
+    const { range, tick, pick, pl, test, open } = this.state;
+    // Come viaggia ogni dato: `metrics.arrivals` (Arrival: sender, net, wait, open, apply, screen, peer, via, n).
+    const SN = ['Partenza, da chi l’ha fatta', 'Viaggio (circa)', 'Attesa qui', 'Apertura', 'Scrittura', 'A schermo'];
+    const SCOL = ['#8A94A3', '#D4AF37', '#F59E0B', '#10B981', '#10B981', '#8B5CF6'];
+    const PEERS = [['Anna', false], ['Luca', true]];
+    const first = Math.floor(tick / 3);
+    const moves = Array.from({ length: 6 }, (_, n) => {
+      const id = first - n; const pr = PEERS[this.rnd(id, 4) > 0.7 ? 1 : 0]; const far = pr[1];
+      const cnt = this.rnd(id, 7) > 0.75 ? 2 + Math.floor(this.rnd(id, 8) * 3) : 1;
+      const noNet = this.rnd(id, 9) > 0.9;
+      const d = [2 + 8 * this.rnd(id, 1), noNet ? null : (far ? 95 : 8) + (far ? 60 : 10) * this.rnd(id, 3), 1 + 5 * this.rnd(id, 2), 1 + 2 * this.rnd(id, 5), 3 + 7 * this.rnd(id, 6) * cnt, 8 + 12 * this.rnd(id, 10)];
+      const sum = d.reduce((a, b) => a + (b || 0), 0);
+      let at = 0;
+      const stages = d.map((v, q) => { const st = { name: SN[q], ms: v === null ? '— ping non ancora misurato' : this.ms(v), from: Math.round(at) + ' ms', l: Math.min(100, (at / 200) * 100) + '%', w: v === null ? '0%' : Math.max(1.5, (v / 200) * 100) + '%', c: q === 1 && far ? '#3B82F6' : SCOL[q] }; at += v || 0; return st; });
+      return { name: (cnt > 1 ? cnt + ' modifiche' : 'Modifica') + ' da ' + pr[0], road: far ? 'Cloud' : 'Rete locale', rc: far ? '#3B82F6' : '#765900', total: this.ms(sum), tc: sum < (far ? 350 : 80) ? '#047857' : '#A8500A', isOpen: open === id, open: () => this.setState({ open: open === id ? null : id }), stages,
+        note: (cnt > 1 ? cnt + ' modifiche nella stessa busta' : 'Una modifica nella busta') + (noNet ? ' · senza il ping il viaggio conta 0' : '') };
+    });
+    // Traffico: `NET_RANGES` (netRanges.ts) e i quattro strati di `TrafficCards.tsx` (video, foto, modifiche, chat).
     const N = 24, X0 = 34, X1 = 338, Y0 = 176, Y1 = 10;
-    const R = [['30 s', 'ultimi 30 secondi', 1], ['5 min', 'ultimi 5 minuti', 1.5], ['1 h', 'ultima ora', 2.3], ['24 h', 'ultime 24 ore', 3.1], ['7 g', 'ultimi 7 giorni', 3.8]];
-    const T0 = [['Modifiche', '#C99A1E', 46, 1], ['Chat', '#3B82F6', 22, 2], ['Foto', '#EC4899', 70, 3], ['Video', '#8B5CF6', 40, 4], ['Recupero', '#10B981', 14, 5], ['Controllo', '#8A94A3', 6, 6]];
-    const T = ft.tipo ? T0.filter((t) => t[0] === FD.tipo.o[ft.tipo]) : T0;
-    const who = ft.coll ? FD.coll.o[ft.coll] : null; const road = ft.via ? FD.via.o[ft.via] : null;
-    const cf = { Anna: 0.45, Mario: 0.3, Luca: 0.12, Sara: 0.1, Marco: 0 }; const rf = { 'Rete locale': 0.86, 'tramite Anna': 0.08, Cloud: 0.02, 'Collegamento diretto': 0.06 };
-    const mult = (who ? cf[who] : 1) * (road ? rf[road] : 1);
-    const noFiles = who === 'Sara' || road === 'Cloud' || road === 'Collegamento diretto';
+    const R = [['30 s', 'ultimi 30 secondi', 1, 30, 's'], ['5 min', 'ultimi 5 minuti', 1.5, 300, 's'], ['1 ora', 'ultima ora', 2.3, 60, 'min'], ['24 ore', 'ultime 24 ore', 3.1, 24, 'ore'], ['7 giorni', 'ultimi 7 giorni', 3.8, 7, 'giorni'], ['30 giorni', 'ultimi 30 giorni', 3.5, 30, 'giorni'], ['1 anno', 'ultimo anno', 3.3, 52, 'settimane']];
+    const T = [['Modifiche', '#C99A1E', 46, 1], ['Chat', '#3B82F6', 22, 2], ['Foto', '#EC4899', 70, 3], ['Video', '#8B5CF6', 40, 4]];
     const sc = R[range][2];
-    const live = range < 2 && !ft.quando ? tick : 0;
-    const rows = Array.from({ length: N }, (_, i) => T.map((t) => (noFiles && (t[0] === 'Foto' || t[0] === 'Video') ? 0 : Math.max(mult ? 1 : 0, Math.round(t[2] * sc * mult * this.wave(i + live + ft.quando * 7, t[3] + range * 3))))));
+    const live = range < 2 ? tick : 0;
+    const rows = Array.from({ length: N }, (_, i) => T.map((t) => Math.max(2, Math.round(t[2] * sc * this.wave(i + live, t[3] + range * 3)))));
     const tot = rows.map((r) => r.reduce((a, b) => a + b, 0));
-    const allZero = tot.every((v) => v === 0);
-    const top = Math.max(10, Math.ceil(Math.max(...tot) / 10) * 10);
+    const top = Math.ceil(Math.max(...tot) / 100) * 100;
     const x = (i) => X0 + (i * (X1 - X0)) / (N - 1);
     const y = (v) => Y0 - (v / top) * (Y0 - Y1);
     const areas = T.map((t, j) => { const pts = rows.map((r, i) => [x(i), y(r.slice(0, j + 1).reduce((a, b) => a + b, 0))]); const line = this.smooth(pts); return { c: t[1], line, fill: line + ' L' + X1 + ' ' + Y0 + ' L' + X0 + ' ' + Y0 + ' Z' }; }).reverse();
     const sums = T.map((_, j) => rows.reduce((a, r) => a + r[j], 0));
-    const all = sums.reduce((a, b) => a + b, 0) || 1;
-    const span = ['30 s', '5 min', '1 h', '24 h', '7 giorni'][range];
-    const suf = ft.quando ? ' prima' : ' fa';
-    const ago = (i) => { const f = (N - 1 - i) / (N - 1); return i === N - 1 ? (ft.quando ? 'alla fine' : 'adesso') : (range === 0 ? Math.round(f * 30) + ' s' : range === 1 ? Math.round(f * 300) + ' s' : range === 2 ? Math.round(f * 60) + ' min' : range === 3 ? Math.round(f * 24) + ' ore' : Math.round(f * 7) + ' giorni') + suf; };
-    const p = allZero ? null : pick;
-    const pkI = tot.indexOf(Math.max(...tot));
-    const cloudToday = 41 + Math.floor(tick / 20);
-
-    // 17, Proprio ora: sei corsie
-    const LN = [['Corsia 0 · Controllo', 2 + 3 * this.wave(tick, 3), 50, '#8A94A3', 1, 'verso tutti'], ['Corsia 1 · Chiamate', null, 50, '#A3ABB8', 0, 'non ancora in uso'], ['Corsia 2 · Schede e Cronologia', 4 + 14 * this.wave(tick, 9), 50, '#C99A1E', 2, 'verso Anna 1, Mario 1'], ['Corsia 3 · Chat', 3 + 10 * this.wave(tick, 5), 300, '#3B82F6', 1, 'verso Sara 1'], ['Corsia 4 · Recupero e anteprime', 40 + 300 * this.wave(tick, 7), 2000, '#10B981', 3, 'verso Mario 3: torna da 20 minuti fuori rete'], ['Corsia 5 · Foto e video', 200 + 900 * this.wave(tick, 2), 2000, '#EC4899', 5, 'verso Anna 2, Mario 3 · 1,6 MB']];
+    const all = sums.reduce((a, b) => a + b, 0);
+    const ago = (i) => { if (i === N - 1) return 'adesso'; const v = Math.round(((N - 1 - i) / (N - 1)) * R[range][3]); return v + ' ' + (R[range][4] === 's' ? 's' : R[range][4] === 'min' ? 'min' : v === 1 ? { ore: 'ora', giorni: 'giorno', settimane: 'settimana' }[R[range][4]] : R[range][4]) + ' fa'; };
+    // VOLUME_LIMITS e VOLUME_NAMES (netTraffic.ts): leggero da 10 KB/s, medio da 500 KB/s, pesante da 3 MB/s.
+    const vol = (kbs) => (kbs >= 3000 ? 'pesante' : kbs >= 500 ? 'medio' : kbs >= 10 ? 'leggero' : 'tranquillo');
+    const p = pick;
+    // Proprio ora: attesa in coda per corsia, `metrics.writeStages()`; soglie da `LANE_MAX_WAIT` e `NET_MEDIUM` (300 ms).
+    const lanes = [['Schede e Cronologia', 4 + 40 * this.wave(tick, 9), 300, '#C99A1E', 'leggero sotto 300 ms'], ['Chat', 3 + 30 * this.wave(tick, 5), 300, '#3B82F6', 'passa davanti a 300 ms'], ['Recupero', 40 + 500 * this.wave(tick, 7), 2000, '#10B981', 'passa davanti a 2 s'], ['Foto e video', 200 + 900 * this.wave(tick, 2), 2000, '#EC4899', 'aspetta tutto il resto']];
     const sp = this.spark(21, 120, 40);
-
-    // 18, Carico della rete: locale, da remoto, prova di carico
-    const FL = this.flt('fl', ['per', 'quando'], { per: 1 }); const fl = FL.v;
+    const perMin = 8 + Math.round(10 * this.wave(tick, 17));
+    const netRate = Math.max(1, Math.round(6 * this.wave(tick, 23)));
+    // Carico della rete: `netLoad`, fasce `bandOf` (sotto 0,3 leggero, da 1 collo di bottiglia), grafico fino a `NET_TOP` 150%.
     const NL = 30; const lxf = (i) => (i * 340) / (NL - 1);
-    const ly = (v) => 116 - (v / 100) * 110;
-    const isTest = lt === 2;
-    const lmove = !fl.quando && fl.per < 3 ? tick : 0;
-    let load = Array.from({ length: NL }, (_, i) => Math.max(4, Math.min(98, (lt === 1 ? 12 : 20) + (lt === 1 ? 40 : 62) * this.wave(i + lmove + fl.quando * 5, lt === 1 ? 44 : 31 + fl.per))));
-    // Prova di carico: 6 gradini di pacchetti al secondo; cede al quinto.
-    const STEPS = [20, 40, 80, 120, 160, 200]; const SL = [14, 22, 38, 61, 86, 97]; const SP = [9.1, 9.8, 12, 21, 74, 160]; const SJ = [0.8, 1.1, 2.4, 5.2, 19, 41]; const SX = [0, 0, 0, 0.4, 3.8, 11]; const SQ = [0, 1, 3, 9, 48, 120];
-    const lrunning = tick - lrun < 12; const lprog = Math.min(1, (tick - lrun) / 12);
-    if (isTest) load = Array.from({ length: NL }, (_, i) => SL[Math.min(5, Math.floor((i / NL) * 6))] + 1.5 * this.rnd(i, 3));
-    const lastI = isTest && lrunning ? Math.max(0, Math.floor(lprog * (NL - 1))) : NL - 1;
-    const ls = pl === null ? (isTest ? 23 : NL - 1) : Math.min(pl, lastI); const lv = load[ls];
-    const step = Math.min(5, Math.floor((ls / NL) * 6));
-    const loadOldest = this.ms(lv * 1.4);
-    const perS = FD.per.s[fl.per];
-
-    // 17, Prova di velocità
+    const load = Array.from({ length: NL }, (_, i) => Math.max(3, Math.min(140, 6 + 110 * this.wave(i + tick, 31) * this.wave(i + tick, 8))));
+    const ly = (v) => 116 - (Math.min(150, v) / 150) * 110;
+    const ls = pl === null ? NL - 1 : pl; const lv = load[ls];
+    const BAND = (v) => (v >= 100 ? 2 : v >= 30 ? 1 : 0);
+    const BN = ['Traffico leggero', 'Traffico medio', 'Collo di bottiglia'];
+    const BS = ['Le modifiche passano subito, foto comprese.', 'Le code si allungano: la chat passa davanti, le foto vanno ancora.', 'Le foto aspettano: rete carica. Prodotti e Cronologia passano per primi, poi la chat.'];
+    // Prova di velocità: `speedReport.ts` (veloce sotto 20 ms col modem, sotto 300 ms dal cloud), collegamento Wi-Fi da `have`.
     const testing = tick - test < 3;
     const j = (s) => 0.9 + 0.2 * this.rnd(test, s);
-    const tile = (k, i, c, v, u, s, seed) => { const sk = this.spark(seed, 120, 30); return { k, i, c, v: testing ? '…' : v, u: testing ? '' : u, s: testing ? 'misuro…' : s, line: sk.line, fill: sk.fill }; };
-    let tileGroups;
-    if (tt === 0) tileGroups = [{ t: 'I numeri della prova, sulla rete locale', tiles: [tile('Download', 'D', '#D4AF37', String(Math.round(84 * j(1))), 'Mbit/s', 'da Anna · secondo per secondo', 21), tile('Upload', 'U', '#3B82F6', String(Math.round(61 * j(2))), 'Mbit/s', 'verso Anna · secondo per secondo', 22), tile('Ping', 'P', '#EC4899', this.ms(9.1 * j(3)), '', 'pacchetto per pacchetto, 30 su 30 tornati', 23), tile('Ping sotto carico', 'C', '#8B5CF6', this.ms(21 * j(4)), '', 'mentre scarica e carica · normale sotto 50 ms', 24), tile('Jitter', 'J', '#10B981', this.ms(1.8 * j(5)), '', 'quanto cambia il ping · normale sotto 10 ms', 25), tile('Pacchetti persi', '%', '#8A94A3', '0', '%', '0 su 30 · normale sotto 1 %', 26)] },
-      { t: 'Dove passa la prova', tiles: [tile('Modem', 'M', '#D4AF37', this.ms(2.8 * j(6)), 'ping', 'Wi-Fi 6 · 5 GHz · collegamento 866 Mbit/s, al massimo 1.201', 11), tile('Cloud', 'C', '#A3ABB8', '—', '', 'non serve adesso: tutti sono sulla rete locale', 12), tile('Dispositivo di Anna', 'A', '#EC4899', this.ms(9.1 * j(3)), 'ping', 'Locale · collegata · Download 84 · Upload 61 Mbit/s', 13), tile('Dispositivo di Mario', 'M', '#3B82F6', this.ms(38 * j(7)), 'ping', 'Locale · collegato · segnale debole a 2,4 GHz', 14), tile('Dispositivo di Luca', 'L', '#10B981', '—', '', 'Locale, tramite Anna · app di prima, non risponde alla prova', 15), tile('Dispositivo di Sara', 'S', '#8B5CF6', '—', '', 'Remoto: si misura nella prova dal cloud', 16), tile('Dispositivo di Marco', 'R', '#A3ABB8', '—', '', 'non collegato adesso: app chiusa dalle 10:42', 17)] }];
-    else if (tt === 1) tileGroups = [{ t: 'I numeri della prova, passando dal cloud', tiles: [tile('Download', 'D', '#D4AF37', '—', '', 'dal cloud si misura il ping, non la banda', 21), tile('Upload', 'U', '#3B82F6', '—', '', 'come sopra', 22), tile('Ping', 'P', '#EC4899', this.ms(142 * j(3)), '', 'andata e ritorno col cloud, pacchetto per pacchetto', 23), tile('Ping sotto carico', 'C', '#8B5CF6', '—', '', 'non misurato dal cloud', 24), tile('Jitter', 'J', '#10B981', this.ms(11 * j(5)), '', 'normale sotto 30 ms', 25), tile('Pacchetti persi', '%', '#8A94A3', '0', '%', '0 su 20', 26)] },
-      { t: 'Dove passa la prova', tiles: [tile('Cloud', 'C', '#3B82F6', this.ms(142 * j(2)), 'ping', 'di riserva · aperto solo per la prova', 12), tile('Dispositivo di Sara', 'S', '#8B5CF6', this.ms(64 * j(8)), 'ping', 'Remoto (via internet) · collegata · Collegamento diretto', 16), tile('Dispositivi in negozio', 'N', '#D4AF37', '—', '', 'Anna, Mario e Luca: si misurano sulla rete locale', 13), tile('Dispositivo di Marco', 'R', '#A3ABB8', '—', '', 'non collegato adesso: app chiusa dalle 10:42', 17)] }];
-    else tileGroups = [{ t: 'Le prove di prima, Download sulla rete locale', tiles: [tile('Oggi, 10:12', '1', '#D4AF37', '84', 'Mbit/s', 'ping 9,1 ms · come l\'ultima', 31), tile('Ieri, 18:30', '2', '#D4AF37', '79', 'Mbit/s', 'ping 10 ms · −6 %', 32), tile('2 dicembre, 09:05', '3', '#D4AF37', '41', 'Mbit/s', 'ping 38 ms · Mario sul 2,4 GHz', 33), tile('28 novembre, 17:40', '4', '#D4AF37', '—', '', 'prova dal cloud: banda non misurata', 34)] }];
-    const testTips = [['Mario è sul Wi-Fi a 2,4 GHz e risponde in 38 ms: se si avvicina al modem o passa al 5 GHz, le foto gli arrivano tre volte prima.', '#3B82F6'], ['Luca ha l\'app di prima: con quella aggiornata risponderebbe alla prova e ai tempi.', '#10B981'], ['Nasce da queste misure: ping di Mario 38 ms, collegamento col modem 866 Mbit/s.', '#8A94A3']].map((k) => ({ t: k[0], c: k[1] }));
-
-    // 19, Le corsie: dal vivo o rivisto
-    const FC = this.flt('fc', rv ? ['quando', 'tipo', 'coll'] : ['tipo', 'coll'], rv ? { quando: 1 } : {}); const fc = FC.v;
-    const old = rv && fc.quando >= 4;
-    const BL = [['Corsia 0 · Controllo', 2 + 3 * this.wave(tick, 3), 50, '1.2s', 2, '12px', 'Controllo', 1, 'verso tutti'], ['Corsia 1 · Chiamate', null, 50, '1s', 0, '12px', 'Chiamate', 0, 'non ancora in uso'], ['Corsia 2 · Schede e Cronologia', 4 + 14 * this.wave(tick, 9), 50, '1.6s', 4, '14px', 'Modifiche', 2, ''], ['Corsia 3 · Chat', 3 + 10 * this.wave(tick, 5), 300, '2.4s', 2, '14px', 'Chat', 1, ''], ['Corsia 4 · Recupero e anteprime', 40 + 300 * this.wave(tick, 7), 2000, '3.4s', 2, '22px', 'Recupero', 3, ''], ['Corsia 5 · Foto e video', 200 + 900 * this.wave(tick, 2), 2000, '4.6s', 5, '30px', 'Foto', 5, '']];
-    const KIND = { Controllo: ['«Fin dove ho i dati»', 380], Modifiche: ['Modifica di una scheda', 612], Chat: ['Messaggio', 321], Recupero: ['Recupero, 40 schede', 38000], Foto: ['Foto, 12 pezzi', 540000] };
-    const dest = ['Anna', 'Mario', 'Sara', 'Anna', 'Mario', 'Luca'];
-    const beadLanes = BL.filter((l) => !fc.tipo || l[6] === FD.tipo.o[fc.tipo] || (fc.tipo === 4 && l[6] === 'Foto')).map((l, li) => {
-      const beads = Array.from({ length: l[4] }, (_, q) => {
-        let to = l[6] === 'Controllo' ? 'Anna' : dest[(q + li) % dest.length];
-        if ((l[6] === 'Foto') && (to === 'Sara')) to = 'Anna';
-        const id = l[0] + q; const sel = bead === id; const dim = fc.coll && FD.coll.o[fc.coll] !== to;
-        return { c: dim ? '#A3ABB8' : coC(to), del: '-' + ((q * parseFloat(l[3])) / Math.max(1, l[4])).toFixed(2) + 's', ps: sel || old ? 'paused' : 'running', ring: sel ? '0 0 0 2px #15171C' : 'none', label: KIND[l[6]] ? KIND[l[6]][0] + ' verso ' + to : '', to, id, tap: () => this.setState({ bead: sel ? null : id }) };
-      });
-      const cnt = {}; beads.forEach((b) => { cnt[b.to] = (cnt[b.to] || 0) + 1; });
-      const toTxt = Object.entries(cnt).map(([n, c]) => n + ' ' + c).join(', ');
-      return { name: l[0].split(' · ')[1], full: l[0], ms: l[1] === null ? '—' : this.ms(old ? l[1] * 0.8 : l[1]), lim: this.ms(l[2]), tc: l[1] === null ? '#566070' : l[1] > l[2] * 0.8 ? '#A8500A' : '#15171C', dur: l[3], bw: l[5], beads,
-        s: l[0].split(' · ')[0] + ' · ' + (l[1] === null ? 'non ancora in uso: le chiamate arriveranno qui.' : old ? 'Nel minuto: ' + (l[4] * 9 + li) + ' buste · ' + (toTxt || 'nessuno') + ' · attesa media ' + this.ms(l[1] * 0.8) : (l[7] ? l[7] + ' in attesa · ' : 'nessuna in attesa · ') + (l[8] || 'in viaggio verso ' + toTxt)) };
-    });
-    let bsel = null; beadLanes.forEach((l) => l.beads.forEach((b) => { if (b.id === bead) bsel = [l, b]; }));
-    const bk = bsel ? (KIND[BL.find((l) => l[0] === bsel[0].full)[6]] || ['Busta', 300]) : null;
-    const bRoad = bsel ? (CO.find((c) => c[0] === bsel[1].to) || CO[0])[2] : '';
-    const replayT = !rv ? '' : old ? 'Oltre 7 giorni si rivede il riassunto di ogni minuto: quante buste, di che tipo, verso chi e quanto hanno aspettato. Le singole buste non si toccano.' : 'Negli ultimi 7 giorni si rivede ogni busta con i suoi dati: toccala come dal vivo. Prima di questa versione dell\'app non c\'è niente da rivedere: «—».';
-
-    // 19, Come viaggia ogni dato
-    const FV = this.flt('fv', mode === 1 ? ['coll'] : ['tipo', 'coll', 'via'], {}); const fv = FV.v;
-    const SN = ['Dal tocco alla partenza', 'In coda', 'In viaggio (circa)', 'Scritto dal collega', 'A schermo da lui'];
-    const VC = { Anna: ['Rete locale', false, false, true], Mario: ['Rete locale', false, false, true], Luca: ['tramite Anna', false, true, true], Sara: ['Collegamento diretto', true, false, true], Marco: ['—', false, false, false] };
-    const stageC = (far) => ['#8A94A3', '#F59E0B', far ? '#3B82F6' : '#D4AF37', '#10B981', '#8B5CF6'];
-    const row = (id, name, rd, d, lim, note, head) => {
-      const known = d.every((v) => v !== null);
-      const sum = known ? d.reduce((a, b) => a + b, 0) : null; const SC = stageC(rd === 'Cloud' || rd === 'Collegamento diretto');
-      let at = 0;
-      const stages = known ? d.map((v, q) => { const st = { name: SN[q], ms: this.ms(v), from: this.th(at) + ' ms', l: Math.min(100, (at / 200) * 100) + '%', w: Math.max(1.5, (v / 200) * 100) + '%', c: SC[q] }; at += v; return st; }) : [];
-      return { head: head || '', name, road: rd, rc: rd === 'Rete locale' || rd.startsWith('tramite') ? '#765900' : '#3B82F6', total: known ? this.ms(sum) : '—', tc: !known ? '#566070' : sum < lim ? '#047857' : '#A8500A', stages, isOpen: open === id,
-        open: () => this.setState({ open: open === id ? null : id }), note: note + (known && sum > 200 ? ' · più lungo della scala: ' + this.ms(sum) + ' in tutto' : '') };
-    };
-    const G = [
-      ['Modifiche dal vivo', 'Modifiche', [['Prodotto nuovo', 1123, 46], ['Modifica di una scheda', 612, 31], ['Spostamento', 647, 33], ['Vendita, carico, scarico', 658, 33], ['Lettura di un codice o di un tag', 600, 30], ['Foto o video aggiunti alla scheda', 610, 31], ['Prodotto eliminato o ripristinato', 600, 32], ['Modello di scheda cambiato', null, 34], ['Posizione nuova', 288, 29], ['Scaffale cambiato', null, 29], ['Campo personalizzato cambiato', null, 30], ['Disposizione delle schede', null, 30], ['Categoria cambiata', null, 29], ['Contatto cambiato', null, 30], ['Configurazione dei codici', null, 30], ['Automazione creata o cambiata', null, 31], ['Un\'automazione scatta', 650, 33]]],
-      ['Recupero e ingresso', 'Recupero', [['Recupero, 40 schede', 38000, null, 'oggi si contano solo byte e buste, nessun tempo'], ['Ingresso nel team', 96000, null, 'oggi si contano solo byte e buste, nessun tempo'], ['Modifiche girate da un collega', 650, null, 'c\'è solo nel registro delle attività']]],
-      ['Controllo', 'Controllo', [['«Fin dove ho i dati», ogni 30 s', 380, 6], ['Andata e ritorno (ping)', 130, 9.1], ['Fine di un recupero', 200, null, 'non misurata']]],
-      ['Foto e video', 'Foto', [['Richiesta di un file che manca', 250, 12, '', true], ['Foto, 12 pezzi', 540000, 990, '', true], ['Video, 48 pezzi', 2160000, 3300, '', true], ['Conferma «file completo»', 250, 14, '', true]]],
-      ['Chat', 'Chat', [['Messaggio', 321, null, 'la conferma arriva, ma il tempo non si calcola ancora'], ['Conferma di consegna', 120, null, 'non mostrata'], ['Letto', 120, null, 'non misurato'], ['«Ci sono» ed «esco»', 200, null, 'non misurato'], ['Gruppo creato o cambiato', null, null, 'non misurato'], ['Invito e ingresso', 300, null, 'non misurato'], ['Elenco del team e permessi', null, null, 'non misurato'], ['Richiesta al titolare', 200, null, 'non misurata'], ['Foto del profilo', 44000, null, 'non misurata']]],
-      ['Prova di velocità', 'Controllo', [['Pacchetti della prova', 1400, 9.1], ['Costo di una busta sul collega', 45000, null, 'c\'era solo nella prova di prima'], ['Ping al modem', 64, 2.8, '', true]]],
-    ];
-    const tipoOk = (g, name) => !fv.tipo || FD.tipo.o[fv.tipo] === g[1] || (fv.tipo === 4 && name.startsWith('Video')) || (fv.tipo === 3 && g[1] === 'Foto' && !name.startsWith('Video'));
-    const vwho = fv.coll ? FD.coll.o[fv.coll] : null;
-    const viaOk = (rd) => !fv.via || FD.via.o[fv.via] === rd;
-    const split = (id, t0, far) => { const r = (s) => 0.85 + 0.3 * this.rnd(id, s); const t = far ? t0 + 70 : t0; return [t * 0.12 * r(1), t * 0.08 * r(2), t * 0.38 * r(3), t * 0.16 * r(5), t * 0.26 * r(6)]; };
-    let moves = []; let lead = ''; let foot = ''; let emptyT = '';
-    if (mode === 0) {
-      const pool = []; G.forEach((g) => g[2].forEach((k) => { if (k[2] !== null && tipoOk(g, k[0])) pool.push(k); }));
-      const names = (vwho ? [vwho] : ['Anna', 'Mario', 'Anna', 'Sara', 'Anna', 'Luca', 'Mario']).filter((n) => VC[n][3] && viaOk(VC[n][0]));
-      const first = Math.floor(tick / 2);
-      if (pool.length && names.length) moves = Array.from({ length: 7 }, (_, n) => {
-        const id = first - n; let k = pool[((id % pool.length) + pool.length) % pool.length]; const to = names[((id % names.length) + names.length) % names.length]; const c = VC[to];
-        if (c[1] && k[4]) k = pool.find((xx) => !xx[4]) || k;
-        const far = c[1] || (!fv.via && c[0] === 'Rete locale' && this.rnd(id, 4) > 0.85 && !k[4]);
-        const rd = far && !c[1] ? 'Cloud' : c[0];
-        const d = [2 + 9 * this.rnd(id, 1), 1 + 6 * this.rnd(id, 2), (far ? 110 : 4) + (far ? 90 : 9) * this.rnd(id, 3) + (k[1] > 30000 ? k[1] / 900 : 0) + (to === 'Mario' ? 12 : 0), 3 + 8 * this.rnd(id, 5), 8 + 12 * this.rnd(id, 6)];
-        if (c[2]) { const r = row('v' + id, k[0], rd, [d[0], d[1], d[2], 0, d[4]], 9e9, '', ''); r.total = '—'; r.tc = '#566070'; r.note = 'A dispositivo di Luca, tramite Anna · ' + this.by(k[1]) + ' · tempo totale «—»: Luca ha l\'app di prima e non dice quando l\'ha scritto'; r.stages[3].ms = '—'; return r; }
-        return row('v' + id, k[0], rd, d, k[1] > 30000 ? 1500 : far ? 500 : 80, 'A dispositivo di ' + to + ' · ' + this.by(k[1]) + (rd === 'Cloud' ? ' · il cloud è di riserva: ha preso questa busta perché la rete locale non arrivava' : ''));
-      });
-      lead = 'Dal vivo, le ultime 7 buste partite da questo dispositivo.';
-      emptyT = vwho === 'Marco' ? 'Dispositivo di Marco: non collegato adesso (app chiusa dalle 10:42), niente viaggia verso di lui.' : 'Nessuna busta con questi filtri negli ultimi minuti.';
-      foot = 'Marco non è collegato adesso: le buste per lui partono quando torna. Foto e video non vanno mai da remoto: aspettano la rete locale.';
-    } else if (mode === 1) {
-      const to = vwho && vwho !== 'Marco' ? vwho : 'Anna'; const c = VC[to]; const m = to === 'Mario' ? 3 : 1;
-      const P = [['Scheda + Cronologia «creato»', 1123, [4.2, 1.8, c[1] ? 108 : 14 * (m > 1 ? 1.6 : 1), 6, 16], 'una busta sola: la scheda intera con l\'elenco delle 3 foto e la riga «creato» col carico iniziale', false],
-        ['Richiesta dei file che mancano', 250, [2.4, 1.2, 4 * m, 2, 0.5], 'il collega la manda 40 ms dopo «Salva», appena vede 3 file nuovi nella scheda', true],
-        ['Foto 1, 9 pezzi', 402000, [3.1, 12, 600 * m, 18, 9], 'parte 52 ms dopo «Salva» · pezzi da 45.000 byte, chiusi con la chiave del team', true],
-        ['Foto 2, 12 pezzi', 540000, [2.8, 14, 780 * m, 18, 9], 'parte 172 ms dopo «Salva», insieme alla prima', true],
-        ['Video, 48 pezzi', 2160000, [4.6, 30, 2520 * m, 40, 10], 'parte ' + this.th(700 * m) + ' ms dopo «Salva» · letto dal disco un pezzo alla volta, al massimo 48 in coda', true],
-        ['Conferma «file completo», 3', 750, [1.5, 1, 4, 1, 0.5], 'parte quando il collega ha tutti i pezzi, ' + this.th(3320 * m) + ' ms dopo «Salva»; da lì può dare i file anche agli altri', true]];
-      moves = P.map((pp, i) => {
-        if (c[1] && pp[4]) { const r = row('p' + i, pp[0], 'aspetta', [null], 0, 'Sara è da remoto: foto e video non viaggiano via internet, partono appena torna sulla rete locale · ' + this.by(pp[1])); r.road = 'aspetta la rete locale'; r.rc = '#566070'; return r; }
-        const d = pp[2].slice(); if (c[2]) d[3] = 0;
-        const r = row('p' + i, pp[0], c[0], d, pp[1] > 1e6 ? 5000 * m : pp[1] > 30000 ? 1500 * m : c[1] ? 500 : 80, 'A dispositivo di ' + to + ' · ' + this.by(pp[1]) + ' · ' + pp[3]);
-        if (c[2]) { r.stages[3].ms = '—'; r.note += ' · «scritto dal collega» manca: Luca ha l\'app di prima'; }
-        return r;
-      });
-      lead = '«Giacca in volpe» salvata con 2 foto e un video, verso il dispositivo di ' + to + '. Ogni riga è un pezzo che parte.';
-      foot = 'La scheda arriva per prima: il collega vede il prodotto subito, con le foto che si caricano. La riga di Cronologia viaggia nella stessa busta della scheda.';
-    } else {
-      const to = vwho && vwho !== 'Marco' ? vwho : 'Anna'; const c = VC[to];
-      G.forEach((g) => { let first = true; g[2].forEach((k, i) => {
-        if (!tipoOk(g, k[0])) return;
-        const id = 't' + g[0] + i; const head = first ? g[0] : ''; first = false;
-        if (k[2] === null) { moves.push(row(id, k[0], c[0], [null], 0, (k[1] === null ? 'grandezza «—», non ancora misurata' : this.by(k[1])) + ' · tempo «—»: ' + k[3], head)); return; }
-        if (c[1] && k[4]) { const r = row(id, k[0], c[0], [null], 0, 'solo in negozio: da remoto aspetta la rete locale', head); r.road = 'solo in negozio'; r.rc = '#566070'; moves.push(r); return; }
-        moves.push(row(id, k[0], c[0], split(i + g[0].length, k[2], c[1]), k[1] > 30000 ? 1500 : c[1] ? 500 : 80, 'Tempo tipico verso il dispositivo di ' + to + ' · ' + (k[1] === null ? 'grandezza «—», non ancora misurata' : this.by(k[1])), head));
-      }); });
-      lead = moves.length + ' tipi di dato, con il tempo tipico verso il dispositivo di ' + to + '. «—» vuol dire che oggi non si misura: tocca la riga per il motivo.';
-      foot = 'Fuori dalla rete del team, e quindi non qui: le foto nell\'archivio online, la copia dell\'inventario nel cloud, i backup e i fogli di calcolo.';
-      emptyT = 'Nessun tipo di dato con questo filtro.';
-    }
-
+    const tl = [['Modem', 'M', '#D4AF37', this.ms(2.8 * j(1)), 'ping', 'collegamento 866 Mbit/s · veloce sotto 20 ms', 11], ['Cloud', 'C', '#3B82F6', this.ms(142 * j(2)), 'ping', 'veloce sotto 300 ms', 12], ['Dispositivo di Anna', 'A', '#EC4899', this.ms(9.1 * j(3)), 'ping', 'Download 84 · Upload 61 Mbit/s', 13], ['Dispositivo di Marco', 'R', '#8B5CF6', '—', '', 'non collegato adesso: app chiusa o fuori rete', 14]];
+    // Le corsie, adesso: `view.queues` per corsia e le parole di `TeamNetworkScreen.tsx` (libera, N in coda, aspettano).
+    const q = (s, m) => Math.max(0, Math.round(m * this.wave(tick, s) - m * 0.25));
+    const bl = [['Controllo', q(41, 2), 1 + 4 * this.wave(tick, 41), '#8A94A3', '1.2s', '10px'], ['Schede e Cronologia', q(9, 6), lanes[0][1], '#C99A1E', '1.6s', '14px'], ['Chat', q(5, 3), lanes[1][1], '#3B82F6', '2.4s', '14px'], ['Recupero', q(7, 4), lanes[2][1], '#10B981', '3.4s', '22px'], ['Foto e video', q(2, 9), lanes[3][1], '#EC4899', '4.6s', '30px']];
+    const held = BAND(load[NL - 1]) === 2;
     return {
-      // Traffico
-      rangeLong: R[range][1] + (ft.quando ? ', ' + FD.quando.o[ft.quando].toLowerCase() : ''), nowText: this.kb(tot[N - 1]),
-      liveT: ft.quando ? 'rivisto' : 'dal vivo', liveC: ft.quando ? '#A3ABB8' : '#10B981',
+      rangeLong: R[range][1], nowText: this.kb(tot[N - 1]), volWord: vol(tot[N - 1]),
       ranges: R.map((r, i) => ({ label: r[0], fg: i === range ? '#15171C' : '#2F3541', bg: i === range ? '#D4AF37' : 'transparent', pick: () => this.setState({ range: i, pick: null }) })),
-      ft: FT,
       legend: T.map((t, k) => ({ name: t[0], c: t[1], v: this.kb(rows[N - 1][k]) })),
-      tEmpty: allZero, tFull: !allZero,
-      tEmptyT: road === 'Cloud' ? 'Oggi niente è passato dal cloud con questo filtro: il collegamento al cloud è chiuso, perché tutti sono sulla rete locale. Non è un guasto.' : who === 'Marco' ? 'Dispositivo di Marco: non collegato adesso (app chiusa dalle 10:42), quindi nessun traffico con lui.' : 'Niente traffico con questi filtri: ' + (noFiles ? 'foto e video non passano da remoto, aspettano la rete locale.' : 'prova un altro periodo.'),
       grid: [0, 1, 2, 3].map((g) => ({ y: y((top * g) / 3), ty: y((top * g) / 3) - 3, t: this.kb((top * g) / 3) })),
       areas,
-      xl: [[0, 'start'], [8, 'middle'], [16, 'middle'], [N - 1, 'end']].map(([i, a]) => ({ x: x(i), a, t: i === 0 ? span + suf : ago(i) })),
+      xl: [[0, 'start'], [8, 'middle'], [16, 'middle'], [N - 1, 'end']].map(([i, a]) => ({ x: x(i), a, t: i === 0 ? R[range][0] + ' fa' : ago(i) })),
       scrub: (e) => { const r = e.currentTarget.getBoundingClientRect(); const vx = ((e.clientX - r.left) / r.width) * 340; const i = Math.max(0, Math.min(N - 1, Math.round(((vx - X0) / (X1 - X0)) * (N - 1)))); if (i !== this.state.pick) this.setState({ pick: i }); },
       hasPick: p !== null, px: p === null ? 0 : x(p), py: p === null ? 0 : y(tot[p]),
       tipSide: p !== null && p > N / 2 ? 'left: ' + Math.max(0, ((x(p) - 190) / 340) * 100) + '%' : 'left: ' + Math.min(52, ((x(p ?? 0) + 12) / 340) * 100) + '%',
       tipWhen: p === null ? '' : ago(p), tipTotal: p === null ? '' : this.kb(tot[p]),
       tipRows: p === null ? [] : T.map((t, k) => ({ name: t[0], c: t[1], v: this.kb(rows[p][k]) })).reverse(),
       share: T.map((t, k) => ({ name: t[0], c: t[1], w: (sums[k] / all) * 100 + '%', pct: Math.round((sums[k] / all) * 100) + ' %', kb: this.kb(sums[k] / N) })),
-      peak: allZero ? '—' : this.kb(tot[pkI]) + ' · ' + ago(pkI),
-      cloudT: road && road !== 'Cloud' ? '— solo con la strada «Tutte» o «Cloud»' : cloudToday + ' buste oggi · 18 KB', cloudC: '#566070',
-      tFoot: (who ? 'Solo il traffico con il dispositivo di ' + who + '. ' : '') + (road ? 'Solo la strada «' + road + '». ' : '') + 'Il periodo va da 30 s a 7 giorni; con «Data e ora» si rivede un giorno passato, fino a un anno fa.',
-      // Proprio ora
-      togglePeers: () => this.setState({ peersOpen: !peersOpen }), peersOpen, peersArrow: peersOpen ? '▴' : '▾',
-      peers: CO.map((c) => ({ name: 'Dispositivo di ' + c[0], ms: c[3] === null ? '—' : this.ms(c[3]) + ' ping', tc: c[3] === null ? '#566070' : c[3] > 30 ? '#A8500A' : '#15171C', w: c[3] === null ? '0%' : Math.max(6, 100 - c[3]) + '%', c: c[3] === null ? '#A3ABB8' : c[3] > 30 ? '#F59E0B' : c[5], s: c[4] + (c[2] !== '—' ? ' · strada: ' + c[2] : '') })),
-      spark: sp.line, sparkFill: sp.fill,
-      lanes: LN.map((l) => ({ name: l[0], ms: l[1] === null ? '—' : this.ms(l[1]), tc: l[1] === null ? '#566070' : '#15171C', lim: this.ms(l[2]), w: l[1] === null ? '0%' : Math.min(100, (l[1] / l[2]) * 100) + '%', c: l[1] !== null && l[1] > l[2] * 0.8 ? '#F59E0B' : l[3], s: l[1] === null ? 'non ancora in uso: le chiamate arriveranno qui' : l[4] + ' in attesa · ' + l[5] })),
-      ringDash: 0.98 * 163.4 + ' 163.4', localPct: '98 %', cloudMsgs: cloudToday, cloudKb: '18 KB', cloudMonth: '612 buste, 260 KB',
-      // Carico
-      loadTabs: this.tabs(['Rete locale', 'Da remoto', 'Prova di carico'], lt, 'lt'),
-      isLoad: !isTest, isTest,
-      loadHelp: isTest ? 'Manda tante buste di prova insieme, a gradini che crescono, per vedere quando la rete cede. Si fa solo sulla rete locale, mai dal cloud.' : 'Quanto è piena la rete: verde va bene, giallo le buste iniziano ad aspettare, rosso le foto restano indietro. Tocca il numero per vedere che cosa la sta caricando e come alleggerirla.',
-      fl: FL,
-      toggleLoad: () => this.setState({ loadOpen: !loadOpen }), loadOpen,
-      loadV: isTest ? (lrunning && lprog < 0.66 ? '…' : '120') : Math.round(lv) + ' %', loadC: isTest ? '#A8500A' : this.col(lv),
-      loadWord: isTest ? (lrunning ? 'gradino ' + (step + 1) + ' di 6 · ' + STEPS[step] + ' pacchetti al secondo' : 'pacchetti al secondo: la rete regge fino a qui, poi cede') : this.word(lv) + ' · il più vecchio aspetta ' + loadOldest,
-      loadL: (isTest ? SL[3] : lv) + '%',
-      loadD: this.smooth(load.slice(0, lastI + 1).map((v, i) => [lxf(i), ly(v)])),
+      spark: sp.line, sparkFill: sp.fill, perMin,
+      lanes: lanes.map((l) => ({ name: l[0], ms: this.ms(l[1]), lim: l[4], w: Math.min(100, (l[1] / l[2]) * 100) + '%', c: l[1] > l[2] * 0.8 && l[2] < 2000 ? '#F59E0B' : l[3] })),
+      ringDash: (netRate / 100) * 163.4 + ' 163.4', netRate,
+      loadV: Math.round(lv) + ' %', loadC: ['#047857', '#A8500A', '#C01F1F'][BAND(lv)], loadWord: BN[BAND(lv)], loadSay: BS[BAND(lv)], loadWait: this.ms(Math.min(1400, lv * 8)), loadL: (Math.min(150, lv) / 150) * 100 + '%',
+      loadD: this.smooth(load.map((v, i) => [lxf(i), ly(v)])),
       scrubL: (e) => { const i = this.idx(e, NL); if (i !== this.state.pl) this.setState({ pl: i }); },
-      hasL: pl !== null || isTest, lx: lxf(ls), ly: ly(lv), lPillL: Math.max(isTest ? 30 : 18, Math.min(isTest ? 66 : 82, (lxf(ls) / 340) * 100)) + "%",
-      lPillT: isTest ? (step === 4 ? 'qui cede · ' : '') + STEPS[step] + ' pacchetti/s · ' + Math.round(lv) + ' %' : Math.round(lv) + ' % · ' + this.word(lv) + ' · ' + (ls === NL - 1 ? this.endL(fl) : this.dur(((NL - 1 - ls) / (NL - 1)) * perS) + (fl.quando ? ' prima' : ' fa')),
-      lx0: isTest ? '20 pacchetti/s' : this.startL(fl), lx1: isTest ? '200 pacchetti/s' : this.endL(fl),
-      stepVals: [['Ping', this.ms(SP[step]), SP[step] > 50 ? '#C01F1F' : SP[step] > 20 ? '#A8500A' : '#047857'], ['Jitter', this.ms(SJ[step]), SJ[step] > 10 ? '#A8500A' : '#047857'], ['Persi', this.nf(SX[step], 1) + ' %', SX[step] > 1 ? '#C01F1F' : '#047857'], ['In attesa', SQ[step] + ' buste', SQ[step] > 20 ? '#A8500A' : '#15171C']].map((v) => ({ k: v[0], v: v[1], c: v[2] })),
-      runLoad: () => this.setState({ lrun: lrunning ? -99 : this.state.tick, pl: null }), loadBtn: lrunning ? 'Ferma la prova' : 'Avvia la prova di carico',
-      loadHint: isTest ? 'Da decidere: buste di prova finte, che non toccano i dati veri; si ferma da sola al primo cedimento, al massimo dopo 60 s; risponde solo chi ha l\'app aggiornata. Se nessun collega è sulla rete locale, la prova non parte e lo dice.' : (lt === 1 ? 'Il carico delle buste che vanno e vengono da remoto: oggi solo il dispositivo di Sara. ' : '') + 'Tocca il numero per i dettagli.',
-      loadBlocks: isTest ? [{ t: 'Chi cede prima', rows: [['Dispositivo di Mario', 'cede a 80/s', 80, '#F59E0B', 'segnale debole a 2,4 GHz: le buste aspettano più di 50 ms'], ['Dispositivo di Anna', 'regge fino a 160/s', 160, '#10B981', 'Rete locale, 5 GHz'], ['Dispositivo di Luca', '—', 0, '#A3ABB8', 'app di prima: non risponde alla prova'], ['Dispositivo di Sara', '—', 0, '#A3ABB8', 'è da remoto: la prova di carico resta sulla rete locale'], ['Strada «tramite Anna»', 'cede a 120/s', 120, '#F59E0B', 'Anna gira le buste a Luca e si carica il doppio']].map((r) => ({ name: r[0], v: r[1], tc: r[2] ? '#15171C' : '#566070', w: (r[2] / 200) * 100 + '%', c: r[3], s: r[4] })) }]
-        : [{ t: 'Che cosa la carica: le corsie', rows: LN.filter((l) => l[1] !== null).map((l) => ({ name: l[0], v: Math.round(((l[1] / l[2]) * 100) / (lt === 1 ? 2 : 1)) + ' %', tc: '#15171C', w: Math.min(100, (l[1] / l[2]) * 100) + '%', c: l[3], s: '' })) },
-          { t: 'Che tipi di dato', rows: (lt === 1 ? [['Modifiche', 62, '#C99A1E'], ['Chat', 30, '#3B82F6'], ['Controllo', 8, '#8A94A3']] : [['Foto e video', 58, '#EC4899'], ['Recupero', 21, '#10B981'], ['Modifiche', 15, '#C99A1E'], ['Chat e controllo', 6, '#3B82F6']]).map((r) => ({ name: r[0], v: r[1] + ' %', tc: '#15171C', w: r[1] + '%', c: r[2], s: '' })) },
-          { t: 'Con chi', rows: (lt === 1 ? [['Dispositivo di Sara', 100, '#8B5CF6', 'Remoto · Collegamento diretto · 64 ms']] : [['Dispositivo di Mario', 54, '#3B82F6', 'recupera 20 minuti di modifiche e 3 foto'], ['Dispositivo di Anna', 38, '#EC4899', '2 foto in arrivo'], ['Dispositivo di Luca', 8, '#10B981', 'tramite Anna']]).map((r) => ({ name: r[0], v: r[1] + ' %', tc: '#15171C', w: r[1] + '%', c: r[2], s: r[3] })) }],
-      tipsT: isTest ? 'La rete regge fino a 120 pacchetti al secondo. Per andare oltre' : 'Per alleggerire il carico',
-      tips: (isTest ? ['Porta il dispositivo di Mario sul Wi-Fi a 5 GHz o più vicino al modem: è lui che cede per primo.', 'Aggiorna l\'app di Luca: così risponde anche lui e Anna non deve girargli le buste.'] : lt === 1 ? ['Da remoto passano solo schede, Cronologia e chat: foto e video aspettano la rete locale, non serve fare niente.', 'Se le buste per Sara aspettano più di 500 ms, il collegamento diretto è lento: riprova più tardi.'] : ['Il dispositivo di Mario sta recuperando 20 minuti di modifiche: tra poco il carico scende da solo.', 'Mario è sul Wi-Fi a 2,4 GHz: più vicino al modem, le foto gli arrivano tre volte prima.', 'Evita di aggiungere tante foto insieme mentre un collega recupera.']).map((t, i) => ({ t, c: ['#10B981', '#F59E0B', '#3B82F6'][i] })),
-      // Prova di velocità
-      testTabs: this.tabs(['Rete locale', 'Cloud', 'Prove di prima'], tt, 'tt'),
-      tileGroups, testTips,
+      hasL: pl !== null, lx: lxf(ls), ly: ly(lv), lPillL: Math.max(30, Math.min(70, (lxf(ls) / 340) * 100)) + '%', lPillT: Math.round(lv) + ' % · ' + BN[BAND(lv)].toLowerCase() + ' · ' + (ls === NL - 1 ? 'adesso' : (NL - 1 - ls) * 2 + ' s fa'),
+      tiles: tl.map((t) => { const s = this.spark(t[6], 120, 30); return { k: t[0], i: t[1], c: t[2], v: testing ? '…' : t[3], u: testing ? '' : t[4], s: testing ? 'misuro…' : t[5], line: s.line, fill: s.fill }; }),
       testBtn: testing ? 'Prova in corso…' : 'Prova adesso', testWhen: testing ? 'in corso' : test < 0 ? 'ultima: 2 min fa' : 'ultima: adesso',
-      testNote: tt === 1 ? 'La prova dal cloud apre il collegamento solo per misurare, poi lo richiude.' : 'Misura il modem, il cloud e ogni collega collegato. Se un numero manca, c\'è scritto perché.',
       runTest: () => this.setState({ test: this.state.tick }),
-      // Corsie
-      laneTabs: this.tabs(['Dal vivo', 'Rivedi'], rv, 'rv'), fc: FC,
-      replay: !!rv, replayT, replayC: old ? '#765900' : '#566070',
-      whoKey: ['Anna', 'Mario', 'Luca', 'Sara'].map((n) => ({ name: n, c: coC(n) })),
-      beadLanes,
-      hasBead: !!bsel && !old, beadName: bk ? bk[0] : '',
-      beadRows: bsel ? [['Corsia', bsel[0].full], ['Grandezza', this.by(bk[1])], ['Verso', 'dispositivo di ' + bsel[1].to], ['Strada', bRoad], ['In coda da', bsel[0].ms], ['Partita', rv ? FD.quando.o[fc.quando].toLowerCase() : 'adesso']].map((r) => ({ k: r[0], v: r[1] })) : [],
-      laneFoot: 'Dal cloud oggi sono passati ' + cloudToday + ' messaggi, di riserva. Rivedi: ogni busta per 7 giorni, poi il riassunto di ogni minuto fino a un anno.',
-      // Come viaggia
-      modes: this.tabs(['Dal vivo', 'Prodotto da «Aggiungi»', 'Tutti i tipi'], mode, 'mode'),
-      fv: FV, lead, foot, emptyT, empty: moves.length === 0,
-      key: SN.map((nm, q) => ({ name: nm, c: stageC(false)[q] })),
+      key: SN.map((nm, k) => ({ name: nm.split(',')[0], c: SCOL[k] })),
       moves,
+      qTot: bl.reduce((a, l) => a + l[1], 0),
+      beadLanes: bl.map((l, k) => { const foto = k === 4; const word = foto && held ? 'aspettano' : l[1] === 0 ? 'libera' : l[1] + ' in coda'; return { name: l[0], word, ms: this.ms(l[2]), tc: foto && held ? '#C01F1F' : l[1] === 0 ? '#566070' : '#15171C', c: l[3], dur: l[4], bw: l[5], beads: Array.from({ length: Math.min(6, l[1]) }, (_, b) => ({ del: '-' + ((b * parseFloat(l[4])) / Math.min(6, l[1])).toFixed(2) + 's' })) }; }),
     };
   }
 

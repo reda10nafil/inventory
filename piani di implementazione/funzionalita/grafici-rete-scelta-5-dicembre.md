@@ -155,24 +155,38 @@ Variante 20 (5/12, approvata nella forma dall'utente: «questa è la tavola che 
 `build.mjs`, funzioni comuni in `base.js`); `node canvas.mjs <altezza>` scrive `canvas.json`; `node preview.mjs anteprima
 "V20"` apre un'anteprima locale (anche accanto a `Main|V18|V19`).
 
-## Variante 20: che cosa contiene (5/12)
+## Variante 20: da dove viene ogni dato (5/12, rifatta dopo la correzione dell'utente)
 
-Solo le sei schede scelte, nell'aspetto di 17, 18 e 19; le informazioni dei piani sono messe **dentro** di loro, con i
-pezzi che quelle schede hanno già (selettore a pulsanti, etichette, barre, righe a tappe, trattini):
-- **Traffico** (17): spiegazione, filtri Data e ora (fino a un anno), Tipo di dato, Collega, Strada; sei tipi
-  (anche Recupero e Controllo); stato vuoto «Oggi niente è passato dal cloud»; picco del periodo; buste dal cloud.
-- **Proprio ora** (17): sei corsie con quante in attesa e verso chi; tocco sul «3» → colleghi con modalità, strada,
-  ping e motivo («—»); modalità di questo dispositivo e cloud chiuso in grigio; buste dal cloud oggi e nel mese.
-- **Carico della rete** (18): Rete locale / Da remoto / Prova di carico; filtri periodo e data e ora; tocco sul
-  numero → corsie, tipi di dato, colleghi e consigli. Prova di carico: gradini da 20 a 200 pacchetti al secondo,
-  «qui cede», ping, jitter, persi e buste in attesa a ogni gradino, chi cede prima, frase finale e consigli; solo
-  rete locale; le tre proposte da decidere sono scritte sotto il pulsante.
-- **Prova di velocità** (17): Rete locale / Cloud / Prove di prima; riquadri Download, Upload, Ping, Ping sotto
-  carico, Jitter, Pacchetti persi; «Dove passa la prova» fatta coi riquadri, uno per dispositivo (regge quanti
-  dispositivi servono): modem con Wi-Fi e banda, cloud, ogni collega con modalità e stato; consigli con «Nasce da».
-- **Le corsie, adesso** (19): sei corsie, trattini colorati per collega, quanti in attesa e verso chi, trattino
-  toccabile coi suoi dati; Dal vivo / Rivedi con data e ora: ogni busta per 7 giorni, poi il riassunto per minuto.
-- **Come viaggia ogni dato** (19): Dal vivo / Prodotto da «Aggiungi» (scheda + Cronologia, richiesta, 2 foto, video,
-  conferma) / Tutti i tipi dell'elenco, con «—» e motivo; filtri tipo, collega, strada.
+La prima aggiunta di informazioni è stata bocciata: pulsanti inutili e non in buon italiano («Dal vivo», «Tutti i
+tipi», «Prodotto da «Aggiungi»»), filtri, schede aperte al tocco e dati che l'app non ha. La tavola è ripartita da
+quella approvata (`afbdf7c`) e ogni numero ora ha una fonte nel codice. Nessun pulsante nuovo: solo testi e valori
+dentro gli elementi che le schede avevano già. I valori sono simulati; nomi, grandezze e soglie sono quelli veri.
 
-Resta da fare: approvazione dell'utente scheda per scheda e le tre proposte della prova di carico. Poi il codice.
+Schermate vere dell'app lette prima di correggere (`src/screens/team/`):
+- **Rete del team** (`TeamNetworkScreen.tsx`, `TrafficCards.tsx`): Come va la rete adesso (carico 0-150 %, tre
+  fasce, colleghi collegati, modifiche dell'ultimo minuto, tempo di una modifica fino a qui), Traffico (30 s - 1 anno,
+  modifiche, chat, foto, video), Cosa è passato, In viaggio adesso, Che cosa occupa la rete, Corsie (buste in coda per
+  corsia), Colleghi (stato, ping, ultima modifica), Picchi, Numeri per chi vuole capire di più (tappe di una modifica
+  arrivata, limite del cloud, il più vecchio in coda).
+- **Prova di velocità** (`SpeedTestScreen.tsx`): modem, cloud, colleghi, download e upload con un collega alla volta,
+  potenza del modem, dispositivi, prove di prima, consigli.
+- **Come viaggia ogni dato** (`TravelScreen.tsx`): una simulazione (`travelSim.ts`): si scelgono dei simboli che
+  partono insieme e si guarda chi passa prima; pesi indicativi, Wi-Fi «buono / medio / scarso».
+
+| Scheda | Che cosa mostra adesso | Fonte nel codice |
+|---|---|---|
+| Traffico | sette periodi come l'app (30 s, 5 min, 1 ora, 24 ore, 7 giorni, 30 giorni, 1 anno); quattro tipi; parola del volume; riga «si misura su questo dispositivo mentre l'app è aperta» | `NET_RANGES`, `LAYERS` in `TrafficCards.tsx`, `VOLUME_LIMITS` e `VOLUME_NAMES`, testo dei Picchi |
+| Proprio ora | «2 su 3 colleghi collegati»; modifiche nell'ultimo minuto; attesa in coda per corsia negli ultimi 10 minuti; soglie: schede «leggero sotto 300 ms», chat e recupero «passa davanti» a 300 ms e 2 s, foto «aspetta tutto il resto»; pacchetti al secondo dal cloud e limite di 100 al secondo | `linked` e `perMin` in `TeamNetworkScreen.tsx`, `metrics.writeStages()`, `NET_MEDIUM`, `LANE_MAX_WAIT`, `view.netRate` e `view.planRate` |
+| Carico della rete | fasce vere: leggero sotto 30 %, medio fino a 100 %, collo di bottiglia da 100 % (le foto aspettano); grafico fino a 150 %; frase dell'app per ogni fascia; il più vecchio in coda | `bandOf`, `NET_MEDIUM`, `NET_TOP`, `NET_BAND_NAMES`, `BAND_SENTENCE`, `view.oldest` |
+| Prova di velocità | come approvata; «veloce sotto 20 ms» (modem) e «sotto 300 ms» (cloud); download e upload con un collega alla volta | `speedReport.ts`, `speedRun.ts` (`lanPeers[0]`) |
+| Le corsie, adesso | cinque corsie con le parole dell'app («libera», «N in coda», «aspettano»), anche Controllo; trattini = buste in coda; regola di precedenza | `view.queues`, `LANES_SHOWN`, `LANE_NAMES`, `LANE_MAX_WAIT` |
+| Come viaggia ogni dato | le ultime modifiche arrivate qui, con sei tappe: partenza (misurata da chi l'ha fatta), viaggio (metà del ping, stima, «—» se non misurato), attesa, apertura, scrittura, schermo; quante modifiche nella busta; strada | `metrics.arrivals` (`Arrival`) |
+
+Tolti dalla tavola approvata perché senza fonte: «98 % in locale» e «oggi N messaggi dal cloud» (l'app non conta il
+traffico per strada e per giorno), «normale sotto 50 ms» e le fasce al 40 e 75 %, le tappe «Scritto dal collega» e
+«A schermo da lui» per le modifiche mandate da qui (chi riceve non rimanda i tempi), i nomi «Vendita», «Ingresso nel
+team» e simili (il motore vede raccolte, non azioni).
+
+Domanda aperta per l'utente: «Come viaggia ogni dato» deve mostrare le modifiche vere arrivate (come ora sulla
+tavola) oppure la simulazione dell'app, dove si scelgono i simboli e partono insieme? Restano da decidere anche le
+tre proposte della prova di carico, che non è sulla tavola.
