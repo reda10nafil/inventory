@@ -4,8 +4,8 @@ kind: "panoramica"
 status: "active"
 project: "syncro-flow"
 type: "index"
-updated: "2026-12-05T01:16:47.503614+01:00"
-sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b966af7b7", "CHANGELOG.md": "7c1888274f6bdfd6d30c8a1669f45d8ab9508a5a84ee482e5b20a2f01dd24ae6", "CLAUDE.md": "2235e48521dfa56ae761155190cad4f0a2277137dc95e26acdd052b055e859bc", "PROJECT.md": "4ee1b8a1df60930401bc8ea573467c7edf1caf6d924c8459abf4074ca77cd859", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
+updated: "2026-12-05T20:21:45.283977+01:00"
+sources: {"AGENTS.md": "dc87f8d63f522f218af19055a918cc27941914c0571bc0e1fc5e505b966af7b7", "CHANGELOG.md": "2477f7864b04a719e7ba9a7f7506770627c408c0c1c041481c00ff62af274878", "CLAUDE.md": "2235e48521dfa56ae761155190cad4f0a2277137dc95e26acdd052b055e859bc", "PROJECT.md": "d6d25ebbd12d7e0923244a0463debd0c55873d2a58a7b01295d4b905aeb88779", "README.md": "139bcebcc346be372c35d8f202518ff749364cae8f4e185e13715bfdefdbdc76"}
 ---
 # Syncro Flow - Mappa
 
@@ -16,6 +16,7 @@ Il quadro completo, area per area, è in [[Syncro Flow - Panoramica]]. Questa no
 ## Stato (5 dicembre 2026, notte)
 
 - Su `main` e GitHub dal 5/12 notte: grafici della rete nell'app (1, 4, 5, prova di velocità a tachimetro, «Come viaggia ogni dato»), aperti da ogni membro del team; parole chiare (Download, Upload, Ping, «Rete locale» e «Cloud»); prova dal cloud provata vera Poco → S25 (ping 225 ms, 0,5 Mbit/s, 0 persi, serve l'app aperta sul collega).
+- Su `main` dal 5/12 notte (non ancora su GitHub, dal ramo `claude/rete-dati-reali-e4e7c9`): tavola 20 nell'app con i dati veri (Rete del team, «Chi è collegato» con foto e luci), ping della coppia uguale sui due dispositivi, «fermo» deciso dal team, prova di velocità sfoltita, computer senza i 12 s con la scheda nascosta, permessi solo alla prima apertura. Provato su S25, Poco, due emulatori e computer (APK `62032a1`).
 - Su `main` e GitHub dal 4/12 sera: rete del team più veloce (Wi-Fi senza base64, versioni diverse, schermo spento), internet che riparte dopo un guasto di rete, grafici di «Rete del team» con picchi per giorno, settimana, mese e anno, video nei prodotti, video più veloci sul Wi-Fi, Permessi con l'interruttore e galleria col permesso vero. Provati su S25 e Poco con l'APK finale.
 
 - In uso: inventario e magazzino, campi e moduli, scaffali, codici e NFC, foto, export, automazioni, Cronologia, interfaccia in 5 stili.
