@@ -124,7 +124,7 @@ export function parsePayload(json: string): Payload | null {
       const addrs = cleanAddrs(r.addrs);
       // `pv` rotto: come assente (il «ci sono» resta buono)
       const pv = cleanProto(r.pv);
-      return { ...base, t: 'hello', name: cleanName(r.name), ...(r.back === true && { back: true }), ...(r.away === true && { away: true }), ...(addrs.length && { addrs }), ...(pv !== undefined && { pv }) };
+      return { ...base, t: 'hello', name: cleanName(r.name), ...(r.back === true && { back: true }), ...(r.away === true && { away: true }), ...(addrs.length && { addrs }), ...(pv !== undefined && { pv }), ...((r.dev === 'phone' || r.dev === 'tablet' || r.dev === 'pc') && { dev: r.dev }) };
     }
     case 'join': {
       if (!isId(r.eid) || !isId(r.token)) return null;

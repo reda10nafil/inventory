@@ -34,8 +34,8 @@ import {
   type LoadSample, type NetBand,
 } from '../../../utils/sync/metrics';
 import {
-  boardDevices, cloudPing, connectedMap, laneRows, linkedCount, modemPing, moveRows, msText, nodeDetail, speedTiles, stateCounts,
-  type LastRuns,
+  boardDevices, cloudPing, connectedMap, laneRows, linkedCount, modemPing, moveRows, msShort, msText, nodeDetail, speedTiles, stateCounts,
+  type LastRuns, type MyPlace,
 } from '../../../utils/sync/netBoard';
 import { linkNow, parseHistory } from '../../../utils/sync/speedReport';
 import { NetLoadChartHost, type LoadKey, type LoadPoint } from './NetLoadChartHost';
@@ -131,7 +131,11 @@ export default function TeamNetworkScreen() {
   const me = view ? wifiLink() : null;
   const myLink = me ? linkNow(me) : null;
   const devs = view ? boardDevices(view.peers, nameOf, now) : [];
-  const map = connectedMap(devs, { link: myLink, ping: msText(modemPing(runs)), cloud: msText(cloudPing(runs)) });
+  // dove sono io: sulla rete locale se il Wi-Fi del negozio è acceso qui o un collega mi sente da lì; se no dal cloud
+  const myPlace: MyPlace = view?.peers.some((p) => p.route === 'lan') || (chat.lan?.listening && chat.lan.ip) ? 'lan' : chat.netEnabled ? 'net' : 'off';
+  const map = connectedMap(devs, { link: myLink, ping: msShort(modemPing(runs)), cloud: msShort(cloudPing(runs)), where: myPlace });
+  const myId = chat.state?.me.id;
+  const look = (id: string) => { const cid = id === 'tu' ? myId : id; return cid ? { photo: chat.photoOf(cid), dev: chat.devOf(cid) } : {}; };
   const detail = nodeDetail(node, { devs, peers: view?.peers ?? [], me, runs, netRate: view?.netRate ?? 0, now, nameOf });
   const perMin = view ? m.perMinute() : { out: 0, in: 0 };
   const series = view ? m.series(60) : { out: [], in: [] };
@@ -177,7 +181,7 @@ export default function TeamNetworkScreen() {
       <Backdrop />
       {header}
       <ScrollView contentContainerStyle={styles.scroll}>
-        <ConnectedCard map={map} counts={stateCounts(devs)} linked={linkedCount(devs)} detail={detail} selected={node} onPick={setNode} />
+        <ConnectedCard map={map} look={look} counts={stateCounts(devs)} linked={linkedCount(devs)} detail={detail} selected={node} onPick={setNode} />
 
         <TrafficCard net={m.net} peaks={peakHistory} now={now} />
 

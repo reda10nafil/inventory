@@ -28,7 +28,7 @@ import { NET_PROTO } from './proto';
 import { canTalk, isActiveMember, isOwner, netLink, remoteAnswerText, roleLabel } from './team';
 import { can, normalizePermissions, type Action, type Permissions } from '../roles';
 import type {
-  ChatSnapshot, ChatState, Contact, Conversation, Envelope, Message, MsgStatus, OutItem, Payload, PeerId, ReliablePayload,
+  ChatSnapshot, ChatState, Contact, Conversation, DeviceKind, Envelope, Message, MsgStatus, OutItem, Payload, PeerId, ReliablePayload,
   RemoteGrant, Team, TeamMember, TeamPerms, TeamRequest, TeamRole, TeamWire,
 } from './types';
 
@@ -46,6 +46,8 @@ export interface EngineDeps {
   post: (peer: PeerId, envelope: Envelope, net: boolean) => Promise<boolean>;
   /** i miei indirizzi sul Wi-Fi del negozio (`ip:porta`), da dire ai colleghi */
   myAddrs?: () => string[];
+  /** che dispositivo è questo (telefono, tablet, computer), da dire ai colleghi nel «ci sono» */
+  device?: DeviceKind;
   /** qualcosa è cambiato: da salvare e da ridisegnare */
   changed?: (what: Changed) => void;
   /** è arrivato un messaggio nuovo di un'altra persona */
@@ -148,7 +150,7 @@ export class ChatEngine {
     if (!team || team.left) return;
     for (const m of Object.values(team.members)) {
       if (m.id === this.id || m.removed || !this.canTalk(m.id)) continue;
-      this.sendNow(m.id, { t: 'hello', name: this.state.me.name, back: true, ...this.awayField() });
+      this.sendNow(m.id, { t: 'hello', name: this.state.me.name, ...this.devField(), back: true, ...this.awayField() });
     }
   }
 
@@ -416,6 +418,11 @@ export class ChatEngine {
     }
   }
 
+  /** che dispositivo sono, nel «ci sono» (5/12): le app di prima lo ignorano */
+  private devField(): { dev?: DeviceKind } {
+    return this.d.device ? { dev: this.d.device } : {};
+  }
+
   private addrsField(): { addrs?: string[] } {
     const addrs = this.d.myAddrs?.() ?? [];
     return addrs.length ? { addrs: addrs.slice(0, LIMITS.addrs) } : {};
@@ -564,6 +571,10 @@ export class ChatEngine {
         this.dirtyMeta = true;
       }
       if (p.t === 'hello' && p.addrs) this.learnAddrs(from, p.addrs);
+      if (p.t === 'hello' && p.dev && this.state.contacts[from].dev !== p.dev) {
+        this.state.contacts[from] = { ...this.state.contacts[from], dev: p.dev };
+        this.dirtyMeta = true;
+      }
       // il livello della sua app: 0 se non lo dice (app di prima). Serve al titolare per vedere chi è rimasto indietro.
       if (p.t === 'hello' && (this.state.contacts[from].pv ?? -1) !== (p.pv ?? 0)) {
         this.state.contacts[from] = { ...this.state.contacts[from], pv: p.pv ?? 0 };
@@ -573,7 +584,7 @@ export class ChatEngine {
       else if (p.t === 'read') this.onRead(from, p);
       else if (p.t === 'group') this.onGroup(from, p);
       else if (p.t === 'photo') this.onPhoto(from, p);
-      else if (p.t === 'hello' && !p.back) this.sendNow(from, { t: 'hello', name: this.state.me.name, back: true, ...this.addrsField(), ...this.awayField() });
+      else if (p.t === 'hello' && !p.back) this.sendNow(from, { t: 'hello', name: this.state.me.name, ...this.devField(), back: true, ...this.addrsField(), ...this.awayField() });
       // un «ci sono» vuol dire che si è appena (ri)acceso: ciò che aspettava la sua conferma riparte subito
       this.heard(from, p.t === 'hello' && !p.back);
     }
@@ -589,7 +600,7 @@ export class ChatEngine {
     for (const c of Object.values(this.state.contacts)) {
       if (!this.canTalk(c.id)) continue;
       this.probed.set(c.id, now);
-      this.sendNow(c.id, { t: 'hello', name: this.state.me.name, ...this.addrsField(), ...this.awayField() });
+      this.sendNow(c.id, { t: 'hello', name: this.state.me.name, ...this.devField(), ...this.addrsField(), ...this.awayField() });
     }
     this.kick();
   }
@@ -599,7 +610,7 @@ export class ChatEngine {
     for (const k of [`${peer}+`, `${peer}-`]) { this.fails.delete(k); this.retryAt.delete(k); }
     if (this.canTalk(peer)) {
       this.probed.set(peer, this.d.now());
-      this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.addrsField(), ...this.awayField() });
+      this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.devField(), ...this.addrsField(), ...this.awayField() });
     }
     this.heard(peer, true);
     this.kick();
@@ -618,7 +629,7 @@ export class ChatEngine {
     for (const peer of waiting) {
       if (due.has(peer) || now - (this.probed.get(peer) ?? -PROBE_MS) < PROBE_MS || !this.canTalk(peer)) continue;
       this.probed.set(peer, now);
-      this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.addrsField(), ...this.awayField() });
+      this.sendNow(peer, { t: 'hello', name: this.state.me.name, ...this.devField(), ...this.addrsField(), ...this.awayField() });
     }
     await Promise.all([...due].map((peer) => this.pump(peer)));
     this.commit();

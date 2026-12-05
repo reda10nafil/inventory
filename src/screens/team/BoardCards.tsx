@@ -3,13 +3,14 @@
 // test); qui solo il disegno. Le scritte sono testo dell'app sopra il disegno, così si leggono anche dall'esterno
 // (lettore di schermo, prove con `uiautomator`).
 import React, { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+import { Image, Pressable, View } from 'react-native';
+import Svg, { Circle, G, Line, Path } from 'react-native-svg';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Text } from '../../../components/ui/Text';
 import { cardSurface } from '../../../components/ui/surfaces';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
 import type { PeerState } from '../../../utils/sync/metrics';
+import type { DeviceKind } from '../../../utils/chat/types';
 import {
   MAP_W, STAGE_NAMES, STAGE_SHORT, agoText, cloudShare, moveScale, msText,
   type LaneRow, type MapEdge, type MapNode, type MapTag, type MoveRow, type NodeDetail, type SpeedTile,
@@ -17,6 +18,35 @@ import {
 import { useKindColors } from './TrafficCards';
 
 const BLUE = '#7DB4F5';
+/** la luce del tuo dispositivo nella mappa: un azzurro acceso che non è nessuno degli stati (verde, giallo, grigio) */
+const NEON = '#22D3EE';
+
+/** simboli nei cerchi (tavola 20, `IC` del template): centrati in 0,0, larghi circa 20 */
+const ICONS: Record<DeviceKind | 'modem' | 'cloud' | 'person', string> = {
+  phone: 'M-4.5 -8.5 h9 a1.8 1.8 0 0 1 1.8 1.8 v13.4 a1.8 1.8 0 0 1 -1.8 1.8 h-9 a1.8 1.8 0 0 1 -1.8 -1.8 v-13.4 a1.8 1.8 0 0 1 1.8 -1.8 Z M-1.5 6 h3',
+  tablet: 'M-7 -8.5 h14 a1.6 1.6 0 0 1 1.6 1.6 v13.8 a1.6 1.6 0 0 1 -1.6 1.6 h-14 a1.6 1.6 0 0 1 -1.6 -1.6 v-13.8 a1.6 1.6 0 0 1 1.6 -1.6 Z M-1.5 6 h3',
+  pc: 'M-7 -6.5 h14 a1 1 0 0 1 1 1 v9 h-16 v-9 a1 1 0 0 1 1 -1 Z M-9.5 4.5 h19 l-1.5 2.5 h-16 Z',
+  modem: 'M-8.5 0.5 h17 a1.5 1.5 0 0 1 1.5 1.5 v4 a1.5 1.5 0 0 1 -1.5 1.5 h-17 a1.5 1.5 0 0 1 -1.5 -1.5 v-4 a1.5 1.5 0 0 1 1.5 -1.5 Z M-5 0.5 l-2.5 -8 M5 0.5 l2.5 -8 M-5 4 h0.5 M-2 4 h0.5',
+  cloud: 'M-5.5 6 a4.5 4.5 0 0 1 -0.5 -9 a6 6 0 0 1 11.5 -0.5 a4.8 4.8 0 0 1 0.5 9.5 Z',
+  person: 'M0 -9 a4.2 4.2 0 1 1 -0.01 0 Z M-8.5 11 a8.5 7.5 0 0 1 17 0 Z',
+};
+
+/** foto del profilo e tipo di dispositivo di un punto della mappa (`tu` = il mio) */
+export type NodeLook = (id: string) => { photo?: string; dev?: DeviceKind };
+
+/** La luce del tuo dispositivo: un anello che si accende e si spegne piano (fermo se il sistema chiede meno movimento). */
+function MeGlow({ size, left, top }: { size: number; left: number; top: number }) {
+  const reduce = useReducedMotion();
+  const v = useSharedValue(1);
+  useEffect(() => {
+    if (!reduce) v.value = withRepeat(withTiming(0.25, { duration: 900, easing: Easing.inOut(Easing.quad) }), -1, true);
+  }, [reduce, v]);
+  const style = useAnimatedStyle(() => ({ opacity: v.value }));
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, top, width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: NEON,
+      shadowColor: NEON, shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, style]} />
+  );
+}
 
 function useStateColors(): Record<PeerState, string> {
   const t = useTheme();
@@ -25,8 +55,9 @@ function useStateColors(): Record<PeerState, string> {
 
 // ── 1. Chi è collegato ──────────────────────────────────────────────────────────────────────────────────────────────
 
-export function ConnectedCard({ map, counts, linked, detail, selected, onPick }: {
+export function ConnectedCard({ map, counts, linked, detail, selected, onPick, look }: {
   map: { height: number; nodes: MapNode[]; edges: MapEdge[]; tags: MapTag[] };
+  look: NodeLook;
   counts: { state: PeerState; text: string }[];
   linked: string;
   detail: NodeDetail;
@@ -40,7 +71,10 @@ export function ConnectedCard({ map, counts, linked, detail, selected, onPick }:
   const [avail, setAvail] = useState(0);
   const w = Math.min(avail, 440);
   const s = w ? w / MAP_W : 1;
-  const edgeColor = (e: MapEdge) => (e.kind === 'net' || e.kind === 'internet' ? BLUE : e.state && e.y2 - e.y1 < 12 ? sc[e.state] : t.colors.textMuted + '88');
+  // rete locale: verde se ci passa qualcuno, gialla se lenta, grigia solo se tutti fermi; cloud e internet azzurri
+  const edgeColor = (e: MapEdge) => (e.kind === 'net' || e.kind === 'internet' ? BLUE : e.state ? sc[e.state] : t.colors.textMuted + '88');
+  const iconOf = (n: MapNode): string => (n.kind === 'modem' ? ICONS.modem : n.kind === 'cloud' ? ICONS.cloud : ICONS[look(n.id).dev ?? 'phone']);
+  const photoOf = (n: MapNode): string | undefined => (n.kind === 'dev' || n.kind === 'me' ? look(n.id).photo : undefined);
   const dash = (e: MapEdge) => (e.kind === 'net' || e.kind === 'internet' ? '4 4' : e.kind === 'bridge' ? '2 3' : undefined);
   return (
     <View style={styles.card} testID="rete-collegati">
@@ -65,29 +99,44 @@ export function ConnectedCard({ map, counts, linked, detail, selected, onPick }:
               {map.edges.map((e, i) => (
                 <Line key={i} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke={edgeColor(e)} strokeWidth={e.width} strokeDasharray={dash(e)} strokeLinecap="round" />
               ))}
-              {map.nodes.map((n) => (
-                <Circle key={n.id} cx={n.x} cy={n.y} r={n.r} fill={t.colors.borderLight}
-                  stroke={n.id === selected ? t.colors.textPrimary : n.state ? sc[n.state] : t.colors.textMuted + '66'} strokeWidth={n.id === selected ? 3 : 1.6} />
-              ))}
+              {map.nodes.map((n) => {
+                const hub = n.kind === 'modem' || n.kind === 'cloud';
+                const ring = n.id === selected ? t.colors.textPrimary : n.kind === 'me' ? NEON : n.state ? sc[n.state] : t.colors.textMuted + '66';
+                return (
+                  <G key={n.id}>
+                    <Circle cx={n.x} cy={n.y} r={n.r} fill={hub ? t.colors.borderLight : t.colors.background} stroke={ring} strokeWidth={n.id === selected ? 3 : hub ? 1.6 : 2} />
+                    {!photoOf(n) && (
+                      <G transform={`translate(${n.x} ${n.y}) scale(${hub ? 1.35 : 1})`}>
+                        <Path d={iconOf(n)} fill="none" stroke={n.state === 'down' ? t.colors.textMuted : t.colors.textPrimary} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
+                      </G>
+                    )}
+                  </G>
+                );
+              })}
               {map.nodes.filter((n) => n.state).map((n) => (
-                <Circle key={`d${n.id}`} cx={n.x + 11} cy={n.y - 11} r={4} fill={sc[n.state!]} stroke={t.colors.background} strokeWidth={1.5} />
+                <Circle key={`d${n.id}`} cx={n.x + 11} cy={n.y - 11} r={4} fill={n.kind === 'me' ? NEON : sc[n.state!]} stroke={t.colors.background} strokeWidth={1.5} />
               ))}
             </Svg>
             {map.tags.map((g) => (
               <Text key={g.text} style={[styles.mapTag, { left: g.x * s, top: (g.y - 10) * s, color: g.kind === 'net' ? BLUE : t.colors.textMuted }]}>{g.text}</Text>
             ))}
+            {map.nodes.filter((n) => n.kind === 'me').map((n) => (
+              <MeGlow key="glow" size={(n.r * 2 + 8) * s} left={(n.x - n.r - 4) * s} top={(n.y - n.r - 4) * s} />
+            ))}
             {map.nodes.map((n) => {
-              const big = n.kind === 'modem' || n.kind === 'cloud';
-              const box = n.kind === 'dev' ? 42 * s : 64;
+              const hub = n.kind === 'modem' || n.kind === 'cloud';
+              const box = hub ? 70 * s : 42 * s;
+              const photo = photoOf(n);
+              const d = (n.r - 2) * 2 * s;
               return (
                 <Pressable key={n.id} onPress={() => onPick(n.id)} hitSlop={4} testID={`rete-punto-${n.id}`}
                   accessibilityRole="button" accessibilityState={{ selected: n.id === selected }}
-                  accessibilityLabel={`${n.kind === 'dev' ? n.name : n.label}${n.value ? `, ${n.value}` : ''}`}
+                  accessibilityLabel={`${n.kind === 'me' ? 'Il tuo dispositivo' : n.name}${n.value ? `, ${n.value}` : ''}`}
                   style={[styles.node, { left: n.x * s - box / 2, top: (n.y - n.r) * s, width: box }]}>
-                  <View style={{ height: n.r * 2 * s, justifyContent: 'center' }}>
-                    <Text style={[styles.nodeLabel, { fontSize: n.kind === 'modem' ? 9 : big ? 10 : 12 }]} numberOfLines={1}>{n.label}</Text>
+                  <View style={{ height: n.r * 2 * s, justifyContent: 'center', alignItems: 'center' }}>
+                    {photo && <Image source={{ uri: photo }} style={{ width: d, height: d, borderRadius: d / 2, opacity: n.state === 'down' ? 0.5 : 1 }} />}
                   </View>
-                  {n.kind === 'dev' && <Text style={styles.nodeName} numberOfLines={1}>{n.name}</Text>}
+                  <Text style={[styles.nodeName, n.kind === 'me' && { color: NEON }]} numberOfLines={1}>{n.name}</Text>
                   {!!n.value && (
                     <Text style={[styles.nodeValue, { color: n.state === 'slow' ? sc.slow : n.state === 'down' ? t.colors.textMuted : n.group === 'net' || n.kind === 'cloud' ? BLUE : sc.ok }]}
                       numberOfLines={1} testID={`rete-ping-${n.id}`}>{n.value}</Text>
@@ -98,7 +147,7 @@ export function ConnectedCard({ map, counts, linked, detail, selected, onPick }:
           </>
         )}
       </View>
-      <Text style={styles.hint}>{`La linea più spessa è il collegamento Wi-Fi più veloce; sotto il nome c'è il ping. Lento oltre 150 ms sulla rete locale, 800 ms dal cloud, 1.200 ms col ponte; fermo dopo 15 s senza notizie.`}</Text>
+      <Text style={styles.hint}>{`Il tuo dispositivo ha la luce azzurra. Nel cerchio la foto del profilo, se c'è, o il simbolo del dispositivo. La linea più spessa è il collegamento Wi-Fi più veloce; sotto il nome c'è il ping. Lento oltre 150 ms sulla rete locale, 800 ms dal cloud, 1.200 ms col ponte; fermo dopo 15 s senza notizie.`}</Text>
       <DetailPanel detail={detail} />
     </View>
   );
@@ -329,7 +378,6 @@ const useStyles = makeStyles((t) => ({
   dotSquare: { width: 9, height: 9, borderRadius: 2 },
   mapTag: { position: 'absolute', fontSize: 10, lineHeight: 12 },
   node: { position: 'absolute', alignItems: 'center' },
-  nodeLabel: { fontWeight: t.weights.strong, color: t.colors.textPrimary },
   nodeName: { fontSize: 10, lineHeight: 13, color: t.colors.textSecondary, marginTop: 2 },
   nodeValue: { fontSize: 10, lineHeight: 13, fontWeight: t.weights.strong, fontVariant: ['tabular-nums'] },
   panel: { gap: 6, padding: 12, borderRadius: 14, backgroundColor: t.colors.borderLight },

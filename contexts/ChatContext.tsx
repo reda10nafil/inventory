@@ -9,7 +9,7 @@
 // Vive sopra la navigazione: i messaggi arrivano anche con la Chat chiusa (finché l'app è aperta) e la Home mostra i
 // non letti. Niente qui può fermare l'avvio dell'app: ogni errore porta a `status: 'unavailable'` con il motivo.
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Dimensions, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
@@ -22,7 +22,14 @@ import { LAN_PORT, activeMembers, isActiveMember } from '../utils/chat/team';
 import { createSaver, loadSnapshot, type Saver } from '../utils/chat/storage';
 import { presenceOf as presenceView, totalUnread, type Presence } from '../utils/chat/view';
 import type { CodeCheck } from '../utils/chat/wire';
-import type { ChatState, Conversation, Message, PeerId, RemoteGrant, TeamRole } from '../utils/chat/types';
+import type { ChatState, Conversation, DeviceKind, Message, PeerId, RemoteGrant, TeamRole } from '../utils/chat/types';
+
+/** che dispositivo è questo (5/12, mappa della rete): computer sul web, tablet dal lato corto di 600 punti in su */
+function thisDevice(): DeviceKind {
+  if (Platform.OS === 'web') return 'pc';
+  const { width, height } = Dimensions.get('screen');
+  return Math.min(width, height) >= 600 ? 'tablet' : 'phone';
+}
 import type { EventAuthor } from '../types';
 import { normalizePermissions, type Action, type Permissions } from '../utils/roles';
 import { loadIdentity, systemRandom } from '../src/services/chat/identity';
@@ -88,6 +95,8 @@ export interface ChatValue {
   bridgeOf: (peer: PeerId) => PeerId | null;
   photoOf: (id: string) => string | undefined;
   photoOfAuthor: (author: EventAuthor | undefined) => string | undefined;
+  /** che dispositivo è (telefono, tablet, computer): il mio da qui, quello dei colleghi dal loro «ci sono»; undefined se non l'ha detto */
+  devOf: (id: string) => DeviceKind | undefined;
   /** in linea adesso, o l'ultima volta che si è fatto sentire */
   presenceOf: (id: PeerId) => Presence;
   isOwner: boolean;
@@ -229,6 +238,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           secretKey: identity.secretKey,
           now: Date.now,
           random: systemRandom,
+          device: thisDevice(),
           log: (m) => logEvent('team', m),
           // prima il Wi-Fi del negozio; internet solo se il motore lo permette e se non è spento qui
           post: async (peer, envelope, net) => {
@@ -430,6 +440,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (id === st.me.id) return profile.photo || undefined;
     return st.contacts[id]?.photo;
   }, [profile.photo]);
+  const devOf = useCallback((id: string): DeviceKind | undefined => {
+    const st = engineRef.current?.state;
+    if (!st) return undefined;
+    return id === st.me.id ? thisDevice() : st.contacts[id]?.dev;
+  }, []);
   /** 3/12: foto di chi ha fatto un evento: dall'id di chat; per gli eventi senza, il mio profilo o un collega con lo stesso nome. */
   const photoOfAuthor = useCallback((author: EventAuthor | undefined): string | undefined => {
     if (!author) return undefined;
@@ -569,7 +584,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     storageError,
     needsName: profileLoaded && !profile.name.trim(),
     setName, sendText, setOpen, createGroup, updateGroup,
-    lan: lanStatus, netEnabled, setNetEnabled, routeOf, bridgeOf, photoOf, photoOfAuthor, presenceOf,
+    lan: lanStatus, netEnabled, setNetEnabled, routeOf, bridgeOf, photoOf, photoOfAuthor, devOf, presenceOf,
     stayAvailable: teamLinkAvailable, stayReachable, setStayReachable,
     isOwner: !!engine?.isOwner,
     canTalk,

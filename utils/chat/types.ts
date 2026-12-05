@@ -5,6 +5,9 @@
 // una chiave. Il nome viaggia dentro le buste cifrate, mai fuori.
 
 /** Chiave pubblica del telefono, base64url: è anche l'id della persona nella chat. */
+/** tipo di dispositivo detto nel «ci sono» (5/12, tavola 20): telefono, tablet o computer */
+export type DeviceKind = 'phone' | 'tablet' | 'pc';
+
 export type PeerId = string;
 
 export type MsgStatus = 'pending' | 'sent' | 'delivered' | 'read';
@@ -23,6 +26,8 @@ export interface Contact {
   /** la sua foto del profilo (`data:image/…`, piccola) e quando l'ha cambiata */
   photo?: string;
   photoAt?: number;
+  /** che dispositivo è (detto nel suo «ci sono», 5/12): per il simbolo nella mappa della rete; assente con le app di prima */
+  dev?: DeviceKind;
   /** l'ultima volta che il suo telefono si è fatto sentire (qualunque busta, Wi-Fi o internet) */
   seenAt?: number;
   /** ha detto «esco» (app chiusa o in secondo piano): non è in linea finché non si rifà sentire */
@@ -92,7 +97,7 @@ export type Payload = Base & (
   | { t: 'group'; eid: string; gid: string; name: string; admin: PeerId; members: { id: PeerId; name: string }[]; rev: number }
   | { t: 'ack'; eids: string[] }
   /** «ci sei?» (`back`: risposta, non chiede risposta); `away`: «esco», l'app va in secondo piano */
-  | { t: 'hello'; name: string; back?: boolean; addrs?: string[]; away?: boolean; pv?: number }
+  | { t: 'hello'; name: string; back?: boolean; addrs?: string[]; away?: boolean; pv?: number; dev?: DeviceKind }
   | { t: 'join'; eid: string; token: string; name: string; addrs?: string[] }
   | { t: 'roster'; eid: string; team: TeamWire }
   | { t: 'ask'; eid: string; name: string }

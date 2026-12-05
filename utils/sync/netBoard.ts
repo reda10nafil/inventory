@@ -81,22 +81,30 @@ export interface MapNode { id: string; x: number; y: number; r: number; label: s
 export interface MapEdge { x1: number; y1: number; x2: number; y2: number; kind: 'lan' | 'net' | 'bridge' | 'internet'; width: number; state?: PeerState }
 export interface MapTag { x: number; y: number; text: string; kind: 'lan' | 'net' | 'off' }
 
-/** Disegno della mappa in una tela larga 340: tu e il modem a sinistra, una linea principale per riga e un ramo per
- *  dispositivo, quattro per riga (regge dieci e più senza incroci). Sotto il cloud con i suoi, in fondo i non collegati. */
+/** Disegno della mappa in una tela larga 340: a sinistra la rete locale (il modem del negozio) e sotto il cloud; una
+ *  linea principale per riga e un ramo per dispositivo, quattro per riga (regge dieci e più senza incroci). Il tuo
+ *  dispositivo sta nel gruppo dove sei davvero, per primo (5/12, utente: prima stava a parte accanto al modem). In
+ *  fondo i non collegati. */
 export const MAP_W = 340;
-const COLS = [170, 212, 254, 296];
+const COLS = [156, 202, 248, 294];
 const ROW = 72;
 const BUS = 24;
-const MX = 82;
-const TX = 24;
-const BX = 136;
-/** spessore del ramo: 1,2 senza Wi-Fi letto, fino a 4,6 per il collegamento più veloce visto (866 Mbit/s) */
+const MX = 58;
+const BX = 116;
+/** spessore del ramo: 1,4 senza Wi-Fi letto, fino a 4,6 per il collegamento più veloce visto (866 Mbit/s) */
 export const linkWidth = (mbit: number | null): number => (mbit === null ? 1.4 : 1.2 + 3.4 * Math.min(1, mbit / 866));
 
-export function connectedMap(devs: readonly BoardDevice[], me: { link: number | null; ping: string; cloud: string }): { height: number; nodes: MapNode[]; edges: MapEdge[]; tags: MapTag[] } {
-  const lanD = devs.filter((d) => d.group === 'lan' || d.group === 'bridge');
-  const netD = devs.filter((d) => d.group === 'net');
-  const offD = devs.filter((d) => d.group === 'off');
+/** dove sono io: sulla rete locale del negozio, solo dal cloud, o da nessuna parte */
+export type MyPlace = 'lan' | 'net' | 'off';
+
+export function connectedMap(devs: readonly BoardDevice[], me: { link: number | null; ping: string; cloud: string; where: MyPlace }): { height: number; nodes: MapNode[]; edges: MapEdge[]; tags: MapTag[] } {
+  const self: BoardDevice = {
+    id: 'tu', name: 'Tu', group: me.where, state: me.where === 'off' ? 'down' : 'ok', why: '', rtt: null, link: me.where === 'lan' ? me.link : null, wifi: null,
+    under: me.where === 'lan' ? me.ping : me.where === 'net' ? me.cloud : 'fuori rete',
+  };
+  const lanD = [...(me.where === 'lan' ? [self] : []), ...devs.filter((d) => d.group === 'lan' || d.group === 'bridge')];
+  const netD = [...(me.where === 'net' ? [self] : []), ...devs.filter((d) => d.group === 'net')];
+  const offD = [...(me.where === 'off' ? [self] : []), ...devs.filter((d) => d.group === 'off')];
   const rowsOf = (n: number) => Math.max(1, Math.ceil(n / 4));
   const place = (list: readonly BoardDevice[], y0: number) => list.map((d, k) => ({ d, x: COLS[k % 4], y: y0 + Math.floor(k / 4) * ROW }));
   const lanRows = rowsOf(lanD.length);
@@ -109,17 +117,18 @@ export function connectedMap(devs: readonly BoardDevice[], me: { link: number | 
   const offTop = netTop + netRows * ROW - 26;
   const offP = place(offD, offTop + 30);
 
-  const edges: MapEdge[] = [
-    { x1: TX + 15, y1: yM, x2: MX - 21, y2: yM, kind: 'lan', width: linkWidth(me.link) },
-    { x1: MX, y1: yM + 21, x2: MX, y2: yC - 21, kind: 'internet', width: 1.6 },
-  ];
+  const edges: MapEdge[] = [{ x1: MX, y1: yM + 21, x2: MX, y2: yC - 21, kind: 'internet', width: 1.6 }];
   const trunk = (hy: number, list: { d: BoardDevice; x: number; y: number }[], rows: number, kind: 'lan' | 'net') => {
     if (!list.length) return;
-    edges.push({ x1: MX + 21, y1: hy, x2: BX, y2: hy, kind, width: 2 });
-    if (rows > 1) edges.push({ x1: BX, y1: hy, x2: BX, y2: hy + (rows - 1) * ROW, kind, width: 2 });
+    // la linea principale è accesa se almeno uno ci passa davvero: grigia solo se sono tutti fermi (5/12, utente:
+    // grigia sembrava spenta anche con i colleghi collegati)
+    const best = (rowList: readonly { d: BoardDevice }[]): PeerState =>
+      rowList.some((p) => p.d.state === 'ok') ? 'ok' : rowList.some((p) => p.d.state === 'slow') ? 'slow' : 'down';
+    edges.push({ x1: MX + 21, y1: hy, x2: BX, y2: hy, kind, width: 2, state: best(list) });
+    if (rows > 1) edges.push({ x1: BX, y1: hy, x2: BX, y2: hy + (rows - 1) * ROW, kind, width: 2, state: best(list.filter((p) => p.y > hy + BUS)) });
     for (let r = 0; r < rows; r++) {
       const inRow = list.filter((p) => p.y === hy + BUS + r * ROW);
-      if (inRow.length) edges.push({ x1: BX, y1: hy + r * ROW, x2: inRow[inRow.length - 1].x, y2: hy + r * ROW, kind, width: 2 });
+      if (inRow.length) edges.push({ x1: BX, y1: hy + r * ROW, x2: inRow[inRow.length - 1].x, y2: hy + r * ROW, kind, width: 2, state: best(inRow) });
     }
     for (const p of list) {
       const bridge = p.d.group === 'bridge';
@@ -129,16 +138,17 @@ export function connectedMap(devs: readonly BoardDevice[], me: { link: number | 
   trunk(yM, lanP, lanRows, 'lan');
   trunk(yC, netP, netRows, 'net');
 
-  const dev = (p: { d: BoardDevice; x: number; y: number }): MapNode => ({ id: p.d.id, x: p.x, y: p.y, r: 15, label: initial(p.d.name), name: p.d.name, value: p.d.under, kind: 'dev', state: p.d.state, group: p.d.group });
+  const dev = (p: { d: BoardDevice; x: number; y: number }): MapNode => ({
+    id: p.d.id, x: p.x, y: p.y, r: 15, label: p.d.id === 'tu' ? 'Tu' : initial(p.d.name), name: p.d.name, value: p.d.under,
+    kind: p.d.id === 'tu' ? 'me' : 'dev', state: p.d.state, group: p.d.group,
+  });
   const nodes: MapNode[] = [
-    { id: 'tu', x: TX, y: yM, r: 15, label: 'Tu', name: '', value: me.ping, kind: 'me' },
-    { id: 'modem', x: MX, y: yM, r: 21, label: 'Modem', name: '', value: '', kind: 'modem' },
-    { id: 'cloud', x: MX, y: yC, r: 21, label: 'Cloud', name: '', value: me.cloud, kind: 'cloud' },
+    { id: 'modem', x: MX, y: yM, r: 21, label: 'Rete locale', name: 'Rete locale', value: '', kind: 'modem' },
+    { id: 'cloud', x: MX, y: yC, r: 21, label: 'Cloud', name: 'Cloud', value: '', kind: 'cloud' },
     ...lanP.map(dev), ...netP.map(dev), ...offP.map(dev),
   ];
   const tags: MapTag[] = [
     { x: MX + 6, y: (yM + yC) / 2 + 3, text: 'internet', kind: 'net' },
-    ...(lanD.length ? [{ x: BX + 4, y: yM - 5, text: 'rete locale', kind: 'lan' as const }] : []),
     ...(netD.length ? [{ x: BX + 4, y: yC - 5, text: 'dal cloud', kind: 'net' as const }] : []),
     ...(offD.length ? [{ x: 0, y: offTop + 34, text: 'Non collegati', kind: 'off' as const }] : []),
   ];
@@ -194,10 +204,10 @@ export function nodeDetail(node: string, ctx: {
       ['Standard', m.std ? `${stdName(m.std)}` : '— nessun dispositivo ha detto il suo Wi-Fi'],
       ['Massimo visto', m.max ? `${mb(m.max)} Mbit/s${m.band ? `, ${m.band}` : ''}` : '—'],
       ...Object.entries(m.byBand).map(([b, v]) => [`Massimo sui ${b}`, `${mb(v as number)} Mbit/s`] as [string, string]),
-      ['Ping', mp !== null ? msText(mp) + pingNote(runs.shop) : '— fai la prova di velocità'],
+      ['Ping al modem', mp !== null ? msText(mp) + pingNote(runs.shop) : '— fai la prova di velocità'],
       ['Sulla rete locale', `${devs.filter((d) => d.group === 'lan').length + (me ? 1 : 0)} dispositivi`],
     ];
-    return { title: 'Il modem del negozio', sub: 'Tutto quello che passa sulla rete locale del negozio passa da qui. Standard e velocità li leggono i dispositivi dal loro collegamento.', rows };
+    return { title: 'La rete locale del negozio', sub: 'Il Wi-Fi del negozio: tutto quello che passa tra i dispositivi qui dentro passa dal modem. Standard e velocità li leggono i dispositivi dal loro collegamento.', rows };
   }
   if (node === 'cloud') {
     const cp = cloudPing(runs);

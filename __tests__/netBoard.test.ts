@@ -54,9 +54,14 @@ describe('tavola 20: numeri delle schede', () => {
     const many = Array.from({ length: 14 }, (_, i) => peer(`p${i}`, i >= 9 ? { route: 'net', rttNet: 200 } : {}));
     many.push(peer('off1', { route: null, rttLan: null }));
     const devs = boardDevices(many, nameOf, now);
-    const m = connectedMap(devs, { link: 780, ping: '2,8 ms', cloud: '—' });
+    const m = connectedMap(devs, { link: 780, ping: '2,8 ms', cloud: '—', where: 'lan' });
     const devNodes = m.nodes.filter((n) => n.kind === 'dev');
     expect(devNodes).toHaveLength(15);
+    // il mio dispositivo sta con gli altri della rete locale, per primo
+    const tu = m.nodes.find((n) => n.id === 'tu')!;
+    expect(tu.kind).toBe('me');
+    expect(tu.y).toBe(devNodes[0].y);
+    expect(m.nodes.find((n) => n.id === 'modem')!.name).toBe('Rete locale');
     const spots = new Set(m.nodes.map((n) => `${n.x}:${n.y}`));
     expect(spots.size).toBe(m.nodes.length);
     const rows = new Map<number, number>();
@@ -64,7 +69,7 @@ describe('tavola 20: numeri delle schede', () => {
     expect(Math.max(...rows.values())).toBeLessThanOrEqual(4);
     expect(Math.max(...m.nodes.map((n) => n.y))).toBeLessThan(m.height);
     expect(m.nodes.every((n) => n.x - n.r >= 0 && n.x + n.r <= 340)).toBe(true);
-    const few = connectedMap(boardDevices([peer('a')], nameOf, now), { link: null, ping: '—', cloud: '—' });
+    const few = connectedMap(boardDevices([peer('a')], nameOf, now), { link: null, ping: '—', cloud: '—', where: 'net' });
     expect(few.height).toBeLessThan(m.height);
   });
 
@@ -74,10 +79,10 @@ describe('tavola 20: numeri delle schede', () => {
     const devs = boardDevices(peers, nameOf, now);
     const none = nodeDetail('modem', { devs, peers, me: null, runs: { shop: null, away: null }, netRate: 40, now, nameOf });
     expect(none.rows).toContainEqual(['Massimo visto', '866 Mbit/s, 5 GHz']);
-    expect(none.rows).toContainEqual(['Ping', '— fai la prova di velocità']);
+    expect(none.rows).toContainEqual(['Ping al modem', '— fai la prova di velocità']);
     const run = { when: now - 120_000, m: { down: 6.7, up: 11, rtt: 4.7, load: 96, jit: 1.5, lost: 0 }, peerName: 'Anna' };
     const withRun = nodeDetail('modem', { devs, peers, me: null, runs: { shop: run, away: null }, netRate: 40, now, nameOf });
-    expect(withRun.rows).toContainEqual(['Ping', '4,7 ms (prova di velocità, 2 min fa)']);
+    expect(withRun.rows).toContainEqual(['Ping al modem', '4,7 ms (prova di velocità, 2 min fa)']);
     const cloud = nodeDetail('cloud', { devs, peers, me: null, runs: { shop: null, away: { ...run, m: { ...run.m, rtt: 225 } } }, netRate: 40, now, nameOf });
     expect(cloud.rows[0]).toEqual(['Ping dal cloud', '— fai la prova dal cloud']);
   });
