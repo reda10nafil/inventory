@@ -12,4 +12,5 @@ Diari del mese, senza ricostruzioni inventate.
 - [2026-12-02](2026-12-02.md)
 - [2026-12-03](2026-12-03.md)
 - [2026-12-04](2026-12-04.md)
+- [2026-12-05](2026-12-05.md)
 <!-- AI-MEMORY-VAULT:END -->
