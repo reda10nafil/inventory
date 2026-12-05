@@ -33,7 +33,7 @@ import {
   type NetBand,
 } from '../../../utils/sync/metrics';
 import {
-  boardDevices, cloudPing, connectedMap, laneRows, linkedCount, modemPing, moveRows, msShort, msText, nodeDetail, speedTiles, stateCounts,
+  boardDevices, connectedMap, laneRows, linkedCount, moveRows, msText, nodeDetail, speedTiles, stateCounts,
   type LastRuns, type MyPlace,
 } from '../../../utils/sync/netBoard';
 import { linkNow, parseHistory } from '../../../utils/sync/speedReport';
@@ -110,11 +110,11 @@ export default function TeamNetworkScreen() {
   const m = syncHub.metrics;
   const me = view ? wifiLink() : null;
   const myLink = me ? linkNow(me) : null;
-  const devs = view ? boardDevices(view.peers, nameOf, now) : [];
+  const myId = chat.state?.me.id;
+  const devs = view ? boardDevices(view.peers, nameOf, now, myId) : [];
   // dove sono io: sulla rete locale se il Wi-Fi del negozio è acceso qui o un collega mi sente da lì; se no dal cloud
   const myPlace: MyPlace = view?.peers.some((p) => p.route === 'lan') || (chat.lan?.listening && chat.lan.ip) ? 'lan' : chat.netEnabled ? 'net' : 'off';
-  const map = connectedMap(devs, { link: myLink, ping: msShort(modemPing(runs)), cloud: msShort(cloudPing(runs)), where: myPlace });
-  const myId = chat.state?.me.id;
+  const map = connectedMap(devs, { link: myLink, where: myPlace });
   const look = (id: string) => { const cid = id === 'tu' ? myId : id; return cid ? { photo: chat.photoOf(cid), dev: chat.devOf(cid) } : {}; };
   const detail = nodeDetail(node, { devs, peers: view?.peers ?? [], me, runs, netRate: view?.netRate ?? 0, now, nameOf });
   const perMin = view ? m.perMinute() : { out: 0, in: 0 };

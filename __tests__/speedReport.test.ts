@@ -73,6 +73,8 @@ describe('prova di velocità 13', () => {
     expect(back.can).toEqual([8]);
     expect(parseStats({ q: [0], w: 0, o: 0, i: 0, rt: [], wl: w })?.wl).toEqual(w);
     expect(parseStats({ q: [0], w: 0, o: 0, i: 0, rt: [], wl: [1, 2] })?.wl).toBeUndefined();
+    // da quanto l'ha sentito (5/12 sera): facoltativo, l'app di prima non lo manda
+    expect(parseStats({ q: [0], w: 0, o: 0, i: 0, rt: [['abcdefghijk', 60, 0, 4], ['bcdefghijkl', 200, 1]] })?.rt).toEqual([['abcdefghijk', 60, 0, 4], ['bcdefghijkl', 200, 1]]);
   });
 
   it('potenza del modem: il migliore visto dal team, per banda', () => {

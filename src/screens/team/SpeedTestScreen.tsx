@@ -37,7 +37,7 @@ import {
 import { AWAY_ALONE_BYTES, AWAY_BYTES, AWAY_ECHO_BYTES, DEAD_AFTER, peerLap, runSpeed, SPEED_PLANS, type PeerLap } from '../../../utils/sync/speedRun';
 import { demoSpeedLink } from './netDemo';
 import { TeamMap } from './BoardCards';
-import { boardDevices, connectedMap, msShort, type MyPlace } from '../../../utils/sync/netBoard';
+import { boardDevices, connectedMap, type MyPlace } from '../../../utils/sync/netBoard';
 
 const HISTORY_KEY = '@syncro/prova-velocita';
 const VIDEO = 7_000_000;
@@ -415,10 +415,10 @@ export default function SpeedTestScreen() {
   const shopRun = runs.shop; const awayRun = runs.away;
   const myLink = me ? linkNow(me) : null;
   const teamName = (id: string) => team?.members[id]?.name || 'Collega';
-  const boardDevs = boardDevices(peers, teamName, Date.now());
-  const myPlace: MyPlace = peers.some((p) => p.route === 'lan') || (chat.lan?.listening && chat.lan.ip) ? 'lan' : chat.netEnabled ? 'net' : 'off';
-  const teamMap = connectedMap(boardDevs, { link: myLink, ping: msShort(shopRun?.m.rtt ?? null), cloud: msShort(awayRun?.cloud ? awayRun.m.rtt ?? null : null), where: myPlace });
   const myId = chat.state?.me.id;
+  const boardDevs = boardDevices(peers, teamName, Date.now(), myId);
+  const myPlace: MyPlace = peers.some((p) => p.route === 'lan') || (chat.lan?.listening && chat.lan.ip) ? 'lan' : chat.netEnabled ? 'net' : 'off';
+  const teamMap = connectedMap(boardDevs, { link: myLink, where: myPlace });
   const look = (id: string) => { const cid = id === 'tu' ? myId : id; return cid ? { photo: chat.photoOf(cid), dev: chat.devOf(cid) } : {}; };
   const alive = (g: 'lan' | 'net') => myPlace === g || boardDevs.some((d) => d.place === g && d.state !== 'down');
   const hubs = { modem: { on: alive('lan'), band: 'light' as const }, cloud: { on: alive('net'), band: 'light' as const } };

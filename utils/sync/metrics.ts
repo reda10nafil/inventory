@@ -90,6 +90,8 @@ export class NetMetrics {
   readonly lastData = new Map<string, number>();
   /** come stanno gli altri, detto da loro */
   readonly peerStats = new Map<string, { st: import('./wire').PeerStats; at: number }>();
+  /** il ping verso ogni collega che gli ho detto nell'ultimo `have` (arrotondato come sul filo) */
+  readonly told = new Map<string, { ms: number; via: 0 | 1; at: number }>();
   private readonly buckets: Bucket[] = [];
   private readonly minutes: MinuteBucket[] = [];
   readonly arrivals: Arrival[] = [];

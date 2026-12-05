@@ -382,6 +382,7 @@ export async function startTeamSync(d: TeamSyncDeps): Promise<TeamSync | null> {
           netLive: netAlive(id),
           lastHeard: m.lastHeard.get(id) ?? 0, lastData: m.lastData.get(id) ?? 0,
           stats: ps ? { ...ps.st, at: ps.at } : null,
+          told: m.told.get(id) ?? null,
         };
       }),
       queues: [0, 1, 2, 3, 4, 5].map((i) => (lanQ?.out[i] ?? 0) + (lanQ?.in[i] ?? 0) + (netQ[i] ?? 0)),

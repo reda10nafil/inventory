@@ -105,7 +105,9 @@ export interface NetPeerView {
   lastHeard: number;
   lastData: number;
   /** come sta lui, detto da lui (ogni 30 s) */
-  stats: { q: number[]; w: number; o: number; i: number; rt: [string, number, 0 | 1][]; at: number; wl?: WireLink } | null;
+  stats: { q: number[]; w: number; o: number; i: number; rt: [string, number, 0 | 1, number?][]; at: number; wl?: WireLink } | null;
+  /** il ping verso di lui che gli ho detto nell'ultimo `have` (per il ping della coppia) */
+  told?: { ms: number; via: 0 | 1; at: number } | null;
 }
 export interface NetView {
   peers: NetPeerView[];

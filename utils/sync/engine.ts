@@ -285,7 +285,12 @@ export class SyncEngine {
       const r = this.d.route(p);
       if (!r) continue;
       const ms = m.rtt(p, r);
-      if (ms !== null) rt.push([nodeOf(p), Math.round(ms), r === 'net' ? 1 : 0]);
+      if (ms === null) continue;
+      // quanto tempo fa l'ho sentito io, direttamente (5/12 sera): gli altri sanno così se è collegato anche quando loro
+      // non lo sentono (lo stato «fermo» viene da tutto il team)
+      const heard = m.lastHeard.get(p);
+      const age = heard ? Math.min(86_400, Math.max(0, Math.round((this.d.now() - heard) / 1000))) : null;
+      rt.push(age === null ? [nodeOf(p), Math.round(ms), r === 'net' ? 1 : 0] : [nodeOf(p), Math.round(ms), r === 'net' ? 1 : 0, age]);
     }
     const pm = m.perMinute();
     return { ...this.d.stats(), o: pm.out, i: pm.in, rt };
@@ -308,6 +313,11 @@ export class SyncEngine {
     if (reply) info.replyAt = now;
     info.haveSentAt = now;
     const st = this.myStats();
+    // il ping verso di lui che gli dico adesso: con quello che lui dice a me fa il ping della coppia, uguale sui due
+    // dispositivi (5/12 sera, utente: S25→Mario e Poco→S25 non coincidevano)
+    const mine = st?.rt.find((x) => x[0] === nodeOf(peer));
+    if (mine) this.d.metrics?.told.set(peer, { ms: mine[1], via: mine[2], at: now });
+    else this.d.metrics?.told.delete(peer);
     void this.post(peer, {
       t: 'have', vec: this.enabled ? this.d.replica.vector() : {}, reach: this.myReach(),
       ...(!this.enabled && { off: 1 as const }), ...(reply && { re: 1 as const }), ...(st && { st }),

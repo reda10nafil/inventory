@@ -44,8 +44,11 @@ export interface BoardPeer {
   rttNet: number | null;
   lastHeard: number;
   lastData: number;
-  /** `rt` (dal 5/12 usato qui): le strade del collega verso gli altri, [id, ms, 0 rete locale / 1 cloud] */
-  stats: { q: number[]; w: number; at: number; wl?: WireLink; rt?: readonly (readonly [string, number, 0 | 1])[] } | null;
+  /** `rt` (dal 5/12 usato qui): le strade del collega verso gli altri, [id, ms, 0 rete locale / 1 cloud, secondi da
+   *  quando lui l'ha sentito direttamente] */
+  stats: { q: number[]; w: number; at: number; wl?: WireLink; rt?: readonly (readonly [string, number, 0 | 1, number?])[] } | null;
+  /** il ping verso di lui che gli ho detto nell'ultimo `have` (5/12 sera) */
+  told?: { ms: number; via: 0 | 1; at: number } | null;
 }
 
 export type Group = 'lan' | 'bridge' | 'net' | 'off';
@@ -70,21 +73,77 @@ export interface BoardDevice {
   wifi: WifiLink | null;
   /** la parola sotto il nome: il ping, «ponte», «fermo» o «—» */
   under: string;
+  /** `rtt` è il ping della coppia (uguale da lui e da me), non solo la misura di qui */
+  pair: boolean;
+  /** ultima volta che qualcuno del team (io o un collega) l'ha sentito direttamente, e chi (null: io) */
+  seen: number;
+  seenBy: string | null;
 }
 
 /** Il conto dei colleghi che manda ognuno (`have`) arriva ogni 30 s: più vecchio di così non vale. */
 const STATS_FRESH_MS = 75_000;
 
-export function boardDevices(peers: readonly BoardPeer[], nameOf: (id: string) => string, now: number): BoardDevice[] {
+/** Gli id nel conto `rt` sono i primi 11 caratteri (`nodeOf` del motore). */
+const nodeId = (id: string): string => id.slice(0, 11);
+
+/**
+ * Il ping di una coppia A–B, uguale sui due dispositivi (5/12 sera, utente): la media fra quello che io ho detto a lui
+ * nel mio ultimo conto e quello che lui ha detto a me nel suo, sulla stessa strada di adesso. I due conti partono ogni
+ * 30 s: A e B fanno la media degli stessi due numeri. null se manca uno dei due (i primi 30 s, app di prima).
+ */
+export function pairRtt(p: BoardPeer, myId: string | undefined, now: number): number | null {
+  if (!myId || !p.route || !p.told || now - p.told.at >= STATS_FRESH_MS) return null;
+  const via = p.route === 'net' ? 1 : 0;
+  if (p.told.via !== via) return null;
+  const st = p.stats && now - p.stats.at < STATS_FRESH_MS ? p.stats : null;
+  const his = st?.rt?.find((r) => r[0] === nodeId(myId) && r[2] === via);
+  return his ? (p.told.ms + his[1]) / 2 : null;
+}
+
+/**
+ * Chi è sentito da un collega resta collegato per così tanto (5/12 sera, utente: lo stato viene da tutto il team). Il
+ * collega lo sente almeno ogni 30 s (il suo giro) e il suo conto arriva ogni 30 s: 30 + 30 + 10 di margine.
+ */
+export const TEAM_HEARD_MS = 70_000;
+
+/** L'ultima volta che un collega (non io) ha sentito `id` direttamente, chi e da dove; null se nessuno lo dice. Valgono
+ *  solo i conti che dicono da quanto (l'app di prima non lo dice). */
+export function teamHeard(id: string, peers: readonly BoardPeer[], now: number): { at: number; by: string; via: 0 | 1 } | null {
+  let best: { at: number; by: string; via: 0 | 1 } | null = null;
+  for (const q of peers) {
+    if (q.id === id || !q.stats || now - q.stats.at >= STATS_FRESH_MS) continue;
+    const e = q.stats.rt?.find((r) => r[0] === nodeId(id));
+    if (!e || e[3] === undefined) continue;
+    const at = q.stats.at - e[3] * 1000;
+    if (!best || at > best.at) best = { at, by: q.id, via: e[2] };
+  }
+  return best;
+}
+
+export function boardDevices(peers: readonly BoardPeer[], nameOf: (id: string) => string, now: number, myId?: string): BoardDevice[] {
   return peers.map((p) => {
-    const h = peerHealth(p, now);
+    const pair = pairRtt(p, myId, now);
+    const mine = pair !== null ? { ...p, rttLan: p.route === 'lan' ? pair : p.rttLan, rttNet: p.route === 'net' ? pair : p.rttNet } : p;
+    const team = teamHeard(p.id, peers, now);
+    const byTeam = !!team && now - team.at < TEAM_HEARD_MS;
+    // fermo solo se nessuno del team lo sente da poco: io (15 s) o un collega (70 s); se un collega lo sente, il mio
+    // silenzio non conta (il resto sì: ping alto, coda lunga)
+    const h0 = peerHealth(byTeam ? { ...mine, lastHeard: now } : mine, now);
+    const h = h0.state === 'down' && byTeam ? { state: 'ok' as PeerState, why: '', rtt: h0.rtt } : h0;
     const group: Group = p.route === 'lan' ? 'lan' : p.route === 'net' ? 'net' : p.bridge ? 'bridge' : 'off';
     const fresh = p.stats && now - p.stats.at < STATS_FRESH_MS ? p.stats : null;
     const wifi = group === 'lan' && fresh ? linkOfWire(fresh.wl) : null;
     const under = h.state === 'down' ? 'fermo' : group === 'bridge' ? 'ponte' : msShort(h.rtt);
     const onShop = !!fresh?.rt?.some((r) => r[2] === 0);
-    const place: MyPlace = group === 'off' ? 'off' : group === 'lan' || group === 'bridge' || onShop ? 'lan' : 'net';
-    return { id: p.id, name: nameOf(p.id), group, place, state: h.state, why: h.why, rtt: h.rtt, link: wifi ? linkNow(wifi) : null, wifi, under };
+    // senza strada da qui ma sentito da un collega: sta dove lo sente lui
+    const place: MyPlace = group === 'off' ? (byTeam ? (team!.via === 0 ? 'lan' : 'net') : 'off')
+      : group === 'lan' || group === 'bridge' || onShop ? 'lan' : 'net';
+    const teamLater = !!team && team.at > p.lastHeard;
+    const seen = teamLater ? team!.at : p.lastHeard;
+    return {
+      id: p.id, name: nameOf(p.id), group, place, state: h.state, why: h.why, rtt: h.rtt, link: wifi ? linkNow(wifi) : null, wifi, under,
+      pair: pair !== null && h.rtt === pair, seen, seenBy: teamLater ? team!.by : null,
+    };
   });
 }
 
@@ -106,10 +165,12 @@ const BX = 116;
 export const linkWidth = (mbit: number | null): number => (mbit === null ? 1.4 : 1.2 + 3.4 * Math.min(1, mbit / 866));
 
 
-export function connectedMap(devs: readonly BoardDevice[], me: { link: number | null; ping: string; cloud: string; where: MyPlace }): { height: number; nodes: MapNode[]; edges: MapEdge[]; tags: MapTag[] } {
+export function connectedMap(devs: readonly BoardDevice[], me: { link: number | null; where: MyPlace }): { height: number; nodes: MapNode[]; edges: MapEdge[]; tags: MapTag[] } {
+  // sotto «Tu» nessun numero (5/12 sera, utente): il ping al modem dell'ultima prova di velocità sembrava un ping dal
+  // vivo; resta, con la data della prova, nel riquadro del tuo dispositivo
   const self: BoardDevice = {
     id: 'tu', name: 'Tu', group: me.where, place: me.where, state: me.where === 'off' ? 'down' : 'ok', why: '', rtt: null, link: me.where === 'lan' ? me.link : null, wifi: null,
-    under: me.where === 'lan' ? me.ping : me.where === 'net' ? me.cloud : 'fuori rete',
+    under: me.where === 'off' ? 'fuori rete' : '', pair: false, seen: 0, seenBy: null,
   };
   const lanD = [...(me.where === 'lan' ? [self] : []), ...devs.filter((d) => d.place === 'lan')];
   const netD = [...(me.where === 'net' ? [self] : []), ...devs.filter((d) => d.place === 'net')];
@@ -176,7 +237,8 @@ export function stateCounts(devs: readonly BoardDevice[]): { state: PeerState; n
     .map((x) => ({ ...x, text: `${x.n} ${PEER_STATE_NAMES[x.state].toLowerCase()}` }));
 }
 
-export const linkedCount = (devs: readonly BoardDevice[]): string => `${devs.filter((d) => d.group !== 'off').length} su ${devs.length}`;
+/** Collegati = non fermi, cioè sentiti da poco da qualcuno del team (5/12 sera): lo stesso numero su ogni dispositivo. */
+export const linkedCount = (devs: readonly BoardDevice[]): string => `${devs.filter((d) => d.state !== 'down').length} su ${devs.length}`;
 
 /** Ultima prova di velocità salvata (rete locale e cloud), per il ping al modem e al cloud. */
 export interface LastRuns { shop: PastRun | null; away: PastRun | null }
@@ -235,9 +297,12 @@ export function nodeDetail(node: string, ctx: {
 /** Il riquadro di un collega. */
 export function peerDetail(d: BoardDevice, p: BoardPeer | null, nameOf: (id: string) => string, now: number): NodeDetail {
   const road = d.group === 'lan' ? `Rete locale${d.wifi && bandOfFreq(d.wifi.freq) ? `, ${bandOfFreq(d.wifi.freq)}` : ''}`
-    : d.group === 'net' ? (d.place === 'lan' ? 'Sta sulla rete locale del negozio; da qui passa dal cloud' : 'Cloud, da internet') : d.group === 'bridge' && p?.bridge ? `Ponte: passa dal dispositivo di ${nameOf(p.bridge)}` : 'Nessuna strada';
+    : d.group === 'net' ? (d.place === 'lan' ? 'Sta sulla rete locale del negozio; da qui passa dal cloud' : 'Cloud, da internet') : d.group === 'bridge' && p?.bridge ? `Ponte: passa dal dispositivo di ${nameOf(p.bridge)}`
+      : d.state !== 'down' && d.seenBy ? `Nessuna da qui; lo sente il dispositivo di ${nameOf(d.seenBy)}` : 'Nessuna strada';
   const rows: [string, string][] = [['Stato', `${PEER_STATE_NAMES[d.state]}${d.why ? `: ${d.why}` : ''}`], ['Strada', road]];
-  if (d.state !== 'down' || d.rtt !== null) rows.push(['Ping', d.rtt === null ? '— non ancora misurato' : msText(d.rtt)]);
+  if (d.state !== 'down' || d.rtt !== null) {
+    rows.push(['Ping', d.rtt === null ? '— non ancora misurato' : `${msText(d.rtt)}${d.pair ? ', lo stesso sui due dispositivi (media delle due misure, ogni 30 s)' : ', misurato da qui'}`]);
+  }
   if (d.group === 'lan') {
     rows.push(['Collegato al modem', d.wifi && d.link !== null
       ? `${mb(d.link)} Mbit/s${stdName(d.wifi.std) ? `, ${stdName(d.wifi.std)}` : ''}${d.wifi.signal !== null ? `, segnale ${d.wifi.signal} %` : ''}`
@@ -245,7 +310,8 @@ export function peerDetail(d: BoardDevice, p: BoardPeer | null, nameOf: (id: str
   }
   if (d.group === 'net') rows.push(['Foto e video', 'solo sulla rete locale del negozio']);
   if (p) {
-    rows.push(['Ultima modifica da lui', agoText(p.lastData, now)], ['Sentito', agoText(p.lastHeard, now)]);
+    rows.push(['Ultima modifica da lui', agoText(p.lastData, now)],
+      ['Sentito', d.seenBy ? `${agoText(d.seen, now)} dal dispositivo di ${nameOf(d.seenBy)}${p.lastHeard ? `; da qui ${agoText(p.lastHeard, now)}` : ''}` : agoText(p.lastHeard, now)]);
     const fresh = p.stats && now - p.stats.at < STATS_FRESH_MS ? p.stats : null;
     if (fresh) rows.push(['Ha in coda', `${fresh.q.reduce((a, b) => a + b, 0)} pacchetti da mandare`]);
   }

@@ -19,12 +19,13 @@ export interface Reach { p: PeerId; n?: 1 }
 /**
  * Come sta un telefono, detto da lui ai colleghi nel `have` (la schermata della rete del titolare): cornici in coda per
  * corsia, attesa della più vecchia, modifiche al minuto mandate e arrivate, andata e ritorno verso chi raggiunge
- * (`[primi 11 caratteri del collega, ms, 1 se da internet]`).
+ * (`[primi 11 caratteri del collega, ms, 1 se da internet, secondi da quando l'ho sentito io direttamente]`; il quarto
+ * dal 5/12 sera, chi ha l'app di prima non lo manda).
  */
 /** `wl` (4/12 notte): il collegamento Wi-Fi di chi manda, per la prova di velocità: [standard, Mbit/s del collegamento,
  *  massimo del collegamento, MHz, segnale 0-100, standard migliore che il dispositivo sa fare]; -1 dove non si sa. */
 export type WireLink = [number, number, number, number, number, number];
-export interface PeerStats { q: number[]; w: number; o: number; i: number; rt: [string, number, 0 | 1][]; wl?: WireLink }
+export interface PeerStats { q: number[]; w: number; o: number; i: number; rt: [string, number, 0 | 1, number?][]; wl?: WireLink }
 
 interface Base { s: PeerId; r: PeerId }
 export type SyncPayload = Base & (
@@ -134,7 +135,9 @@ export function parseStats(v: unknown): PeerStats | undefined {
     for (const x of o.rt.slice(0, SYNC_LIMITS.reach)) {
       if (!Array.isArray(x) || typeof x[0] !== 'string' || !NODE.test(x[0])) continue;
       const ms = num(x[1], 600_000);
-      if (ms !== null) rt.push([x[0], Math.round(ms), x[2] === 1 ? 1 : 0]);
+      if (ms === null) continue;
+      const age = num(x[3], 86_400);
+      rt.push(age === null ? [x[0], Math.round(ms), x[2] === 1 ? 1 : 0] : [x[0], Math.round(ms), x[2] === 1 ? 1 : 0, Math.round(age)]);
     }
   }
   const wl = Array.isArray(o.wl) && o.wl.length === 6 && o.wl.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= -1 && x <= 100_000)

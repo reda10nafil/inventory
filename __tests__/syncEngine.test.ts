@@ -418,7 +418,10 @@ describe('rete del team, seconda parte (mappa 6)', () => {
     expect(S.metrics.rtt(P.id, 'lan')).toBe(0);
     S.engine.tick();
     net.flush();
-    expect(P.metrics.peerStats.get(S.id)?.st.rt).toEqual([[nodeOf(P.id), 0, 0]]);
+    // il quarto numero: da quanti secondi S ha sentito P direttamente (5/12 sera)
+    expect(P.metrics.peerStats.get(S.id)?.st.rt).toEqual([[nodeOf(P.id), 0, 0, 0]]);
+    // e S ricorda il ping che ha detto a P, per il ping della coppia
+    expect(S.metrics.told.get(P.id)).toEqual({ ms: 0, via: 0, at: net.now });
   });
 
   it('le modifiche fatte nello stesso giro partono in una busta sola (`defer`)', () => {
