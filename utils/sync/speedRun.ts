@@ -44,6 +44,12 @@ export const AWAY_BYTES = (() => {
   return Math.round((p.flow.size * 4 / 3) * (p.flow.max ?? 0) * 2 + small * (p.ping.count + p.load.max * 2) * 2);
 })();
 
+/** In più, da quando il cloud si misura da solo (5/12): i pacchetti piccoli che il dispositivo manda a sé stesso
+ *  (a rete ferma e durante i flussi), andata e ritorno. Fino a 24 messaggi. */
+export const AWAY_ECHO_BYTES = (() => { const p = SPEED_PLANS.away; return 200 * (p.ping.count + p.load.max * 2) * 2; })();
+/** Senza colleghi da remoto: 12 pacchetti piccoli e 3 pezzi che vanno e tornano. 15 messaggi. */
+export const AWAY_ALONE_BYTES = (() => { const p = SPEED_PLANS.away; return 200 * p.ping.count * 2 + Math.round(p.flow.size * (p.flow.max ?? 0) * 2); })();
+
 export const UPDATE_MS = 120;
 /** Chi non risponde ai primi pacchetti non risponderà agli altri: ci si ferma lì e lo si dice. */
 export const DEAD_AFTER = 3;

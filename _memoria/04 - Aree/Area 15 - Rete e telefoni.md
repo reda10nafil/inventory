@@ -136,7 +136,7 @@ quadrante non copre più la scala (`caba688`).
 **Una sola prova di velocità (5/12, `claude/rete-dati-reali-e4e7c9`, `debc2ef`, `b8f310b`, non unito su `main`).** La «prova tecnica»
 di prima è tolta: giro di tutti i colleghi sulle due strade, costo di una busta da 45 KB e tabella «Le due strade a
 confronto» sono nella Prova di velocità. Il cloud si misura anche senza colleghi (il dispositivo scrive a sé stesso su
-un canale di prova, solo su richiesta, circa 15 messaggi); senza colleghi sulla rete locale i riquadri Download e Upload
+un canale di prova, solo su richiesta: 15 messaggi e circa 89 KB senza colleghi, fino a 24 messaggi in più dei pacchetti col collega, circa 132 KB in tutto); senza colleghi sulla rete locale i riquadri Download e Upload
 mostrano il collegamento col modem. Ogni numero vuoto dice perché; chi non risponde a 3 pacchetti si salta. Provato
 solo sul computer (jest 85 suite; eco col cloud vero: ping 50-75 ms; anteprima web: prova dal cloud senza colleghi con
 ping 60,6 ms e 0 % persi). **Mai provato sui due dispositivi.** Ancora da fare in questo ramo: registro dei trasferimenti

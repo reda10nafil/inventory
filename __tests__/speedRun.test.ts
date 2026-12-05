@@ -1,5 +1,6 @@
 // Motore della prova di velocità 13 con un collegamento finto: fasi, pacchetti, campioni, costo da fuori.
-import { AWAY_BYTES, DEAD_AFTER, WHY, peerLap, runSpeed, type SpeedLink } from '../utils/sync/speedRun';
+import { AWAY_ALONE_BYTES, AWAY_BYTES, AWAY_ECHO_BYTES, DEAD_AFTER, WHY, peerLap, runSpeed, type SpeedLink } from '../utils/sync/speedRun';
+import { pushHistory, sameKind } from '../utils/sync/speedReport';
 
 const fake = (o: { modem?: boolean; unsupported?: boolean } = {}): SpeedLink & { probes: number; pieces: number } => {
   const l = {
@@ -129,6 +130,18 @@ describe('cloud da soli', () => {
     expect(r.m.down).not.toBeNull();
     expect(r.m.up).not.toBeNull();
     expect(r.why?.down).toBeUndefined();
+  });
+
+  it('lo storico ricorda che il ping è quello del cloud: non si confronta con le prove di prima', async () => {
+    const r = await runSpeed({ view: 'away', link: cloud(), peer: null, peerName: null });
+    const h = pushHistory([{ when: 1, m: r.m, peerName: 'dispositivo di Anna' }], r);
+    expect(h[1].cloud).toBe(true);
+    expect(sameKind(h[0], r)).toBe(false);
+    expect(sameKind(h[1], r)).toBe(true);
+    // costo detto nella conferma: da soli meno di 100 KB, con un collega circa 10 KB in più di prima
+    expect(AWAY_ALONE_BYTES).toBeLessThan(100_000);
+    expect(AWAY_ECHO_BYTES).toBeLessThan(12_000);
+    expect(AWAY_BYTES + AWAY_ECHO_BYTES).toBeLessThan(140_000);
   });
 
   it('cloud muto o spento: lo dice e salta il resto', async () => {

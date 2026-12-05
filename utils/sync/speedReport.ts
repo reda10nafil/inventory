@@ -208,10 +208,12 @@ export const transferSecs = (bytes: number, mbps: number | null | undefined): nu
 
 // ── storico delle prove (le ultime 8 per strada) ──
 
-export interface PastRun { when: number; m: Record<MetricKey, number | null>; peerName: string | null }
+export interface PastRun { when: number; m: Record<MetricKey, number | null>; peerName: string | null; /** il ping è quello del cloud da solo (dal 5/12), non quello fino a un collega: i due non si confrontano */ cloud?: boolean }
+/** Due prove si confrontano («da prima») solo se il loro ping misura la stessa cosa. */
+export const sameKind = (a: { cloud?: boolean } | null | undefined, b: { cloud?: boolean } | null | undefined): boolean => !!a?.cloud === !!b?.cloud;
 export const HISTORY_KEEP = 8;
 export function pushHistory(list: readonly PastRun[], run: SpeedRun): PastRun[] {
-  return [...list, { when: run.when, m: run.m, peerName: run.peerName }].slice(-HISTORY_KEEP);
+  return [...list, { when: run.when, m: run.m, peerName: run.peerName, ...(run.cloud && { cloud: true }) }].slice(-HISTORY_KEEP);
 }
 export function parseHistory(v: unknown): PastRun[] {
   if (!Array.isArray(v)) return [];

@@ -31,10 +31,10 @@ import { engineLink, myEnvelopeMs, peerEnvelopeMs } from '../../services/sync/sp
 import { wifiLink } from '../../services/sync/wifiInfo';
 import {
   METRICS, METRIC_KEYS, advice, bandOfFreq, delta, fiveGhzGuess, judge, linkNow, linkOfWire, mbText, metricText, modemPower,
-  msText, parseHistory, pushHistory, speedSeries, stdCode, stdName, transferSecs,
+  msText, parseHistory, pushHistory, sameKind, speedSeries, stdCode, stdName, transferSecs,
   type Device, type Judge, type MetricKey, type PastRun, type SpeedRun, type SpeedView, type WifiLink,
 } from '../../../utils/sync/speedReport';
-import { AWAY_BYTES, DEAD_AFTER, peerLap, runSpeed, SPEED_PLANS, type PeerLap } from '../../../utils/sync/speedRun';
+import { AWAY_ALONE_BYTES, AWAY_BYTES, AWAY_ECHO_BYTES, DEAD_AFTER, peerLap, runSpeed, SPEED_PLANS, type PeerLap } from '../../../utils/sync/speedRun';
 import { demoSpeedLink } from './netDemo';
 
 const HISTORY_KEY = '@syncro/prova-velocita';
@@ -428,7 +428,9 @@ export default function SpeedTestScreen() {
   const planMs = shop ? [1_500, 3_000, 3_000] : [1_200, 1_500, 1_500];
   // «la prova di prima»: l'ultima dello storico che non è quella a schermo (una prova senza misure non entra nello storico)
   const shownInHist = !!R && !isLive && hist[view].length > 0 && hist[view][hist[view].length - 1].when === R.when;
-  const lastPast = hist[view].length ? hist[view][hist[view].length - (shownInHist ? 2 : 1)] : undefined;
+  // e solo una prova dello stesso tipo: fino al 4/12 il ping dal cloud era quello fino a un collega (circa 225 ms),
+  // dal 5/12 è quello del cloud da solo (circa 60 ms): confrontarli darebbe un «−165 da prima» finto
+  const lastPast = hist[view].slice(0, hist[view].length - (shownInHist ? 1 : 0)).reverse().find((h) => !R || sameKind(h, R));
   // la prova grande è ancora in corso: i numeri sono parziali, niente confronti (5/12: «+100 da prima» a metà prova)
   const measuring = isLive && live!.phase < 3;
   // senza colleghi restano due misure vere: il collegamento col modem letto dal dispositivo, e l'andata e ritorno col cloud
@@ -635,8 +637,8 @@ export default function SpeedTestScreen() {
             <View style={[styles.ask, { borderColor: BLUE }]}>
               <Text style={styles.askTitle}>Fare la prova dal cloud?</Text>
               <Text style={styles.note}>{ask || awayPeer
-                ? `Passa da internet e usa circa ${Math.round(AWAY_BYTES / 1000)} KB di dati: prima il cloud da solo, poi ${withArticle(nameOf(ask || awayPeer!))}${netPeers.find((p) => p.id === (ask || awayPeer))?.live === false ? ', che adesso dal cloud non si sente: se non risponde restano i numeri del cloud' : ''}. La prova della rete locale non usa internet.`
-                : `Passa da internet e usa circa ${Math.round(AWAY_BYTES / 1000)} KB di dati: pochi pacchetti che questo dispositivo manda a sé stesso attraverso il cloud. Adesso nessun collega è raggiungibile da remoto: download e upload con un collega non si misurano.`}</Text>
+                ? `Passa da internet e usa circa ${Math.round((AWAY_BYTES + AWAY_ECHO_BYTES) / 1000)} KB di dati: prima il cloud da solo, poi ${withArticle(nameOf(ask || awayPeer!))}${netPeers.find((p) => p.id === (ask || awayPeer))?.live === false ? ', che adesso dal cloud non si sente: se non risponde restano i numeri del cloud' : ''}. La prova della rete locale non usa internet.`
+                : `Passa da internet e usa circa ${Math.round(AWAY_ALONE_BYTES / 1000)} KB di dati: pochi pacchetti che questo dispositivo manda a sé stesso attraverso il cloud. Adesso nessun collega è raggiungibile da remoto: download e upload con un collega non si misurano.`}</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Pressable onPress={() => setAsk(null)} style={[styles.btn, styles.btnGhost]} accessibilityRole="button"><Text style={styles.btnGhostText}>Non ora</Text></Pressable>
                 <Pressable onPress={() => void start('away', ask || undefined)} style={[styles.btn, { backgroundColor: BLUE }]} accessibilityRole="button" testID="velocita-cloud-si"><Text style={styles.btnText}>Sì, prova</Text></Pressable>
@@ -679,7 +681,7 @@ export default function SpeedTestScreen() {
             style={[styles.run, { backgroundColor: accent, opacity: live && !isLive ? 0.5 : 1 }]} accessibilityRole="button" testID="velocita-avvia">
             <Text style={[styles.runText, shop && { color: t.colors.onAccent ?? '#0B0B0C' }]}>{runTxt}</Text>
           </Pressable>
-          <Text style={[styles.small, { textAlign: 'center' }]}>{shop ? (lanPeers.length ? 'La prova resta sulla rete locale: non usa internet.' : 'Nessun collega sulla rete locale adesso: si misurano il modem e il collegamento di questo dispositivo.') : `Circa ${Math.round(AWAY_BYTES / 1000)} KB di internet, solo dopo la tua conferma.`}</Text>
+          <Text style={[styles.small, { textAlign: 'center' }]}>{shop ? (lanPeers.length ? 'La prova resta sulla rete locale: non usa internet.' : 'Nessun collega sulla rete locale adesso: si misurano il modem e il collegamento di questo dispositivo.') : `Circa ${Math.round((awayPeer ? AWAY_BYTES + AWAY_ECHO_BYTES : AWAY_ALONE_BYTES) / 1000)} KB di internet, solo dopo la tua conferma.`}</Text>
         </View>
 
         <View style={styles.card} testID="velocita-strade">
