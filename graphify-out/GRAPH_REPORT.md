@@ -1,34 +1,34 @@
 # Graph Report - rete-dati-reali-e4e7c9  (2026-12-05)
 
 ## Corpus Check
-- 826 files · ~2,202,065 words
+- 826 files · ~2,202,105 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 55 file(s) not represented in the graph (top: .ttf 15, .xml 11, .csv 11)
 
 ## Summary
-- 8212 nodes · 22230 edges · 422 communities (342 shown, 80 thin omitted)
-- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 2430 edges (avg confidence: 0.93)
+- 8213 nodes · 22230 edges · 431 communities (348 shown, 83 thin omitted)
+- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 2431 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ca182e5e`
+- Built from commit: `28519b78`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - dwmapi
-- add.tsx
+- theme.ts
 - expo
 - feedback.ts
 - TrafficCards.tsx
-- DetailScreen.tsx
+- useInventory
 - nfcTag.ts
 - shelves.ts
 - fonts.web.ts
 - ui-ux/map.md
 - ChatHeads.kt
 - LayoutField
-- RootNavigator.tsx
+- useTheme
 - Syncro Flow - Panoramica.md
 - metrics.ts
 - package.json
@@ -40,21 +40,21 @@
 - broadcastTransport.ts
 - m10-contatti.cjs
 - Replica
-- InventoryContext.tsx
+- withAlpha
 - base.cjs
 - backupService.ts
-- sync.ts
+- @react-native-async-storage/async-storage
 - s3-avvisi.cjs
 - fullBackup.ts
 - Login Google funzionante
-- FieldsScreen.tsx
+- LayoutContext.tsx
 - storeNetwork.ts
 - m08-csv.cjs
 - Le scelte, area per area
 - cod-lettore.cjs
 - FrameKick.kt
 - Grafici della rete: la scelta dell'utente (5 dicembre 2026)
-- supabase/service.ts
+- authService
 - TravelScreen.tsx
 - mockAuthService
 - ProfileContext.tsx
@@ -64,7 +64,7 @@
 - s1b-giacenza.cjs
 - CustomField
 - soundService
-- ShelvesScreen.tsx
+- BarcodeScanner.tsx
 - Area 21 - Blocchi futuri
 - Migrazione Syncro Flow: da Expo/React Native → Flutter
 - flutter_windows
@@ -74,20 +74,20 @@
 - BackupScreen.tsx
 - compilerOptions
 - c2-util.cjs
-- Dove siamo
+- automationRun.ts
 - formModels.ts
 - MainActivity
 - Passaggio di consegne — aggiornamento UI/UX di Syncro Flow (React Native)
 - PeerId
 - Welcome to
 - supabase/client.ts
-- furTypes.ts
+- cardSurface
 - Syncro Flow - Panoramica
 - press
-- CategorySelect
+- createNfcService
 - zip.ts
 - Mappa 7 — difetti urgenti, import, backup e codici (3 dicembre 2026)
-- soundSettings.ts
+- SoundsScreen.tsx
 - NetTraffic
 - 2026-12-04
 - collaudo.cjs
@@ -107,9 +107,9 @@
 - Area 12 - Chiamate
 - codes.ts
 - NotifyModule
-- ModuleTab.tsx
+- ChoicePicker.tsx
 - gradlew
-- scripts
+- chatStorage.test.ts
 - s1-scaffali.cjs
 - icone-nomi.cjs
 - eslint.config.js
@@ -118,20 +118,20 @@
 - SpeedTestScreen.tsx
 - Area 14 - Compiti
 - netBoard.ts
-- permissions.ts
+- PermissionsScreen.tsx
 - L0 — Login Google: perché è spento e che cosa serve per riaccenderlo
 - moved
 - SfSocketModule.kt
 - ✅ Setup Completato - Synchroflow
-- googleAccount.ts
+- AuthContext.tsx
 - db/index.ts
 - hub.ts
 - tone.ts
 - audioplayers_windows_plugin
 - battery_plus_windows_plugin
-- Note di L2 per L6 (22 novembre 2026)
+- chip
 - meshServer.ts
-- fieldValues.ts
+- Dove siamo
 - gdkx
 - reactNativeDirectoryCheck
 - backupCopies.web.ts
@@ -142,13 +142,13 @@
 - appSchema
 - Q
 - tableSchema
-- App.tsx
+- useAuth
 - Area 19 - Clienti e vendita
 - useFormModels.ts
 - react
 - Area 20 - Cruscotto e registro uso
-- productExport.ts
-- generateGS1DigitalLink
+- SettingsScreen
+- useCustomFields
 - build-seed.py
 - CSV dei prodotti: import con corrispondenza delle colonne, export leggibile, link delle immagini
 - connectivity_plus_windows_plugin
@@ -161,33 +161,33 @@
 - m07-conta.cjs
 - meshQRLoop.detox.test.ts
 - ci-galleria.cjs
-- SoundsScreen.tsx
+- .playSuccess
 - Analisi App Attuale
 - chat/engine.ts
 - Fase 8: Widget Riutilizzabili
 - edc-util.cjs
 - file_selector_plugin
-- useTheme
+- HydratedProductCard.tsx
 - Notte 22 → 23 novembre 2026: lavoro in autonomia su Syncro Flow
 - m09-azione.cjs
 - v-automazioni.cjs
 - Mappa funzionale di Syncro Flow (React Native v1)
 - 4. Piano ordinato
 - fileSystem.ts
-- layoutOrder.ts
+- ModuleTab.tsx
 - file_selector_windows
 - 10. Servizi
 - Piano di Implementazione — Colmare il gap Flutter ↔ React Native
-- productChanges.ts
+- ImportScreen.tsx
 - Mappa Wayfinder 4 — richieste dell'utente del 1° dicembre
-- Verifica delle automazioni — 23 novembre 2026
+- notifyLocalChat
 - ct-chat-team.cjs
 - auth/types.ts
 - scanner.tsx
 - regole-temi.md
 - difetti-trovati.md
 - Fase 5: Schermate Dettaglio e Scanner
-- ChatContext.tsx
+- chat/types.ts
 - teamSync.ts
 - SyncroSoundModule.kt
 - flutter_linux
@@ -195,9 +195,9 @@
 - Che cosa resta da fare — 3 dicembre 2026
 - labelHtml.ts
 - Area 05 - Foto
-- SoundService.ts
+- .playSound
 - NetMetrics
-- useCustomFields
+- useTemplates.ts
 - flutter_secure_storage_linux_plugin
 - Fase 7: Schermate Automazioni
 - pathlib
@@ -210,7 +210,7 @@
 - s2-capacita.cjs
 - funzionalita/map.md
 - sync/engine.ts
-- csvImport.ts
+- types/index.ts
 - Area 26 - Interfaccia
 - flutter_view_controller
 - ind-indietro.cjs
@@ -221,7 +221,7 @@
 - Lavori
 - MainApplication.kt
 - methodchannel
-- auth/index.ts
+- supabase/context.tsx
 - functional
 - Session 1 — 14:33 Europe/Berlin: Bootstrap della memoria del progetto
 - geolocator_windows
@@ -238,13 +238,13 @@
 - memory
 - optional
 - Session 4 — 15:52 Europe/Berlin: Syncro Flow: backup completo, ripristino e intervalli (ticket 59)
-- PeakChart.tsx
+- csvImport.test.ts
 - build.mjs
 - permission_handler_windows_plugin
 - exportImport.ts
 - navigation/types.ts
 - plugin_registry
-- sfSocket.ts
+- NativeSf
 - Audit Applicazione Syncro Flow — Parità pre-eject Expo
 - prova/stato-da-indirizzo.mjs
 - Area 02 - Inventario e magazzino
@@ -257,14 +257,14 @@
 - share_plus_windows_plugin_c_api
 - Backend Auth & Configuration
 - ng.cjs
-- getStateFromPath
+- Verifica: tasto Indietro e icone (23 novembre 2026)
 - backupCopies.ts
 - TeamLinkModule.kt
 - indietro/stato-da-indirizzo.mjs
 - stdio
 - NativeSound
 - 2. Gap di `syncro_flow_flutter/` (migrazione reale)
-- forms.test.ts
+- ProductFormSections.tsx
 - Area 03 - Scaffali
 - Decisioni da rivedere
 - photoCloud.ts
@@ -274,12 +274,12 @@
 - v-scaffali.cjs
 - v2-opzioni-modifica.cjs
 - Mappa 8 — Import ed export dei prodotti, arrivi dai fornitori e automazioni (3 dicembre 2026, sera)
-- constants/config.ts
+- c1-categorie.cjs
 - app_links_plugin_c_api
-- Area 16 - Accesso cloud e primo avvio
+- supabase/service.ts
 - Richieste dell'utente del 30 novembre 2026 (campi e Layout Builder, dopo la prova dell'APK 0eec5b1)
-- Area 18 - Notifiche suoni e permessi
-- orderByLayout
+- CustomFieldsContext.tsx
+- Modulo (ex «Configura Layout Aggiungi»)
 - string
 - n1-nfc.cjs
 - Area 06 - Import export e backup
@@ -292,7 +292,7 @@
 - Telefoni collegati: rete del magazzino, internet e a distanza (offline first)
 - Area 10 - Arrivo merce e sistemazione
 - Chat come WhatsApp: messaggi, audio, foto, video e condivisioni
-- themes/index.ts
+- ThemeContext.tsx
 - Product
 - ci-dito.cjs
 - **Product Requirements Document (PRD): SyncroFlow \- Modulo Mesh, Chat Avanzata e Storage Ottimizzato**
@@ -325,7 +325,7 @@
 - Richieste dell'utente del 27 novembre 2026
 - SyncroSoundPackage.kt
 - 2026-12-03
-- NfcService
+- 2. Matrice Sostituzioni (ricerca approfondita, alternative community mantenute)
 - Area 01 - Campi e moduli
 - Operatore: profilo e identità
 - Scaffale: cos'è e dove sta
@@ -337,13 +337,13 @@
 - Session 8 — 22:44 Europe/Berlin: Rete del team: Wi-Fi senza risparmio e prove di carico
 - 6. Rapporto con il cloud
 - googleAccount.web.ts
-- syncEngine.test.ts
+- ChatContext.tsx
 - Automazioni: passi nuovi, automazioni pronte, esecuzione che spiega
 - Session 9 — 23:33 Europe/Berlin: Rete del team: foto in binario, internet sul websocket, prova di velocità
 - Venduto ed esaurito
 - NotifyPackage.kt
 - Compiti: lavori assegnati, lasciati a metà e passati a un collega
-- getLastBackup
+- Backup automatico e programmato, anche senza il proprietario
 - Mandato dell'utente per la notte del 23 novembre 2026 (dalle 4 circa)
 - TeamLinkPackage.kt
 - Notifiche e avvisi programmati
@@ -351,7 +351,7 @@
 - Session 2 — 11:59 Europe/Berlin: Vault per area e grafo del codice
 - Hardware facoltativo, telefoni di ultima generazione e capi di alta gamma
 - Session 3 — 13:40 Europe/Berlin: Difetti urgenti del 3/12 (mappa 7, ticket 55)
-- HttpHealth.kt
+- cat1-categorie.cjs
 - Grafici di Syncro Flow: ricerca, piano per tutta l'app, ordine dei lavori (4/12/2026)
 - Verifica NFC e GS1 Digital Link (23 novembre 2026)
 - Session 1 — 01:16 Europe/Berlin: Rete: parole chiare, prova dal cloud, archi del cloud, Unslop
@@ -362,9 +362,9 @@
 - Session 4 — 16:24 Europe/Berlin: Settima prova della rete del team (ramo claude/rete-versioni-schermo)
 - Ticket e mappe
 - AddScreen.tsx
-- Conta fisica
+- ci-csv.cjs
 - 9. Altre schermate
-- c2-tipo-pelle.cjs
+- imagePicker.ts
 - NFC: quando si ascolta
 - .local
 - Mappa 6 — Rete del team, seconda parte: velocità, corsie, tutto automatico, schermata, carico
@@ -375,15 +375,15 @@
 - linking.ts
 - drive.ts
 - Rete del team: resoconto (2 dicembre 2026)
-- .registerTagEvent
+- 2. Opzioni per zittire
 - Lavoro veloce: lettura in serie, annulla, modalità guanti, stampa Bluetooth
 - Collegamento allo shop online
 - Syncro Flow (FurInventory Pro) — React Native v1
 - Mappa 5 — Rete del team offline first (NET1 + ponte + corsie)
 - Codice a barre
-- .name
-- 6. Sotto-Impostazioni (10)
-- sanitizeSettings
+- mediaCompressor.ts
+- Alert
+- acc1-accesso.cjs
 - SyncroLog.kt
 - Area 17 - Cronologia
 - centro-finto.mjs
@@ -391,32 +391,41 @@
 - ts
 - Sincronizzazione
 - devDependencies
-- Codici, QR, etichette e NFC: funzionano? interfacce semplici
-- 1. Campi Personalizzati (Impostazioni › Campi Personalizzati)
-- ref_buffer
-- core/client.ts
+- 24 novembre 2026 — Terza mappa, ETI: etichette locali e finestra «Codice ed etichetta» (ticket 22 e 29, corsia C)
+- m04-movimenta.cjs
+- bossShare.test.ts
+- tutte.cjs
 - Session 3 — 12:23 Europe/Berlin: Grafici di «Rete del team» con le fasce
 - Audit del tema (misurato il 22 novembre 2026)
-- wifiInfo.ts
+- videoPicker.ts
 - Session 7 — 19:19 Europe/Berlin: Syncro Flow: video più veloci su main
 - Automazioni: funzionano? passi e automazioni che mancano
 - sf-wifi/package.json
 - 2. Import CSV dei prodotti
 - Foto: formato WebP
 - 3. Che cosa spegne `LOGIN_ENABLED = false`
-- 1. Freccia Indietro schermata per schermata
+- Foto del prodotto: galleria da scorrere e foto che non si perdono
 - Tela per le proposte: nuova o la bozza esistente
 - Quali icone sono datate o poco chiare, e con cosa sostituirle
 - Tavola 20 nell'app, con i dati veri (5 dicembre 2026, pomeriggio, `claude/rete-dati-reali-e4e7c9`)
 - Settima prova (4/12 pomeriggio): versioni diverse nello stesso team, telefono a schermo spento (`claude/rete-versioni-schermo`, da `2dcd471`)
+- stili-fette.cjs
 - «Tipo di pelle» solo nei campi, freccia Indietro dopo un ricaricamento
-- Answer
-- Mappa Wayfinder — aggiornamento UI/UX di Syncro Flow (React Native)
-- NFC: cosa succede alla lettura
+- reset-project.js
+- profilePhoto.ts
+- «Accesso» e «Rete del negozio»: due funzioni separate, rifatte da zero
+- Automazioni — Engine Completo (per qualsiasi settore)
+- Tasto Indietro in tutte le schermate, icone sparite
+- driveApi.ts
+- Report ed export
+- Modelli di settore modificabili, creabili e pulsante «Modello» in Aggiungi
 - ref_node_fs
-- Answer
-- Prototipi dei 5 stili sulle schermate vere
+- schermate.cjs
+- +not-found.tsx
+- Syncro Flow - Decisioni da rivedere
 - Quali difetti correggere insieme allo stile
+- Campionario di prova: come appaiono oggi le schermate piene
+- La scheda PDF e l'etichetta seguono il nuovo stile?
 - src_screens_team_netloadcharthost_netloadcharthost
 - src_screens_team_netloadcharthost_peakcharthost
 - src_screens_team_nettrafficchartshost_flowcharthost
@@ -430,7 +439,7 @@
 4. `Dove siamo` - 206 edges
 5. `react` - 171 edges
 6. `react-native` - 168 edges
-7. `main()` - 145 edges
+7. `main()` - 146 edges
 8. `Cronologia aggiornabile` - 108 edges
 9. `PeerId` - 106 edges
 10. `Text` - 101 edges
@@ -440,85 +449,85 @@
   piani di implementazione/DECISIONI_DA_RIVEDERE.md → __tests__/netBoard.test.ts
 - `Decisioni da rivedere` --references--> `wire()`  [INFERRED]
   piani di implementazione/DECISIONI_DA_RIVEDERE.md → __tests__/netRealSizes.test.ts
+- `**Stato Fasi di Migrazione:**` --references--> `LayoutBuilderScreen()`  [INFERRED]
+  docs/cronologia_migrazione.md → app/settings/layout-builder.tsx
 - `3.4 Che cosa manca` --references--> `BarcodeScanner()`  [INFERRED]
   piani di implementazione/funzionalita/ricerche/verifiche-23/verifica-automazioni.md → components/BarcodeScanner.tsx
 - `4.1 Candidati (nell'interfaccia non c'è nessuna etichetta «Selettori»)` --references--> `CategoryPicker()`  [INFERRED]
   piani di implementazione/funzionalita/ricerche/verifiche-23/verifica-campi-layout-selettori.md → components/CategoryPicker.tsx
-- `6.4 Campi `app/settings/fields.tsx:1`` --references--> `fieldIcon()`  [INFERRED]
-  docs/audit/DETTAGLIO_SCHERMATE.md → components/FieldInput.tsx
 
 ## Import Cycles
 - 2-file cycle: `src/services/meshServer.ts -> src/services/meshSync.ts -> src/services/meshServer.ts`
 
-## Communities (422 total, 80 thin omitted)
+## Communities (431 total, 83 thin omitted)
 
-### Community 1 - "add.tsx"
-Cohesion: 0.06
-Nodes (68): AuditItem, AuditStatus, styles, AutomationFlowScreen(), styles, BatchMoveScreen(), Step, styles (+60 more)
+### Community 1 - "theme.ts"
+Cohesion: 0.08
+Nodes (46): AuditItem, AuditStatus, styles, styles, Step, styles, COMMON_TAGS, QuickTagScreen() (+38 more)
 
 ### Community 2 - "expo"
 Cohesion: 0.06
 Nodes (36): backgroundColor, foregroundImage, adaptiveIcon, edgeToEdgeEnabled, package, permissions, projectId, com.apple.developer.nfc.readersession.formats (+28 more)
 
 ### Community 3 - "feedback.ts"
-Cohesion: 0.05
-Nodes (52): Button(), onError(), useStyles, AppToaster(), DialogButton(), DialogModal(), FeedbackHost(), sonnerId() (+44 more)
+Cohesion: 0.06
+Nodes (45): Segmented(), useStyles, 3 dicembre 2026, sera — Avvisi moderni al posto degli Alert nativi, ticket 34 (`claude/adoring-dijkstra-345d95`, `7f4e71a`, `d2a8542`, `3905130`, `7385913`; non unito su `main`), FieldsTabsScreen(), Tab, TABS, useStyles, SectorTemplatesScreen() (+37 more)
 
 ### Community 4 - "TrafficCards.tsx"
 Cohesion: 0.05
-Nodes (65): Chat (motore `utils/chat/engine.ts`, corsia 3), BANDS, FlowChart(), FlowChartProps, LayerKey, LayersChart(), LayersChartProps, PAD (+57 more)
+Nodes (63): Chat (motore `utils/chat/engine.ts`, corsia 3), BANDS, FlowChart(), FlowChartProps, LayerKey, LayersChart(), LayersChartProps, PAD (+55 more)
 
-### Community 5 - "DetailScreen.tsx"
-Cohesion: 0.06
-Nodes (102): AuditScreen(), ScannerActionScreen(), createGoogleSheetBackup(), useLoadBlock(), KINDS, REASONS_BY_KIND, hasMark(), OptionMark() (+94 more)
+### Community 5 - "useInventory"
+Cohesion: 0.12
+Nodes (49): AuditScreen(), BatchMoveScreen(), ScannerActionScreen(), useLoadBlock(), useContacts(), useFurTypes(), useInventory(), useLocations() (+41 more)
 
 ### Community 6 - "nfcTag.ts"
-Cohesion: 0.11
-Nodes (37): NfcSheet(), useStyles, 24 novembre 2026 — Terza mappa, N1: l'NFC reso ovvio (ticket 16, 18 e 22, corsia C), N1 — confine e decisioni (24 novembre), ref_react_native_nfc_manager_ndef_lib, A1, MAGAZZINO, sources (+29 more)
+Cohesion: 0.10
+Nodes (40): NfcSheet(), useStyles, 24 novembre 2026 — Terza mappa, N1: l'NFC reso ovvio (ticket 16, 18 e 22, corsia C), N1 — confine e decisioni (24 novembre), ref_react_native_nfc_manager_ndef_lib, NfcOpenScreen(), useStyles, A1 (+32 more)
 
 ### Community 7 - "shelves.ts"
 Cohesion: 0.04
-Nodes (116): ShelfSpace(), useShelfSpace(), useStyles, ShelvesProvider(), Codice e grafo, Codice e grafo, 24 novembre 2026 — Seconda mappa, S2: capacità e riempimento degli scaffali (ticket 14, parte di riempimento del 15), 24 novembre 2026 — Seconda mappa, S3: avviso e blocco al carico degli scaffali (ticket 15, AU-V13 del 29) (+108 more)
+Nodes (124): LoadBlockSheet(), useStyles, ShelfSpace(), useShelfSpace(), useStyles, ShelvesContext, ShelvesContextType, ShelvesProvider() (+116 more)
 
 ### Community 8 - "fonts.web.ts"
-Cohesion: 0.11
-Nodes (16): FONT_SOURCES, expo-font, ref_expo_google_fonts_inter_400regular, ref_expo_google_fonts_inter_500medium, ref_expo_google_fonts_inter_600semibold, ref_expo_google_fonts_manrope_400regular, ref_expo_google_fonts_manrope_500medium, ref_expo_google_fonts_manrope_600semibold (+8 more)
+Cohesion: 0.06
+Nodes (31): FONT_SOURCES, scripts, android, ios, lint, postinstall, profile:ram, profile:ram:ci (+23 more)
 
 ### Community 9 - "ui-ux/map.md"
-Cohesion: 0.11
-Nodes (14): Answer, Cosa significa «stile Redex del progetto Rede», Question, Answer, Campionario di prova: come appaiono oggi le schermate piene, Question, Answer, Question (+6 more)
+Cohesion: 0.08
+Nodes (20): Answer, Cosa significa «stile Redex del progetto Rede», Question, Answer, Effetti e caratteri realizzabili in React Native 0.81 (Android e web), Fonti, Regole per i prototipi, Answer (+12 more)
 
 ### Community 10 - "ChatHeads.kt"
 Cohesion: 0.10
 Nodes (25): adaptiveicondrawable, box(), canDraw(), dp(), expand(), expandedTop(), Head, Bitmap (+17 more)
 
 ### Community 11 - "LayoutField"
-Cohesion: 0.09
-Nodes (22): Props, DEFAULT_LAYOUT, DEFAULT_SECTION_LABELS, LAYOUT_VERSION, LayoutField, Props, registry, f() (+14 more)
+Cohesion: 0.13
+Nodes (17): LayoutField, 6. Settore-agnostico — esempi, Props, borse, camicia, custom(), data(), none() (+9 more)
 
-### Community 12 - "RootNavigator.tsx"
+### Community 12 - "useTheme"
 Cohesion: 0.08
-Nodes (41): Avatar(), Props, useChat(), L2 — Stili come funzioni del tema, colori a mano → token, `MaterialIcons` → `AppIcon` (nessun cambio visivo), @react-navigation/native-stack, setStringAsync(), RootStackParamList, Stack (+33 more)
+Nodes (49): Barcode(), BarcodeProps, Avatar(), Props, useChat(), useTheme(), Grafo dei lavori — gestionale di magazzino (fase B), Regole per ogni fetta (+41 more)
 
 ### Community 13 - "Syncro Flow - Panoramica.md"
 Cohesion: 0.23
 Nodes (7): graphify, Memoria del progetto, Syncro Flow: 00 - Inbox, Syncro Flow: 01 - Daily Notes, Syncro Flow: 02 - Archive, Syncro Flow: 04 - Aree, Syncro Flow - Prossimi passi
 
 ### Community 14 - "metrics.ts"
-Cohesion: 0.05
-Nodes (49): Codice e grafo, 4 dicembre 2026, mezzogiorno — Grafici di «Rete del team» con le fasce (`claude/grafici-rete-moderni`, da `claude/rete-senza-base64` `2dcd471`; non unito su `main`), 4 dicembre 2026, pomeriggio — Picchi della rete e grafici toccabili (`claude/grafici-rete-moderni`; non unito su `main`), Variante 20: da dove viene ogni dato (5/12, rifatta dopo la correzione dell'utente), DEMO_CYCLE_S, syncHub, loadPeakHistory(), NetHistoryRecorder() (+41 more)
+Cohesion: 0.04
+Nodes (64): Codice e grafo, 24 novembre 2026 — UX1-0: binario a tutta riga in Aggiungi, finestra dal basso unica, binario comune, bordo di Minimal (ticket 34, corsia A), 4 dicembre 2026, mezzogiorno — Grafici di «Rete del team» con le fasce (`claude/grafici-rete-moderni`, da `claude/rete-senza-base64` `2dcd471`; non unito su `main`), 4 dicembre 2026, pomeriggio — Picchi della rete e grafici toccabili (`claude/grafici-rete-moderni`; non unito su `main`), react-native-reanimated, @shopify/react-native-skia, victory-native, PAD (+56 more)
 
 ### Community 15 - "package.json"
 Cohesion: 0.02
-Nodes (105): styles, discovery, REDIRECT_URI, main, name, private, version, @apollo/client (+97 more)
+Nodes (99): main, name, private, version, @apollo/client, @babel/core, date-fns, dedent (+91 more)
 
 ### Community 16 - "Verifica: CSV dei prodotti e immagini (23 novembre 2026)"
 Cohesion: 0.12
 Nodes (16): 3.1 Stato attuale, 3.2 Difetti, 3.3 Che cosa manca, 3.4 Proposta semplice, 3.5 Come si proverebbe, 3. «Crea campo» dall'import, 4.1 Stato attuale, 4.2 Difetti (con passi) (+8 more)
 
 ### Community 17 - "configManager"
-Cohesion: 0.16
-Nodes (10): configManager, createConfig(), CreateConfigOptions, AuthConfig, ModuleConfig, OnSpaceConfig, OnSpaceError, PaymentsConfig (+2 more)
+Cohesion: 0.12
+Nodes (13): getSharedSupabaseClient(), SupabaseManager, configManager, createConfig(), CreateConfigOptions, AuthConfig, ModuleConfig, OnSpaceConfig (+5 more)
 
 ### Community 18 - "📦 Modelli Dati Dart (Fase 1)"
 Cohesion: 0.07
@@ -534,94 +543,90 @@ Nodes (133): dependencies, @apollo/client, date-fns, dedent, es6-error, expo, ex
 
 ### Community 21 - "broadcastTransport.ts"
 Cohesion: 0.05
-Nodes (31): tweetnacl, lastStatus(), log(), random(), until(), BroadcastConfig, createBroadcastTransport(), DEFAULT_NET_RATE (+23 more)
+Nodes (29): ref_crypto, @supabase/supabase-js, lastStatus(), log(), random(), until(), BroadcastConfig, createBroadcastTransport() (+21 more)
 
 ### Community 22 - "m10-contatti.cjs"
 Cohesion: 0.12
 Nodes (18): again(), apriScheda(), BIANCHI, check(), creaContatto(), EVENTI, fs, label() (+10 more)
 
 ### Community 23 - "Replica"
-Cohesion: 0.08
-Nodes (18): baseHlc(), HlcClock, hlcText(), isHlc(), MAX_DRIFT_MS, parseHlc(), cleanRow(), DEL (+10 more)
+Cohesion: 0.10
+Nodes (13): idOf(), Net, Phone, random(), three(), wireEnvelope(), Route, Via (+5 more)
 
-### Community 24 - "InventoryContext.tsx"
+### Community 24 - "withAlpha"
 Cohesion: 0.07
-Nodes (49): HomeScreen(), DEFAULT_LIBRARIES, hydrateSharedProductImages(), inferMediaType(), InventoryContext, InventoryContextType, InventoryProvider(), ShelvesContextType (+41 more)
+Nodes (43): Props, Props, useStyles, Variant, Button(), ButtonVariant, onError(), Props (+35 more)
 
 ### Community 25 - "base.cjs"
 Cohesion: 0.10
-Nodes (30): dopo(), { open, arrows, tapBack, log, APP }, ROUTES, AUTOM, { open, arrows, tapBack, icons, shot, log, APP }, SETTINGS, piani_di_implementazione_funzionalita_ricerche_verifiche_23_script_indietro_base_app, arrows() (+22 more)
+Nodes (29): { open, arrows, tapBack, log, APP }, ROUTES, AUTOM, { open, arrows, tapBack, icons, shot, log, APP }, SETTINGS, piani_di_implementazione_funzionalita_ricerche_verifiche_23_script_indietro_base_app, arrows(), { chromium } (+21 more)
 
 ### Community 26 - "backupService.ts"
-Cohesion: 0.20
-Nodes (19): downloadDriveText(), DriveFileInfo, driveRequest(), ensureOrganizationDriveFolder(), listDriveFiles(), moveDriveFileToFolder(), uploadDriveFile(), uploadLocalUriToDrive() (+11 more)
+Cohesion: 0.18
+Nodes (21): downloadDriveText(), ensureOrganizationDriveFolder(), listDriveFiles(), restoredProductsKey(), restartApp(), applyPendingRestore(), DEFAULT_EVERY, getLastBackup() (+13 more)
 
-### Community 27 - "sync.ts"
-Cohesion: 0.10
-Nodes (21): Come funziona, in breve, 2.1 Stato attuale, 2.3 Che cosa manca, 2.4 Proposta semplice, 2.5 Come si proverebbe, 2. Team / Accesso Multi-Utente, ref_nozbe_watermelondb_sync, assertCanWrite() (+13 more)
+### Community 27 - "@react-native-async-storage/async-storage"
+Cohesion: 0.11
+Nodes (21): 2.1 Stato attuale, 2.3 Che cosa manca, 2.4 Proposta semplice, 2.5 Come si proverebbe, 2. Team / Accesso Multi-Utente, ref_nozbe_watermelondb_sync, @react-native-async-storage/async-storage, assertCanWrite() (+13 more)
 
 ### Community 28 - "s3-avvisi.cjs"
-Cohesion: 0.07
-Nodes (42): leggi(), ultima(), cfD4(), {
+Cohesion: 0.08
+Nodes (40): leggi(), ultima(), {
   A1, BARRA, G1, R2, LOCATIONS, SENZA, k, prepara, stato, quantiEventi, label, avviso, usa, blocco, proposta, annulla, etichette, testo, finestre,
   apri, movimenta, leggiQui,
-}, { iconAt }, { leggi, ultima }, OK, { press } (+34 more)
+}, { iconAt }, { leggi, ultima }, OK, { press }, run() (+32 more)
 
 ### Community 29 - "fullBackup.ts"
-Cohesion: 0.15
-Nodes (21): BACKUP_EVERY, BACKUP_FORMAT, BACKUP_VERSION, backupDue(), BackupEvery, BackupFile, backupFileName(), buildBackup() (+13 more)
+Cohesion: 0.14
+Nodes (22): last(), BACKUP_EVERY, BACKUP_FORMAT, BACKUP_VERSION, backupDue(), BackupEvery, BackupFile, backupFileName() (+14 more)
 
 ### Community 30 - "Login Google funzionante"
 Cohesion: 0.22
 Nodes (9): Come si torna indietro, L0 — ricerca in sola lettura (chiusa il 22 novembre sera), L1 — login funzionante, L2 — dati locali al primo accesso, Login Google funzionante, Question, Risposta (utente), Schema Supabase letto dal database (22 novembre sera, sola lettura) (+1 more)
 
-### Community 31 - "FieldsScreen.tsx"
-Cohesion: 0.09
-Nodes (43): 24 novembre 2026 — Terza mappa, EDC: editor dei campi in tre domande e lettura veloce (ticket 23), BASE_MEASURES, COMMON_ICONS, Compile, COMPILE_FIXED, compileChoices(), compileOf(), CustomFieldsScreen() (+35 more)
+### Community 31 - "LayoutContext.tsx"
+Cohesion: 0.10
+Nodes (27): Props, DEFAULT_SECTION_LABELS, FieldSize, LAYOUT_VERSION, LayoutConfig, LayoutContext, LayoutContextType, LayoutProvider() (+19 more)
 
 ### Community 32 - "storeNetwork.ts"
 Cohesion: 0.08
-Nodes (65): useProfile(), CAN_HOST, EMPTY, HOST_REASON, State, StoreNetworkContext, StoreNetworkProvider(), StoreNetworkValue (+57 more)
+Nodes (66): useProfile(), CAN_HOST, EMPTY, HOST_REASON, State, StoreNetworkContext, StoreNetworkProvider(), StoreNetworkValue (+58 more)
 
 ### Community 33 - "m08-csv.cjs"
 Cohesion: 0.18
 Nodes (7): fs, parseCsv(), preparaCampionario(), { product }, rendiAQuantita(), scarica(), { scenario }
 
 ### Community 34 - "Le scelte, area per area"
-Cohesion: 0.10
-Nodes (20): Area 01 - Campi e moduli (49), Area 02 - Inventario e magazzino (49), Area 03 - Scaffali (39), Area 04 - Codici etichette NFC e scanner (24), Area 05 - Foto (5), Area 06 - Import export e backup (18), Area 07 - Automazioni (16), Area 11 - Chat (18) (+12 more)
+Cohesion: 0.12
+Nodes (16): Area 01 - Campi e moduli (49), Area 02 - Inventario e magazzino (49), Area 03 - Scaffali (39), Area 04 - Codici etichette NFC e scanner (24), Area 05 - Foto (5), Area 06 - Import export e backup (18), Area 07 - Automazioni (16), Area 11 - Chat (18) (+8 more)
 
 ### Community 35 - "cod-lettore.cjs"
 Cohesion: 0.07
-Nodes (31): eti, fab(), { LOC, LK, LOCATIONS, prepara, leggi, aMano, aperto, prodotto, eventi, ultima, testo }, OK, { press }, run(), { scan, iconAt }, { scenario } (+23 more)
+Nodes (31): eti, { LOC, LK, LOCATIONS, prepara, leggi, aMano, aperto, prodotto, eventi, ultima, testo }, OK, { press }, run(), { scan, iconAt }, { scenario }, aMano() (+23 more)
 
 ### Community 36 - "FrameKick.kt"
 Cohesion: 0.10
-Nodes (16): FrameCallback, FrameKickActivity, Activity, Bundle, FrameCallback, FrameCallback, ReactApplication, ReactDiag (+8 more)
+Nodes (15): FrameCallback, FrameKickActivity, Activity, Bundle, FrameCallback, FrameCallback, ReactApplication, ReactDiag (+7 more)
 
 ### Community 37 - "Grafici della rete: la scelta dell'utente (5 dicembre 2026)"
 Cohesion: 0.06
 Nodes (30): «Carico della rete» (precisazione dell'utente, 5/12), Che cosa manca e va aggiunto, Che cosa prendere da ogni variante, Commento dell'utente sulla tela (5/12, sulle tre varianti insieme), Domande ancora aperte, Dove salvare i template, Giudizio, Grafici della rete: la scelta dell'utente (5 dicembre 2026) (+22 more)
 
-### Community 38 - "supabase/service.ts"
-Cohesion: 0.20
-Nodes (9): authService, isAuthError(), isVisibilityTriggeredAuthEvent(), setupVisibilityMonitoring(), shouldIgnoreAuthEvent(), TIMEOUT_CONFIG, withTimeout(), GoogleSignInResult (+1 more)
+### Community 38 - "authService"
+Cohesion: 0.40
+Nodes (3): authService, withTimeout(), safeSupabaseOperation()
 
 ### Community 39 - "TravelScreen.tsx"
 Cohesion: 0.06
 Nodes (57): ref_shopify_react_native_skia_lib_module_web, SkiaGuard, opts, SpeedTestScreenHost(), ALL_KINDS, Clock, CLOUD_ICON, FAINT_FIELDS (+49 more)
 
-### Community 40 - "mockAuthService"
-Cohesion: 0.23
-Nodes (3): mockAuthService, AuthContextState, AuthUser
-
 ### Community 41 - "ProfileContext.tsx"
-Cohesion: 0.09
-Nodes (46): PERMISSIONS_KEY, PROFILE_KEY, ProfileContext, ProfileContextValue, ProfileProvider(), save(), ACC1: confine e decisioni (24 novembre, corsia B), «Accesso» e «Rete del negozio»: due funzioni separate, rifatte da zero (+38 more)
+Cohesion: 0.13
+Nodes (34): PERMISSIONS_KEY, PROFILE_KEY, ProfileContext, ProfileContextValue, ProfileProvider(), save(), useEventAuthor(), Codice e grafo (+26 more)
 
 ### Community 42 - "meshSync.ts"
-Cohesion: 0.07
-Nodes (34): 🟢 2026-09-03 — Fix Mesh Reale + UI Corretta + APK Non-Buggata, Fase 2 — Mesh LAN + QR [Worker3 done UI stub, reale WS da integrare con router Mercusys], RETE0: confine e decisioni (24 novembre, corsia B), expo-crypto, expo-network, buildQrPayload(), CenterLinkError, CenterLinkErrorKind (+26 more)
+Cohesion: 0.06
+Nodes (41): 🟣 2026-09-02 — Queen Coordinator Ruflo Swarm: Mesh, Chat e Storage Offline-First (Bare RN), 🟢 2026-09-03 — Fix Mesh Reale + UI Corretta + APK Non-Buggata, 🔴 25/08/2026 — Diagnosi post-test su dispositivo: la dicitura "100%" era ERRATA, Cronologia delle modifiche (25/08/2026), Cronologia e Stato della Migrazione: Syncro Flow (Expo → Flutter), **Stato Fasi di Migrazione:**, 🛠 Stato Finale del Progetto, 📋 STATO PER LA PROSSIMA SESSIONE (handoff 25/08/2026) (+33 more)
 
 ### Community 43 - "ui/context.tsx"
 Cohesion: 0.27
@@ -629,23 +634,23 @@ Nodes (10): AlertContext, AlertContextType, AlertProvider(), AlertProviderProps,
 
 ### Community 44 - "Verifica di Chat e Team — 23 novembre 2026"
 Cohesion: 0.09
-Nodes (21): 3.1 Stato attuale (letto nel codice, `HomeScreen.tsx` a `7bfcd72`), 3.2 Difetti, 3.3 Che cosa manca, 3.4 Proposta semplice, 3.5 Come si proverebbe, 3. Home, 4.1 Che cosa esiste già, 4.2 Difetti (+13 more)
+Nodes (22): 0. Difetti aperti, riconfermati, 3.1 Stato attuale (letto nel codice, `HomeScreen.tsx` a `7bfcd72`), 3.2 Difetti, 3.3 Che cosa manca, 3.4 Proposta semplice, 3.5 Come si proverebbe, 3. Home, 4.1 Che cosa esiste già (+14 more)
 
 ### Community 45 - "s1b-giacenza.cjs"
 Cohesion: 0.11
 Nodes (16): check(), fs, giacenza(), label(), leggibile(), movimento(), NOME, parseCsv() (+8 more)
 
 ### Community 46 - "CustomField"
-Cohesion: 0.05
-Nodes (45): COMMON_ICONS, LayoutBuilderScreen(), SIZE_OPTIONS, styles, Props, FieldSize, LayoutConfig, CustomAutomation (+37 more)
+Cohesion: 0.13
+Nodes (16): Props, 1. Modelli Dati (da `types/index.ts`), 3. Logistica (Posizioni, Cartelle, Layout), 5. Prodotto Detail & Edit (da `app/product/[id].tsx:5`, `app/product/edit/[id].tsx:6`), 6. Export & Share (da `app/(tabs)/settings.tsx:7`), 7. Settore-agnostico — come adattarsi, Logistica & Inventario — Flussi Funzionali Completi, IndustryTemplate (+8 more)
 
 ### Community 47 - "soundService"
-Cohesion: 0.05
-Nodes (39): 1. Modelli, 2. Store & Persistenza, 3. UI Entry, 4. Esecuzione, 6. Settore-agnostico — esempi, 7. Cosa non deve cambiare (vincolo), Automazioni — Engine Completo (per qualsiasi settore), Checklist parità automazioni (+31 more)
+Cohesion: 0.15
+Nodes (8): 4. Esecuzione, 7. Cosa non deve cambiare (vincolo), 10. Navigazione — `_layout.tsx` + `(tabs)/_layout.tsx` + `+not-found.tsx`, 30 novembre 2026 — Suoni e notifiche, Perché oggi non si sente niente, soundService, BaseSoundId, SoundSettings
 
-### Community 48 - "ShelvesScreen.tsx"
-Cohesion: 0.09
-Nodes (35): BarcodeScanner(), BarcodeScannerProps, useStyles, { width }, cancelled(), CodeSheet(), CodeSheetKind, CodeSheetProps (+27 more)
+### Community 48 - "BarcodeScanner.tsx"
+Cohesion: 0.08
+Nodes (41): BarcodeScanner(), BarcodeScannerProps, useStyles, { width }, cancelled(), CodeSheet(), CodeSheetKind, CodeSheetProps (+33 more)
 
 ### Community 49 - "Area 21 - Blocchi futuri"
 Cohesion: 0.13
@@ -668,28 +673,28 @@ Cohesion: 0.18
 Nodes (11): Fase 6: Schermate Impostazioni, [NEW] `lib/screens/settings/automation_builder_screen.dart`, [NEW] `lib/screens/settings/fields_screen.dart`, [NEW] `lib/screens/settings/folders_screen.dart`, [NEW] `lib/screens/settings/gs1_config_screen.dart`, [NEW] `lib/screens/settings/hardware_screen.dart`, [NEW] `lib/screens/settings/layout_builder_screen.dart`, [NEW] `lib/screens/settings/locations_screen.dart` (+3 more)
 
 ### Community 55 - "BackupScreen.tsx"
-Cohesion: 0.21
-Nodes (15): BackupScreen(), message(), nextText(), size(), useStyles, collectBackup(), utils_backupservice_copies, getBackupEvery() (+7 more)
+Cohesion: 0.26
+Nodes (12): BackupScreen(), message(), nextText(), size(), useStyles, collectBackup(), utils_backupservice_copies, getBackupEvery() (+4 more)
 
 ### Community 56 - "compilerOptions"
 Cohesion: 0.08
 Nodes (23): expo/tsconfig.base, compilerOptions, allowJs, allowSyntheticDefaultImports, baseUrl, customConditions, esModuleInterop, jsx (+15 more)
 
 ### Community 57 - "c2-util.cjs"
-Cohesion: 0.13
-Nodes (10): daAprire(), frecce(), fs, GLIFI, indirizzi(), MADRE, path, PERCORSO_MADRE (+2 more)
+Cohesion: 0.14
+Nodes (8): daAprire(), fs, GLIFI, indirizzi(), MADRE, path, PERCORSO_MADRE, REPO
 
-### Community 58 - "Dove siamo"
-Cohesion: 0.10
-Nodes (52): Wheel(), OptionsEditor(), stepMeta(), 23 novembre 2026 — Terza mappa, ESE: esecuzione corretta delle automazioni (ticket 29), Fetta EDC — editor in tre domande e lettura veloce (dopo VAL) — **fatta il 24/11**, Fetta VAL — valori corretti e disegnatore unico (dopo C2) — **fatta il 23/11**, Piano di implementazione, Fetta ESE — esecuzione corretta (dopo COD) — **fatta il 23** (+44 more)
+### Community 58 - "automationRun.ts"
+Cohesion: 0.09
+Nodes (47): 22 novembre 2026 — Fase B, C01: numeri in formato italiano (P03), 22 novembre 2026 — Fase B: rilettura finale delle correzioni (numeri del CSV, note vuote, prove), 23 novembre 2026 — Terza mappa, ESE: esecuzione corretta delle automazioni (ticket 29), Fetta ESE — esecuzione corretta (dopo COD) — **fatta il 23**, 1.1 Stato attuale, 1.2 Difetti nuovi, con i passi per riprodurli, 1.3 Che cosa manca nelle automazioni esistenti, 1.4 Proposta semplice, con i file e i rischi (+39 more)
 
 ### Community 59 - "formModels.ts"
 Cohesion: 0.16
 Nodes (12): BORSE, choice(), Entry, FieldDef, FORM_MODELS, FormModelId, missingModelFields(), modelLayout() (+4 more)
 
 ### Community 60 - "MainActivity"
-Cohesion: 0.16
-Nodes (9): Bundle, Intent, ReactActivity, ReactActivityDelegate, Uri, MainActivity, nfcLog(), safeLink() (+1 more)
+Cohesion: 0.17
+Nodes (8): Bundle, Intent, ReactActivity, ReactActivityDelegate, Uri, MainActivity, nfcLog(), safeLink()
 
 ### Community 61 - "Passaggio di consegne — aggiornamento UI/UX di Syncro Flow (React Native)"
 Cohesion: 0.13
@@ -704,12 +709,12 @@ Cohesion: 0.20
 Nodes (9): 1. Install Dependencies, 2. Start the Project, 3. Lint the Code, Contributing, Development Tools, Getting Started, License, Main Dependencies (+1 more)
 
 ### Community 64 - "supabase/client.ts"
-Cohesion: 0.19
-Nodes (8): OperatorSync, supabase, logSyncAction(), subscribeToProducts(), subscribeToSyncLogs(), Database, Json, expo-constants
+Cohesion: 0.18
+Nodes (9): OperatorSync, supabase, logSyncAction(), subscribeToProducts(), subscribeToSyncLogs(), Database, Json, expo-constants (+1 more)
 
-### Community 65 - "furTypes.ts"
-Cohesion: 0.13
-Nodes (29): FurTypesContext, FurTypesContextType, FurTypesProvider(), 23 novembre 2026 — Terza mappa, C2: «Tipo di pelle» solo nei campi, freccia Indietro dopo un ricaricamento (ticket 21), Piano di implementazione (fetta C2), 2.1 Che cosa serve a C2, 2.2 Perché l'editor di oggi non va bene così com'è [web + codice], 2.3 Prima o insieme? (+21 more)
+### Community 65 - "cardSurface"
+Cohesion: 0.09
+Nodes (29): LayoutCanvas(), PART, Rect, SIZE_SHORT, Target, useStyles, EditorOption, Props (+21 more)
 
 ### Community 66 - "Syncro Flow - Panoramica"
 Cohesion: 0.18
@@ -719,25 +724,25 @@ Nodes (11): Che cos'è l'app, Com'è fatta, Decisioni, Di traverso a tutte, I di
 Cohesion: 0.05
 Nodes (55): { press, clickAt, dump }, rowButtons(), { scenario }, selectionBar(), trashFromUi(), DATES, { press, clickAt, dump }, { scenario } (+47 more)
 
-### Community 68 - "CategorySelect"
-Cohesion: 0.21
-Nodes (15): CategorySelect(), fold(), 24 novembre 2026 — Unione 1: S2 (corsia B) e CAT1 (corsia C) in `funzioni/magazzino`, con EDC, 24 novembre 2026 — UX1-0: binario a tutta riga in Aggiungi, finestra dal basso unica, binario comune, bordo di Minimal (ticket 34, corsia A), Dentro UX1-0, Interfaccia comune (UX1): binario a tutta riga, finestra dal basso unica, pezzi comuni, Le parole dell'utente (24 novembre), isCut() (+7 more)
+### Community 68 - "createNfcService"
+Cohesion: 0.11
+Nodes (14): Come si torna indietro, NFC: pause e ritardi, Proposta dell'orchestratore, Question, Ricerca N0 (ex 17r): zittire Android con l'app aperta, 1.1 Stato del codice, 1.3 Subito dopo una scrittura riuscita, con il tag ancora appoggiato, 1.4 Difetto: gara tra «Pulisci» e «Scrivi» (Scheda prodotto) (+6 more)
 
 ### Community 69 - "zip.ts"
-Cohesion: 0.17
-Nodes (19): b64(), B64_INDEX, base64ToBytes(), crc32(), crcTable(), dataUrlBytes(), dosTime(), EXT_MIME (+11 more)
+Cohesion: 0.16
+Nodes (20): b64(), B64_INDEX, base64ToBytes(), crc32(), crcTable(), dataUrlBytes(), dosTime(), EXT_MIME (+12 more)
 
 ### Community 70 - "Mappa 7 — difetti urgenti, import, backup e codici (3 dicembre 2026)"
 Cohesion: 0.15
 Nodes (13): 55 — Difetti urgenti piccoli (task, AFK), 56 — Tipo di pelle: codice, non nome (task, AFK), 57 — Codici di magazzino standard (task, AFK), 58 — Import rifatto (task, AFK), 59 — Backup completo, ripristino e intervalli (task, AFK), Decisions so far (risposte dell'utente del 3/12), Destination, Mappa 7 — difetti urgenti, import, backup e codici (3 dicembre 2026) (+5 more)
 
-### Community 71 - "soundSettings.ts"
-Cohesion: 0.12
-Nodes (23): AssignSheet(), assignedSoundId(), automationDoneKey(), BASE_IDS, BASE_SOUNDS, Channel, describeSound(), EVENT_DEFAULTS (+15 more)
+### Community 71 - "SoundsScreen.tsx"
+Cohesion: 0.08
+Nodes (52): stepMeta(), nativeSoundAvailable(), AssignSheet(), Draft, draftOf(), EditorSheet(), iconOf(), NoteDraft (+44 more)
 
 ### Community 72 - "NetTraffic"
 Cohesion: 0.09
-Nodes (22): «Rete del team» (`TeamNetworkScreen.tsx`, `TrafficCards.tsx`), Grafici della rete nell'app (4/12 notte, `claude/epic-thompson-3972ac`, da `claude/loving-greider-92dd76`), DEMO_NAMES, DEMO_PEERS, demoBps(), demoDetail(), demoKinds(), demoLoad() (+14 more)
+Nodes (24): «Rete del team» (`TeamNetworkScreen.tsx`, `TrafficCards.tsx`), Grafici della rete nell'app (4/12 notte, `claude/epic-thompson-3972ac`, da `claude/loving-greider-92dd76`), DEMO_CYCLE_S, DEMO_NAMES, DEMO_PEERS, demoBps(), demoDetail(), demoKinds() (+16 more)
 
 ### Community 73 - "2026-12-04"
 Cohesion: 0.14
@@ -745,7 +750,7 @@ Nodes (14): 2026-12-04, Decisions Made, Decisions Made, Index, Notes Touched, No
 
 ### Community 74 - "collaudo.cjs"
 Cohesion: 0.05
-Nodes (54): A · Avvio e navigazione, B · Catalogo: categorie, campi, modulo, C · Prodotto e foto, Collaudo finale — tutto collegato (mappa 3), Come si fa, E · Codici, etichette, NFC, F · Magazzino e automazioni, G · CSV (+46 more)
+Nodes (55): A · Avvio e navigazione, B · Catalogo: categorie, campi, modulo, C · Prodotto e foto, Collaudo finale — tutto collegato (mappa 3), Come si fa, E · Codici, etichette, NFC, F · Magazzino e automazioni, G · CSV (+47 more)
 
 ### Community 75 - "Fase 2: State Management (Providers → Riverpod)"
 Cohesion: 0.29
@@ -760,12 +765,12 @@ Cohesion: 0.31
 Nodes (12): activityLogPath(), installActivityLog(), linkText(), logPage(), logTouch(), NativeLog, wrapFetch(), brief() (+4 more)
 
 ### Community 78 - "index.js"
-Cohesion: 0.22
-Nodes (10): App(), Come si verifica un task (tutto verde prima del commit), Decisioni dell'utente del 22 sera (riferite dalla sessione orchestratrice), Domande aperte per l'utente (domattina), Passaggio di consegne — fase B, funzionalità di magazzino (Syncro Flow), dialogs(), BrowserDialogs, installWebAlert() (+2 more)
+Cohesion: 0.31
+Nodes (7): App(), Come si verifica un task (tutto verde prima del commit), dialogs(), BrowserDialogs, installWebAlert(), webAlert(), WebAlertButton
 
 ### Community 79 - "SyncroLog"
-Cohesion: 0.10
-Nodes (21): FrameKick, SyncroLog, Activity, Bundle, Intent, Uri, NfcTagActivity, Area 04 - Codici etichette NFC e scanner (+13 more)
+Cohesion: 0.08
+Nodes (26): FrameKick, SyncroLog, Activity, Bundle, Intent, Uri, NfcTagActivity, Area 04 - Codici etichette NFC e scanner (+18 more)
 
 ### Community 81 - "Area 07 - Automazioni"
 Cohesion: 0.22
@@ -785,11 +790,11 @@ Nodes (10): Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-6
 
 ### Community 86 - "a3-util.cjs"
 Cohesion: 0.04
-Nodes (52): PNG, { scan }, { scenario }, fab(), { scan, iconAt, product, timelineIds, newEvents }, { scenario }, { scan, product, timelineIds, newEvents }, { scenario } (+44 more)
+Nodes (44): PNG, { scan }, { scenario }, fab(), { scan, iconAt, product, timelineIds, newEvents }, { scenario }, { scan, product, timelineIds, newEvents }, { scenario } (+36 more)
 
 ### Community 87 - "genera_temi.py"
-Cohesion: 0.21
-Nodes (18): border_color(), build(), on(), contrast(), em(), fill(), glows(), gradient() (+10 more)
+Cohesion: 0.20
+Nodes (19): border_color(), build(), on(), contrast(), em(), fill(), glows(), gradient() (+11 more)
 
 ### Community 88 - "Area 12 - Chiamate"
 Cohesion: 0.22
@@ -797,31 +802,31 @@ Nodes (9): Area 12 - Chiamate, Che cosa fa, Che cosa manca, Codice e grafo, Deci
 
 ### Community 89 - "codes.ts"
 Cohesion: 0.10
-Nodes (44): 23 novembre 2026 — Terza mappa, COD: lettore unico dei codici e codici che non si rovinano (ticket 22 e 29), Fetta COD — lettore unico e codici che non si rovinano (dopo C2; blocca S3, N1, ETI, ESE) — **fatta il 23/11**, Fetta GS1 — Impostazioni «Codici ed etichette» (dopo ETI e la risposta sul GTIN), N1 e N2 (ticket 16-18, mappa 2) — aggiunte, Piano di implementazione, automations, categories, locations (+36 more)
+Nodes (44): 23 novembre 2026 — Terza mappa, COD: lettore unico dei codici e codici che non si rovinano (ticket 22 e 29), Fetta COD — lettore unico e codici che non si rovinano (dopo C2; blocca S3, N1, ETI, ESE) — **fatta il 23/11**, automations, categories, locations, products, shelves, sources (+36 more)
 
 ### Community 90 - "NotifyModule"
 Cohesion: 0.07
 Nodes (21): Bitmap, Context, Intent, Promise, ReactContextBaseJavaModule, Uri, Line, NotifyModule (+13 more)
 
-### Community 91 - "ModuleTab.tsx"
-Cohesion: 0.08
-Nodes (36): LayoutCanvas(), PART, Rect, SIZE_SHORT, Target, useStyles, ModelPickerSheet(), useStyles (+28 more)
+### Community 91 - "ChoicePicker.tsx"
+Cohesion: 0.12
+Nodes (25): PickOption, WheelItem, hasMark(), OptionMark(), useStyles, BarButton(), BottomBar(), useStyles (+17 more)
 
 ### Community 92 - "gradlew"
 Cohesion: 0.83
 Nodes (3): gradlew script, die(), warn()
 
-### Community 93 - "scripts"
-Cohesion: 0.13
-Nodes (15): scripts, android, ios, lint, postinstall, profile:ram, profile:ram:ci, reset-project (+7 more)
+### Community 93 - "chatStorage.test.ts"
+Cohesion: 0.14
+Nodes (15): ID, Mem, snap(), f(), s(), emptyState(), convKey(), createSaver() (+7 more)
 
 ### Community 94 - "s1-scaffali.cjs"
-Cohesion: 0.05
-Nodes (28): { chiudiCodice }, conVisone(), crea(), run(), { scenario, apriTendinaCon }, aperta(), apri(), cambiaCodice() (+20 more)
+Cohesion: 0.07
+Nodes (22): aperta(), apri(), cambiaCodice(), guardaStampe(), path, qrAtteso(), QRCode, qrHtml() (+14 more)
 
 ### Community 95 - "icone-nomi.cjs"
-Cohesion: 0.08
-Nodes (25): confronta(), esitiDi(), fs, lancia(), leggiEsiti(), normalizza(), path, { spawn } (+17 more)
+Cohesion: 0.12
+Nodes (15): all, { execFileSync }, files, found, fs, GM, MCI, MI (+7 more)
 
 ### Community 96 - "eslint.config.js"
 Cohesion: 0.29
@@ -833,11 +838,11 @@ Nodes (10): Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-6
 
 ### Community 98 - "Cronologia aggiornabile"
 Cohesion: 0.03
-Nodes (64): ChatBridgeProvider(), subscribeBridge(), 1° dicembre 2026 — Suoni e notifiche su `main`; mappa 4 e piani (ticket 35-49), 20 ottobre 2026 — Analisi e decisioni SaaS/backup, 20 ottobre 2026 — Documenti creati e pubblicati, 20 ottobre 2026 — Pubblicazione richiesta su main, 21 novembre 2026 — Proposte di stile fermate, passaggio a nuova sessione, 22 novembre 2026 — Fase B, C01: numeri in formato italiano (P03) (+56 more)
+Nodes (63): ChatBridgeProvider(), subscribeBridge(), 1° dicembre 2026 — Suoni e notifiche su `main`; mappa 4 e piani (ticket 35-49), 20 ottobre 2026 — Analisi e decisioni SaaS/backup, 20 ottobre 2026 — Documenti creati e pubblicati, 20 ottobre 2026 — Pubblicazione richiesta su main, 21 novembre 2026 — Proposte di stile fermate, passaggio a nuova sessione, 22 novembre 2026 — Fase B, C02: Modifica salva i dati giusti (P01, P02, P04) (+55 more)
 
 ### Community 99 - "SpeedTestScreen.tsx"
 Cohesion: 0.05
-Nodes (77): cap(), DAYS, dayShort(), DEMO_DEVS, DEMO_HIST, DevRow, Gauge(), gaugeFrac() (+69 more)
+Nodes (77): ref_expo_modules_core, cap(), DAYS, dayShort(), DEMO_DEVS, DEMO_HIST, DevRow, Gauge() (+69 more)
 
 ### Community 100 - "Area 14 - Compiti"
 Cohesion: 0.22
@@ -845,19 +850,19 @@ Nodes (9): Area 14 - Compiti, Che cosa fa, Che cosa manca, Codice e grafo, Decis
 
 ### Community 101 - "netBoard.ts"
 Cohesion: 0.05
-Nodes (71): Quattro segnalazioni sulla tavola 20 (5/12 sera tardi, `6c56827`, `ab9fca2`, `e0fda87`), Tavola 20 nell'app (5/12 sera, ramo `claude/rete-dati-reali-e4e7c9`), Commit, DetailPanel(), HUB_PERIOD, HubLight, ICONS, LaneTrack() (+63 more)
+Nodes (84): Quattro segnalazioni sulla tavola 20 (5/12 sera tardi, `6c56827`, `ab9fca2`, `e0fda87`), Tavola 20 nell'app (5/12 sera, ramo `claude/rete-dati-reali-e4e7c9`), Variante 20: da dove viene ogni dato (5/12, rifatta dopo la correzione dell'utente), Commit, ConnectedCard(), DetailPanel(), HUB_PERIOD, HubLight (+76 more)
 
-### Community 102 - "permissions.ts"
-Cohesion: 0.12
-Nodes (28): PermissionsPanel(), PermissionsPrompt(), statusOf(), openOverlaySettings(), openPopupSettings(), openSettings(), popupsAllowed(), status() (+20 more)
+### Community 102 - "PermissionsScreen.tsx"
+Cohesion: 0.11
+Nodes (34): CHAT, COUNTED, PermissionsPanel(), PermissionsPrompt(), PermissionsScreen(), Row, Status, statusOf() (+26 more)
 
 ### Community 103 - "L0 — Login Google: perché è spento e che cosa serve per riaccenderlo"
 Cohesion: 0.14
 Nodes (14): 4. Supabase (progetto `ymsnlixracwjgajldryb`), 5. Google, Che cosa deve controllare l'utente nella dashboard (non leggibile da MCP), Che cosa serve nella Google Cloud Console, Client Android e SHA-1, Durata del permesso Drive, In breve, L0 — Login Google: perché è spento e che cosa serve per riaccenderlo (+6 more)
 
 ### Community 104 - "moved"
-Cohesion: 0.11
-Nodes (19): 22 novembre 2026 — Fase B, C04: Spostamento rapido e Audit registrano «spostato» (D15, P22), Come si torna indietro, Movimenti, Opzioni, Question, Risposta, Difetti nuovi, Esito A3 — Automazioni, Scanner, Azione rapida, Chat (web, 22 novembre 2026) (+11 more)
+Cohesion: 0.12
+Nodes (16): Checklist parità (usare `CHECKLIST_PARITA.md`), 22 novembre 2026 — Fase B, C04: Spostamento rapido e Audit registrano «spostato» (D15, P22), Come si torna indietro, Movimenti, Opzioni, Question, Risposta, Difetti nuovi (+8 more)
 
 ### Community 105 - "SfSocketModule.kt"
 Cohesion: 0.19
@@ -867,33 +872,33 @@ Nodes (14): atomicboolean, atomicinteger, bundle, bytearrayoutputstream, concurr
 Cohesion: 0.14
 Nodes (13): Cosa fare, Credenziali, Documentazione, File pronti, Funzionalità²² abilitate, Google Cloud - DA COMPLETARE ⚠️, Prossimi passi Supabase, ✅ Setup Completato - Synchroflow (+5 more)
 
-### Community 107 - "googleAccount.ts"
-Cohesion: 0.14
-Nodes (17): AuthProvider(), callbackUrl(), consumeCallback(), 2. Come funziona il flusso di accesso nel codice, Codice morto in `backend-auth/`, Dove sta la configurazione, Libreria e tipo di flusso, Passi (tutti in `contexts/AuthContext.tsx`) (+9 more)
+### Community 107 - "AuthContext.tsx"
+Cohesion: 0.11
+Nodes (23): AuthContext, AuthContextValue, AuthProvider(), callbackUrl(), consumeCallback(), handledAuthCodes, LOCAL_ORGANIZATION_ID, LOCAL_ORGANIZATIONS (+15 more)
 
 ### Community 108 - "db/index.ts"
-Cohesion: 0.05
-Nodes (35): @nozbe/watermelondb, ref_nozbe_watermelondb_adapters_lokijs, ref_nozbe_watermelondb_adapters_sqlite, ref_nozbe_watermelondb_decorators, ref_nozbe_watermelondb_react, HydratedPayload, enhance, LiveCard (+27 more)
+Cohesion: 0.06
+Nodes (34): @nozbe/watermelondb, ref_nozbe_watermelondb_adapters_lokijs, ref_nozbe_watermelondb_adapters_sqlite, ref_nozbe_watermelondb_decorators, ref_nozbe_watermelondb_react, enhance, LiveCard, loadDb() (+26 more)
 
 ### Community 109 - "hub.ts"
-Cohesion: 0.05
-Nodes (48): onTouchEnd(), 1. Come viaggia un dato, BackupInfo, Choice, Entry, Hub, HubStatus, Index (+40 more)
+Cohesion: 0.04
+Nodes (52): onTouchEnd(), 1. Come viaggia un dato, BackupInfo, Choice, Entry, Hub, HubStatus, Index (+44 more)
 
 ### Community 110 - "tone.ts"
-Cohesion: 0.18
-Nodes (22): note(), tone(), bytesToBase64(), clamp(), DEFAULT_NOTE, describeTone(), fromLegacy(), hzOk() (+14 more)
+Cohesion: 0.15
+Nodes (25): toneKey(), note(), tone(), bytesToBase64(), clamp(), DEFAULT_NOTE, describeTone(), fromLegacy() (+17 more)
 
-### Community 113 - "Note di L2 per L6 (22 novembre 2026)"
-Cohesion: 0.50
-Nodes (3): Colori rimasti scritti a mano (non sono dati), Note di L2 per L6 (22 novembre 2026), Ruolo giusto, valore di oggi diverso
+### Community 113 - "chip"
+Cohesion: 0.29
+Nodes (6): Colori: nome di oggi → ruolo → token della tela, Raggi, ombre, misure, chip(), Colori rimasti scritti a mano (non sono dati), Note di L2 per L6 (22 novembre 2026), Ruolo giusto, valore di oggi diverso
 
 ### Community 114 - "meshServer.ts"
 Cohesion: 0.09
 Nodes (39): RFC-6455, 2.2 Difetti nuovi, isMeshRequestAuthorized(), appendChatMessage(), applyPushPayload(), broadcastPresence(), broadcastToMeshClients(), broadcastWs() (+31 more)
 
-### Community 115 - "fieldValues.ts"
-Cohesion: 0.08
-Nodes (65): FieldInput(), NumberWheel(), TypedValue(), useStyles, 23 novembre 2026 — Terza mappa, VAL: valori dei campi personalizzati corretti e disegnatore unico (ticket 23), Stato al 30/11 (sessione campi-layout), COSTO, DETT (+57 more)
+### Community 115 - "Dove siamo"
+Cohesion: 0.04
+Nodes (154): effectiveLook(), isWideLook(), Wheel(), fieldIcon(), FieldInput(), FieldSize, NumberWheel(), TypedValue() (+146 more)
 
 ### Community 117 - "reactNativeDirectoryCheck"
 Cohesion: 0.29
@@ -905,43 +910,43 @@ Nodes (5): COPIES_KEPT, listLocalCopies(), LocalCopy, saveLocalCopy(), backupDat
 
 ### Community 119 - "scenario"
 Cohesion: 0.03
-Nodes (48): { scenario }, { scenario }, { scenario }, { scenario }, eti, run(), { scenario }, CSV (+40 more)
+Nodes (48): { scenario }, fs, { scenario }, { scenario }, { scenario }, eti, run(), { scenario } (+40 more)
 
 ### Community 120 - "0. Forma dei dati dei campi (riferimento per C2, per questi punti e per il «crea campo» dall'import CSV)"
-Cohesion: 0.09
-Nodes (23): 0. Forma dei dati dei campi (riferimento per C2, per questi punti e per il «crea campo» dall'import CSV), 4.1 Candidati (nell'interfaccia non c'è nessuna etichetta «Selettori»), 4.2 Punto chiave: scegliendo la categoria in Aggiungi i campi cambiano?, 4.3 Difetti e mancanze, 4.4 Proposta, 4.5 Come si proverebbe, 4. «Selettori», 5.1 L'idea (un solo posto) (+15 more)
+Cohesion: 0.08
+Nodes (26): 0. Forma dei dati dei campi (riferimento per C2, per questi punti e per il «crea campo» dall'import CSV), 1.1 Stato attuale, 1.2 Difetti (con passi), 1.3 Che cosa manca rispetto alle parole dell'utente, 1.5 Come si proverebbe, 1. Campi Personalizzati (Impostazioni › Campi Personalizzati), 2.2 Perché l'editor di oggi non va bene così com'è [web + codice], 2.3 Prima o insieme? (+18 more)
 
 ### Community 121 - "Richieste dell'utente del 23 novembre 2026, mattina"
 Cohesion: 0.15
 Nodes (13): 10. Icone sparite (segnalazione dello stesso giorno, prima), 11. Chat e Team tra operatori (risposta dell'utente a una domanda dell'orchestratore 3), 1. Scaffali: capacità, misure, peso, blocco quando è pieno, 2. NFC e GS1 Digital Link: capire se funzionano, rifare le interfacce, 3. Campi personalizzati: tipi, modi di inserimento, lettura veloce, 4. Layout builder (Configura Layout Aggiungi), 5. Selettori: campi per categoria, 6. Import ed export CSV: immagini e corrispondenza delle colonne (+5 more)
 
-### Community 126 - "App.tsx"
-Cohesion: 0.08
-Nodes (45): BatteryMonitor(), navigationTheme(), navRef, SignedInApp(), useStyles, AuthContext, AuthContextValue, handledAuthCodes (+37 more)
+### Community 126 - "useAuth"
+Cohesion: 0.07
+Nodes (38): AutomationFlowScreen(), CustomRunnerScreen(), styles, ScannerScreen(), AutomationBuilderScreen(), AVAILABLE_STEPS, COLOR_OPTIONS, ICON_OPTIONS (+30 more)
 
 ### Community 127 - "Area 19 - Clienti e vendita"
 Cohesion: 0.22
 Nodes (9): Area 19 - Clienti e vendita, Che cosa fa, Che cosa manca, Codice e grafo, Decisioni prese, Difetti noti, Domande aperte per l'utente, Fatto e verificato (+1 more)
 
 ### Community 128 - "useFormModels.ts"
-Cohesion: 0.23
-Nodes (19): listeners, publish(), SECTORS, useFormModels(), activeModel(), addModel(), chooseModel(), clone() (+11 more)
+Cohesion: 0.22
+Nodes (20): listeners, publish(), SECTORS, useFormModels(), activeModel(), addModel(), chooseModel(), clone() (+12 more)
 
 ### Community 129 - "react"
-Cohesion: 0.09
-Nodes (65): Category, Props, Naming, Props, NfcSheetProps, Phase, EditorOption, Props (+57 more)
+Cohesion: 0.07
+Nodes (73): Dimmed(), PermissionNote(), useStyles, AppIcon(), ICON_REPLACEMENTS, IconProps, Replacement, Backdrop() (+65 more)
 
 ### Community 130 - "Area 20 - Cruscotto e registro uso"
 Cohesion: 0.22
 Nodes (9): Area 20 - Cruscotto e registro uso, Che cosa fa, Che cosa manca, Codice e grafo, Decisioni prese, Difetti noti, Domande aperte per l'utente, Fatto e verificato (+1 more)
 
-### Community 131 - "productExport.ts"
+### Community 131 - "SettingsScreen"
 Cohesion: 0.09
-Nodes (31): DETT, FATTO, FIELDS, FOTO, LARG, SYS, TAGLIA, TIPO (+23 more)
+Nodes (31): createGoogleSheetBackup(), SettingsScreen(), DETT, FATTO, FIELDS, FOTO, LARG, SYS (+23 more)
 
-### Community 132 - "generateGS1DigitalLink"
-Cohesion: 0.14
-Nodes (19): EditProductScreen(), GS1ConfigScreen(), AddProductScreen(), useGS1Config(), [NEW] `lib/services/gs1_service.dart`, 1.1 Stato attuale, controllo per controllo, 1.2 Dove finisce il link nel resto dell'app, 1.3 Il link è conforme al GS1 Digital Link? (+11 more)
+### Community 132 - "useCustomFields"
+Cohesion: 0.08
+Nodes (39): EditProductScreen(), styles, ProductDetailScreen(), GS1ConfigScreen(), styles, COMMON_ICONS, LayoutBuilderScreen(), SIZE_OPTIONS (+31 more)
 
 ### Community 133 - "build-seed.py"
 Cohesion: 0.16
@@ -952,20 +957,20 @@ Cohesion: 0.29
 Nodes (7): Come si torna indietro, CSV dei prodotti: import con corrispondenza delle colonne, export leggibile, link delle immagini, Decisioni, Piano di verifica, Question, Richiesta dell'utente (23 novembre mattina), Stato verificato (sintesi)
 
 ### Community 136 - "HeadChatActivity"
-Cohesion: 0.10
-Nodes (13): HeadChatActivity, ViewOutlineProvider, Bundle, Intent, 3.1 Campi di base (`SYSTEM_FIELDS`), gravity, MotionEvent, Outline (+5 more)
+Cohesion: 0.08
+Nodes (18): HeadChatActivity, ViewOutlineProvider, Bundle, Intent, 3.1 Campi di base (`SYSTEM_FIELDS`), 3.2 Campi personalizzati, 3.3 Il valore salvato porta con sé la definizione, 3. Campi: di base e personalizzati (+10 more)
 
 ### Community 137 - "contacts.ts"
-Cohesion: 0.14
-Nodes (28): ContactsContext, ContactsContextType, ContactsProvider(), all, bianchi, conceria, rossi, verdi (+20 more)
+Cohesion: 0.13
+Nodes (33): ContactsContext, ContactsContextType, ContactsProvider(), 22 novembre 2026 sera — Fase B, M10: fornitori e clienti (ticket 07), ContactsScreen(), all, bianchi, conceria (+25 more)
 
 ### Community 138 - "dati-export-import.cjs"
 Cohesion: 0.14
 Nodes (14): CSV_DIR, { DROP, apriImport, chiudiImport, trascina }, fs, path, scarica(), { scenario }, zlib, apriImport() (+6 more)
 
 ### Community 139 - "nfcCore.ts"
-Cohesion: 0.07
-Nodes (19): 1.1 Stato del codice, 2.1 Stato attuale, controllo per controllo, react-native-nfc-manager, Listener, TAG, createNfcService(), failure(), message() (+11 more)
+Cohesion: 0.08
+Nodes (13): Listener, TAG, failure(), message(), NFC_TIMEOUT_MS, NfcOutcome, NfcService, NfcTagEvent (+5 more)
 
 ### Community 140 - "Fasi"
 Cohesion: 0.20
@@ -983,17 +988,17 @@ Nodes (9): buildQrPayload(), createHostRoomMock(), mockClientDB, MockDB, mockHos
 Cohesion: 0.17
 Nodes (4): { dump, press, textOf, clickAt }, http, { scenario }, ref_http
 
-### Community 145 - "SoundsScreen.tsx"
-Cohesion: 0.14
-Nodes (25): nativeSoundAvailable(), Draft, draftOf(), EditorSheet(), iconOf(), NoteDraft, soundOf(), SoundsScreen() (+17 more)
+### Community 145 - ".playSuccess"
+Cohesion: 0.11
+Nodes (19): 7.1 Audit `app/automations/audit.tsx:1`, 7.3 Batch Move `app/automations/batch-move.tsx:1`, 7.4 Custom Runner `app/automations/custom-runner.tsx:1`, 7.5 Quick Tag `app/automations/quick-tag.tsx:1`, 7.6 Scan Sell `app/automations/scan-sell.tsx:1`, 7. Automazioni — 6 flussi, 1. Tre suoni base, modificabili, 2. Eventi (+11 more)
 
 ### Community 146 - "Analisi App Attuale"
 Cohesion: 0.40
 Nodes (5): Analisi App Attuale, Funzionalità Speciali, Modelli Dati (da [types/index.ts](file:///c:/Users/Primo/Desktop/inventory/types/index.ts)), Schermate e Navigazione, State Management (7 Context Providers)
 
 ### Community 147 - "chat/engine.ts"
-Cohesion: 0.12
-Nodes (38): isPeerId(), unb64(), BEAT_MS, Body, Changed, FAIL_MS, PARKED, PROBE_MS (+30 more)
+Cohesion: 0.06
+Nodes (60): Recupero e ingresso, copy(), far(), Net, pair(), trio(), isPeerId(), Body (+52 more)
 
 ### Community 148 - "Fase 8: Widget Riutilizzabili"
 Cohesion: 0.40
@@ -1001,11 +1006,11 @@ Nodes (5): Fase 8: Widget Riutilizzabili, [NEW] `lib/widgets/barcode_widget.dart
 
 ### Community 149 - "edc-util.cjs"
 Cohesion: 0.04
-Nodes (41): Cose da sapere, cfH4(), { clickAt, skus }, e, run(), { scenario }, v, apriRuota() (+33 more)
+Nodes (40): cfH4(), { clickAt, skus }, e, run(), { scenario }, v, apriRuota(), apriScelte() (+32 more)
 
-### Community 151 - "useTheme"
-Cohesion: 0.04
-Nodes (87): useStyles, useStyles, ShelfFill(), useFillColor(), useStyles, Glass(), cardSurface(), tileSurface() (+79 more)
+### Community 151 - "HydratedProductCard.tsx"
+Cohesion: 0.13
+Nodes (22): ref_react_native_fast_image, ChatMessageItem, ChatMessageItemProps, ChatMessagePayload, formatTime(), isLightPayload(), TextBubble, tryParsePayload() (+14 more)
 
 ### Community 152 - "Notte 22 → 23 novembre 2026: lavoro in autonomia su Syncro Flow"
 Cohesion: 0.29
@@ -1020,8 +1025,8 @@ Cohesion: 0.20
 Nodes (6): body(), header(), last(), P, { scan, product, timelineIds, newEvents }, { scenario }
 
 ### Community 155 - "Mappa funzionale di Syncro Flow (React Native v1)"
-Cohesion: 0.22
-Nodes (8): 1. A cosa serve, 2. Navigazione, 4. Layout builder, 5. Modulo Aggiungi (`src/screens/tabs/AddScreen.tsx`), 6. Scheda capo (`src/screens/product/DetailScreen.tsx`), 7. Modifica (`src/screens/product/EditScreen.tsx`), 8. Inventario (`src/screens/tabs/HomeScreen.tsx`), Mappa funzionale di Syncro Flow (React Native v1)
+Cohesion: 0.20
+Nodes (9): 11. Regole per i temi, 1. A cosa serve, 2. Navigazione, 4. Layout builder, 5. Modulo Aggiungi (`src/screens/tabs/AddScreen.tsx`), 6. Scheda capo (`src/screens/product/DetailScreen.tsx`), 7. Modifica (`src/screens/product/EditScreen.tsx`), 8. Inventario (`src/screens/tabs/HomeScreen.tsx`) (+1 more)
 
 ### Community 156 - "4. Piano ordinato"
 Cohesion: 0.06
@@ -1031,9 +1036,9 @@ Nodes (27): Google login, Drive backup, and Sheets export, One-time Google Conso
 Cohesion: 0.17
 Nodes (10): Difetti nuovi, Esito A1 - Inventario, Scheda, Modifica, Cronologia, Cestino (web, 22 novembre 2026), Difetti nuovi, Esito A2 — Aggiungi, Campi, Layout, Modelli, Import/Export (22 novembre 2026), documentDirectory, EncodingType, getInfoAsync(), readAsStringAsync() (+2 more)
 
-### Community 158 - "layoutOrder.ts"
-Cohesion: 0.12
-Nodes (30): Fatto (25 novembre 2026, fetta CAMPI: blocchi MOD1 e MOD2), Richieste del 31/11, dopo la prova di un prodotto creato (da fare, nella prossima sessione), ModuleTab(), rows(), addItem(), addSection(), ALWAYS_VISIBLE, blockOf() (+22 more)
+### Community 158 - "ModuleTab.tsx"
+Cohesion: 0.11
+Nodes (35): BaseFormData, DEFAULT_LAYOUT, Fatto (25 novembre 2026, fetta CAMPI: blocchi MOD1 e MOD2), EMPTY_FORM, ICONS, ModuleTab(), SIZE_TEXT, SIZES (+27 more)
 
 ### Community 160 - "10. Servizi"
 Cohesion: 0.22
@@ -1043,73 +1048,69 @@ Nodes (9): 10.1 Dove stanno i dati, 10.2 GS1 / Identità digitale, 10.3 NFC, 10.
 Cohesion: 0.15
 Nodes (12): 2.6 Impostazioni ridotte (vs RN), Fase G0 — Sblocco immediato (quick wins) [~0.5 gg], Fase G1 — Modifica prodotto + renderer campi completi [~2-3 gg], Fase G2 — Aggiungi prodotto completo [~1-2 gg], Fase G3 — Impostazioni a parità [~2-3 gg], Fase G4 — Automazioni davvero eseguibili [~3-4 gg] (priorità alta: "le automazioni non funzionano"), Fase G5 — Servizi mancanti [~1 gg], Fase G6 — QA finale e consegna [~1 gg] (+4 more)
 
-### Community 162 - "productChanges.ts"
-Cohesion: 0.29
-Nodes (11): Props, 22 novembre 2026 — Fase B, C10: la Cronologia registra tutte le modifiche (P13), Preview, FieldOption, describeChanges(), describeCustomChanges(), empty(), num() (+3 more)
+### Community 162 - "ImportScreen.tsx"
+Cohesion: 0.20
+Nodes (19): Che cosa c'è già (codice letto il 3/12), decodeText(), Draft, ImportScreen(), LoadedFile, useStyles, detectDelimiter(), fold() (+11 more)
 
 ### Community 163 - "Mappa Wayfinder 4 — richieste dell'utente del 1° dicembre"
 Cohesion: 0.18
 Nodes (11): Copertura: ogni richiesta ha il suo ticket, Da confermare con l'utente (una domanda quando la fetta è la prossima), Decisions so far, Destination, Fette da eseguire, Fette di prima assorbite o ancora aperte, Mappa Wayfinder 4 — richieste dell'utente del 1° dicembre, Not yet specified (+3 more)
 
-### Community 164 - "Verifica delle automazioni — 23 novembre 2026"
-Cohesion: 0.17
-Nodes (12): 0. Difetti aperti, riconfermati uno per uno, 2.2 Difetti, 2.5 Come si proverebbe, 2. Automazioni e passi che mancano per un magazzino di qualsiasi prodotto, 3.2 Stato attuale, punti di lettura (N1), 3.3 Difetti che toccano i punti di aggancio, 3.4 Che cosa manca, 3. Dove agganciare S3 (avvisi degli scaffali) e N1 (NFC) (+4 more)
+### Community 164 - "notifyLocalChat"
+Cohesion: 0.29
+Nodes (8): 0. Difetti aperti, riconfermati uno per uno, 1.1 Stato attuale, 1.2 Difetti nuovi (CT = verifica Chat e Team), 1.3 Che cosa manca, 1.4 Proposta semplice, 1.5 Come si proverebbe, 1. Chat, notifyLocalChat()
 
 ### Community 165 - "ct-chat-team.cjs"
 Cohesion: 0.17
 Nodes (6): { iconAt, timelineIds, newEvents }, loc(), { scenario, APP, log }, { chromium }, esito(), NOMI
 
 ### Community 166 - "auth/types.ts"
-Cohesion: 0.10
+Cohesion: 0.12
 Nodes (25): MockAuthContext, MockAuthContextActions, MockAuthContextState, MockAuthContextType, MockAuthProvider(), MockAuthProviderProps, useMockAuthContext(), useMockAuth() (+17 more)
 
 ### Community 167 - "scanner.tsx"
-Cohesion: 0.06
-Nodes (36): ScannerScreen(), styles, 10. Navigazione — `_layout.tsx` + `(tabs)/_layout.tsx` + `+not-found.tsx`, 11. Interazioni trasversali (come ogni componente parla con gli altri), 1. Home — `app/(tabs)/index.tsx:16`, 2. Cronologia — `app/(tabs)/timeline.tsx:14`, 3. Automazioni Hub — `app/(tabs)/automations.tsx:45`, 4. Aggiungi Prodotto — `app/(tabs)/add.tsx:22` (+28 more)
+Cohesion: 0.13
+Nodes (17): styles, 4. Scanner & Acquisizione (da `app/scanner.tsx:5`, `components/BarcodeScanner.tsx:3`, `utils/barcodeDecoder.ts:6`), expo-camera, ref_expo_file_system_legacy, expo-image-manipulator, expo-image-picker, react-native-share, manipulateAsync() (+9 more)
 
 ### Community 171 - "Fase 5: Schermate Dettaglio e Scanner"
 Cohesion: 0.50
 Nodes (4): Fase 5: Schermate Dettaglio e Scanner, [NEW] `lib/screens/product/product_detail_screen.dart`, [NEW] `lib/screens/scanner/scanner_action_screen.dart`, [NEW] `lib/screens/scanner/scanner_screen.dart`
 
-### Community 172 - "ChatContext.tsx"
-Cohesion: 0.03
-Nodes (104): Face(), bridgeListeners, chatBytes(), ChatContext, ChatStatus, ChatValue, EMPTY_MESSAGES, PROBLEMS (+96 more)
+### Community 172 - "chat/types.ts"
+Cohesion: 0.08
+Nodes (46): Face(), ChatValue, facePopup(), LanStatus, direct, group, at(), msg() (+38 more)
 
 ### Community 173 - "teamSync.ts"
 Cohesion: 0.05
-Nodes (30): ChatTransport, LanTransport, appFiles(), appRoot(), photosOf(), PLAN_MSGS_PER_SEC, startTeamSync(), TeamSync (+22 more)
+Nodes (22): react-native-tcp-socket, ChatTransport, Conn, LanTransport, loadSocketLib(), noop(), RawServer, RawSocket (+14 more)
 
 ### Community 174 - "SyncroSoundModule.kt"
-Cohesion: 0.13
-Nodes (15): activity, ActivityEventListener, Promise, ReactContextBaseJavaModule, Uri, SyncroSoundModule, AudioAttributes, audioformat (+7 more)
+Cohesion: 0.14
+Nodes (14): activity, ActivityEventListener, Promise, ReactContextBaseJavaModule, Uri, SyncroSoundModule, AudioAttributes, audioformat (+6 more)
 
 ### Community 176 - "TeamLinkService.kt"
 Cohesion: 0.10
-Nodes (16): Intent, TeamLinkService, broadcastreceiver, deviceeventmanagermodule, HandlerThread, headlessjstaskconfig, headlessjstaskcontext, IBinder (+8 more)
+Nodes (17): Intent, TeamLinkService, broadcastreceiver, contextcompat, deviceeventmanagermodule, HandlerThread, headlessjstaskconfig, headlessjstaskcontext (+9 more)
 
 ### Community 177 - "Che cosa resta da fare — 3 dicembre 2026"
 Cohesion: 0.06
-Nodes (35): Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`), 3 dicembre 2026, pomeriggio — Difetti urgenti, mappa 7 (`claude/admiring-murdock-622b10`, `8f13cc1`, `23a34e1`, `1671421`), 10. Arrivo merce e sistemazione, 11. Chat, 12. Chiamate, 13. Team, operatori e profilo, 14. Compiti, 15. Rete e telefoni (+27 more)
+Nodes (32): 10. Arrivo merce e sistemazione, 11. Chat, 12. Chiamate, 13. Team, operatori e profilo, 14. Compiti, 15. Rete e telefoni, 16. Accesso, cloud e primo avvio, 17. Cronologia (+24 more)
 
 ### Community 178 - "labelHtml.ts"
 Cohesion: 0.14
-Nodes (23): useLabelFormat(), qrcode, labels(), code128Bars(), code128Encodable(), code128Widths(), PATTERNS, code128Svg() (+15 more)
+Nodes (24): qrcode, labels(), code128Bars(), code128Encodable(), code128Widths(), PATTERNS, code128Svg(), DEFAULT_LABEL_FORMAT (+16 more)
 
 ### Community 179 - "Area 05 - Foto"
 Cohesion: 0.22
 Nodes (9): Area 05 - Foto, Che cosa fa, Che cosa manca, Codice e grafo, Decisioni prese, Difetti noti, Domande aperte per l'utente, Fatto e verificato (+1 more)
 
-### Community 180 - "SoundService.ts"
-Cohesion: 0.30
-Nodes (8): Listener, playWeb(), SOUND_STORAGE_KEY, toneKey(), vibrationPattern(), SoundDef, soundDurationMs(), ToneSpec
+### Community 180 - ".playSound"
+Cohesion: 0.53
+Nodes (4): playWeb(), vibrationPattern(), SoundDef, soundDurationMs()
 
-### Community 181 - "NetMetrics"
+### Community 183 - "useTemplates.ts"
 Cohesion: 0.14
-Nodes (3): 5. Rete del team: come si misura (per il codice), NetMetrics, percentile()
-
-### Community 183 - "useCustomFields"
-Cohesion: 0.08
-Nodes (43): ProductDetailScreen(), CustomFieldsScreen(), SectorTemplatesScreen(), styles, TrashScreen(), SECTOR_TEMPLATES, SectorTemplate, USER_TEMPLATES_KEY (+35 more)
+Nodes (26): SectorTemplatesScreen(), styles, SECTOR_TEMPLATES, SectorTemplate, USER_TEMPLATES_KEY, TemplateItem, useTemplates(), builtIns (+18 more)
 
 ### Community 185 - "Fase 7: Schermate Automazioni"
 Cohesion: 0.29
@@ -1120,8 +1121,8 @@ Cohesion: 0.33
 Nodes (6): pathlib, Foglio delle fette M nei 5 stili (solo per sviluppo): righe = schermate,…, Fogli di confronto per il resoconto (lavoro L9) - solo per sviluppo, NON fa…, Confronta due cartelle di schermate: per ogni PNG stampa la quota di pixel…, pil, sys
 
 ### Community 187 - "photos.ts"
-Cohesion: 0.08
-Nodes (46): PhotoGallery(), 23 novembre 2026 — Terza mappa, GAL: galleria delle foto (ticket 27), Come si torna indietro, Decisioni (proposte dell'orchestratore, dal resoconto §4.4), Fetta FOTO — foto che restano (dopo GAL; prima di I1, I2 e di qualsiasi download dai link del CSV), Fetta GAL — fatta (23 novembre, notte), Fetta GAL — galleria (dopo C2) — **fatta il 23/11**, Foto del prodotto: galleria da scorrere e foto che non si perdono (+38 more)
+Cohesion: 0.38
+Nodes (15): PhotoGallery(), 23 novembre 2026 — Terza mappa, GAL: galleria delle foto (ticket 27), Fetta GAL — fatta (23 novembre, notte), tre, addPhotos(), clampPhotoIndex(), indexAfterRemove(), isReorder() (+7 more)
 
 ### Community 188 - "Setup Supabase (Synchroflow)"
 Cohesion: 0.25
@@ -1129,7 +1130,7 @@ Nodes (7): 1. Crea un progetto Supabase, 2. Configura il database, 3. Abilita Re
 
 ### Community 189 - "inventoryFilter.ts"
 Cohesion: 0.25
-Nodes (9): 22 novembre 2026 — Fase B, C09: ricerca, Attenzione e filtro della cartella nell'Inventario (P14, P15, D14), locations, p, types, searchTexts(), InventoryFilter, matchesFilter(), matchesSearch() (+1 more)
+Nodes (7): 22 novembre 2026 — Fase B, C09: ricerca, Attenzione e filtro della cartella nell'Inventario (P14, P15, D14), locations, p, types, InventoryFilter, matchesFilter(), Named
 
 ### Community 190 - "Foto nel CSV: dove stanno e chi le vede"
 Cohesion: 0.29
@@ -1148,12 +1149,12 @@ Cohesion: 0.05
 Nodes (36): Come si torna indietro, Modello delle quantità, Opzioni, Question, Risposta, Categorie, Come si torna indietro, Opzioni (+28 more)
 
 ### Community 195 - "sync/engine.ts"
-Cohesion: 0.06
-Nodes (51): Video (4/12 sera, ramo `claude/video-prodotti-c0fd08`, non unito su `main`), idOf(), makeNet(), Phone, random(), fromUtf8(), utils_chat_crypto_utf8text, isVideoUri() (+43 more)
-
-### Community 196 - "csvImport.ts"
 Cohesion: 0.05
-Nodes (77): Props, useEventAuthor(), RFC-4180, Codice e grafo, 22 novembre 2026 — Fase B, C06: export CSV con la cartella e senza cestino, import col pulsante sul web (P07, P18), 22 novembre 2026 — Fase B: rilettura finale delle correzioni (numeri del CSV, note vuote, prove), Fetta EXP — export leggibile (dopo VAL), Fetta IMP — schermata d'import (dopo EDC ed EXP; se MCAT è già fatta, obbligatori per categoria) (+69 more)
+Nodes (62): Video (4/12 sera, ramo `claude/video-prodotti-c0fd08`, non unito su `main`), idOf(), makeNet(), Phone, random(), fromUtf8(), utils_chat_crypto_utf8text, isVideoUri() (+54 more)
+
+### Community 196 - "types/index.ts"
+Cohesion: 0.06
+Nodes (65): Props, Props, CustomFieldsContextType, FurTypesContextType, 22 novembre 2026 — Fase B, C06: export CSV con la cartella e senza cestino, import col pulsante sul web (P07, P18), 22 novembre 2026 — Fase B, C10: la Cronologia registra tutte le modifiche (P13), 22 novembre 2026 — Fase B, M08: CSV con giacenza, report giacenze e movimenti (ticket 09), Fetta EXP — export leggibile (dopo VAL) (+57 more)
 
 ### Community 197 - "Area 26 - Interfaccia"
 Cohesion: 0.25
@@ -1168,20 +1169,20 @@ Cohesion: 0.33
 Nodes (6): Fase 4: Schermate Tab (Core UI), [NEW] `lib/screens/tabs/add_product_screen.dart`, [NEW] `lib/screens/tabs/automations_screen.dart`, [NEW] `lib/screens/tabs/home_screen.dart`, [NEW] `lib/screens/tabs/settings_screen.dart`, [NEW] `lib/screens/tabs/timeline_screen.dart`
 
 ### Community 203 - "map-3.md"
-Cohesion: 0.09
-Nodes (12): Che cosa c'è adesso (MSET), Come si torna indietro, Modelli di settore modificabili, creabili e pulsante «Modello» in Aggiungi, Richiesta dell'utente, Verifica, Che cosa cambia per l'orchestratore 5, Che cosa chiede, Richieste dell'utente del 24 novembre, secondo messaggio (circa 08:40) (+4 more)
+Cohesion: 0.08
+Nodes (9): NFC: cosa succede alla lettura, Proposta dell'orchestratore, Question, Interfaccia comune (UX1): binario a tutta riga, finestra dal basso unica, pezzi comuni, Le parole dell'utente (24 novembre), Che cosa cambia (deciso dall'orchestratore 4), Che cosa ha detto, in breve, Dove l'utente trova i task (+1 more)
 
 ### Community 204 - "Lavori"
 Cohesion: 0.15
 Nodes (12): Grafo, Grafo dei lavori — i 5 stili nell'app, scelti in Impostazioni (fase 4), L0 — Punto di partenza, L3 — Selettore dello stile in Impostazioni (nuovo), L4 — Icone nuove, L5 — I 5 temi, uno alla volta, L6 — Ritocchi per schermata, una volta per tutti gli stili, L7 — Difetti approvati (+4 more)
 
 ### Community 205 - "MainApplication.kt"
-Cohesion: 0.18
-Nodes (13): ReactApplication, MainApplication, Application, Configuration, defaultnewarchitectureentrypoint, defaultreacthost, defaultreactnativehost, loadreactnative (+5 more)
+Cohesion: 0.09
+Nodes (25): Activity, Bundle, ReactApplication, MainApplication, ActivityLifecycleCallbacks, HttpHealth, OkHttpClientFactory, Context (+17 more)
 
-### Community 207 - "auth/index.ts"
-Cohesion: 0.22
-Nodes (10): AuthContext, AuthContextActions, AuthContextType, AuthProvider(), AuthProviderProps, useAuthContext(), useAuth(), AuthRouter() (+2 more)
+### Community 207 - "supabase/context.tsx"
+Cohesion: 0.15
+Nodes (11): AuthContext, AuthContextActions, AuthContextState, AuthContextType, AuthProvider(), AuthProviderProps, useAuthContext(), useAuth() (+3 more)
 
 ### Community 213 - "Session 1 — 14:33 Europe/Berlin: Bootstrap della memoria del progetto"
 Cohesion: 0.13
@@ -1196,8 +1197,8 @@ Cohesion: 0.20
 Nodes (9): Automazioni, Build & Tooling, Checklist Parità — Verifica post-eject (da spuntare), Inventario & Logistica, Media & File, Nativo, Navigazione (Fase 2), Services (+1 more)
 
 ### Community 223 - "ref_fs"
-Cohesion: 0.03
-Nodes (47): IMPORTANT: keep the reminder string free of backticks and $(...) constructs., fs, { scenario }, stile(), conSottocategoria(), fs, openEdit(), parseCsv() (+39 more)
+Cohesion: 0.10
+Nodes (13): IMPORTANT: keep the reminder string free of backticks and $(...) constructs., { chromium }, path, fs, { scenario }, ref_fs, ref_path, base (+5 more)
 
 ### Community 224 - "init.js"
 Cohesion: 0.29
@@ -1207,21 +1208,17 @@ Nodes (5): adapter, config, detox, ref_detox, ref_detox_runners_jest_adapter
 Cohesion: 0.33
 Nodes (6): Decisions Made, Notes Touched, Profile Updates, Session 4 — 15:52 Europe/Berlin: Syncro Flow: backup completo, ripristino e intervalli (ticket 59), What Got Done, What's Still In Progress
 
-### Community 228 - "PeakChart.tsx"
-Cohesion: 0.20
-Nodes (10): react-native-reanimated, @shopify/react-native-skia, victory-native, PAD, PeakChart(), PeakChartProps, styles, chartTop() (+2 more)
+### Community 228 - "csvImport.test.ts"
+Cohesion: 0.15
+Nodes (13): RFC-4180, texts(), CATEGORIES, ctx(), existing(), FIELDS, LAYOUT, load() (+5 more)
 
 ### Community 229 - "build.mjs"
 Cohesion: 0.22
 Nodes (7): BASE_JS, CHIPS(), dbg, fill(), here, out, THEMES
 
 ### Community 231 - "exportImport.ts"
-Cohesion: 0.27
-Nodes (9): createSheetsClient(), exportToSheets(), importFromSheets(), exportToGoogleSheets(), importFromCSV(), importFromGoogleSheets(), parseCSVLine(), ref_google_auth_library (+1 more)
-
-### Community 234 - "sfSocket.ts"
-Cohesion: 0.10
-Nodes (10): react-native-tcp-socket, loadSocketLib(), NativeSf, noop(), RawServer, RawSocket, sfLib(), SocketLib (+2 more)
+Cohesion: 0.24
+Nodes (10): createSheetsClient(), exportToSheets(), importFromSheets(), exportToGoogleSheets(), importFromCSV(), importFromGoogleSheets(), parseCSVLine(), 2.1 Stato attuale (+2 more)
 
 ### Community 235 - "Audit Applicazione Syncro Flow — Parità pre-eject Expo"
 Cohesion: 0.29
@@ -1249,7 +1246,7 @@ Nodes (3): Permissions Audit — Pre-eject vs Post-eject, Post-eject target (5-7
 
 ### Community 242 - "lanTransport.ts"
 Cohesion: 0.04
-Nodes (114): Difetti noti, 4 dicembre 2026, mattina — Wi-Fi senza base64 e cifratura nativa (`claude/rete-senza-base64`, `4c3b8e3`, `d7b4d86`, da `claude/priceless-hertz-f98a58`; non unito su `main`), Quinta prova (3/12 notte): foto in binario, internet sul websocket, prova di velocità (`claude/priceless-hertz-f98a58`, da `df345c7`), Quinta prova, seconda parte (4/12, 0:00): foto vera, internet, dove va il tempo, Sesta prova (4/12 mattina): Wi-Fi senza base64, cifratura nativa (`claude/rete-senza-base64`, da `claude/priceless-hertz-f98a58`), ref_crypto, BATCH_BYTES, BATCH_MAX (+106 more)
+Nodes (115): 4 dicembre 2026, mattina — Wi-Fi senza base64 e cifratura nativa (`claude/rete-senza-base64`, `4c3b8e3`, `d7b4d86`, da `claude/priceless-hertz-f98a58`; non unito su `main`), Quinta prova (3/12 notte): foto in binario, internet sul websocket, prova di velocità (`claude/priceless-hertz-f98a58`, da `df345c7`), Quinta prova, seconda parte (4/12, 0:00): foto vera, internet, dove va il tempo, Sesta prova (4/12 mattina): Wi-Fi senza base64, cifratura nativa (`claude/rete-senza-base64`, da `claude/priceless-hertz-f98a58`), ref_buffer, tweetnacl, BATCH_BYTES, BATCH_MAX (+107 more)
 
 ### Community 243 - "rete0-rete.cjs"
 Cohesion: 0.11
@@ -1263,9 +1260,9 @@ Nodes (4): Backend Auth & Configuration, Nota per Google Anti Gravity, Setup, St
 Cohesion: 0.22
 Nodes (3): { press }, { scan }, { scenario, APP }
 
-### Community 247 - "getStateFromPath"
-Cohesion: 0.15
-Nodes (15): 2.1 Le due strade a confronto, 2.2 Effetti della scelta A, 2.3 Tasto Indietro di sistema durante la Conta e nelle finestre (dal codice), 2. Correzione per C2: quale delle due, 3.1 Stato attuale, 3.2 Difetti e passi per riprodurli (solo web in sviluppo), 3.3 Che cosa manca, 3. Icone (+7 more)
+### Community 247 - "Verifica: tasto Indietro e icone (23 novembre 2026)"
+Cohesion: 0.11
+Nodes (19): 1.1 Stato attuale: dove sta l'intestazione e quando mostra la freccia, 1.2 Tabella, 1.3 Difetti e passi per riprodurli, 1.4 Che cosa manca, 1. Freccia Indietro schermata per schermata, 2.1 Le due strade a confronto, 2.2 Effetti della scelta A, 2.3 Tasto Indietro di sistema durante la Conta e nelle finestre (dal codice) (+11 more)
 
 ### Community 248 - "backupCopies.ts"
 Cohesion: 0.21
@@ -1273,7 +1270,7 @@ Nodes (7): COPIES_KEPT, ensureDir(), FS, listLocalCopies(), LocalCopy, saveLocal
 
 ### Community 249 - "TeamLinkModule.kt"
 Cohesion: 0.09
-Nodes (20): Promise, ReactContextBaseJavaModule, TeamLinkModule, arguments, connectivitymanager, context, contextcompat, inet4address (+12 more)
+Nodes (19): Promise, ReactContextBaseJavaModule, TeamLinkModule, arguments, build, connectivitymanager, context, inet4address (+11 more)
 
 ### Community 250 - "indietro/stato-da-indirizzo.mjs"
 Cohesion: 0.22
@@ -1283,25 +1280,25 @@ Nodes (7): brief(), conInit, linking, paths, REPO, src, ref_node_child_process
 Cohesion: 0.17
 Nodes (11): 1.1 Diagnosi `flutter_app/` (quella testata sul telefono) — "involucro" confermato, 1. Causa radice: ESISTONO DUE PROGETTI FLUTTER, 2.1 Bloccanti (l'app appare "vuota"), 2.2 Renderer campi dinamici (causa "campi non modificabili"), 2.3 Aggiungi prodotto (`add_product_screen.dart`), 2.4 Home (`home_screen.dart`), 2.5 Automazioni — esecuzione non reale, 2.7 Servizi mancanti/incompleti (+3 more)
 
-### Community 254 - "forms.test.ts"
-Cohesion: 0.12
-Nodes (23): Campi per categoria con i Modelli di settore («selettori»), Come si torna indietro, Fatto (25 novembre 2026, fetta CAMPI: blocco MCAT), Piano di implementazione (fetta MCAT, dopo MOD), Piano di verifica, Question, Richiesta dell'utente (23 novembre mattina), Stato verificato (sintesi) (+15 more)
+### Community 254 - "ProductFormSections.tsx"
+Cohesion: 0.10
+Nodes (29): essentialIds(), filled(), Group, groupBySection(), ProductFormSections(), useStyles, sectionLabel(), Campi per categoria con i Modelli di settore («selettori») (+21 more)
 
 ### Community 255 - "Area 03 - Scaffali"
 Cohesion: 0.25
 Nodes (8): Area 03 - Scaffali, Che cosa fa, Che cosa manca, Decisioni prese, Difetti noti, Domande aperte per l'utente, Fatto e verificato, Ticket e fonti
 
 ### Community 256 - "Decisioni da rivedere"
-Cohesion: 0.07
-Nodes (110): MovementSheet(), Codice e grafo, 22 novembre 2026 — Fase B, M02: logica della giacenza (ticket 01-03), 22 novembre 2026 — Fase B, M04: «Movimenta» nella Scheda e filtro Movimenti (ticket 02), 22 novembre 2026 — Fase B, M07: Conta di magazzino (ticket 06), 22 novembre 2026 — Fase B, M08: CSV con giacenza, report giacenze e movimenti (ticket 09), 22 novembre 2026 — Fase B, punto 1: prova di tutte le funzioni sul web, mappa del gestionale (bozza), 22 novembre 2026 sera — Fase B, M10: fornitori e clienti (ticket 07) (+102 more)
+Cohesion: 0.04
+Nodes (150): HomeScreen(), KINDS, MovementSheet(), REASONS_BY_KIND, useStyles, DEFAULT_LIBRARIES, hydrateSharedProductImages(), inferMediaType() (+142 more)
 
 ### Community 257 - "photoCloud.ts"
 Cohesion: 0.24
 Nodes (15): ref_base64_arraybuffer, deviceFolder(), isRemote(), MIME, newUuid(), PHOTO_BUCKET, photoCounts(), photoPath() (+7 more)
 
 ### Community 258 - "Cosa fare adesso, in ordine"
-Cohesion: 0.13
-Nodes (49): CategoryPicker(), LoadBlockSheet(), useStyles, 22 novembre 2026 sera — Seconda mappa, C1: categorie = cartelle, «Tipo di pelle» campo facoltativo (ticket 19), 24 novembre 2026 — Seconda mappa, CAT1: categorie semplici (ticket 33, corsia C), 24 novembre 2026 — Terza mappa, ETI: etichette locali e finestra «Codice ed etichetta» (ticket 22 e 29, corsia C), 25 novembre 2026 — Unione 2: S3 e ACC1 (corsia B), ETI e N1 (corsia C) in `funzioni/magazzino`, Fetta ETI — etichette e finestra «Codice ed etichetta» (dopo COD) — **fatta il 24 (corsia C)** (+41 more)
+Cohesion: 0.15
+Nodes (45): CategoryPicker(), CategorySelect(), fold(), ChoicePicker(), useStyles, 22 novembre 2026 sera — Seconda mappa, C1: categorie = cartelle, «Tipo di pelle» campo facoltativo (ticket 19), 24 novembre 2026 — Seconda mappa, CAT1: categorie semplici (ticket 33, corsia C), 24 novembre 2026 — Unione 1: S2 (corsia B) e CAT1 (corsia C) in `funzioni/magazzino`, con EDC (+37 more)
 
 ### Community 259 - "Navigatore del magazzino"
 Cohesion: 0.12
@@ -1319,25 +1316,25 @@ Nodes (4): last(), P, { scan, product, timelineIds, newEvents }, { scenario }
 Cohesion: 0.10
 Nodes (18): 60 — Riprodurre il difetto sul telefono con file di prova (task, AFK), 61 — Abbinamento delle colonne rifatto (task, AFK), 62 — Dati per tutte le righe (task, AFK), 63 — Arrivo dal fornitore: quantità come carico (task, AFK), 64 — Automazioni sui prodotti arrivati (task, AFK), 65 — Abbinamenti che si ricordano (task, AFK), 66 — Controllo, import e «Annulla questo arrivo» (task, AFK), 67 — Export rifatto (task, AFK) (+10 more)
 
-### Community 264 - "constants/config.ts"
-Cohesion: 0.29
-Nodes (6): DORMANT_THRESHOLD_DAYS, FIELD_TYPES, PROMOTION_THRESHOLD_DAYS, QUICK_ACTIONS, SHARE_TYPES, STATUS
+### Community 264 - "c1-categorie.cjs"
+Cohesion: 0.13
+Nodes (9): conSottocategoria(), fs, openEdit(), parseCsv(), path, { press }, run(), scarica() (+1 more)
 
-### Community 267 - "Area 16 - Accesso cloud e primo avvio"
-Cohesion: 0.22
-Nodes (9): Area 16 - Accesso cloud e primo avvio, Che cosa fa, Che cosa manca, Codice e grafo, Decisioni prese, Difetti noti, Domande aperte per l'utente, Fatto e verificato (+1 more)
+### Community 267 - "supabase/service.ts"
+Cohesion: 0.14
+Nodes (10): discovery, REDIRECT_URI, expo-auth-session, expo-web-browser, isAuthError(), isVisibilityTriggeredAuthEvent(), setupVisibilityMonitoring(), shouldIgnoreAuthEvent() (+2 more)
 
 ### Community 268 - "Richieste dell'utente del 30 novembre 2026 (campi e Layout Builder, dopo la prova dell'APK 0eec5b1)"
-Cohesion: 0.33
-Nodes (6): Consegne decise (30/11), Editor del campo, Funzioni («intelligenza») dei campi, Layout Builder (oggi «Modulo»), Richieste dell'utente del 30 novembre 2026 (campi e Layout Builder, dopo la prova dell'APK 0eec5b1), Suoni e notifiche, 30/11
-
-### Community 269 - "Area 18 - Notifiche suoni e permessi"
 Cohesion: 0.22
-Nodes (9): Area 18 - Notifiche suoni e permessi, Che cosa fa, Che cosa manca, Codice e grafo, Decisioni prese, Difetti noti, Domande aperte per l'utente, Fatto e verificato (+1 more)
+Nodes (7): Consegne decise (30/11), Editor del campo, Funzioni («intelligenza») dei campi, Layout Builder (oggi «Modulo»), Richieste del 31/11, dopo la prova di un prodotto creato (da fare, nella prossima sessione), Richieste dell'utente del 30 novembre 2026 (campi e Layout Builder, dopo la prova dell'APK 0eec5b1), Suoni e notifiche, 30/11
 
-### Community 270 - "orderByLayout"
-Cohesion: 0.12
-Nodes (18): 22 novembre 2026 — Fase B, C08: Modifica mostra i campi del modulo, anche vuoti (D03), Come si torna indietro, Modulo (ex «Configura Layout Aggiungi»), Piano di implementazione (fetta MOD, dopo EDC), Piano di verifica, Question, Richiesta dell'utente (23 novembre mattina), Stato verificato (sintesi) (+10 more)
+### Community 269 - "CustomFieldsContext.tsx"
+Cohesion: 0.17
+Nodes (13): COMMON_ICONS, CustomFieldsScreen(), styles, CustomFieldOption, CustomFieldsContext, DEFAULT_CUSTOM_FIELDS, FIELD_TYPE_INFO, FieldType (+5 more)
+
+### Community 270 - "Modulo (ex «Configura Layout Aggiungi»)"
+Cohesion: 0.13
+Nodes (15): 22 novembre 2026 — Fase B, C08: Modifica mostra i campi del modulo, anche vuoti (D03), Come si torna indietro, Modulo (ex «Configura Layout Aggiungi»), Piano di implementazione (fetta MOD, dopo EDC), Piano di verifica, Question, Richiesta dell'utente (23 novembre mattina), Stato verificato (sintesi) (+7 more)
 
 ### Community 272 - "n1-nfc.cjs"
 Cohesion: 0.24
@@ -1359,13 +1356,13 @@ Nodes (8): Area 10 - Arrivo merce e sistemazione, Che cosa fa, Che cosa manca, D
 Cohesion: 0.17
 Nodes (12): CHAT2 — chat nuova col testo vero (dopo OP1; tra telefoni dopo NET2 o NET3), CHAT3 — foto, video, audio, file (dopo CHAT2), CHAT4 — cose dell'app e richieste (dopo CHAT2; i documenti dopo il ticket 41), CHAT5 — notifiche dei messaggi (dopo NOT1 del ticket 44), Chat come WhatsApp: messaggi, audio, foto, video e condivisioni, Che cosa c'è adesso (letto nel codice il 1/12), Da confermare con l'utente, «End-to-end»: lo leggono solo le persone della conversazione (confermato dall'utente la notte del 1/12) (+4 more)
 
-### Community 283 - "themes/index.ts"
-Cohesion: 0.07
-Nodes (42): SystemBars(), fontStyle(), ardesia, attuale, babilonia, loadThemeFonts(), DEFAULT_STYLE, isStyleId() (+34 more)
+### Community 283 - "ThemeContext.tsx"
+Cohesion: 0.06
+Nodes (50): navigationTheme(), navRef, SignedInApp(), SystemBars(), useStyles, fontStyle(), ardesia, attuale (+42 more)
 
 ### Community 284 - "Product"
-Cohesion: 0.28
-Nodes (6): readonly, Product, date, json, text, writer
+Cohesion: 0.24
+Nodes (7): field, readonly, Product, date, json, text, writer
 
 ### Community 287 - "**Product Requirements Document (PRD): SyncroFlow \- Modulo Mesh, Chat Avanzata e Storage Ottimizzato**"
 Cohesion: 0.29
@@ -1380,8 +1377,8 @@ Cohesion: 0.29
 Nodes (7): Campi personalizzati: tipi, modi di inserimento, lettura veloce, Come si torna indietro, Decisioni, Piano di verifica, Question, Richiesta dell'utente (23 novembre mattina), Stato verificato (sintesi)
 
 ### Community 295 - "countLeave"
-Cohesion: 0.21
-Nodes (13): 23 novembre 2026 — Terza mappa, IND: tasto Indietro ovunque (ticket 28), Come si torna indietro, Decisioni (proposte dell'orchestratore), Piano di implementazione, Piano di verifica, Question, Richiesta dell'utente (23 novembre mattina), Stato verificato (sintesi) (+5 more)
+Cohesion: 0.54
+Nodes (6): 23 novembre 2026 — Terza mappa, IND: tasto Indietro ovunque (ticket 28), Piano di implementazione, countLeave(), CountStep, hasWrittenCounts(), previousCountStep()
 
 ### Community 296 - "Area 27 - Prove collaudo e pulizia"
 Cohesion: 0.22
@@ -1424,8 +1421,8 @@ Cohesion: 0.40
 Nodes (5): Fase 3: Servizi, [NEW] `lib/services/barcode_decoder_service.dart`, [NEW] `lib/services/nfc_service.dart`, [NEW] `lib/services/sound_service.dart`, [NEW] `lib/services/storage_service.dart`
 
 ### Community 308 - "BubbleActivity.kt"
-Cohesion: 0.16
-Nodes (10): BubbleActivity, SharedHostDelegate, Bundle, ReactActivity, ReactActivityDelegate, fabricenabled, SharedHostDelegate, View (+2 more)
+Cohesion: 0.17
+Nodes (9): BubbleActivity, SharedHostDelegate, Bundle, ReactActivity, ReactActivityDelegate, fabricenabled, SharedHostDelegate, viewcompat (+1 more)
 
 ### Community 309 - "Session 1 — 09:00 Europe/Berlin: Bolla tonda dell'app e Permessi e autorizzazioni"
 Cohesion: 0.33
@@ -1448,8 +1445,8 @@ Cohesion: 0.22
 Nodes (9): Che cosa c'è adesso (letto nel codice il 1/12), CRO1 — il nome c'è sempre (dopo OP1 del ticket 35), CRO2 — cronologia più completa, CRO3 — export, Cronologia: chi ha fatto che cosa, filtri ed export, Da confermare con l'utente, Fette, Richiesta dell'utente (+1 more)
 
 ### Community 314 - "main"
-Cohesion: 0.04
-Nodes (73): 2026-10-20 — Piano e decisioni SaaS, 2026-11-21 — Ripartenza su `main`, 2026-11-22 / 2026-11-25 — Fase B, mappe 2 e 3, stili, 2026-11-26 — Accesso facoltativo e cloud, 2026-11-27 — Campi e moduli, 2026-11-30 — Suoni, campi e Scheda, 2026-12-01 — Mappa 4 e richieste del 1° dicembre, 2026-12-02 — Chat, team e collegamento dei telefoni (+65 more)
+Cohesion: 0.03
+Nodes (82): 2026-10-20 — Piano e decisioni SaaS, 2026-11-21 — Ripartenza su `main`, 2026-11-22 / 2026-11-25 — Fase B, mappe 2 e 3, stili, 2026-11-26 — Accesso facoltativo e cloud, 2026-11-27 — Campi e moduli, 2026-11-30 — Suoni, campi e Scheda, 2026-12-01 — Mappa 4 e richieste del 1° dicembre, 2026-12-02 — Chat, team e collegamento dei telefoni (+74 more)
 
 ### Community 315 - "Richieste dell'utente del 27 novembre 2026"
 Cohesion: 0.22
@@ -1463,9 +1460,13 @@ Nodes (5): NativeModule, ReactApplicationContext, ReactPackage, ViewManager, Syn
 Cohesion: 0.14
 Nodes (14): 2026-12-03, Decisions Made, Decisions Made, Index, Notes Touched, Notes Touched, Profile Updates, Profile Updates (+6 more)
 
+### Community 318 - "2. Matrice Sostituzioni (ricerca approfondita, alternative community mantenute)"
+Cohesion: 0.14
+Nodes (8): 2. Matrice Sostituzioni (ricerca approfondita, alternative community mantenute), ref_react_native_document_picker, BatteryState, getBatteryLevelAsync(), getDocumentAsync(), shareAsync(), SoundWrapper, Stack()
+
 ### Community 319 - "Area 01 - Campi e moduli"
-Cohesion: 0.22
-Nodes (9): Area 01 - Campi e moduli, Che cosa fa, Che cosa manca, Codice e grafo, Decisioni prese, Difetti noti, Domande aperte per l'utente, Fatto e verificato (+1 more)
+Cohesion: 0.20
+Nodes (10): Aggiornamento del 3 dicembre, pomeriggio (`claude/admiring-murdock-622b10`), Area 01 - Campi e moduli, Che cosa fa, Che cosa manca, Codice e grafo, Decisioni prese, Difetti noti, Domande aperte per l'utente (+2 more)
 
 ### Community 320 - "Operatore: profilo e identità"
 Cohesion: 0.25
@@ -1507,9 +1508,9 @@ Nodes (6): failed(), 6.1 Stato attuale, 6.2 Rischi di conflitto (dedotti, nessun
 Cohesion: 0.29
 Nodes (3): DRIVE_FILE_SCOPE, GOOGLE_WEB_CLIENT_ID, googleAccountAvailable
 
-### Community 330 - "syncEngine.test.ts"
-Cohesion: 0.15
-Nodes (16): expo-secure-store, IdentityResult, loadIdentity(), read(), systemRandom(), write(), idOf(), Net (+8 more)
+### Community 330 - "ChatContext.tsx"
+Cohesion: 0.05
+Nodes (53): BatteryMonitor(), bridgeListeners, chatBytes(), ChatContext, ChatStatus, EMPTY_MESSAGES, PROBLEMS, publishBridge() (+45 more)
 
 ### Community 331 - "Automazioni: passi nuovi, automazioni pronte, esecuzione che spiega"
 Cohesion: 0.33
@@ -1531,9 +1532,9 @@ Nodes (5): NativeModule, ReactApplicationContext, ReactPackage, ViewManager, Not
 Cohesion: 0.29
 Nodes (7): Che cosa c'è adesso (letto nel codice il 1/12 sera; niente provato sul telefono), Compiti: lavori assegnati, lasciati a metà e passati a un collega, Da confermare con l'utente, Fette, Proposta, Richiesta dell'utente, Verifica
 
-### Community 336 - "getLastBackup"
-Cohesion: 0.17
-Nodes (12): Backup automatico e programmato, anche senza il proprietario, Che cosa c'è adesso (letto nel codice il 2/12; niente provato), Da confermare con l'utente, Fette, Proposta, Richiesta dell'utente, Verifica, AutoBackup() (+4 more)
+### Community 336 - "Backup automatico e programmato, anche senza il proprietario"
+Cohesion: 0.29
+Nodes (7): Backup automatico e programmato, anche senza il proprietario, Che cosa c'è adesso (letto nel codice il 2/12; niente provato), Da confermare con l'utente, Fette, Proposta, Richiesta dell'utente, Verifica
 
 ### Community 337 - "Mandato dell'utente per la notte del 23 novembre 2026 (dalle 4 circa)"
 Cohesion: 0.40
@@ -1563,9 +1564,9 @@ Nodes (5): Che cosa ha deciso l'utente, Che cosa ne segue (proposta), Da conferm
 Cohesion: 0.33
 Nodes (6): Decisions Made, Notes Touched, Profile Updates, Session 3 — 13:40 Europe/Berlin: Difetti urgenti del 3/12 (mappa 7, ticket 55), What Got Done, What's Still In Progress
 
-### Community 345 - "HttpHealth.kt"
-Cohesion: 0.21
-Nodes (9): HttpHealth, OkHttpClientFactory, Context, Connection, connectionpool, OkHttpClient, okhttpclientprovider, timeunit (+1 more)
+### Community 345 - "cat1-categorie.cjs"
+Cohesion: 0.14
+Nodes (5): { chiudiCodice }, conVisone(), crea(), run(), { scenario, apriTendinaCon }
 
 ### Community 346 - "Grafici di Syncro Flow: ricerca, piano per tutta l'app, ordine dei lavori (4/12/2026)"
 Cohesion: 0.25
@@ -1604,28 +1605,28 @@ Cohesion: 0.50
 Nodes (4): Come leggere la colonna «Stato nel ticket», I ticket, Le mappe, Ticket e mappe
 
 ### Community 355 - "AddScreen.tsx"
-Cohesion: 0.06
-Nodes (58): Barcode(), BarcodeProps, useStyles, useStyles, ChoicePicker(), effectiveLook(), isWideLook(), PickOption (+50 more)
+Cohesion: 0.08
+Nodes (53): Category, Props, useStyles, useStyles, LoadBlock, LoadNotice(), OverLimitTag(), useStyles (+45 more)
 
-### Community 356 - "Conta fisica"
-Cohesion: 0.33
-Nodes (5): Come si torna indietro, Conta fisica, Opzioni, Question, Risposta
+### Community 356 - "ci-csv.cjs"
+Cohesion: 0.15
+Nodes (5): esporta(), fs, path, PNG, { scenario }
 
 ### Community 357 - "9. Altre schermate"
 Cohesion: 0.25
 Nodes (8): 9.1 Barra in basso e intestazioni, 9.2 Cronologia, 9.3 Automazioni, 9.4 Scanner e Azione rapida, 9.5 Impostazioni, 9.6 Altre, 9.7 Elementi ripetuti in molti file, 9. Altre schermate
 
-### Community 358 - "c2-tipo-pelle.cjs"
-Cohesion: 0.15
-Nodes (5): DEFAULT_IDS, fs, run(), { scenario }, u
+### Community 358 - "imagePicker.ts"
+Cohesion: 0.22
+Nodes (11): 4. Aggiungi Prodotto — `app/(tabs)/add.tsx:22`, 8. Scanner — `app/scanner.tsx:1` + `scanner-action.tsx:6` + `BarcodeScanner.tsx:1`, 3 dicembre 2026, pomeriggio — Difetti urgenti, mappa 7 (`claude/admiring-murdock-622b10`, `8f13cc1`, `23a34e1`, `1671421`), launchCameraAsync(), launchImageLibraryAsync(), MediaTypeOptions, permissionGranted(), pickPhotos() (+3 more)
 
 ### Community 359 - "NFC: quando si ascolta"
 Cohesion: 0.33
 Nodes (5): Come si torna indietro, NFC: quando si ascolta, Note, Question, Risposta (utente)
 
 ### Community 360 - ".local"
-Cohesion: 0.13
-Nodes (16): 21 novembre 2026 — Allineamento locale, verifica RN e avvio web, Da confermare con l'utente (una domanda quando la fetta è la prossima), Decisions so far, Destination, Fette da eseguire, Mappa Wayfinder 2 — categorie, scaffali, NFC, foto nel CSV, login, Not yet specified, Notes (+8 more)
+Cohesion: 0.08
+Nodes (25): Area 16 - Accesso cloud e primo avvio, Che cosa fa, Che cosa manca, Codice e grafo, Decisioni prese, Difetti noti, Domande aperte per l'utente, Fatto e verificato (+17 more)
 
 ### Community 361 - "Mappa 6 — Rete del team, seconda parte: velocità, corsie, tutto automatico, schermata, carico"
 Cohesion: 0.25
@@ -1644,8 +1645,8 @@ Cohesion: 0.40
 Nodes (5): Che cosa c'è adesso, Da confermare con l'utente, Fette, IA sulle foto: compilazione dalla foto e ricerca per foto, Verifica
 
 ### Community 365 - "SyncroLogModule"
-Cohesion: 0.14
-Nodes (11): NativeModule, Promise, ReactApplicationContext, ReactContextBaseJavaModule, ReactPackage, ViewManager, SyncroLogModule, SyncroLogPackage (+3 more)
+Cohesion: 0.11
+Nodes (15): NativeModule, Promise, ReactApplicationContext, ReactContextBaseJavaModule, ReactPackage, ViewManager, SyncroLogModule, SyncroLogPackage (+7 more)
 
 ### Community 366 - "linking.ts"
 Cohesion: 0.28
@@ -1657,11 +1658,11 @@ Nodes (5): createDriveClient(), downloadImageFromDrive(), uploadImageToDrive(), 
 
 ### Community 368 - "Rete del team: resoconto (2 dicembre 2026)"
 Cohesion: 0.11
-Nodes (18): Aperto, Commit, Correzione, Grafici di «Rete del team»: registrano, ma non si vedevano, Internet senza risposta dopo l'aggiornamento: la causa, Le quattro segnalazioni, Misure prima e dopo, Non verificato (+10 more)
+Nodes (19): Aperto, Come funziona, in breve, Commit, Correzione, Grafici di «Rete del team»: registrano, ma non si vedevano, Internet senza risposta dopo l'aggiornamento: la causa, Le quattro segnalazioni, Misure prima e dopo (+11 more)
 
-### Community 371 - ".registerTagEvent"
-Cohesion: 0.06
-Nodes (33): Come si torna indietro, NFC: pause e ritardi, Proposta dell'orchestratore, Question, Ricerca N0 (ex 17r): zittire Android con l'app aperta, 0. In breve, 1.2 Tag sul telefono, app in primo piano, nessuna richiesta in corso, 1.3 Subito dopo una scrittura riuscita, con il tag ancora appoggiato (+25 more)
+### Community 371 - "2. Opzioni per zittire"
+Cohesion: 0.10
+Nodes (21): 0. In breve, 2.b Foreground dispatch con gestore vuoto, 2.c Niente, 2.d Fuori portata: spegnere la ricerca (Android 15+), 2.e Confronto, 2.f Differenze tra versioni di Android, 2.g La vecchia app Flutter: che cosa evitare, 2. Opzioni per zittire (+13 more)
 
 ### Community 372 - "Lavoro veloce: lettura in serie, annulla, modalità guanti, stampa Bluetooth"
 Cohesion: 0.50
@@ -1683,17 +1684,17 @@ Nodes (8): Che cosa c'è e che cosa si riusa (letto nel codice il 2/12), Decisio
 Cohesion: 0.33
 Nodes (5): Codice a barre, Come si torna indietro, Opzioni, Question, Risposta
 
-### Community 377 - ".name"
-Cohesion: 0.44
-Nodes (3): Activity, Bundle, ActivityLifecycleCallbacks
+### Community 377 - "mediaCompressor.ts"
+Cohesion: 0.23
+Nodes (11): ref_react_native_fs, react-native-image-crop-picker, CompressOptions, CompressorResult, compressToWebP(), getCompressor(), getFileSize(), isCompressorAvailable() (+3 more)
 
-### Community 378 - "6. Sotto-Impostazioni (10)"
-Cohesion: 0.18
-Nodes (11): 6.10 Builder Automazioni `app/settings/automation-builder.tsx:1`, 6.1 GS1 Config `app/settings/gs1-config.tsx:1`, 6.2 Hardware `app/settings/hardware.tsx:1`, 6.3 Cartelle `app/settings/folders.tsx:1`, 6.4 Campi `app/settings/fields.tsx:1`, 6.5 Layout Builder `app/settings/layout-builder.tsx:1`, 6.6 Cestino `app/settings/trash.tsx:1`, 6.7 Posizioni `app/settings/locations.tsx:1` (+3 more)
+### Community 378 - "Alert"
+Cohesion: 0.09
+Nodes (24): 🛠 Cosa Manca Ancora da Fare (I Prossimi Passi), 📂 Cosa è stato Fatto e Dove, 📅 Cronologia delle Attività Svolte, Cronologia e Stato della Migrazione: Syncro Flow (Expo → Flutter), 11. Interazioni trasversali (come ogni componente parla con gli altri), 1. Home — `app/(tabs)/index.tsx:16`, 2. Cronologia — `app/(tabs)/timeline.tsx:14`, 3. Automazioni Hub — `app/(tabs)/automations.tsx:45` (+16 more)
 
-### Community 379 - "sanitizeSettings"
-Cohesion: 0.25
-Nodes (5): clone(), defaultSettings(), resetBaseSound(), sanitizeSettings(), SoundSettings
+### Community 379 - "acc1-accesso.cjs"
+Cohesion: 0.17
+Nodes (5): eliminaDallaHome(), nota(), run(), ruolo(), { scenario }
 
 ### Community 380 - "SyncroLog.kt"
 Cohesion: 0.20
@@ -1719,33 +1720,33 @@ Nodes (5): Come si torna indietro, Opzioni, Question, Risposta, Sincronizzazione
 Cohesion: 0.20
 Nodes (10): devDependencies, @babel/core, eslint, eslint-config-expo, expo-doctor, react-dev-inspector, @react-native-community/cli, @react-native/metro-config (+2 more)
 
-### Community 387 - "Codici, QR, etichette e NFC: funzionano? interfacce semplici"
-Cohesion: 0.20
-Nodes (7): Codici, QR, etichette e NFC: funzionano? interfacce semplici, Come si torna indietro, Decisioni, Piano di verifica, Question, Richiesta dell'utente (23 novembre mattina), Stato verificato (sintesi; i dettagli e i passi sono nel resoconto)
+### Community 387 - "24 novembre 2026 — Terza mappa, ETI: etichette locali e finestra «Codice ed etichetta» (ticket 22 e 29, corsia C)"
+Cohesion: 0.15
+Nodes (21): 24 novembre 2026 — Terza mappa, ETI: etichette locali e finestra «Codice ed etichetta» (ticket 22 e 29, corsia C), Codici, QR, etichette e NFC: funzionano? interfacce semplici, Come si torna indietro, Decisioni, Fetta ETI — etichette e finestra «Codice ed etichetta» (dopo COD) — **fatta il 24 (corsia C)**, Fetta GS1 — Impostazioni «Codici ed etichette» (dopo ETI e la risposta sul GTIN), N1 e N2 (ticket 16-18, mappa 2) — aggiunte, Piano di implementazione (+13 more)
 
-### Community 388 - "1. Campi Personalizzati (Impostazioni › Campi Personalizzati)"
-Cohesion: 0.33
-Nodes (6): 1.1 Stato attuale, 1.2 Difetti (con passi), 1.3 Che cosa manca rispetto alle parole dell'utente, 1.4 Proposta (semplice), 1.5 Come si proverebbe, 1. Campi Personalizzati (Impostazioni › Campi Personalizzati)
+### Community 388 - "m04-movimenta.cjs"
+Cohesion: 0.26
+Nodes (10): again(), apri(), check(), label(), movimento(), positive(), replay(), same() (+2 more)
 
-### Community 389 - "ref_buffer"
-Cohesion: 0.33
-Nodes (6): ref_buffer, LightPayload, mockAutomation, mockProducts, normalize(), parse()
+### Community 389 - "bossShare.test.ts"
+Cohesion: 0.40
+Nodes (5): LightPayload, mockAutomation, mockProducts, normalize(), parse()
 
-### Community 390 - "core/client.ts"
-Cohesion: 0.28
-Nodes (5): ref_react_native_url_polyfill_auto, @supabase/supabase-js, getSharedSupabaseClient(), SupabaseManager, SupabaseConfig
+### Community 390 - "tutte.cjs"
+Cohesion: 0.21
+Nodes (10): confronta(), esitiDi(), fs, lancia(), leggiEsiti(), normalizza(), path, { spawn } (+2 more)
 
 ### Community 391 - "Session 3 — 12:23 Europe/Berlin: Grafici di «Rete del team» con le fasce"
 Cohesion: 0.33
 Nodes (6): Decisions Made, Notes Touched, Profile Updates, Session 3 — 12:23 Europe/Berlin: Grafici di «Rete del team» con le fasce, What Got Done, What's Still In Progress
 
 ### Community 392 - "Audit del tema (misurato il 22 novembre 2026)"
-Cohesion: 0.25
-Nodes (7): 11. Regole per i temi, Audit del tema (misurato il 22 novembre 2026), Colori scritti a mano, Come rifare i conteggi, Tipografia, forme, effetti, Token esistenti (`constants/theme.ts`), rgba()
+Cohesion: 0.29
+Nodes (6): Audit del tema (misurato il 22 novembre 2026), Colori scritti a mano, Come rifare i conteggi, Icone, Tipografia, forme, effetti, Token esistenti (`constants/theme.ts`)
 
-### Community 393 - "wifiInfo.ts"
-Cohesion: 0.38
-Nodes (4): ref_expo_modules_core, Native, num(), wifiLink()
+### Community 393 - "videoPicker.ts"
+Cohesion: 0.25
+Nodes (10): react-native-compressor, compress(), keep(), mb(), PickedVideo, pickVideo(), Say, sizeOf() (+2 more)
 
 ### Community 394 - "Session 7 — 19:19 Europe/Berlin: Syncro Flow: video più veloci su main"
 Cohesion: 0.33
@@ -1760,8 +1761,8 @@ Cohesion: 0.33
 Nodes (5): description, main, name, private, version
 
 ### Community 397 - "2. Import CSV dei prodotti"
-Cohesion: 0.33
-Nodes (6): 2.1 Stato attuale, 2.2 Difetti (con passi), 2.3 Che cosa manca, 2.5 Come si proverebbe, 2.6 Link delle immagini all'import (senza login e senza cloud), 2. Import CSV dei prodotti
+Cohesion: 0.40
+Nodes (5): 2.2 Difetti (con passi), 2.3 Che cosa manca, 2.5 Come si proverebbe, 2.6 Link delle immagini all'import (senza login e senza cloud), 2. Import CSV dei prodotti
 
 ### Community 398 - "Foto: formato WebP"
 Cohesion: 0.40
@@ -1771,9 +1772,9 @@ Nodes (4): Come si torna indietro, Da stabilire nella fetta I1, Foto: formato We
 Cohesion: 0.33
 Nodes (6): signOut(), 3. Che cosa spegne `LOGIN_ENABLED = false`, Che cosa salta di conseguenza, Che cosa succede riaccendendolo senza altre modifiche (**[D]** dal codice, non provato), Chi lo legge (**[V]**, tre file in tutto), Chiavi per spazio in AsyncStorage (**[V]**)
 
-### Community 400 - "1. Freccia Indietro schermata per schermata"
-Cohesion: 0.40
-Nodes (5): 1.1 Stato attuale: dove sta l'intestazione e quando mostra la freccia, 1.2 Tabella, 1.3 Difetti e passi per riprodurli, 1.4 Che cosa manca, 1. Freccia Indietro schermata per schermata
+### Community 400 - "Foto del prodotto: galleria da scorrere e foto che non si perdono"
+Cohesion: 0.20
+Nodes (10): Come si torna indietro, Decisioni (proposte dell'orchestratore, dal resoconto §4.4), Fetta FOTO — foto che restano (dopo GAL; prima di I1, I2 e di qualsiasi download dai link del CSV), Fetta GAL — galleria (dopo C2) — **fatta il 23/11**, Foto del prodotto: galleria da scorrere e foto che non si perdono, Piano di implementazione, Piano di verifica, Question (+2 more)
 
 ### Community 401 - "Tela per le proposte: nuova o la bozza esistente"
 Cohesion: 0.50
@@ -1791,51 +1792,83 @@ Nodes (6): Ancora da decidere, Commit, Cose trovate, Dispositivi della prova (te
 Cohesion: 0.33
 Nodes (5): Galleria sul Poco e pulsante dei permessi (richiesta dell'utente durante la prova), Punto 1: app nuova e app di prima nello stesso team, Punto 2: telefono con lo schermo spento, Punto 3: raffica in una scrittura sola, Settima prova (4/12 pomeriggio): versioni diverse nello stesso team, telefono a schermo spento (`claude/rete-versioni-schermo`, da `2dcd471`)
 
+### Community 408 - "stili-fette.cjs"
+Cohesion: 0.20
+Nodes (7): { scenario }, stile(), { chromium }, FETTE, path, PV_DATI, STILI
+
 ### Community 409 - "«Tipo di pelle» solo nei campi, freccia Indietro dopo un ricaricamento"
 Cohesion: 0.33
 Nodes (6): Come si torna indietro, Piano di verifica, Question, Richiesta e risposta dell'utente (23 novembre mattina), Stato verificato (23 mattina), «Tipo di pelle» solo nei campi, freccia Indietro dopo un ricaricamento
 
-### Community 413 - "Answer"
-Cohesion: 0.40
-Nodes (4): Answer, Effetti e caratteri realizzabili in React Native 0.81 (Android e web), Fonti, Regole per i prototipi
+### Community 410 - "reset-project.js"
+Cohesion: 0.20
+Nodes (8): ref_readline, exampleDirPath, fs, oldDirs, path, readline, rl, root
 
-### Community 414 - "Mappa Wayfinder — aggiornamento UI/UX di Syncro Flow (React Native)"
-Cohesion: 0.40
-Nodes (5): Destination, Mappa Wayfinder — aggiornamento UI/UX di Syncro Flow (React Native), Not yet specified, Notes, Out of scope
+### Community 411 - "profilePhoto.ts"
+Cohesion: 0.36
+Nodes (8): fits(), PhotoResult, pickProfilePhoto(), QUALITIES, SIDES, squareActions(), squareOnPhone(), squareOnWeb()
 
-### Community 417 - "NFC: cosa succede alla lettura"
-Cohesion: 0.50
-Nodes (3): NFC: cosa succede alla lettura, Proposta dell'orchestratore, Question
+### Community 412 - "«Accesso» e «Rete del negozio»: due funzioni separate, rifatte da zero"
+Cohesion: 0.25
+Nodes (8): «Accesso» e «Rete del negozio»: due funzioni separate, rifatte da zero, Allargamento del 24 novembre, secondo messaggio dell'utente, Che cosa ha trovato A0, Come si torna indietro, Decisioni proposte (da confermare: `a0/serve-dall-utente.md`, domande 1-4), Fette, Richiesta dell'utente (24 novembre), Verifica
+
+### Community 413 - "Automazioni — Engine Completo (per qualsiasi settore)"
+Cohesion: 0.29
+Nodes (6): 1. Modelli, 2. Store & Persistenza, 3. UI Entry, 5. QR Trigger, Automazioni — Engine Completo (per qualsiasi settore), Checklist parità automazioni
+
+### Community 414 - "Tasto Indietro in tutte le schermate, icone sparite"
+Cohesion: 0.29
+Nodes (7): Come si torna indietro, Decisioni (proposte dell'orchestratore), Piano di verifica, Question, Richiesta dell'utente (23 novembre mattina), Stato verificato (sintesi), Tasto Indietro in tutte le schermate, icone sparite
+
+### Community 415 - "driveApi.ts"
+Cohesion: 0.53
+Nodes (5): DriveFileInfo, driveRequest(), moveDriveFileToFolder(), uploadDriveFile(), uploadLocalUriToDrive()
+
+### Community 416 - "Report ed export"
+Cohesion: 0.33
+Nodes (5): Come si torna indietro, Opzioni, Question, Report ed export, Risposta
+
+### Community 417 - "Modelli di settore modificabili, creabili e pulsante «Modello» in Aggiungi"
+Cohesion: 0.40
+Nodes (5): Che cosa c'è adesso (MSET), Come si torna indietro, Modelli di settore modificabili, creabili e pulsante «Modello» in Aggiungi, Richiesta dell'utente, Verifica
 
 ### Community 418 - "ref_node_fs"
 Cohesion: 0.50
 Nodes (3): c, h, ref_node_fs
 
-### Community 419 - "Answer"
-Cohesion: 0.50
-Nodes (3): Answer, Famiglia di icone per sostituire quelle datate, Question
+### Community 419 - "schermate.cjs"
+Cohesion: 0.40
+Nodes (4): { chromium }, DIR, log(), path
 
-### Community 420 - "Prototipi dei 5 stili sulle schermate vere"
+### Community 421 - "Syncro Flow - Decisioni da rivedere"
 Cohesion: 0.50
-Nodes (3): Answer, Prototipi dei 5 stili sulle schermate vere, Question
+Nodes (4): Che cosa manca nel file delle decisioni, Le domande aperte per l'utente (36), Quante sono, per area, Syncro Flow - Decisioni da rivedere
 
 ### Community 422 - "Quali difetti correggere insieme allo stile"
 Cohesion: 0.50
 Nodes (3): Answer, Quali difetti correggere insieme allo stile, Question
 
+### Community 423 - "Campionario di prova: come appaiono oggi le schermate piene"
+Cohesion: 0.50
+Nodes (3): Answer, Campionario di prova: come appaiono oggi le schermate piene, Question
+
+### Community 424 - "La scheda PDF e l'etichetta seguono il nuovo stile?"
+Cohesion: 0.50
+Nodes (3): Answer, La scheda PDF e l'etichetta seguono il nuovo stile?, Question
+
 ## Knowledge Gaps
 - **2578 isolated node(s):** `$schema`, `plugin`, `type`, `command`, `enabled` (+2573 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3358 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **80 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **83 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Decisioni da rivedere` connect `Decisioni da rivedere` to `photoCloud.ts`, `Cosa fare adesso, in ordine`, `DetailScreen.tsx`, `nfcTag.ts`, `shelves.ts`, `contacts.ts`, `orderByLayout`, `metrics.ts`, `Area 06 - Import export e backup`, `useTheme`, `InventoryContext.tsx`, `Replica`, `backupService.ts`, `themes/index.ts`, `fullBackup.ts`, `FieldsScreen.tsx`, `FrameKick.kt`, `scanner.tsx`, `TravelScreen.tsx`, `countLeave`, `ChatContext.tsx`, `teamSync.ts`, `TeamLinkService.kt`, `ShelvesScreen.tsx`, `labelHtml.ts`, `Che cosa resta da fare — 3 dicembre 2026`, `map-4.md`, `useCustomFields`, `Dove siamo`, `main`, `MainActivity`, `photos.ts`, `PeerId`, `inventoryFilter.ts`, `furTypes.ts`, `sync/engine.ts`, `CategorySelect`, `csvImport.ts`, `6. Rapporto con il cloud`, `NetTraffic`, `collaudo.cjs`, `logEvent`, `index.js`, `SyncroLog`, `getLastBackup`, `HttpHealth.kt`, `codes.ts`, `ModuleTab.tsx`, `getStateFromPath`, `AddScreen.tsx`, `SpeedTestScreen.tsx`, `netBoard.ts`, `PeakChart.tsx`, `moved`, `.local`, `sfSocket.ts`, `db/index.ts`, `hub.ts`, `lanTransport.ts`, `fieldValues.ts`, `scenario`, `forms.test.ts`?**
-  _High betweenness centrality (0.193) - this node is a cross-community bridge._
-- **Why does `main()` connect `main` to `Decisioni da rivedere`, `Area 20 - Cruscotto e registro uso`, `feedback.ts`, `Richieste dell'utente del 1° dicembre 2026 (dopo Suoni e notifiche su main)`, `HeadChatActivity`, `Area 16 - Accesso cloud e primo avvio`, `Richieste dell'utente del 30 novembre 2026 (campi e Layout Builder, dopo la prova dell'APK 0eec5b1)`, `Area 18 - Notifiche suoni e permessi`, `metrics.ts`, `Syncro Flow - Panoramica.md`, `Area 06 - Import export e backup`, `profileRam.js`, `useTheme`, `Notte 22 → 23 novembre 2026: lavoro in autonomia su Syncro Flow`, `Area 10 - Arrivo merce e sistemazione`, `Mappa funzionale di Syncro Flow (React Native v1)`, `Le scelte, area per area`, `Mappa Wayfinder 4 — richieste dell'utente del 1° dicembre`, `Answer`, `Grafici della rete: la scelta dell'utente (5 dicembre 2026)`, `Area 27 - Prove collaudo e pulizia`, `Mappa Wayfinder 3 — richieste dell'utente del 23 novembre`, `soundService`, `Area 21 - Blocchi futuri`, `Che cosa resta da fare — 3 dicembre 2026`, `Area 05 - Foto`, `Dove siamo`, `Passaggio di consegne — aggiornamento UI/UX di Syncro Flow (React Native)`, `Area 01 - Campi e moduli`, `Syncro Flow - Panoramica`, `sync/engine.ts`, `CategorySelect`, `Area 26 - Interfaccia`, `Mappa 7 — difetti urgenti, import, backup e codici (3 dicembre 2026)`, `map-3.md`, `Lavori`, `index.js`, `SyncroLog`, `Area 07 - Automazioni`, `Area 08 - Ordini e documenti`, `Area 09 - Navigatore del magazzino`, `Area 11 - Chat`, `Mandato dell'utente per la notte del 23 novembre 2026 (dalle 4 circa)`, `Area 12 - Chiamate`, `Grafici di Syncro Flow: ricerca, piano per tutta l'app, ordine dei lavori (4/12/2026)`, `ModuleTab.tsx`, `Area 13 - Team operatori e profilo`, `Cronologia aggiornabile`, `Area 14 - Compiti`, `L0 — Login Google: perché è spento e che cosa serve per riaccenderlo`, `.local`, `Area 02 - Inventario e magazzino`, `Rete del team: resoconto (2 dicembre 2026)`, `lanTransport.ts`, `Syncro Flow (FurInventory Pro) — React Native v1`, `TeamLinkModule.kt`, `Area 19 - Clienti e vendita`, `Area 17 - Cronologia`, `Area 03 - Scaffali`?**
-  _High betweenness centrality (0.155) - this node is a cross-community bridge._
-- **Why does `react-native` connect `react` to `add.tsx`, `Cosa fare adesso, in ordine`, `feedback.ts`, `TrafficCards.tsx`, `DetailScreen.tsx`, `core/client.ts`, `shelves.ts`, `photoCloud.ts`, `wifiInfo.ts`, `nfcCore.ts`, `RootNavigator.tsx`, `package.json`, `SoundsScreen.tsx`, `shareProduct.web.ts`, `useTheme`, `backupService.ts`, `themes/index.ts`, `fileSystem.ts`, `FieldsScreen.tsx`, `storeNetwork.ts`, `installBgTimers.ts`, `auth/types.ts`, `scanner.tsx`, `TravelScreen.tsx`, `ProfileContext.tsx`, `meshSync.ts`, `supabase/service.ts`, `ChatContext.tsx`, `teamSync.ts`, `CustomField`, `ui/context.tsx`, `ShelvesScreen.tsx`, `SoundService.ts`, `useCustomFields`, `BackupScreen.tsx`, `photos.ts`, `syncEngine.test.ts`, `logEvent`, `index.js`, `auth/index.ts`, `getLastBackup`, `useThemeColor.ts`, `ModuleTab.tsx`, `AddScreen.tsx`, `PeakChart.tsx`, `netBoard.ts`, `SpeedTestScreen.tsx`, `permissions.ts`, `sfSocket.ts`, `meshServer.ts`, `App.tsx`?**
+- **Why does `Decisioni da rivedere` connect `Decisioni da rivedere` to `useFormModels.ts`, `react`, `Cosa fare adesso, in ordine`, `24 novembre 2026 — Terza mappa, ETI: etichette locali e finestra «Codice ed etichetta» (ticket 22 e 29, corsia C)`, `feedback.ts`, `useInventory`, `nfcTag.ts`, `shelves.ts`, `photoCloud.ts`, `videoPicker.ts`, `contacts.ts`, `metrics.ts`, `Area 06 - Import export e backup`, `chat/engine.ts`, `HydratedProductCard.tsx`, `Replica`, `backupService.ts`, `ThemeContext.tsx`, `fullBackup.ts`, `LayoutContext.tsx`, `FrameKick.kt`, `TravelScreen.tsx`, `countLeave`, `ProfileContext.tsx`, `chat/types.ts`, `teamSync.ts`, `TeamLinkService.kt`, `BarcodeScanner.tsx`, `labelHtml.ts`, `map-4.md`, `main`, `automationRun.ts`, `MainActivity`, `photos.ts`, `PeerId`, `sync/engine.ts`, `types/index.ts`, `SoundsScreen.tsx`, `6. Rapporto con il cloud`, `NetTraffic`, `ChatContext.tsx`, `collaudo.cjs`, `MainApplication.kt`, `logEvent`, `SyncroLog`, `index.js`, `codes.ts`, `ChoicePicker.tsx`, `AddScreen.tsx`, `SpeedTestScreen.tsx`, `netBoard.ts`, `imagePicker.ts`, `moved`, `.local`, `NativeSf`, `db/index.ts`, `hub.ts`, `chip`, `lanTransport.ts`, `Dove siamo`, `Alert`, `ProductFormSections.tsx`?**
+  _High betweenness centrality (0.199) - this node is a cross-community bridge._
+- **Why does `main()` connect `main` to `Decisioni da rivedere`, `Area 20 - Cruscotto e registro uso`, `Cosa fare adesso, in ordine`, `feedback.ts`, `Richieste dell'utente del 1° dicembre 2026 (dopo Suoni e notifiche su main)`, `HeadChatActivity`, `useTheme`, `Syncro Flow - Panoramica.md`, `metrics.ts`, `Richieste dell'utente del 30 novembre 2026 (campi e Layout Builder, dopo la prova dell'APK 0eec5b1)`, `Area 06 - Import export e backup`, `.playSuccess`, `profileRam.js`, `Notte 22 → 23 novembre 2026: lavoro in autonomia su Syncro Flow`, `Area 10 - Arrivo merce e sistemazione`, `Mappa funzionale di Syncro Flow (React Native v1)`, `Mappa Wayfinder 4 — richieste dell'utente del 1° dicembre`, `Syncro Flow - Decisioni da rivedere`, `Grafici della rete: la scelta dell'utente (5 dicembre 2026)`, `Area 27 - Prove collaudo e pulizia`, `soundService`, `Mappa Wayfinder 3 — richieste dell'utente del 23 novembre`, `Area 21 - Blocchi futuri`, `Che cosa resta da fare — 3 dicembre 2026`, `Area 05 - Foto`, `Passaggio di consegne — aggiornamento UI/UX di Syncro Flow (React Native)`, `Area 01 - Campi e moduli`, `Syncro Flow - Panoramica`, `sync/engine.ts`, `Area 26 - Interfaccia`, `Mappa 7 — difetti urgenti, import, backup e codici (3 dicembre 2026)`, `Lavori`, `SyncroLog`, `Area 07 - Automazioni`, `Area 08 - Ordini e documenti`, `Area 09 - Navigatore del magazzino`, `Area 11 - Chat`, `Mandato dell'utente per la notte del 23 novembre 2026 (dalle 4 circa)`, `Area 12 - Chiamate`, `Grafici di Syncro Flow: ricerca, piano per tutta l'app, ordine dei lavori (4/12/2026)`, `ChoicePicker.tsx`, `Area 13 - Team operatori e profilo`, `Cronologia aggiornabile`, `Area 14 - Compiti`, `L0 — Login Google: perché è spento e che cosa serve per riaccenderlo`, `.local`, `Area 02 - Inventario e magazzino`, `Rete del team: resoconto (2 dicembre 2026)`, `lanTransport.ts`, `Dove siamo`, `Syncro Flow (FurInventory Pro) — React Native v1`, `TeamLinkModule.kt`, `Area 19 - Clienti e vendita`, `Area 17 - Cronologia`, `Area 03 - Scaffali`?**
+  _High betweenness centrality (0.152) - this node is a cross-community bridge._
+- **Why does `react-native` connect `react` to `Decisioni da rivedere`, `theme.ts`, `photoCloud.ts`, `feedback.ts`, `useCustomFields`, `24 novembre 2026 — Terza mappa, ETI: etichette locali e finestra «Codice ed etichetta» (ticket 22 e 29, corsia C)`, `useInventory`, `shelves.ts`, `TrafficCards.tsx`, `videoPicker.ts`, `supabase/service.ts`, `useTheme`, `CustomFieldsContext.tsx`, `metrics.ts`, `package.json`, `configManager`, `shareProduct.web.ts`, `HydratedProductCard.tsx`, `withAlpha`, `backupService.ts`, `ThemeContext.tsx`, `profilePhoto.ts`, `fileSystem.ts`, `ModuleTab.tsx`, `storeNetwork.ts`, `ImportScreen.tsx`, `+not-found.tsx`, `installBgTimers.ts`, `auth/types.ts`, `scanner.tsx`, `TravelScreen.tsx`, `meshSync.ts`, `ui/context.tsx`, `teamSync.ts`, `BarcodeScanner.tsx`, `useTemplates.ts`, `BackupScreen.tsx`, `cardSurface`, `SoundsScreen.tsx`, `ChatContext.tsx`, `logEvent`, `index.js`, `supabase/context.tsx`, `useThemeColor.ts`, `ChoicePicker.tsx`, `AddScreen.tsx`, `SpeedTestScreen.tsx`, `netBoard.ts`, `PermissionsScreen.tsx`, `AuthContext.tsx`, `meshServer.ts`, `Dove siamo`, `mediaCompressor.ts`, `useAuth`, `ProductFormSections.tsx`?**
   _High betweenness centrality (0.098) - this node is a cross-community bridge._
 - **Are the 258 inferred relationships involving `Decisioni da rivedere` (e.g. with `FrameKick` and `.check()`) actually correct?**
   _`Decisioni da rivedere` has 258 INFERRED edges - model-reasoned connections that need verification._

@@ -4692,15 +4692,15 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796466398.0062194,
-    "seen": 1796490056.360545,
-    "ast_hash": "500b373735d8077e273a6ea634ff4a13",
+    "mtime": 1796494799.541128,
+    "seen": 1796495316.538865,
+    "ast_hash": "4a552ab8c5f2a0cc5cf7799a90c9066d",
     "semantic_hash": ""
   },
   "PROJECT.md": {
-    "mtime": 1796466397.97672,
-    "seen": 1796490056.360545,
-    "ast_hash": "df6b433c3025a7287a49caa714a48430",
+    "mtime": 1796494799.5399964,
+    "seen": 1796495316.538865,
+    "ast_hash": "158f0cc293f6e2708ad3f78bcc00d708",
     "semantic_hash": ""
   },
   "_memoria/00 - Inbox/00 - Inbox.md": {
@@ -4794,9 +4794,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/rete-resoconto.md": {
-    "mtime": 1796494651.0844717,
-    "seen": 1796494737.564398,
-    "ast_hash": "f1cb8fac66b3b68f358029ffa5796137",
+    "mtime": 1796495230.1282816,
+    "seen": 1796495316.6418972,
+    "ast_hash": "22e7439196851ffd8594620bbc421de1",
     "semantic_hash": ""
   },
   "_memoria/03 - Resources/Grafo del codice.md": {
@@ -4896,9 +4896,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 15 - Rete e telefoni.md": {
-    "mtime": 1796494651.0921025,
-    "seen": 1796494737.5062196,
-    "ast_hash": "888ea3847b50a4377aad62d2c5c4e94b",
+    "mtime": 1796495230.1379974,
+    "seen": 1796495316.5682917,
+    "ast_hash": "5a835380ff553348818bf2ac59198758",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 16 - Accesso cloud e primo avvio.md": {
@@ -5430,9 +5430,9 @@
     "semantic_hash": ""
   },
   "src/screens/team/SpeedTestScreen.tsx": {
-    "mtime": 1796493539.1248312,
-    "seen": 1796494737.4237258,
-    "ast_hash": "026582a46b5057cc6ef52144c3d05477",
+    "mtime": 1796495006.4585135,
+    "seen": 1796495316.4567535,
+    "ast_hash": "ab8add923be8854322c7ac1879ca1876",
     "semantic_hash": ""
   },
   "src/screens/team/SpeedTestScreenHost.tsx": {
@@ -5496,9 +5496,9 @@
     "semantic_hash": ""
   },
   "utils/sync/speedReport.ts": {
-    "mtime": 1796462644.2293713,
-    "seen": 1796462731.223088,
-    "ast_hash": "9fc36f0c9599d4a502841c3f5c76c5d6",
+    "mtime": 1796495023.8178167,
+    "seen": 1796495316.5303924,
+    "ast_hash": "a6b82c0c653faee90c525f3961ae3800",
     "semantic_hash": ""
   },
   "utils/sync/speedRun.ts": {
