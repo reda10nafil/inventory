@@ -4,6 +4,13 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-05 — Rete del team: computer senza i 12 s, luce di «Tu», permessi solo al primo avvio (unito su `main`)
+
+- Quattro segnalazioni dell'utente. Computer a 12.000 ms con la scheda nascosta: la coda del cloud non usa più il timer
+  rallentato dal browser (provato 7 minuti: 175-191 ms). Luce di «Tu» ferma sull'S25 (animazioni spente): ora lampeggia
+  più lenta e tenue. Permessi a ogni aggiornamento: ora solo alla prima apertura (S25 su Home). Mario giallo 126-265 ms:
+  non riprodotto (65-87 ms), il registro ora scrive il motivo. jest verdi; APK `62032a1` su quattro dispositivi.
+
 ## 2026-12-05 — Rete del team: ping uguale per la coppia, «fermo» dal team, prova di velocità sfoltita (ramo `claude/rete-dati-reali-e4e7c9`, non su `main`)
 
 - Quattro segnalazioni dell'utente: ping diversi tra i telefoni, 5,1 ms sotto «Tu», «fermo» che va e viene, schede

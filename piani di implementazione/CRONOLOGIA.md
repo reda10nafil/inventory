@@ -3,6 +3,18 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 5 dicembre 2026, notte — Rete del team: computer a 12 s, luce ferma, Mario giallo, permessi a ogni aggiornamento (`claude/rete-dati-reali-e4e7c9`)
+
+- **Fatto**: `f072053` (permessi solo alla prima apertura dopo l'installazione), `fc8c6d4` (sul web la coda del cloud
+  parte con `MessageChannel`, non col timer che la scheda nascosta rallenta), `28fc15f` (luci e corsie anche con le
+  animazioni del telefono spente, più lente e tenui), `62032a1` (motivo del «lento» nella riga del registro).
+- **Verifiche**: jest 86 file verdi (1183 prove), `tsc` pulito. APK `D:/tmp/SyncroFlow-5dic-prova3.apk` (`62032a1`) su
+  S25, Poco e due emulatori. S25: si apre su Home dopo `install -r` e dopo `force-stop`; luce di «Tu» che cambia
+  intensità (animazioni spente sull'S25). Computer con la scheda nascosta 20:13-20:20: 175-191 ms coppia, verde.
+  Poco in secondo piano e schermo spento 4,5 minuti: Mario verde, 65-87 ms coppia.
+- **Aperto**: il giallo di Mario delle 19:44-19:47 (126-265 ms «qui», regola della coda) non si è ripetuto; il registro
+  ora dice il motivo. Dettaglio in `funzionalita/rete-resoconto.md`.
+
 ## 5 dicembre 2026, sera tardi — Rete del team: ping uguale per la coppia, «fermo» dal team, prova di velocità sfoltita (`claude/rete-dati-reali-e4e7c9`)
 
 - **Fatto**: `6c56827`, `ab9fca2`, `e0fda87`. Ping della coppia (il più basso delle due misure dette nei conti), niente

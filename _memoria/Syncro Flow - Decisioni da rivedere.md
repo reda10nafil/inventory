@@ -81,6 +81,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **452** | |
 | Aggiunte il 5/12 sera (ping della coppia, niente numero sotto «Tu», «fermo» deciso dal team, schede della prova di velocità, `claude/rete-dati-reali-e4e7c9`): rete e telefoni 6 | 6 | 5/12 |
 | **Totale con questo branch** | **458** | |
+| Aggiunte il 5/12 notte (luci e corsie anche con le animazioni spente, `claude/rete-dati-reali-e4e7c9`): rete e telefoni 1 | 1 | 5/12 |
+| **Totale con questo branch** | **459** | |
 
 ## Le domande aperte per l'utente (36)
 

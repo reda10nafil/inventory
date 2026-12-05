@@ -288,3 +288,16 @@ mappa (`070a3eb`). Carico della rete come la variante 18 «linea e soglia» (`52
 - **Non verificato**: computer (scheda web in secondo piano: timer una volta al minuto, coda dei ping che cresce); un
   collega tenuto «collegato» solo dai conti degli altri oltre i 15 s (solo jest). APK finale `9e9927f`.
 - Dettaglio: `piani di implementazione/funzionalita/rete-resoconto.md`, «Quattro segnalazioni sulla tavola 20».
+
+## Computer, luce, Mario e permessi (5/12 notte, `f072053`, `fc8c6d4`, `28fc15f`, `62032a1`)
+
+- **Computer a 12 s**: la coda del cloud sul web partiva con `setTimeout(0)`, rallentato nelle schede nascoste; ora
+  `MessageChannel` (`utils/sync/netQueue.ts`). Provato: scheda nascosta 7 minuti, sull'S25 il computer resta 175-191 ms.
+  Il confronto con la scheda in vista coincideva già con i telefoni.
+- **Luce di «Tu» ferma sull'S25**: il telefono ha le animazioni spente; luci e corsie ora si muovono comunque, più
+  lente e tenui (`ReduceMotion.Never` in `BoardCards.tsx`). Provato sull'S25.
+- **Mario giallo 126-265 ms** (19:44-19:47, «qui», regola della coda): non riprodotto (Poco in secondo piano e schermo
+  spento 4,5 minuti: 65-87 ms coppia, verde). Il registro ora scrive il motivo del «lento».
+- **Permessi a ogni aggiornamento**: ora solo alla prima apertura dopo l'installazione. Provato sull'S25: Home dopo
+  l'aggiornamento e dopo l'avvio a freddo.
+- APK `D:/tmp/SyncroFlow-5dic-prova3.apk` su S25, Poco e due emulatori.

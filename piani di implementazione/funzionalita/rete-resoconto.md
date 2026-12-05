@@ -1102,3 +1102,30 @@ colleghi non lo nominano più: vale l'ultimo conto di ognuno.
   con la scheda in vista.
 - **Aperto (da seguire)**: con la scheda in secondo piano la coda dei ping verso il cloud cresce senza limite (56
   buste nella corsia di controllo). Non corretto qui.
+
+## Quattro segnalazioni dopo la prova (5 dicembre 2026, notte, `claude/rete-dati-reali-e4e7c9`)
+
+Commit: `f072053` permessi, `fc8c6d4` coda del cloud sul computer, `28fc15f` luci con le animazioni spente, `62032a1`
+motivo del «lento» nel registro. APK `D:/tmp/SyncroFlow-5dic-prova3.apk` (`62032a1`) su S25, Poco, emulator-5554 ed
+emulator-5556. jest 86 file verdi (1183 prove).
+
+- **Computer a 12.000 ms sul Samsung**: nei registri dell'S25 (19:45-19:47) il computer era «net slow 12.654 / 19.225 /
+  30.705 ms coppia» con la scheda web nascosta. Causa: la coda verso il cloud (`utils/sync/netQueue.ts`) partiva con
+  `setTimeout(…, 0)`, che in una scheda nascosta il browser fa scattare una volta al secondo e poi una al minuto; le
+  risposte ai ping aspettavano lì. Ora sul web, quando non c'è attesa, la coda parte con un `MessageChannel`, che il
+  browser non rallenta. Provato: scheda web nascosta (riquadro del browser chiuso) dalle 20:13 alle 20:20, sull'S25 il
+  computer è rimasto «net ok 175-191 ms coppia» in ogni riga. Con la scheda in vista (prova delle 19:5x) i numeri
+  coincidevano già con quelli dei telefoni (Sara 228 e Mario 216 ms da tutte e due le parti).
+- **Luce di «Tu» ferma sul Samsung**: l'S25 ha le animazioni spente (`animator_duration_scale` 0,0; sul Poco 1,0) e la
+  luce, rispettando «meno movimento», restava accesa a metà. Ora lampeggia sempre, più lenta e più tenue se il sistema
+  chiede meno movimento; lo stesso per le luci di rete locale e cloud e le palline delle corsie. Provato sull'S25:
+  quattro fotogrammi a 0,4 s l'uno dall'altro, l'anello cambia intensità.
+- **Mario 130-200 ms in giallo sul Samsung**: nei registri delle 19:44-19:47 Mario era «lan slow 126-265 ms qui», cioè
+  senza il ping della coppia (il Poco non aveva mandato un conto fresco) e «lento» anche sotto i 150 ms, quindi per la
+  regola della coda («il suo dispositivo ha la coda lunga»: attesa oltre 1 s o più di 200 buste urgenti). Il Poco in
+  quei minuti non aveva la Rete del team aperta. Non riprodotto: con il Poco in secondo piano e lo schermo spento per
+  4,5 minuti (20:05-20:10) Mario è rimasto verde, 65-87 ms coppia. Nessuna soglia cambiata; la riga del registro ora
+  scrive il motivo del «lento», così la prossima volta si vede quale regola scatta.
+- **Si apriva su «Permessi e autorizzazioni» a ogni aggiornamento**: la pagina tornava ogni volta che mancava un
+  permesso non ancora chiesto. Ora compare solo alla prima apertura dopo l'installazione; i permessi restano nelle
+  Impostazioni. Provato sull'S25: dopo `install -r` e dopo un avvio a freddo (`force-stop`) si apre su Home.
