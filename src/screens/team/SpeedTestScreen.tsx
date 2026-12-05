@@ -7,6 +7,10 @@
 // - 5/12: è l'unica prova di velocità (la «prova tecnica» di prima, `SpeedTestCard`, è entrata qui): giro di tutti i
 //   colleghi su tutte e due le strade, costo di una busta, le due strade a confronto, e per ogni numero che manca il
 //   motivo scritto (`run.why`). Chi non risponde a 3 pacchetti si lascia: non conta come «100 % persi».
+// - 5/12 sera (tavola 20, l'utente ha lasciato la scelta a me e al consigliere): restano tachimetro con riquadri e
+//   pulsante, velocità secondo per secondo, «Dove passa la prova», ping pacchetto per pacchetto, prove di prima,
+//   consigli. Tolte perché ripetevano i riquadri o la mappa: le due strade a confronto, la potenza del modem, i
+//   dispositivi sulla rete locale, i colleghi (i loro numeri sono nel riquadro di ogni punto della mappa).
 // Logica pura in `utils/sync/speedRun.ts` (la prova) e `utils/sync/speedReport.ts` (soglie, potenza del modem,
 // consigli). Grafici: Skia (tachimetro, barre), la mappa del team di `BoardCards.tsx` (5/12, la stessa di «Chi è collegato») e Victory Native XL (velocità nel tempo); sul web la schermata
 // intera si apre dopo Skia (`SpeedTestScreenHost.web.tsx`). Dove non c'è misura si scrive «—», mai numeri inventati;
@@ -15,7 +19,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Canvas, Circle, DashPathEffect, Group, Line as SkLine, Path, RoundedRect, Skia, rect, vec } from '@shopify/react-native-skia';
+import { Canvas, Circle, Group, Line as SkLine, Path, RoundedRect, Skia, rect, vec } from '@shopify/react-native-skia';
 import { Easing, runOnJS, useAnimatedReaction, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { CartesianChart, Line, useChartPressState, type ChartBounds } from 'victory-native';
 import { useLocalSearchParams, useRouter } from '../../navigation/compat';
@@ -201,10 +205,7 @@ export default function SpeedTestScreen() {
   const [testing, setTesting] = useState<string | null>(null);
   const [pk, setPk] = useState<number | null>(null);
   const [sp, setSp] = useState<number | null>(null);
-  const [pw, setPw] = useState<string>('max');
   const [wi, setWi] = useState(false);
-  const [devOpen, setDevOpen] = useState<string | null>(null);
-  const [mate, setMate] = useState<string | null>(null);
   const [histSel, setHistSel] = useState<number | null>(null);
   const [adv, setAdv] = useState<string | null>(null);
   const [peers, setPeers] = useState<NetPeerView[]>([]);
@@ -424,6 +425,8 @@ export default function SpeedTestScreen() {
   const hubs = { modem: { on: alive('lan'), band: 'light' as const }, cloud: { on: alive('net'), band: 'light' as const } };
   const active = isLive ? ['tu', live!.view === 'shop' ? 'modem' : 'cloud', ...(testing ? [testing] : [])] : [];
   const lanDev = (id: string) => devices.find((d) => d.id === id);
+  // lo stesso ping della Rete del team: quello della coppia, uguale sui due dispositivi (5/12 sera)
+  const pingNow = (id: string): number | null => boardDevs.find((d) => d.id === id)?.rtt ?? null;
   const ndRows = (): { title: string; sub: string; rows: [string, string][] } => {
     const meDev = devices.find((d) => d.me);
     if (node === 'tu') return { title: 'Il tuo dispositivo', sub: meDev ? `Collegato al modem sui ${bandOfFreq(meDev.link.freq) ?? '—'}.` : 'Il collegamento Wi-Fi non si legge su questo dispositivo.', rows: meDev ? [['Collegato a', `${linkNow(meDev.link) != null ? mbText(linkNow(meDev.link)!) : '—'} Mbit/s`], ['Standard', `${stdName(meDev.link.std) ?? '—'}${bandOfFreq(meDev.link.freq) ? `, ${bandOfFreq(meDev.link.freq)}` : ''}`], ['Segnale', meDev.link.signal != null ? `${meDev.link.signal} %` : '—'], ['Ping al modem', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—']] : [] };
@@ -438,20 +441,23 @@ export default function SpeedTestScreen() {
       const link = d ? linkShown(d) : null;
       if (p.route === 'lan') return {
         title: name, sub: d ? `Sulla rete locale, sui ${bandOfFreq(d.link.freq) ?? '—'}${bandOfFreq(d.link.freq) === '2,4 GHz' ? ': la banda più lenta, per questo i file con lui vanno più piano.' : '.'}` : 'Sulla rete locale. Il suo Wi-Fi non è arrivato (app di prima, o conto più vecchio di un minuto).',
-        rows: [['Ping adesso', p.rttLan != null ? `${msText(p.rttLan)} ms` : '—'], ['Ping nella prova', lap?.rtt != null ? `${msText(lap.rtt)} ms (peggiore ${lap.worst != null ? msText(lap.worst) : '—'} ms)` : lap ? `— ${lap.why ?? 'non ha risposto'}` : '— fai la prova della rete locale'],
+        rows: [['Ping adesso', pingNow(p.id) != null ? `${msText(pingNow(p.id)!)} ms` : '—'], ['Ping nella prova', lap?.rtt != null ? `${msText(lap.rtt)} ms (peggiore ${lap.worst != null ? msText(lap.worst) : '—'} ms)` : lap ? `— ${lap.why ?? 'non ha risposto'}` : '— fai la prova della rete locale'],
           ['Download / upload', lap && (lap.down != null || lap.up != null) ? `${lap.down != null ? mbText(lap.down) : '—'} / ${lap.up != null ? mbText(lap.up) : '—'} Mbit/s` : '—'],
           ['Collegato a', link != null ? `${mbText(link)} Mbit/s` : '—'], ['Standard', d ? `${stdName(d.link.std) ?? '—'}${bandOfFreq(d.link.freq) ? `, ${bandOfFreq(d.link.freq)}` : ''}` : '—'], ['Segnale', d?.link.signal != null ? `${d.link.signal} %` : '—']],
       };
       if (p.route === 'net') return {
         title: name, sub: 'Raggiunto da internet, attraverso il cloud.',
-        rows: [['Ping adesso', p.rttNet != null ? `${msText(p.rttNet)} ms` : '—'], ['Ping nella prova', lapA?.rtt != null ? `${msText(lapA.rtt)} ms (normale sotto 600 ms)` : lapA ? `— ${lapA.why ?? 'non ha risposto'}` : '— fai la prova dal cloud'],
+        rows: [['Ping adesso', pingNow(p.id) != null ? `${msText(pingNow(p.id)!)} ms` : '—'], ['Ping nella prova', lapA?.rtt != null ? `${msText(lapA.rtt)} ms (normale sotto 600 ms)` : lapA ? `— ${lapA.why ?? 'non ha risposto'}` : '— fai la prova dal cloud'],
           ['Download / upload', awayRun?.peer === node ? `${awayRun.m.down != null ? mbText(awayRun.m.down) : '—'} / ${awayRun.m.up != null ? mbText(awayRun.m.up) : '—'} Mbit/s` : '— solo col collega della prova grande'], ['Foto e video', 'solo sulla rete locale del negozio']],
       };
       return { title: name, sub: p.bridge ? `Raggiunto attraverso ${nameOf(p.bridge)} (ponte): la prova non passa da lì.` : 'Non collegato adesso: app chiusa o fuori rete.', rows: [] };
     }
     return { title: 'Nessuno qui', sub: '', rows: [] };
   };
-  const nd = ndRows();
+  // il costo di una busta (fase 4 della prova) stava nella scheda «I colleghi», tolta il 5/12 sera: ora nel riquadro
+  const nd0 = ndRows();
+  const benchKey = node === 'tu' ? 'me' : node;
+  const nd = bench[benchKey] != null ? { ...nd0, rows: [...nd0.rows, ['Busta da 45 KB', `${msText(bench[benchKey]!)} ms per chiuderla e aprirla`] as [string, string]] } : nd0;
 
   // pacchetti
   const pkTop = shop ? 300 : 1000;
@@ -462,41 +468,6 @@ export default function SpeedTestScreen() {
   const pkTxt = pkSel && R ? `Pacchetto ${pk! + 1} di ${R.packets.length} · ${pkSel.phase === 0 ? 'a rete ferma' : pkSel.phase === 1 ? 'durante il download' : 'durante l’upload'} · partito a ${secText(pkSel.at)}. ${pkSel.rtt === null ? 'Perso: non è tornato in tempo.' : `Tornato dopo ${msText(pkSel.rtt)} ms${pkSel.rtt > thr[0] ? ', più lento: in quel momento la rete era piena.' : '.'}`}`
     : has ? `Tocca una barra per leggere il suo pacchetto.${R.m.rtt != null ? ` A rete ferma il ping è ${msText(R.m.rtt)} ms` : ''}${R.m.load != null ? `; durante download e upload ${R.m.load > (R.m.rtt ?? 0) ? 'sale a' : 'resta'} ${msText(R.m.load)} ms.` : '.'}` : 'Le barre compaiono durante la prova.';
 
-  // potenza del modem
-  const PWP = (v: number) => Math.max(2, Math.min(100, (Math.log10(Math.max(10, v) / 10) / 3) * 100));
-  const pwRows = [
-    ...Object.entries(modem.byBand).map(([b, v]) => ({ k: `m-${b}`, t: `Modem, ${b}`, v: v as number, c: b === modem.band ? gold : t.colors.textMuted, ghost: null as number | null })),
-    ...devices.map((d) => ({ k: d.id, t: d.me ? 'Il tuo dispositivo' : cap(d.name), v: linkShown(d) ?? 0, c: (linkShown(d) ?? 0) > 400 ? tone.good : tone.mid, ghost: cand && d.id === cand.id && !wi ? candGuess : null })),
-  ];
-  const pwDetail = (): { title: string; what: string; rows: [string, string][] } => {
-    if (pw === 'std') return { title: modem.std ? stdName(modem.std)! : 'Standard non letto', what: modem.std ? `Lo standard migliore visto con questo modem. ${modem.std >= 6 ? 'Wi-Fi 6 e 7 reggono molti dispositivi insieme senza rallentare.' : 'Uno standard più nuovo reggerebbe più dispositivi insieme.'}` : 'Nessun dispositivo del team ha detto il suo collegamento Wi-Fi.', rows: [['Più vecchi', 'Wi-Fi 4 (2009), Wi-Fi 5 (2014)'], ['Più nuovo', 'Wi-Fi 7: serve solo se tutti i dispositivi lo hanno']] };
-    if (pw === 'band') return { title: modem.band ?? 'Banda non letta', what: 'I 5 GHz sono veloci ma arrivano meno lontano dei 2,4 GHz, che passano i muri ma hanno più disturbi.', rows: Object.entries(modem.byBand).map(([b, v]) => [b, `fino a ${mbText(v as number)} Mbit/s visti`] as [string, string]) };
-    if (pw === 'max' || pw.startsWith('m-')) return { title: modem.max ? `${mbText(modem.max)} Mbit/s al massimo` : 'Massimo non letto', what: 'Il collegamento più veloce che un dispositivo del team ha visto con questo modem. Senza il permesso della posizione non si legge il massimo dichiarato dal modem: è il migliore visto.', rows: [['Chi lo raggiunge', modem.maxBy === 'me' ? 'il tuo dispositivo' : modem.maxBy ? nameOf(modem.maxBy) : '—'], ...Object.entries(modem.byBand).map(([b, v]) => [`Sui ${b}`, `${mbText(v as number)} Mbit/s`] as [string, string])] };
-    const d = devices.find((x) => x.id === pw);
-    if (d) { const v = linkShown(d) ?? 0; return { title: d.me ? 'Il tuo dispositivo' : cap(d.name), what: wi && cand?.id === d.id ? `Stima: sui 5 GHz arriverebbe a ${mbText(candGuess ?? 0)} Mbit/s.` : `Oggi è a ${mbText(v)} Mbit/s sui ${bandOfFreq(d.link.freq) ?? '—'}${modem.max ? `: il ${Math.round((v / modem.max) * 100)} % del modem` : ''}.${cand?.id === d.id && candGuess ? ' Il tratteggio è quello che saprebbe fare sui 5 GHz.' : ''}`, rows: [['Collegato a', `${mbText(v)} Mbit/s`], ...(modem.max ? [['Parte del modem', `${Math.round((v / modem.max) * 100)} %`] as [string, string]] : []), ['Sa fare', stdName(Math.max(0, ...d.link.can)) ?? '—']] }; }
-    return { title: '', what: '', rows: [] };
-  };
-  const pd = pwDetail();
-  const vidSecs = (mbit: number) => 56 / Math.min(mbit * 0.2, 60);
-
-  // colleghi
-  // le righe del giro: ping di mezzo e peggiore di questa prova, download e upload, costo di una busta, e il motivo se manca
-  const lapRows = (l: PeerLap | undefined, id: string): [string, string][] => [
-    ['Ping in questa prova', !l ? 'non ancora provato' : l.rtt === null ? 'non ha risposto' : `${msText(l.rtt)} ms, il peggiore ${msText(l.worst ?? l.rtt)} ms${l.lost ? ` · ${l.lost} persi su ${l.sent}` : ''}`],
-    ['Download / upload', l && (l.down !== null || l.up !== null) ? `${l.down !== null ? mbText(l.down) : '—'} / ${l.up !== null ? mbText(l.up) : '—'} Mbit/s` : '—'],
-    ['Busta da 45 KB', bench[id] != null ? `${msText(bench[id]!)} ms per chiuderla e aprirla` : '—'],
-  ];
-  const mateOf = (p: { id: string; rtt: number | null }, v: SpeedView) => {
-    const l = laps[`${v}:${p.id}`];
-    const rtt = l ? l.rtt : p.rtt;
-    const fast = v === 'shop' ? 20 : 600;
-    return { l, v: rtt != null ? `${msText(rtt)} ms` : '—', ok: rtt != null && rtt <= fast, mute: !!l && l.rtt === null };
-  };
-  const mates = [
-    { k: 'me', name: 'Tu', sub: 'rete locale', v: shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms` : '—', w: 'dal modem', c: tone.good, why: null as string | null, rows: [['Strada', 'rete locale del negozio'], ['Ping al modem', shopRun?.m.rtt != null ? `${msText(shopRun.m.rtt)} ms (normale sotto 20 ms)` : '—'], ['Ping al cloud', awayRun?.cloud && awayRun.m.rtt != null ? `${msText(awayRun.m.rtt)} ms (normale sotto 300 ms)` : '—'], ['Collegamento col modem', meRx || meTx ? `${meRx ? mbText(meRx) : '—'} / ${meTx ? mbText(meTx) : '—'} Mbit/s` : '—'], ['Busta da 45 KB', bench.me != null ? `${msText(bench.me)} ms per chiuderla e aprirla` : '—']] as [string, string][], pass: [1, 1, 1, 1], via: null as SpeedView | null },
-    ...lanPeers.map((p) => { const m = mateOf(p, 'shop'); const band = bandOfFreq(devices.find((d) => d.id === p.id)?.link.freq); return { k: p.id, name: cap(nameOf(p.id)), sub: 'rete locale', v: m.v, w: m.mute ? 'non risponde' : m.ok ? 'veloce' : 'lento', c: m.mute ? tone.bad : m.ok ? tone.good : tone.mid, why: m.l?.why ?? null, rows: [['Strada', `rete locale${band ? `, ${band}` : ''}`], ...lapRows(m.l, p.id), ['Video da 7 MB', m.l?.down ? `circa ${nf(transferSecs(VIDEO, m.l.down) ?? 0, 0)} s` : '—']] as [string, string][], pass: [1, 1, 1, 1], via: 'shop' as SpeedView }; }),
-    ...netPeers.map((p) => { const m = mateOf(p, 'away'); return { k: p.id, name: cap(nameOf(p.id)), sub: p.live ? 'dal cloud' : 'dal cloud · adesso non si sente', v: m.v, w: m.mute ? 'non risponde' : m.ok ? 'veloce per modifiche e chat' : m.v === '—' ? 'non misurato' : 'lento', c: m.mute ? tone.bad : BLUE, why: m.l?.why ?? null, rows: [['Strada', 'internet, attraverso il cloud'], ...lapRows(m.l, p.id), ['Ultima prova', awayRun?.peer === p.id ? whenText(awayRun.when) : hist.away.length ? whenText(hist.away[hist.away.length - 1].when) : 'mai']] as [string, string][], pass: [1, 1, 0, 0], via: 'away' as SpeedView }; }),
-  ];
 
   // storico (in arrivo, delle ultime prove su questa strada)
   const H = hist[view];
@@ -512,7 +483,8 @@ export default function SpeedTestScreen() {
   // consigli
   const advs = advice({ shop: runs.shop, away: runs.away, devices: devs });
   const goAdvice = (a: (typeof advs)[number]) => {
-    if (a.go.kind === 'guess') { setWi(true); setPw(a.go.id); return; }
+    // la stima sui 5 GHz si legge nel riquadro del dispositivo sulla mappa (5/12 sera: tolta la scheda del modem)
+    if (a.go.kind === 'guess') setWi(true);
     const id = a.go.id;
     setNode(id === 'me' ? 'tu' : id);
   };
@@ -609,30 +581,6 @@ export default function SpeedTestScreen() {
           <Text style={[styles.small, { textAlign: 'center' }]}>{shop ? (lanPeers.length ? 'La prova resta sulla rete locale: non usa internet.' : 'Nessun collega sulla rete locale adesso: si misurano il modem e il collegamento di questo dispositivo.') : `Circa ${Math.round((awayPeer ? AWAY_BYTES + AWAY_ECHO_BYTES : AWAY_ALONE_BYTES) / 1000)} KB di internet, solo dopo la tua conferma.`}</Text>
         </View>
 
-        <View style={styles.card} testID="velocita-strade">
-          <View style={styles.kv}><Text style={styles.cardTitle}>Le due strade a confronto</Text><Text style={styles.small}>tocca una riga</Text></View>
-          <View style={styles.kv}>
-            <Text style={[styles.small, { flex: 1.5 }]}> </Text>
-            <Text style={[styles.small, { flex: 1, textAlign: 'right', color: gold }]}>Rete locale</Text>
-            <Text style={[styles.small, { flex: 1, textAlign: 'right', color: BLUE }]}>Cloud</Text>
-          </View>
-          {METRIC_KEYS.map((k) => {
-            const cell = (v: SpeedView) => {
-              const m = runs[v] ? runs[v]!.m[k] : hist[v][hist[v].length - 1]?.m[k] ?? null;
-              return { text: m === null ? '—' : `${metricText(k, m)} ${METRICS[k].unit}`, c: m === null ? t.colors.textMuted : tone[judge(k, v, m)] };
-            };
-            const a = cell('shop'); const b = cell('away');
-            return (
-              <Pressable key={k} onPress={() => setTile(k)} style={styles.kv} accessibilityRole="button" accessibilityLabel={`${METRICS[k].name}: rete locale ${a.text}, cloud ${b.text}`}>
-                <Text style={[styles.k, { flex: 1.5 }]}>{METRICS[k].name}</Text>
-                <Text style={[styles.v, { flex: 1, textAlign: 'right', color: a.c }]}>{a.text}</Text>
-                <Text style={[styles.v, { flex: 1, textAlign: 'right', color: b.c }]}>{b.text}</Text>
-              </Pressable>
-            );
-          })}
-          <Text style={styles.hint}>{`${runs.shop || hist.shop.length ? '' : 'Rete locale: prova non ancora fatta. '}${runs.away || hist.away.length ? '' : 'Cloud: prova non ancora fatta. '}La rete locale resta nel negozio e non usa internet; il cloud è la strada di riserva, da remoto.`}</Text>
-        </View>
-
         <View style={styles.card} testID="velocita-tempo">
           <View style={styles.kv}><Text style={styles.cardTitle}>Download e upload, secondo per secondo</Text><Text style={styles.small}>trascina il dito</Text></View>
           <SpeedChart pts={spPts} end={spEnd} top={spTop} colors={{ down: gold, up: BLUE, grid: t.colors.borderLight, text: t.colors.textMuted }} onPick={setSp} />
@@ -670,120 +618,6 @@ export default function SpeedTestScreen() {
             <Text style={styles.small}><Text style={{ color: tone.bad }}>● </Text>lento o perso</Text>
             <Text style={styles.small}>scala a salti di 10</Text>
           </View>
-        </View>
-
-        <View style={styles.card} testID="velocita-modem">
-          <Text style={styles.cardTitle}>La potenza del modem</Text>
-          <View style={styles.tiles}>
-            {[{ k: 'std', t: 'Standard', v: stdName(modem.std) ?? '—', s: stdCode(modem.std) ?? 'non letto' }, { k: 'band', t: 'Banda', v: modem.band ?? '—', s: modem.band ? 'la più veloce vista' : 'non letta' }, { k: 'max', t: 'Massimo', v: modem.max ? mbText(modem.max) : '—', s: 'Mbit/s visti' }].map((m) => (
-              <Pressable key={m.k} onPress={() => setPw(m.k)} style={[styles.tile, { alignItems: 'flex-start', borderColor: pw === m.k ? gold : 'transparent' }]} accessibilityRole="button">
-                <Text style={styles.tileK}>{m.t}</Text><Text style={styles.tileV2}>{m.v}</Text><Text style={styles.tileD}>{m.s}</Text>
-              </Pressable>
-            ))}
-          </View>
-          {pwRows.length > 0 && (
-            <>
-              <View style={[styles.kv, { paddingLeft: 112, paddingRight: 54 }]}>{['10', '100', '1.000', '10.000'].map((x) => <Text key={x} style={styles.small}>{x}</Text>)}</View>
-              {pwRows.map((p) => (
-                <Pressable key={p.k} onPress={() => setPw(p.k)} style={[styles.pwRow, { borderColor: pw === p.k ? gold : 'transparent', backgroundColor: pw === p.k ? gold + '1a' : t.colors.borderLight }]} accessibilityRole="button" accessibilityLabel={`${p.t}: ${mbText(p.v)} Mbit/s`}>
-                  <Text style={styles.pwName} numberOfLines={2}>{p.t}</Text>
-                  <View style={styles.pwTrack}>
-                    {p.ghost ? <View style={[styles.pwGhost, { width: `${PWP(p.ghost)}%`, borderColor: tone.mid }]} /> : null}
-                    <View style={[styles.pwFill, { width: `${PWP(p.v)}%`, backgroundColor: p.c }]} />
-                    {modem.max ? <View style={[styles.pwMax, { left: `${PWP(modem.max)}%`, backgroundColor: gold }]} /> : null}
-                  </View>
-                  <Text style={styles.pwV}>{p.v ? mbText(p.v) : '—'}</Text>
-                </Pressable>
-              ))}
-              <Text style={styles.small}>La riga d’oro è il massimo visto col modem. Scala a salti di 10, in Mbit/s.</Text>
-            </>
-          )}
-          {pwRows.length === 0 && <Text style={styles.note}>Nessun dispositivo ha detto il suo collegamento Wi-Fi: serve l'app aggiornata sul telefono, collegato al Wi-Fi.</Text>}
-          <View style={styles.panel}>
-            <Text style={styles.panelTitle}>{pd.title}</Text>
-            <Text style={styles.note}>{pd.what}</Text>
-            {pd.rows.map(([k, v]) => <Row key={k} k={k} v={v} />)}
-          </View>
-          {cand && candGuess ? (
-            <Pressable onPress={() => { setWi(!wi); setPw(cand.id); }} style={[styles.toggle, { borderColor: wi ? gold : 'transparent' }]} accessibilityRole="switch" accessibilityState={{ checked: wi }}>
-              <View style={[styles.switchTrack, { backgroundColor: wi ? gold : t.colors.textMuted + '66' }]}>
-                <View style={[styles.switchKnob, { left: wi ? 19 : 3 }]} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.toggleTitle}>{`E se ${cand.me ? 'il tuo dispositivo passa' : `${cand.name.replace(/^dispositivo di /, '')} passa`} ai 5 GHz?`}</Text>
-                <Text style={styles.small}>{wi ? `Stima: video da 7 MB in ${nf(vidSecs(candGuess), 1)} s invece di ${nf(vidSecs(linkNow(cand.link) ?? 1), 1)} s. Va cambiato nelle impostazioni Wi-Fi del dispositivo.` : 'Tocca per vedere la stima sul grafico e sulla mappa.'}</Text>
-              </View>
-            </Pressable>
-          ) : null}
-        </View>
-
-        <View style={styles.card} testID="velocita-dispositivi">
-          <View style={styles.kv}><Text style={styles.cardTitle}>I dispositivi sulla rete locale</Text><Text style={styles.small}>tocca per i dettagli</Text></View>
-          {devices.length === 0 && <Text style={styles.note}>Nessun collegamento Wi-Fi letto: sul computer e con l'app di prima non si vede.</Text>}
-          {devices.map((d) => {
-            const v = linkShown(d) ?? 0; const w = modem.max ? Math.max(3, (v / modem.max) * 100) : 0; const open = devOpen === d.id;
-            const c = w > 60 ? tone.good : w > 20 ? tone.mid : tone.bad;
-            const sig = signals.current.get(d.id) ?? [];
-            return (
-              <View key={d.id} style={[styles.dev, { borderColor: open ? gold : 'transparent' }]}>
-                <Pressable onPress={() => setDevOpen(open ? null : d.id)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ gap: 6 }}>
-                  <View style={styles.kv}>
-                    <Text style={[styles.rowTitle, { flex: 1 }]}>{d.me ? 'Il tuo dispositivo' : cap(d.name)}</Text>
-                    <Text style={styles.v}>{v ? `${mbText(v)} Mbit/s` : '—'}</Text>
-                    <AppIcon name={open ? 'expand-less' : 'expand-more'} size={18} color={t.colors.textMuted} />
-                  </View>
-                  <View style={[styles.devTrack, { backgroundColor: t.colors.borderLight }]}><View style={{ width: `${w}%`, height: 10, borderRadius: 5, backgroundColor: c }} /></View>
-                  <View style={styles.kv}>
-                    <Text style={styles.small}>{wi && cand?.id === d.id ? `${stdName(Math.max(0, ...d.link.can)) ?? 'Wi-Fi 5'} · 5 GHz · stima` : `${stdName(d.link.std) ?? '—'} · ${bandOfFreq(d.link.freq) ?? '—'} · segnale ${d.link.signal ?? '—'} %`}</Text>
-                    <Text style={styles.small}>{modem.max && v ? `${Math.round((v / modem.max) * 100)} % del modem` : ''}</Text>
-                  </View>
-                </Pressable>
-                {open && (
-                  <View style={styles.devOpen}>
-                    <Text style={styles.small}>Segnale negli ultimi 10 minuti</Text>
-                    {sig.length > 1 ? <Spark values={sig} color={c} grid={t.colors.borderLight} /> : <Text style={styles.hint}>Si riempie mentre la schermata resta aperta.</Text>}
-                    <Row k="Collegato al modem a" v={v ? `${mbText(v)} Mbit/s` : '—'} />
-                    <Row k="Banda e standard" v={`${bandOfFreq(d.link.freq) ?? '—'}, ${stdName(d.link.std) ?? '—'}`} />
-                    <Row k="Il dispositivo sa fare" v={stdName(Math.max(0, ...d.link.can)) ?? '—'} />
-                    <Row k="Segnale, ora" v={d.link.signal != null ? `${d.link.signal} %` : '—'} />
-                    <Pressable onPress={() => setNode(d.me ? 'tu' : d.id)} style={[styles.btnSmall]} accessibilityRole="button"><Text style={styles.btnSmallText}>Mostra sulla mappa</Text></Pressable>
-                  </View>
-                )}
-              </View>
-            );
-          })}
-        </View>
-
-        <View style={styles.card} testID="velocita-colleghi">
-          <View style={styles.kv}><Text style={styles.cardTitle}>I colleghi</Text><Text style={styles.small}>tocca un collega</Text></View>
-          {mates.map((m) => {
-            const open = mate === m.k;
-            return (
-              <View key={m.k} style={[styles.dev, { borderColor: open ? gold : 'transparent' }]}>
-                <Pressable onPress={() => setMate(open ? null : m.k)} style={styles.mateRow} accessibilityRole="button" accessibilityState={{ expanded: open }}>
-                  <View style={[styles.dot, { backgroundColor: m.c }]} />
-                  <View style={{ flex: 1 }}><Text style={styles.rowTitle}>{m.name}</Text><Text style={styles.small}>{m.sub}</Text></View>
-                  <View style={{ alignItems: 'flex-end' }}><Text style={styles.v}>{m.v}</Text><Text style={[styles.small, { color: m.c }]}>{m.w}</Text></View>
-                </Pressable>
-                {open && (
-                  <View style={styles.devOpen}>
-                    {m.rows.map(([k, v]) => <Row key={k} k={k} v={v} />)}
-                    {m.why ? <Text style={[styles.note, { color: tone.mid }]}>{`${cap(m.why)}.`}</Text> : null}
-                    <View style={styles.chips}>
-                      {['modifiche', 'chat', 'foto', 'video'].map((x, i) => (
-                        <Text key={x} style={[styles.chip, { backgroundColor: (m.pass[i] ? tone.good : tone.bad) + '22', color: m.pass[i] ? tone.good : tone.bad }]}>{`${x}: ${m.pass[i] ? 'sì' : 'no'}`}</Text>
-                      ))}
-                    </View>
-                    {m.via && !live ? (
-                      <Pressable onPress={() => (m.via === 'away' ? setAsk(m.k) : void start('shop', m.k))} style={[styles.btnSmall, { borderColor: BLUE }]} accessibilityRole="button">
-                        <Text style={[styles.btnSmallText, { color: BLUE }]}>Prova solo con lui</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                )}
-              </View>
-            );
-          })}
         </View>
 
         <View style={styles.card} testID="velocita-storico">
@@ -836,24 +670,6 @@ export default function SpeedTestScreen() {
   );
 }
 
-function Spark({ values, color, grid }: { values: number[]; color: string; grid: string }) {
-  const [w, setW] = useState(0);
-  const path = useMemo(() => {
-    const p = Skia.Path.Make();
-    values.forEach((v, i) => { const x = (i / Math.max(1, values.length - 1)) * w; const y = 38 - (Math.max(0, Math.min(100, v)) / 100) * 36; if (i) p.lineTo(x, y); else p.moveTo(x, y); });
-    return p;
-  }, [values, w]);
-  return (
-    <View style={{ height: 40 }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
-      {w > 0 && (
-        <Canvas style={{ width: w, height: 40 }}>
-          <SkLine p1={vec(0, 20)} p2={vec(w, 20)} color={grid} strokeWidth={1}><DashPathEffect intervals={[3, 3]} /></SkLine>
-          <Path path={path} style="stroke" strokeWidth={2} color={color} />
-        </Canvas>
-      )}
-    </View>
-  );
-}
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
