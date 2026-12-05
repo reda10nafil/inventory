@@ -20,8 +20,26 @@ dispositivi i grafici sono molti di più. Prima del codice serve una tavola comp
 | Carico di rete | 18, seconda scheda («Carico di rete»), portata nello stile della 17 | nelle altre non c'è e lo vuole |
 | Corsie di adesso | 19 | con le modifiche qui sotto |
 | «Come viaggia ogni dato» | 19, ultima scheda | perché mostra locale, remoto e tanti dati |
-| Prova di velocità | un misto delle tre (riquadri della 17, tachimetro della 18, anelli e barre della 19) | resta la prova che c'è già |
-| Prova di carico (nuova) | un misto delle tre, nello stesso stile della prova di velocità | l'utente (5/12): lo «stress test» è una prova nuova, vedi sotto |
+| «Proprio ora» (dispositivi collegati, attesa di ogni corsia, quota in locale) | 17, seconda scheda | tenuta col commento sulla tela, vedi sotto |
+| Prova di velocità | 17 (commento sulla tela: «la prova di velocità è quella del 17»; prima aveva detto un misto delle tre) | resta la prova che c'è già |
+| Prova di carico (nuova) | nello stesso stile della prova di velocità della 17 | l'utente (5/12): lo «stress test» è una prova nuova, vedi sotto |
+
+### Commento dell'utente sulla tela (5/12, sulle tre varianti insieme)
+
+Parole dell'utente: «Utilizza solo questi qui. Non crearne di nuove. La prima e la seconda sono del '17, la seconda del
+'18, e l'ultima è la seconda del '19; la prova di velocità è quella del '17.»
+
+Le schede a cui si riferisce, nell'ordine in cui stanno nei template:
+- **17** (`Main.dc.html`): prima «Traffico», seconda «Proprio ora» (dispositivi collegati, attesa di ogni corsia, quota
+  del traffico in locale), terza «Prova di velocità»;
+- **18** (`V18.dc.html`): seconda «Carico della rete»;
+- **19** (`V19.dc.html`): seconda «Corsie, adesso»; ultima «Come viaggia ogni dato» (già scelta a voce: il commento,
+  dettato, si legge sia «l'ultima è la seconda» sia «l'ultima e la seconda»).
+
+Lettura (mia, da far confermare se serve): **queste schede sono gli unici modelli**. La variante 20 non inventa stili o
+tipi di grafico nuovi: ogni schermata della rete, la prova di carico e «Dove passa la prova» si compongono con queste
+schede e con le aggiunte chieste a voce (filtri, quanti e verso chi, corsie in attesa, rivedere il passato,
+spiegazioni). La prova di velocità segue quella della 17, non più un misto delle tre.
 
 ### «Carico della rete» (precisazione dell'utente, 5/12)
 
