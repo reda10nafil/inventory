@@ -112,4 +112,19 @@ describe('tavola 20: numeri delle schede', () => {
     expect(moveScale(rows)).toBe(400);
     expect(moveScale([])).toBe(200);
   });
+  it('dove sta davvero: un telefono del negozio resta nella rete locale anche se io lo sento dal cloud', () => {
+    const devs = boardDevices([
+      peer('a', { route: 'net', rttLan: null, rttNet: 298, stats: { q: [0], w: 0, at: now - 5_000, rt: [['x', 60, 0], ['me', 298, 1]] } }),
+      peer('b', { route: 'net', rttLan: null, rttNet: 250, stats: { q: [0], w: 0, at: now - 5_000, rt: [['me', 250, 1]] } }),
+      peer('c', { route: 'net', rttLan: null, rttNet: 250, stats: { q: [0], w: 0, at: now - 200_000, rt: [['x', 60, 0]] } }),
+    ], nameOf, now);
+    expect(devs.map((d) => [d.group, d.place])).toEqual([['net', 'lan'], ['net', 'net'], ['net', 'net']]);
+    const m = connectedMap(devs, { link: null, ping: '—', cloud: '—', where: 'net' });
+    const y = (id: string) => m.nodes.find((n) => n.id === id)!.y;
+    expect(y('a')).toBeLessThan(y('cloud'));
+    expect(y('b')).toBeGreaterThan(y('cloud'));
+    expect(y('tu')).toBe(y('b'));
+    const modem = nodeDetail('modem', { devs, peers: [], me: null, runs: { shop: null, away: null }, netRate: 40, now, nameOf });
+    expect(modem.rows).toContainEqual(['Sulla rete locale', '1 dispositivo']);
+  });
 });

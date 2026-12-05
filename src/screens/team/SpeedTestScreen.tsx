@@ -420,7 +420,7 @@ export default function SpeedTestScreen() {
   const teamMap = connectedMap(boardDevs, { link: myLink, ping: msShort(shopRun?.m.rtt ?? null), cloud: msShort(awayRun?.cloud ? awayRun.m.rtt ?? null : null), where: myPlace });
   const myId = chat.state?.me.id;
   const look = (id: string) => { const cid = id === 'tu' ? myId : id; return cid ? { photo: chat.photoOf(cid), dev: chat.devOf(cid) } : {}; };
-  const alive = (g: 'lan' | 'net') => myPlace === g || boardDevs.some((d) => (d.group === g || (g === 'lan' && d.group === 'bridge')) && d.state !== 'down');
+  const alive = (g: 'lan' | 'net') => myPlace === g || boardDevs.some((d) => d.place === g && d.state !== 'down');
   const hubs = { modem: { on: alive('lan'), band: 'light' as const }, cloud: { on: alive('net'), band: 'light' as const } };
   const active = isLive ? ['tu', live!.view === 'shop' ? 'modem' : 'cloud', ...(testing ? [testing] : [])] : [];
   const lanDev = (id: string) => devices.find((d) => d.id === id);

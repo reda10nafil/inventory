@@ -44,15 +44,24 @@ export interface BoardPeer {
   rttNet: number | null;
   lastHeard: number;
   lastData: number;
-  stats: { q: number[]; w: number; at: number; wl?: WireLink } | null;
+  /** `rt` (dal 5/12 usato qui): le strade del collega verso gli altri, [id, ms, 0 rete locale / 1 cloud] */
+  stats: { q: number[]; w: number; at: number; wl?: WireLink; rt?: readonly (readonly [string, number, 0 | 1])[] } | null;
 }
 
 export type Group = 'lan' | 'bridge' | 'net' | 'off';
+/** dove sta un dispositivo: sulla rete locale del negozio, solo dal cloud, o da nessuna parte */
+export type MyPlace = 'lan' | 'net' | 'off';
+const dispositivi = (n: number) => `${n} ${n === 1 ? 'dispositivo' : 'dispositivi'}`;
 
 export interface BoardDevice {
   id: string;
   name: string;
+  /** come lo raggiungo io */
   group: Group;
+  /** dove sta davvero (5/12, utente): sulla rete locale se io lo sento da lì, se passa da un ponte o se lui dice di
+   *  sentire qualcuno dalla rete locale; se no dal cloud. Dal computer (che passa dal cloud) un telefono del negozio
+   *  resta nella rete locale. */
+  place: MyPlace;
   state: PeerState;
   why: string;
   rtt: number | null;
@@ -73,7 +82,9 @@ export function boardDevices(peers: readonly BoardPeer[], nameOf: (id: string) =
     const fresh = p.stats && now - p.stats.at < STATS_FRESH_MS ? p.stats : null;
     const wifi = group === 'lan' && fresh ? linkOfWire(fresh.wl) : null;
     const under = h.state === 'down' ? 'fermo' : group === 'bridge' ? 'ponte' : msShort(h.rtt);
-    return { id: p.id, name: nameOf(p.id), group, state: h.state, why: h.why, rtt: h.rtt, link: wifi ? linkNow(wifi) : null, wifi, under };
+    const onShop = !!fresh?.rt?.some((r) => r[2] === 0);
+    const place: MyPlace = group === 'off' ? 'off' : group === 'lan' || group === 'bridge' || onShop ? 'lan' : 'net';
+    return { id: p.id, name: nameOf(p.id), group, place, state: h.state, why: h.why, rtt: h.rtt, link: wifi ? linkNow(wifi) : null, wifi, under };
   });
 }
 
@@ -94,17 +105,15 @@ const BX = 116;
 /** spessore del ramo: 1,4 senza Wi-Fi letto, fino a 4,6 per il collegamento più veloce visto (866 Mbit/s) */
 export const linkWidth = (mbit: number | null): number => (mbit === null ? 1.4 : 1.2 + 3.4 * Math.min(1, mbit / 866));
 
-/** dove sono io: sulla rete locale del negozio, solo dal cloud, o da nessuna parte */
-export type MyPlace = 'lan' | 'net' | 'off';
 
 export function connectedMap(devs: readonly BoardDevice[], me: { link: number | null; ping: string; cloud: string; where: MyPlace }): { height: number; nodes: MapNode[]; edges: MapEdge[]; tags: MapTag[] } {
   const self: BoardDevice = {
-    id: 'tu', name: 'Tu', group: me.where, state: me.where === 'off' ? 'down' : 'ok', why: '', rtt: null, link: me.where === 'lan' ? me.link : null, wifi: null,
+    id: 'tu', name: 'Tu', group: me.where, place: me.where, state: me.where === 'off' ? 'down' : 'ok', why: '', rtt: null, link: me.where === 'lan' ? me.link : null, wifi: null,
     under: me.where === 'lan' ? me.ping : me.where === 'net' ? me.cloud : 'fuori rete',
   };
-  const lanD = [...(me.where === 'lan' ? [self] : []), ...devs.filter((d) => d.group === 'lan' || d.group === 'bridge')];
-  const netD = [...(me.where === 'net' ? [self] : []), ...devs.filter((d) => d.group === 'net')];
-  const offD = [...(me.where === 'off' ? [self] : []), ...devs.filter((d) => d.group === 'off')];
+  const lanD = [...(me.where === 'lan' ? [self] : []), ...devs.filter((d) => d.place === 'lan')];
+  const netD = [...(me.where === 'net' ? [self] : []), ...devs.filter((d) => d.place === 'net')];
+  const offD = [...(me.where === 'off' ? [self] : []), ...devs.filter((d) => d.place === 'off')];
   const rowsOf = (n: number) => Math.max(1, Math.ceil(n / 4));
   const place = (list: readonly BoardDevice[], y0: number) => list.map((d, k) => ({ d, x: COLS[k % 4], y: y0 + Math.floor(k / 4) * ROW }));
   const lanRows = rowsOf(lanD.length);
@@ -206,7 +215,7 @@ export function nodeDetail(node: string, ctx: {
       // per banda solo le altre: quella del massimo è già nella riga sopra
       ...Object.entries(m.byBand).filter(([b]) => b !== m.band).map(([b, v]) => [`Massimo sui ${b}`, `${mb(v as number)} Mbit/s`] as [string, string]),
       ['Ping al modem', mp !== null ? msText(mp) + pingNote(runs.shop) : '— fai la prova di velocità'],
-      ['Sulla rete locale', `${devs.filter((d) => d.group === 'lan').length + (me ? 1 : 0)} dispositivi`],
+      ['Sulla rete locale', dispositivi(devs.filter((d) => d.place === 'lan').length + (me ? 1 : 0))],
     ];
     return { title: 'La rete locale del negozio', sub: 'Il Wi-Fi del negozio: tutto quello che passa tra i dispositivi qui dentro passa dal modem. Standard e velocità li leggono i dispositivi dal loro collegamento.', rows };
   }
@@ -215,7 +224,7 @@ export function nodeDetail(node: string, ctx: {
     return {
       title: 'Il cloud', sub: 'Di riserva: lo usa chi non è sulla rete locale del negozio, solo col permesso. Foto e video non passano da qui.',
       rows: [['Ping dal cloud', cp !== null ? `${msText(cp)} (veloce sotto ${METRICS.rtt.th.away[0]} ms)${pingNote(runs.away)}` : '— fai la prova dal cloud'],
-        ['Colleghi dal cloud', String(devs.filter((d) => d.group === 'net').length)], ['Quota di questo dispositivo', `${ctx.netRate} pacchetti al secondo`]],
+        ['Colleghi dal cloud', String(devs.filter((d) => d.place === 'net').length)], ['Quota di questo dispositivo', `${ctx.netRate} pacchetti al secondo`]],
     };
   }
   const d = devs.find((x) => x.id === node);
@@ -226,7 +235,7 @@ export function nodeDetail(node: string, ctx: {
 /** Il riquadro di un collega. */
 export function peerDetail(d: BoardDevice, p: BoardPeer | null, nameOf: (id: string) => string, now: number): NodeDetail {
   const road = d.group === 'lan' ? `Rete locale${d.wifi && bandOfFreq(d.wifi.freq) ? `, ${bandOfFreq(d.wifi.freq)}` : ''}`
-    : d.group === 'net' ? 'Cloud, da internet' : d.group === 'bridge' && p?.bridge ? `Ponte: passa dal dispositivo di ${nameOf(p.bridge)}` : 'Nessuna strada';
+    : d.group === 'net' ? (d.place === 'lan' ? 'Sta sulla rete locale del negozio; da qui passa dal cloud' : 'Cloud, da internet') : d.group === 'bridge' && p?.bridge ? `Ponte: passa dal dispositivo di ${nameOf(p.bridge)}` : 'Nessuna strada';
   const rows: [string, string][] = [['Stato', `${PEER_STATE_NAMES[d.state]}${d.why ? `: ${d.why}` : ''}`], ['Strada', road]];
   if (d.state !== 'down' || d.rtt !== null) rows.push(['Ping', d.rtt === null ? '— non ancora misurato' : msText(d.rtt)]);
   if (d.group === 'lan') {

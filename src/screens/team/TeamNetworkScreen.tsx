@@ -130,7 +130,7 @@ export default function TeamNetworkScreen() {
   const band: NetBand = view?.saturated ? 'jam' : bandOf(load);
   // luci di rete locale e cloud (5/12, utente): accese se qualcuno ci passa adesso, colore dal carico; il cloud è rosso
   // anche quando la quota trattiene i pacchetti
-  const alive = (g: 'lan' | 'net') => myPlace === g || devs.some((d) => (d.group === g || (g === 'lan' && d.group === 'bridge')) && d.state !== 'down');
+  const alive = (g: 'lan' | 'net') => myPlace === g || devs.some((d) => d.place === g && d.state !== 'down');
   const hubs = { modem: { on: alive('lan'), band }, cloud: { on: alive('net'), band: view?.netHeld ? 'jam' as const : band } };
   const pct = Math.round(load * 100);
 
