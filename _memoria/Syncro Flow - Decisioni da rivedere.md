@@ -79,6 +79,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **448** (righe contate nel file il 5/12 sera, comprese quelle della tavola 20 aggiunte dalla sessione che l'ha disegnata) | |
 | Aggiunte il 5/12 sera (luci di rete locale e cloud, mappa nella prova di velocità, Carico della rete come la variante 18, posto vero dei dispositivi, `claude/rete-dati-reali-e4e7c9`): rete e telefoni 4 | 4 | 5/12 |
 | **Totale con questo branch** | **452** | |
+| Aggiunte il 5/12 sera (ping della coppia, niente numero sotto «Tu», «fermo» deciso dal team, schede della prova di velocità, `claude/rete-dati-reali-e4e7c9`): rete e telefoni 6 | 6 | 5/12 |
+| **Totale con questo branch** | **458** | |
 
 ## Le domande aperte per l'utente (36)
 

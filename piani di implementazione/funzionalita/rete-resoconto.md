@@ -1043,3 +1043,54 @@ tappe 0,0 + 27,5 + 0,1 + 20,1 + 19 ms. Dati di prova, nessun dato vero.
 ### Ancora da decidere
 
 - **Come viaggia ogni dato**: modifiche vere arrivate (com'è adesso) o simulazione dell'app. Domanda all'utente.
+
+## Quattro segnalazioni sulla tavola 20 (5 dicembre 2026, sera, `claude/rete-dati-reali-e4e7c9`)
+
+### Commit
+
+| Commit | Cosa |
+| --- | --- |
+| `6c56827` | ping della coppia (`pairRtt`, `told` in NetMetrics), niente numero sotto «Tu», quarto numero nel conto `rt` (da quanti secondi chi manda ha sentito il collega), «fermo» deciso dal team (`teamHeard`, 70 s), «Collegati» conta i non fermi |
+| `ab9fca2` | ping della coppia = il più basso delle due misure, non la media; nella riga `[rete] schermo:` ogni collega dice «coppia» o «qui» e chi lo sente |
+| `e0fda87` | prova di velocità: tolte quattro schede che ripetevano riquadri e mappa; costo della busta e ping della coppia nel riquadro della mappa |
+
+APK `D:/tmp/SyncroFlow-5dic-prova.apk` (`e0fda87`) su S25, Poco, emulator-5554 ed emulator-5556.
+
+### Le quattro segnalazioni
+
+1. **Ping diversi tra i telefoni** (S25→Mario 116, Poco→S25 68). Ogni dispositivo mostrava la mediana dei suoi ping.
+   Ora per una coppia A–B vale il più basso fra il ping che A ha detto a B nel suo ultimo conto e quello che B ha
+   detto ad A: i due guardano gli stessi due numeri. Prima prova con la media: il computer, con la scheda in secondo
+   piano e la coda piena (1.300 ms), faceva sembrare «lento» il computer sui telefoni che lo misuravano a 216 ms; per
+   questo il più basso.
+2. **Sotto «Tu» 5,1 ms**: era il ping al modem dell'ultima prova di velocità. Ora sotto «Tu» non c'è numero; il ping
+   della prova resta, datato, nel riquadro del tuo dispositivo.
+3. **«Fermo» che va e viene**: un collega è fermo solo se nessuno del team lo sente, io da 15 s o un collega da 70 s
+   (il collega lo sente almeno ogni 30 s e il suo conto arriva ogni 30 s). Il conto `rt` porta da quanti secondi chi
+   lo manda ha sentito ognuno, direttamente; l'app di prima non lo manda e il suo conto non basta.
+4. **Prova di velocità**: l'utente ha lasciato la scelta a me e al consigliere («verificare se servono»). Restano
+   tachimetro con riquadri e pulsante, velocità secondo per secondo, «Dove passa la prova», ping pacchetto per
+   pacchetto, prove di prima, consigli (ogni consiglio dice il numero da cui nasce). Tolte perché ripetevano i
+   riquadri o la mappa: le due strade a confronto, la potenza del modem, i dispositivi sulla rete locale, i colleghi.
+   Le schede rimaste non sono ancora ridisegnate come gli altri grafici: servono varianti numerate in Claude Design.
+
+### Prove sui telefoni (APK `e0fda87`, 19:09-19:14)
+
+| Prova | S25 (Sara) | Poco (Mario) | Esito |
+| --- | --- | --- | --- |
+| Ping della coppia, righe `[rete] schermo:` in fila | 86, 73, 79, 74, 71, 67, 60 ms «coppia» | 86, 73, 79, 74, 71, 67, 60 ms «coppia» | identici |
+| Stato dei colleghi per 200 s (40 righe) | nessun cambio | nessun cambio | nessun «fermo» per sbaglio |
+| App chiusa sull'emulatore (19:12:49) | fermo alle 19:13:08 | fermo alle 19:13:09 | uguale sui due, circa 20 s |
+| Collegati | 4 su 5 | 4 su 5 | uguale (il quinto è il vecchio «Computer») |
+
+Il dispositivo chiuso è diventato «fermo» in 20 s e non in 70 perché, chiusa la rete locale, i conti nuovi dei
+colleghi non lo nominano più: vale l'ultimo conto di ognuno.
+
+### Non verificato
+
+- **Computer (web)**: gira nel browser integrato dell'app, che con la sessione non aperta in una finestra è una scheda
+  in secondo piano: i timer vanno una volta al minuto, la riga del registro arriva ogni 60 s e la coda del cloud si
+  riempie (1.300-7.800 ms, «più vecchio» 119 s). I suoi numeri non valgono finché la scheda non è davanti. Da rifare
+  con la scheda in vista.
+- **Aperto (da seguire)**: con la scheda in secondo piano la coda dei ping verso il cloud cresce senza limite (56
+  buste nella corsia di controllo). Non corretto qui.

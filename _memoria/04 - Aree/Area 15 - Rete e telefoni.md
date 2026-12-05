@@ -274,3 +274,16 @@ mappa (`070a3eb`). Carico della rete come la variante 18 «linea e soglia» (`52
   nell'elenco del team; «Aborted()» di CanvasKit sul web dopo molti tocchi, non riprodotto.
 - **Domanda aperta**: Come viaggia ogni dato, modifiche vere o simulazione.
 - Dettaglio: `piani di implementazione/funzionalita/rete-resoconto.md`, sezione del 5/12 pomeriggio.
+
+## Quattro segnalazioni sulla tavola 20 (5/12 sera tardi, `6c56827`, `ab9fca2`, `e0fda87`)
+
+- **Ping della coppia**: per A–B il più basso fra il ping che A ha detto a B e quello che B ha detto ad A nei conti
+  (`pairRtt` in `utils/sync/netBoard.ts`, `told` in `NetMetrics`). Provato su S25 e Poco: identico riga per riga.
+- **«Tu»** senza numero sotto (il ping della prova di velocità resta nel riquadro, datato).
+- **«Fermo» dal team**: conto `rt` col quarto numero (secondi da quando chi manda l'ha sentito); fermo solo se nessuno
+  lo sente, io 15 s o un collega 70 s (`teamHeard`, `TEAM_HEARD_MS`). Provato: nessun cambio in 200 s; app chiusa su
+  un emulatore, «fermo» su S25 e Poco dopo circa 20 s.
+- **Prova di velocità**: restano tachimetro con riquadri e pulsante, velocità al secondo, mappa, ping per pacchetto,
+  prove di prima, consigli; tolte le altre quattro (scelta lasciata dall'utente). Da ridisegnare con varianti numerate.
+- **Non verificato**: computer (scheda web in secondo piano: timer una volta al minuto, coda dei ping che cresce).
+- Dettaglio: `piani di implementazione/funzionalita/rete-resoconto.md`, «Quattro segnalazioni sulla tavola 20».

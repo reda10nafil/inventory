@@ -3,6 +3,18 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 5 dicembre 2026, sera tardi — Rete del team: ping uguale per la coppia, «fermo» dal team, prova di velocità sfoltita (`claude/rete-dati-reali-e4e7c9`)
+
+- **Fatto**: `6c56827`, `ab9fca2`, `e0fda87`. Ping della coppia (il più basso delle due misure dette nei conti), niente
+  numero sotto «Tu», «fermo» solo se nessuno del team lo sente (io 15 s, un collega 70 s; quarto numero nel conto
+  `rt`), «Collegati» conta i non fermi; nella prova di velocità tolte le due strade a confronto, la potenza del modem,
+  i dispositivi sulla rete locale e i colleghi.
+- **Verifiche**: jest 86 file verdi (1183 prove). S25 e Poco con l'APK `e0fda87`: ping della coppia identico riga per
+  riga (86 → 60 ms), nessun cambio di stato in 200 s, emulatore chiuso «fermo» su tutti e due dopo circa 20 s.
+- **Non verificato**: il computer (scheda del browser integrato in secondo piano, timer rallentati).
+- **Ancora da fare**: schede rimaste della prova da ridisegnare (varianti numerate); coda dei ping senza limite con la
+  scheda web in secondo piano; Come viaggia vere o simulazione (domanda all'utente).
+
 ## 5 dicembre 2026, sera — Tavola 20 nell'app con i dati veri, provata su due telefoni, due emulatori e il computer (`claude/rete-dati-reali-e4e7c9`)
 
 - **Fatto**: le sette schede della tavola 20 nella Rete del team (`92199b8`), doppioni tolti. Chi è collegato con foto o
