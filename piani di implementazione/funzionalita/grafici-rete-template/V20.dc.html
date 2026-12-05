@@ -55,14 +55,15 @@ button:focus-visible,a:focus-visible{outline:2px solid #765900;outline-offset:2p
       <sc-for list="{{mapNodes}}" as="n" hint-placeholder-count="10">
         <circle cx="{{n.x}}" cy="{{n.y}}" r="{{n.r}}" fill="#F3F1EC" stroke="{{n.ring}}" style="stroke-width: {{n.sw}}"></circle>
         <circle cx="{{n.x}}" cy="{{n.y}}" r="{{n.r}}" fill="rgba(21,23,28,0.045)"></circle>
-        <text x="{{n.x}}" y="{{n.ty}}" fill="#15171C" text-anchor="middle" style="font-size: {{n.fs}}; font-weight: 700">{{n.i}}</text>
+        <circle cx="{{n.x}}" cy="{{n.y}}" r="{{n.pr}}" fill="{{n.pbg}}"></circle>
+        <path d="{{n.icon}}" transform="translate({{n.x}} {{n.y}}) scale({{n.sc}})" fill="{{n.ifill}}" stroke="{{n.istroke}}" style="stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round"></path>
         <circle cx="{{n.dx}}" cy="{{n.dy}}" r="4" fill="{{n.dot}}" stroke="#F3F1EC" style="stroke-width: 1.5"></circle>
         <text x="{{n.x}}" y="{{n.ly}}" fill="#2F3541" text-anchor="middle" style="font-size: 9.5px">{{n.name}}</text>
         <text x="{{n.x}}" y="{{n.vy}}" fill="{{n.vc}}" text-anchor="middle" style="font-size: 9.5px; font-weight: 600">{{n.v}}</text>
         <circle cx="{{n.x}}" cy="{{n.y}}" r="{{n.hit}}" fill="transparent" onClick="{{ n.pick }}" style="cursor: pointer"></circle>
       </sc-for>
     </svg>
-    <div style="font-size: 12px; color: #566070">La linea più spessa è il collegamento Wi-Fi più veloce; sotto il nome c'è il ping. Normale: rete locale 20-40 ms, cloud 200-350 ms.</div>
+    <div style="font-size: 12px; color: #566070">Nel cerchio la foto del profilo, se c'è, o il simbolo del dispositivo. La linea più spessa è il Wi-Fi più veloce; sotto il nome c'è il ping. Normale: rete locale 20-40 ms, cloud 200-350 ms.</div>
     <div style="border-radius: 16px; padding: 12px; background: rgba(21,23,28,0.045); border: 1px solid rgba(21,23,28,0.09); display: flex; flex-direction: column; gap: 6px">
       <div style="font-size: 15px; font-weight: 700">{{nd.title}}</div>
       <sc-if value="{{nd.hasSub}}" hint-placeholder-val="{{ true }}"><div style="font-size: 12.5px; color: #566070; line-height: 18px">{{nd.sub}}</div></sc-if>
@@ -359,21 +360,32 @@ class Component extends DCLogic {
     // Regge quanti dispositivi servono: i punti vanno a capo, quattro per riga.
     const jit = (s0) => 0.92 + 0.16 * this.wave(tick, s0);
     const TEAM = [
-      ['anna', 'Anna', 'lan', null, 866, 'Wi-Fi 5', '5 GHz', 82, 9.1, 40, 3],
+      ['anna', 'Anna', 'lan', null, 866, 'Wi-Fi 5', '5 GHz', 82, 9.1, 40, 3, 'phone', '#EC4899'],
       ['mario', 'Mario', 'lan', null, 650, 'Wi-Fi 5', '5 GHz', 74, 14, 300, 1],
       ['giulia', 'Giulia', 'lan', null, 433, 'Wi-Fi 5', '5 GHz', 61, 22, 900, 2],
       ['paolo', 'Paolo', 'lan', null, 72, 'Wi-Fi 4', '2,4 GHz', 35, 186, 1500, 1],
-      ['elena', 'Elena', 'lan', null, 585, 'Wi-Fi 5', '5 GHz', 70, 11, 120, 3],
-      ['pc', 'Computer', 'lan', null, null, null, null, null, 6.4, 60, 2],
+      ['elena', 'Elena', 'lan', null, 585, 'Wi-Fi 5', '5 GHz', 70, 11, 120, 3, 'tablet', null],
+      ['pc', 'Computer', 'lan', null, null, null, null, null, 6.4, 60, 2, 'pc', null],
       ['chiara', 'Chiara', null, 'Anna', null, null, null, null, null, 400, 1],
-      ['luca', 'Luca', 'net', null, 780, 'Wi-Fi 6', '5 GHz', 88, 142, 50, 2],
+      ['luca', 'Luca', 'net', null, 780, 'Wi-Fi 6', '5 GHz', 88, 142, 50, 2, 'phone', '#3B82F6'],
       ['davide', 'Davide', 'net', null, null, null, null, null, 231, 2400, 1],
       ['marco', 'Marco', null, null, null, null, null, null, null, 7200, 0],
-    ].map((t, k) => ({ id: t[0], name: t[1], route: t[2], bridge: t[3], link: t[4], std: t[5], band: t[6], sig: t[7], ping: t[8] === null ? null : t[8] * jit(60 + k), lastData: t[9], heard: t[2] || t[3] ? 1 + Math.round(2 * this.rnd(tick, k)) : t[9], q: t[10] }));
+    ].map((t, k) => ({ id: t[0], name: t[1], route: t[2], bridge: t[3], link: t[4], std: t[5], band: t[6], sig: t[7], ping: t[8] === null ? null : t[8] * jit(60 + k), lastData: t[9], heard: t[2] || t[3] ? 1 + Math.round(2 * this.rnd(tick, k)) : t[9], q: t[10], kind: t[11] || 'phone', photo: t[12] || null }));
     const health = (d) => { if (!d.route && !d.bridge) return ['down', 'non collegato']; const lim = d.route === 'lan' ? 150 : d.route === 'net' ? 800 : 1200; return d.ping !== null && d.ping > lim ? ['slow', 'ping alto'] : ['ok', '']; };
     const SC = { ok: '#10B981', slow: '#F59E0B', down: '#566070' }; const PSN = { ok: 'Bene', slow: 'Lento', down: 'Fermo' };
     const agoT = (sec) => (sec < 60 ? sec + ' s fa' : sec < 3600 ? Math.round(sec / 60) + ' min fa' : Math.round(sec / 3600) + (sec < 5400 ? ' ora fa' : ' ore fa'));
     const lanD = TEAM.filter((d) => d.route === 'lan' || d.bridge), netD = TEAM.filter((d) => d.route === 'net'), offD = TEAM.filter((d) => !d.route && !d.bridge);
+
+    // Dentro i cerchi: la foto del profilo se il collega ce l'ha (`photo` della chat), altrimenti il simbolo del
+    // dispositivo. Il tipo di dispositivo oggi non viaggia: va aggiunto al saluto (`hello`), vedi DECISIONI.
+    const IC = {
+      phone: 'M-4.5 -8.5 h9 a1.8 1.8 0 0 1 1.8 1.8 v13.4 a1.8 1.8 0 0 1 -1.8 1.8 h-9 a1.8 1.8 0 0 1 -1.8 -1.8 v-13.4 a1.8 1.8 0 0 1 1.8 -1.8 Z M-1.5 6 h3',
+      tablet: 'M-7 -8.5 h14 a1.6 1.6 0 0 1 1.6 1.6 v13.8 a1.6 1.6 0 0 1 -1.6 1.6 h-14 a1.6 1.6 0 0 1 -1.6 -1.6 v-13.8 a1.6 1.6 0 0 1 1.6 -1.6 Z M-1.5 6 h3',
+      pc: 'M-7 -6.5 h14 a1 1 0 0 1 1 1 v9 h-16 v-9 a1 1 0 0 1 1 -1 Z M-9.5 4.5 h19 l-1.5 2.5 h-16 Z',
+      modem: 'M-8.5 0.5 h17 a1.5 1.5 0 0 1 1.5 1.5 v4 a1.5 1.5 0 0 1 -1.5 1.5 h-17 a1.5 1.5 0 0 1 -1.5 -1.5 v-4 a1.5 1.5 0 0 1 1.5 -1.5 Z M-5 0.5 l-2.5 -8 M5 0.5 l2.5 -8 M-5 4 h0.5 M-2 4 h0.5',
+      cloud: 'M-5.5 6 a4.5 4.5 0 0 1 -0.5 -9 a6 6 0 0 1 11.5 -0.5 a4.8 4.8 0 0 1 0.5 9.5 Z',
+      person: 'M0 -9 a4.2 4.2 0 1 1 -0.01 0 Z M-8.5 11 a8.5 7.5 0 0 1 17 0 Z',
+    };
     const COLS = [170, 212, 254, 296], ROW = 72, BUS = 24;
     const place = (list, y0) => list.map((d, k) => ({ d, x: COLS[k % 4], y: y0 + Math.floor(k / 4) * ROW }));
     const rowsOf = (n) => Math.max(1, Math.ceil(n / 4));
@@ -397,10 +409,10 @@ class Component extends DCLogic {
     trunk(MX, yM, lanP, lanRows, 'rgba(21,23,28,0.10)', 'none');
     trunk(MX, yC, netP, netRows, '#3B82F6', '4 4');
     const pickN = (id) => () => this.setState({ node: id });
-    const dev = (p) => { const h = health(p.d); const sel = node === p.d.id; return { x: p.x, y: p.y, r: 15, hit: 22, ring: sel ? '#15171C' : SC[h[0]], sw: sel ? 3 : 1.6, fill: 'transparent', fo: 0, i: p.d.name.slice(0, 1), fs: '12px', ty: p.y + 4, dx: p.x + 11, dy: p.y - 11, dot: SC[h[0]], name: p.d.name, ly: p.y + 27, v: h[0] === 'down' ? 'fermo' : p.d.bridge ? 'ponte' : p.d.ping === null ? '—' : this.ms(p.d.ping), vc: h[0] === 'slow' ? '#A8500A' : h[0] === 'down' ? '#566070' : p.d.route === 'net' ? '#3B82F6' : '#047857', vy: p.y + 38, pick: pickN(p.d.id) }; };
-    const hub = (id, x, y, i, name, v, vc) => ({ x, y, r: 21, hit: 24, ring: node === id ? '#15171C' : 'rgba(21,23,28,0.09)', sw: node === id ? 3 : 1.6, fill: 'rgba(21,23,28,0.045)', fo: 1, i, fs: '11px', ty: y + 4, dx: -20, dy: -20, dot: 'transparent', name, ly: y + 33, v, vc, vy: y + 44, pick: pickN(id) });
-    const mapNodes = [hub('tu', TX, yM, 'Tu', '', this.ms(mePing), '#047857'), hub('modem', MX, yM, 'Modem', '', '', '#566070'), hub('cloud', MX, yC, 'Cloud', '', this.ms(142 * jit(72)), '#3B82F6'), ...lanP.map(dev), ...netP.map(dev), ...offP.map(dev)];
-    mapNodes[0].r = 15; mapNodes[0].hit = 20; mapNodes[0].fs = '11px'; mapNodes[0].ly = yM + 27; mapNodes[0].vy = yM + 27; mapNodes[1].fs = '9.5px'; mapNodes[1].vy = yM + 33; mapNodes[2].fs = '10px';
+    const dev = (p) => { const h = health(p.d); const sel = node === p.d.id; return { x: p.x, y: p.y, r: 15, hit: 22, ring: sel ? '#15171C' : SC[h[0]], sw: sel ? 3 : 1.6, fill: 'transparent', fo: 0, icon: p.d.photo ? IC.person : IC[p.d.kind], sc: p.d.photo ? 1.05 : 1, ifill: p.d.photo ? '#F3F1EC' : 'none', istroke: p.d.photo ? 'none' : h[0] === 'down' ? '#566070' : '#15171C', pr: p.d.photo ? 13 : 0, pbg: p.d.photo ? p.d.photo : 'transparent', dx: p.x + 11, dy: p.y - 11, dot: SC[h[0]], name: p.d.name, ly: p.y + 27, v: h[0] === 'down' ? 'fermo' : p.d.bridge ? 'ponte' : p.d.ping === null ? '—' : this.ms(p.d.ping), vc: h[0] === 'slow' ? '#A8500A' : h[0] === 'down' ? '#566070' : p.d.route === 'net' ? '#3B82F6' : '#047857', vy: p.y + 38, pick: pickN(p.d.id) }; };
+    const hub = (id, x, y, i, name, v, vc) => ({ x, y, r: 21, hit: 24, ring: node === id ? '#15171C' : 'rgba(21,23,28,0.09)', sw: node === id ? 3 : 1.6, fill: 'rgba(21,23,28,0.045)', fo: 1, icon: IC[i], sc: 1.35, ifill: 'none', istroke: '#15171C', pr: 0, pbg: 'transparent', dx: -20, dy: -20, dot: 'transparent', name, ly: y + 33, v, vc, vy: y + 44, pick: pickN(id) });
+    const mapNodes = [hub('tu', TX, yM, 'phone', 'Tu', this.ms(mePing), '#047857'), hub('modem', MX, yM, 'modem', 'Modem', '', '#566070'), hub('cloud', MX, yC, 'cloud', 'Cloud', this.ms(142 * jit(72)), '#3B82F6'), ...lanP.map(dev), ...netP.map(dev), ...offP.map(dev)];
+    mapNodes[0].r = 15; mapNodes[0].hit = 20; mapNodes[0].sc = 1; mapNodes[0].ly = yM + 27; mapNodes[0].vy = yM + 38; mapNodes[1].vy = yM + 33;
     const mapTags = [{ x: MX + 6, y: (yM + yC) / 2 + 3, t: 'internet', c: '#3B82F6', a: 'start' }, { x: BX + 4, y: yM - 5, t: 'rete locale', c: '#566070', a: 'start' }, { x: BX + 4, y: yC - 5, t: 'dal cloud', c: '#3B82F6', a: 'start' }, ...(offD.length ? [{ x: 0, y: offTop + 34, t: 'Non collegati', c: '#566070', a: 'start' }] : [])];
     const onCount = TEAM.filter((d) => d.route || d.bridge).length + ' su ' + TEAM.length;
     const cnt = { ok: 0, slow: 0, down: 0 }; TEAM.forEach((d) => { cnt[health(d)[0]] += 1; });
