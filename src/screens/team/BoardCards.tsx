@@ -5,7 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Text } from '../../../components/ui/Text';
 import { cardSurface } from '../../../components/ui/surfaces';
 import { makeStyles, useTheme } from '../../../contexts/ThemeContext';
@@ -35,14 +35,16 @@ const ICONS: Record<DeviceKind | 'modem' | 'cloud' | 'person', string> = {
 export type NodeLook = (id: string) => { photo?: string; dev?: DeviceKind };
 
 /** Una luce che si accende e si spegne: l'anello azzurro del tuo dispositivo e quello di rete locale e cloud col colore del
- *  carico (lampi corti se in rosso). Ferma, accesa a metà, se il sistema chiede meno movimento. */
+ *  carico (lampi corti se in rosso). È uno stato, non un ornamento: lampeggia anche se il sistema chiede meno movimento
+ *  (o ha le animazioni spente, come l'S25 delle prove, 5/12: la luce restava ferma), ma più lenta e più tenue. */
 function Glow({ size, left, top, color, period }: { size: number; left: number; top: number; color: string; period: number }) {
   const reduce = useReducedMotion();
   const v = useSharedValue(1);
   useEffect(() => {
-    if (reduce) { v.value = 0.8; return; }
     v.value = 1;
-    v.value = withRepeat(withTiming(0.2, { duration: period / 2, easing: Easing.inOut(Easing.quad) }), -1, true);
+    const low = reduce ? 0.45 : 0.2;
+    const half = (reduce ? period * 1.5 : period) / 2;
+    v.value = withRepeat(withTiming(low, { duration: half, easing: Easing.inOut(Easing.quad), reduceMotion: ReduceMotion.Never }), -1, true, undefined, ReduceMotion.Never);
   }, [reduce, v, period]);
   const style = useAnimatedStyle(() => ({ opacity: v.value }));
   return (
@@ -389,7 +391,7 @@ function LaneTrack({ q, color, size, period }: { q: number; color: string; size:
   const t = useTheme();
   const [w, setW] = useState(0);
   const clk = useSharedValue(0);
-  useEffect(() => { clk.value = 0; clk.value = withRepeat(withTiming(1, { duration: period, easing: Easing.linear }), -1, false); }, [clk, period]);
+  useEffect(() => { clk.value = 0; clk.value = withRepeat(withTiming(1, { duration: period, easing: Easing.linear, reduceMotion: ReduceMotion.Never }), -1, false, undefined, ReduceMotion.Never); }, [clk, period]);
   const n = Math.min(6, q);
   return (
     <View style={{ height: 22, borderRadius: 11, backgroundColor: t.colors.borderLight, overflow: 'hidden' }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
