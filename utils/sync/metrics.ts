@@ -419,7 +419,7 @@ export function peerHealth(p: PeerHealthInput, now: number): { state: PeerState;
   const st = p.stats && now - p.stats.at < PEER_STATS_FRESH_MS ? p.stats : null;
   if (st) {
     const urgent = st.q.slice(0, 5).reduce((a, b) => a + b, 0);
-    if (urgent > NET_BRAKE_QUEUE || st.w > NET_BRAKE_WAIT_MS) return { state: 'slow', why: 'il suo telefono ha la coda lunga', rtt };
+    if (urgent > NET_BRAKE_QUEUE || st.w > NET_BRAKE_WAIT_MS) return { state: 'slow', why: 'il suo dispositivo ha la coda lunga', rtt };
   }
   return { state: 'ok', why: '', rtt };
 }

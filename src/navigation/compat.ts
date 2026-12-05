@@ -33,7 +33,11 @@ function parseHref(href: Href): { name: string; params?: any } {
     if (href.split('?')[0] === '/team/rete') return { name: 'TeamNetwork' };
     // prova di velocità 13 (4/12): `?demo=1` con i dati simulati (solo sviluppo)
     if (href.split('?')[0] === '/team/viaggio') return { name: 'TeamTravel', params: href.includes('demo=1') ? { demo: '1' } : undefined };
-    if (href.split('?')[0] === '/team/velocita') return { name: 'TeamSpeed', params: href.includes('demo=1') ? { demo: '1' } : undefined };
+    // `?prova=1` (5/12, tavola 20): «Prova adesso» dalla Rete del team, la prova sulla rete locale parte da sola
+    if (href.split('?')[0] === '/team/velocita') {
+      const params = { ...(href.includes('demo=1') && { demo: '1' }), ...(href.includes('prova=1') && { prova: '1' }) };
+      return { name: 'TeamSpeed', params: Object.keys(params).length ? params : undefined };
+    }
     // CHAT2 (ticket 37): conversazione, collega un collega, gruppo
     if (href.startsWith('/chat/')) {
       const chat: Record<string, string> = { '/chat/thread': 'ChatThread', '/chat/pair': 'ChatPair', '/chat/group': 'ChatGroup' };

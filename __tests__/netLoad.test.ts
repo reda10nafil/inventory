@@ -73,9 +73,9 @@ describe('stato dei colleghi', () => {
     expect(peerHealth({ ...base, route: 'net', rttNet: 900 }, now).state).toBe('slow');
   });
 
-  it('lento se il suo telefono ha la coda lunga', () => {
+  it('lento se il suo dispositivo ha la coda lunga', () => {
     const stats = { q: [0, 0, 250, 0, 0, 0], w: 0, at: now - 5000 };
-    expect(peerHealth({ ...base, stats }, now)).toMatchObject({ state: 'slow', why: 'il suo telefono ha la coda lunga' });
+    expect(peerHealth({ ...base, stats }, now)).toMatchObject({ state: 'slow', why: 'il suo dispositivo ha la coda lunga' });
     // conto vecchio: non vale
     expect(peerHealth({ ...base, stats: { ...stats, at: now - 200_000 } }, now).state).toBe('ok');
   });

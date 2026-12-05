@@ -279,7 +279,7 @@ export default function SpeedTestScreen() {
   const t = useTheme();
   const styles = useStyles();
   const router = useRouter();
-  const params = useLocalSearchParams<{ demo?: string }>();
+  const params = useLocalSearchParams<{ demo?: string; prova?: string }>();
   const demo = __DEV__ && params.demo === '1';
   const chat = useChat();
   const team = chat.state?.team;
@@ -417,6 +417,16 @@ export default function SpeedTestScreen() {
       if (!cancelled.current) setLive(null);
     }
   };
+  // «Prova adesso» dalla Rete del team (tavola 20, 5/12): la prova sulla rete locale parte da sola, una volta, dopo il
+  // primo giro di lettura dei colleghi (la `start` dell'ultimo disegno, non quella del primo, che non li conosceva)
+  const startRef = useRef(start);
+  startRef.current = start;
+  const autoRun = useRef(false);
+  useEffect(() => {
+    if (params.prova !== '1' || autoRun.current) return;
+    const id = setTimeout(() => { autoRun.current = true; void startRef.current('shop'); }, 1_200);
+    return () => clearTimeout(id);
+  }, [params.prova]);
 
   // ── quello che si vede adesso ──
   const shop = view === 'shop';
