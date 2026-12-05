@@ -34,7 +34,7 @@ import { syncHub, type NetPeerView } from '../../services/sync/hub';
 import { engineLink, myEnvelopeMs, peerEnvelopeMs } from '../../services/sync/speedLink';
 import { wifiLink } from '../../services/sync/wifiInfo';
 import {
-  METRICS, METRIC_KEYS, advice, bandOfFreq, delta, fiveGhzGuess, judge, linkNow, linkOfWire, mbText, metricText, modemPower,
+  METRICS, METRIC_KEYS, advice, bandOfFreq, delta, judge, linkNow, linkOfWire, mbText, metricText, modemPower,
   msText, parseHistory, pushHistory, sameKind, speedSeries, stdCode, stdName, transferSecs,
   type Device, type Judge, type MetricKey, type PastRun, type SpeedRun, type SpeedView, type WifiLink,
 } from '../../../utils/sync/speedReport';
@@ -205,7 +205,6 @@ export default function SpeedTestScreen() {
   const [testing, setTesting] = useState<string | null>(null);
   const [pk, setPk] = useState<number | null>(null);
   const [sp, setSp] = useState<number | null>(null);
-  const [wi, setWi] = useState(false);
   const [histSel, setHistSel] = useState<number | null>(null);
   const [adv, setAdv] = useState<string | null>(null);
   const [peers, setPeers] = useState<NetPeerView[]>([]);
@@ -254,9 +253,8 @@ export default function SpeedTestScreen() {
   ];
   const devs: Device[] = devices.map((d) => ({ id: d.id, name: d.name, me: d.me, link: d.link }));
   const modem = modemPower(devs);
-  const cand = devices.find((d) => !d.me && bandOfFreq(d.link.freq) === '2,4 GHz' && fiveGhzGuess(d, modem)) ?? devices.find((d) => bandOfFreq(d.link.freq) === '2,4 GHz' && fiveGhzGuess(d, modem));
-  const candGuess = cand ? fiveGhzGuess(cand, modem) : null;
-  const linkShown = (d: DevRow) => (wi && cand && d.id === cand.id && candGuess ? candGuess : linkNow(d.link));
+  // sempre il collegamento misurato: la stima sui 5 GHz sta nel testo del consiglio (5/12 sera)
+  const linkShown = (d: DevRow) => linkNow(d.link);
 
   const start = async (v: SpeedView, only?: string) => {
     if (live) return;
@@ -483,8 +481,6 @@ export default function SpeedTestScreen() {
   // consigli
   const advs = advice({ shop: runs.shop, away: runs.away, devices: devs });
   const goAdvice = (a: (typeof advs)[number]) => {
-    // la stima sui 5 GHz si legge nel riquadro del dispositivo sulla mappa (5/12 sera: tolta la scheda del modem)
-    if (a.go.kind === 'guess') setWi(true);
     const id = a.go.id;
     setNode(id === 'me' ? 'tu' : id);
   };

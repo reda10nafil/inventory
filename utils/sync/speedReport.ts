@@ -243,7 +243,7 @@ export function advice(o: { shop: SpeedRun | null; away: SpeedRun | null; device
         what: `È sui 2,4 GHz a ${mbText(now)} Mbit/s${modem.max ? `, il ${Math.round((now / modem.max) * 100)} % del modem` : ''}. Sui 5 GHz arriverebbe fino a circa ${mbText(guess)} Mbit/s (stima).`,
         rows: [['Collegato a', `${mbText(now)} Mbit/s, 2,4 GHz`], ...(modem.max ? [['Massimo visto col modem', `${mbText(modem.max)} Mbit/s${modem.band ? `, ${modem.band}` : ''}`] as [string, string]] : []),
           ['Il dispositivo sa fare', `${stdName(Math.max(...(d.link.can.length ? d.link.can : [d.link.std ?? 0]))) ?? '—'}`], ...(down ? [['Video da 7 MB, oggi', secsText(transferSecs(VIDEO, down))] as [string, string]] : [])],
-        go: { kind: 'guess', id: d.id, text: 'Prova a vedere come cambia' },
+        go: { kind: 'guess', id: d.id, text: 'Mostralo sulla mappa' },
       });
     }
     if (d.link.signal !== null && d.link.signal < 50) {
