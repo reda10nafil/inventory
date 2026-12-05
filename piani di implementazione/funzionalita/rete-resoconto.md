@@ -956,3 +956,21 @@ for tag»: animazioni di layout di Reanimated in liste ridisegnate 4 volte al se
 `40b5f1b`, provato senza chiusure). Richiesta dell'utente (4/12 notte): la Rete del team, e da lì 13 e 16, si apre da
 ogni membro, non solo dal titolare (`33a1c17`; le Copie di riserva restano del titolare). jest 84 file, 1.159 passati,
 2 saltati; tsc pulito. Da provare: tre telefoni, prova da fuori su rete mobile, web dopo l'unione.
+
+**Parole chiare, prova dal cloud, archi del cloud (5/12 notte, `561fc25`).** Richiesta dell'utente: «in arrivo» e «in
+partenza» non si capivano, «da fuori» nemmeno; usare Unslop su prova di velocità, «Come viaggia» e Rete del team.
+Parole nuove in tutta l'app della rete: **Download** (verso di te) e **Upload** (da te), **Ping**, **Ping sotto
+carico**, **Jitter**, **Pacchetti persi**; le due strade si chiamano **Rete locale** (Wi-Fi e modem del negozio) e
+**Cloud** (da internet). La prova dal cloud non partiva perché cercava solo i colleghi fuori dal negozio: ora usa anche
+chi è sulla rete locale con internet acceso (`NetPeerView.net`, dallo stesso controllo della strada internet). «Come
+viaggia», strada Cloud: il cloud al centro, ogni corsia è una linea di campo da te al cloud e dal cloud al collega, con
+linee deboli in mezzo e un'onda quando un dato attraversa il cloud; la corsia 5 (foto e video) resta ferma. Unslop:
+spazi sulla griglia di 4, cifre tabellari, niente etichette in maiuscolo, pillole tolte, animazioni di layout tolte anche
+dalla prova di velocità, dalla Rete del team e dal traffico (le stesse che chiudevano l'app sul Poco).
+Sui telefoni (APK `D:/tmp/SyncroFlow-5dic-unslop2.apk`, `094b5f5`): «Come viaggia» dal cloud gira sul Poco senza
+chiusure. Prova dal cloud vera dal Poco verso l'S25, tutti e due sul Wi-Fi del negozio: ping 225 ms, ping sotto
+carico 202 ms, jitter 33 ms, download e upload 0,5 Mbit/s, 0 pacchetti persi. La prima volta la «prova dal cloud» non
+trovava nessuno perché il controllo chiedeva una busta recente da internet, che chi è sullo stesso Wi-Fi non manda
+(`094b5f5`). Con l'S25 bloccato e lo schermo spento la prova perde il 100% dei pacchetti: il collega deve avere l'app
+aperta, come per la rete locale. Dopo: la fase sotto il quadrante non copre più «1» e «1.000» (`caba688`) e una prova
+senza misure non diventa la «prova di prima» (`a691379`), controllate sul computer.

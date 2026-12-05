@@ -122,6 +122,17 @@ insieme» (animazioni di layout di Reanimated in liste ridisegnate, Fabric «Una
 Su richiesta dell'utente la «Rete del team» (e da lì 13 e 16) si apre da ogni membro, non solo dal titolare
 (33a1c17, provato sul Poco). Da provare: tre telefoni, prova da fuori su rete mobile. Dettaglio in `rete-resoconto.md`, «Grafici della rete nell'app».
 
+**Parole e Unslop (5/12 notte, `561fc25`, `d7b6a90`).** Su richiesta dell'utente le parole della rete sono: Download
+(verso di te), Upload (da te), Ping, Ping sotto carico, Jitter, Pacchetti persi; strade «Rete locale» e «Cloud» (mai
+più «in arrivo», «in partenza», «da fuori», «nel negozio» come nome di strada). La prova dal cloud ora parte anche con
+i colleghi sulla rete locale che hanno internet acceso. «Come viaggia» dal cloud: archi come linee di campo con il cloud
+al centro. Unslop su prova di velocità, «Come viaggia», Rete del team e traffico; tolte tutte le animazioni di layout
+della rete. Sui telefoni (5/12, APK `unslop2`): «Come viaggia» dal cloud senza chiusure sul Poco; prova dal cloud vera
+Poco → S25, tutti e due sul Wi-Fi del negozio: ping 225 ms, ping sotto carico 202 ms, jitter 33 ms, download e upload
+0,5 Mbit/s, 0 pacchetti persi. Con l'S25 bloccato e lo schermo spento la stessa prova perde il 100%: il collega deve
+avere l'app aperta. Una prova senza misure non diventa più la «prova di prima» (`a691379`); la fase sotto il
+quadrante non copre più la scala (`caba688`).
+
 ## Che cosa manca
 
 - ***Fatto ma mai provato sui telefoni***: passaggio di mano delle foto tra più di due telefoni (3/12 notte; la foto

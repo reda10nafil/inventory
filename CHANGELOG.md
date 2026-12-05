@@ -4,6 +4,12 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-05 (notte) — Parole chiare e prova dal cloud nella rete (su `main`)
+
+- Grafici della rete uniti su `main`. Parole nuove: Download, Upload, Ping, «Rete locale» e «Cloud» (richiesta dell'utente: «in arrivo», «in partenza», «da fuori» non si capivano).
+- Prova dal cloud anche con i colleghi sul Wi-Fi del negozio: provata vera Poco → S25, ping 225 ms, download e upload 0,5 Mbit/s, 0 persi. Con il collega bloccato e lo schermo spento perde tutto.
+- «Come viaggia» dal cloud: archi da te al cloud e dal cloud al collega. Unslop su prova di velocità, «Come viaggia», Rete del team e traffico. Scelte da rivedere: 429.
+
 ## 2026-12-04 (notte tardi) — Grafici della rete nell'app (ramo `claude/epic-thompson-3972ac`, non ancora su `main`)
 
 - Nell'app: grafici 1, 4, 5, prova di velocità 13 (tachimetro) e schermata 16 «Come viaggia ogni dato», animati e toccabili; Wi-Fi di ogni dispositivo senza permesso di posizione; testi senza il nome del servizio cloud.

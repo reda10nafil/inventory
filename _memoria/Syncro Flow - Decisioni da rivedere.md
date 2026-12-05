@@ -72,7 +72,7 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | Aggiunta il 4/12 sera (libreria dei grafici di tutta l'app, `claude/loving-greider-92dd76`): interfaccia 1 | 1 | 4/12 |
 | **Totale con questo branch** | **405** | |
 | Aggiunte il 4/12 notte (grafici 1, 4, 5, prova di velocità 13, schermata 16, `claude/epic-thompson-3972ac`): rete e telefoni 9, interfaccia 3 | 12 | 4/12 |
-| **Totale con questo branch** | **426** (righe contate nel file il 4/12 notte: 9 di altri rami non ripartite per area) | |
+| **Totale con questo branch** | **429** (righe contate nel file il 5/12 notte: 9 di altri rami non ripartite per area) | |
 
 ## Le domande aperte per l'utente (36)
 

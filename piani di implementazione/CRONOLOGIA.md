@@ -3,6 +3,21 @@
 Registro progressivo. Aggiungere nuove voci in cima senza cancellare quelle vecchie. Specificare data, branch/SHA, file e servizi, prove con esito e ciò che resta aperto. Non segnare una funzione come verificata finché la prova non è stata svolta.
 
 
+## 5 dicembre 2026, notte — Parole chiare, prova dal cloud, archi del cloud, Unslop (`claude/epic-thompson-3972ac`)
+
+- **Fatto**: Download, Upload, Ping al posto di «in arrivo», «in partenza», «risponde in»; strade «Rete locale» e
+  «Cloud» al posto di «nel negozio» e «da fuori» (`561fc25`, `d7b6a90`); prova dal cloud anche con i colleghi sulla
+  rete locale che hanno internet (`094b5f5`); «Come viaggia» dal cloud con archi da te al cloud e dal cloud al collega
+  (`561fc25`); Unslop su prova di velocità, «Come viaggia», Rete del team e traffico; fase sotto il quadrante
+  (`caba688`); niente «prova di prima» senza misure (`a691379`).
+- **File**: `SpeedTestScreen.tsx`, `TravelScreen.tsx`, `TeamNetworkScreen.tsx`, `TrafficCards.tsx`;
+  `utils/sync/speedReport.ts`, `speedRun.ts`, `metrics.ts`; `src/services/sync/hub.ts`, `teamSync.ts`.
+- **Verifiche**: sul computer con i dati simulati. Poco e S25 con `D:/tmp/SyncroFlow-5dic-unslop2.apk`: archi del
+  cloud senza chiusure; prova dal cloud vera Poco → S25, ping 225 ms, download e upload 0,5 Mbit/s, 0 persi. jest
+  84 file, 1.159 passati, 2 saltati; tsc pulito.
+- **Problemi**: con l'S25 bloccato col PIN e lo schermo spento la prova dal cloud perde il 100%: serve l'app aperta.
+- **Ancora da fare**: prova dal cloud su rete mobile, tre telefoni.
+
 ## 4 dicembre 2026, notte — Grafici della rete nell'app: 1, 4, 5, prova di velocità 13, «Come viaggia» 16 (`claude/epic-thompson-3972ac`, non ancora su `main`)
 
 - **Fatto**: tratti di tempo e byte nello storico (`b48f179`); Wi-Fi di ogni dispositivo senza permesso di posizione
