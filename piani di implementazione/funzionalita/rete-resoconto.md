@@ -986,6 +986,7 @@ senza misure non diventa la «prova di prima» (`a691379`), controllate sul comp
 | `fe7ce70` | decisioni della tavola 20 nell'app |
 | `b385ae3` | luci di rete locale e cloud: accese se qualcuno ci passa, colore dal carico (verde, giallo, rosso a lampi corti); tolta la riga doppia del modem |
 | `070a3eb` | la prova di velocità usa la stessa mappa di Chi è collegato (si accendono i nodi attraversati dalla prova); dettagli per ogni collega |
+| `b26ef73` | ogni dispositivo nel gruppo dove sta davvero (rete locale o cloud), non in quello da cui lo raggiungo |
 | `5282c8e` | Carico della rete come la variante 18 «linea e soglia»: percentuale, barra delle fasce, linea dell'ultimo minuto con soglie tratteggiate al 30 e al 100 %, pillola al tocco; niente frasi né riquadri sotto |
 
 ### Dispositivi della prova (team di Sara)
@@ -1028,6 +1029,10 @@ tappe 0,0 + 27,5 + 0,1 + 20,1 + 19 ms. Dati di prova, nessun dato vero.
   telefoni il dato è corretto.
 - **Aperta, errori «Aborted()» di CanvasKit sul web** dopo molti tocchi di fila, visti nei registri vecchi e non
   riprodotti; riguardano i grafici del Traffico (Skia), non le schede su SVG.
+- **Corretta (`b26ef73`)**: dal computer, che passa dal cloud, i telefoni del negozio finivano sotto il cloud
+  (l'utente: «segnala le cose al contrario»). Ora ogni dispositivo sta dove si trova: nella rete locale se lo sento da
+  lì, se passa da un ponte o se il suo conto dice che sente qualcuno dalla rete locale. Provato sul computer: Sara,
+  Mario e gli emulatori nella rete locale, il computer dal cloud.
 - **Corretta**: le linee della rete locale sembravano spente (grigie) mentre il cloud era blu; ora prendono il colore
   dello stato della riga.
 - **Corretta**: la mappa della prova di velocità era un disegno diverso da Chi è collegato; ora è la stessa mappa.

@@ -77,8 +77,8 @@ Raggruppamento fatto il 3/12 leggendo ogni riga; il totale torna con il file (32
 | **Totale con questo branch** | **435** (più le 3 righe del 5/12 notte di `claude/epic-thompson-3972ac`, se non erano già nel conto: non ricontate) | |
 | Aggiunte il 5/12 sera (tavola 20 nell'app, «Chi è collegato» con Tu nel suo gruppo, tipo di dispositivo nel saluto, `claude/rete-dati-reali-e4e7c9`): rete e telefoni 6 | 6 | 5/12 |
 | **Totale con questo branch** | **448** (righe contate nel file il 5/12 sera, comprese quelle della tavola 20 aggiunte dalla sessione che l'ha disegnata) | |
-| Aggiunte il 5/12 sera (luci di rete locale e cloud, mappa nella prova di velocità, Carico della rete come la variante 18, `claude/rete-dati-reali-e4e7c9`): rete e telefoni 3 | 3 | 5/12 |
-| **Totale con questo branch** | **451** | |
+| Aggiunte il 5/12 sera (luci di rete locale e cloud, mappa nella prova di velocità, Carico della rete come la variante 18, posto vero dei dispositivi, `claude/rete-dati-reali-e4e7c9`): rete e telefoni 4 | 4 | 5/12 |
+| **Totale con questo branch** | **452** | |
 
 ## Le domande aperte per l'utente (36)
 
