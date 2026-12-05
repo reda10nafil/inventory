@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/CRONOLOGIA.md": {
-    "mtime": 1796494651.091012,
-    "seen": 1796494737.5244439,
-    "ast_hash": "85c6aa93087e5020eb953af92e9ded7f",
+    "mtime": 1796498430.7842512,
+    "seen": 1796498475.617522,
+    "ast_hash": "9a4f2f52d14c969b03cfb5031a45becc",
     "semantic_hash": ""
   },
   "piani di implementazione/PIANO_IMPLEMENTAZIONE.md": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/DECISIONI_DA_RIVEDERE.md": {
-    "mtime": 1796493748.3020356,
-    "seen": 1796494737.5244439,
-    "ast_hash": "66a6db78eed16658c0f0867a73512589",
+    "mtime": 1796498046.2928967,
+    "seen": 1796498475.617522,
+    "ast_hash": "6300aaf229f157bf4398616aad366757",
     "semantic_hash": ""
   },
   "piani di implementazione/NOTTE_22_23.md": {
@@ -4584,9 +4584,9 @@
     "semantic_hash": ""
   },
   "src/screens/settings/PermissionsScreen.tsx": {
-    "mtime": 1796459269.3971043,
-    "seen": 1796462731.223088,
-    "ast_hash": "4223ceed4b34b842b8f9d449fca33536",
+    "mtime": 1796496549.1485639,
+    "seen": 1796498475.5898378,
+    "ast_hash": "5abcbe1ce4b178ac728122ab92e54a1f",
     "semantic_hash": ""
   },
   "src/screens/team/TeamDataCard.tsx": {
@@ -4596,9 +4596,9 @@
     "semantic_hash": ""
   },
   "src/screens/team/TeamNetworkScreen.tsx": {
-    "mtime": 1796493182.5348413,
-    "seen": 1796494737.4257143,
-    "ast_hash": "230fd3adcc2d15a333b5cc724b691030",
+    "mtime": 1796497694.0129092,
+    "seen": 1796498475.592845,
+    "ast_hash": "c3e34b8fa53b6b192f1498cd9d49c2c2",
     "semantic_hash": ""
   },
   "src/services/chat/notify.ts": {
@@ -4608,9 +4608,9 @@
     "semantic_hash": ""
   },
   "src/services/permissions.ts": {
-    "mtime": 1796459269.4183054,
-    "seen": 1796462731.223088,
-    "ast_hash": "f7baa12e348ec31d12163cb740cce534",
+    "mtime": 1796496538.4087307,
+    "seen": 1796498475.5942988,
+    "ast_hash": "2bf516b3951d43ed5dcb356feac7bbca",
     "semantic_hash": ""
   },
   "src/services/sync/hub.ts": {
@@ -4668,9 +4668,9 @@
     "semantic_hash": ""
   },
   "utils/sync/netQueue.ts": {
-    "mtime": 1796459269.2305245,
-    "seen": 1796462731.223088,
-    "ast_hash": "0c475791f32680658eccb5112b1a6059",
+    "mtime": 1796496977.7078931,
+    "seen": 1796498475.60598,
+    "ast_hash": "95ba43c9e1ae6ac505d9ff4d779b3353",
     "semantic_hash": ""
   },
   "utils/sync/replica.ts": {
@@ -4692,15 +4692,15 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796494799.541128,
-    "seen": 1796495316.538865,
-    "ast_hash": "4a552ab8c5f2a0cc5cf7799a90c9066d",
+    "mtime": 1796498445.2939587,
+    "seen": 1796498475.6079793,
+    "ast_hash": "fc0be832816da41d7b9ddc9df4373529",
     "semantic_hash": ""
   },
   "PROJECT.md": {
-    "mtime": 1796494799.5399964,
-    "seen": 1796495316.538865,
-    "ast_hash": "158f0cc293f6e2708ad3f78bcc00d708",
+    "mtime": 1796498445.2927551,
+    "seen": 1796498475.6079793,
+    "ast_hash": "f0f92d884445aee4aa9994f54e603859",
     "semantic_hash": ""
   },
   "_memoria/00 - Inbox/00 - Inbox.md": {
@@ -4794,9 +4794,9 @@
     "semantic_hash": ""
   },
   "piani di implementazione/funzionalita/rete-resoconto.md": {
-    "mtime": 1796495230.1282816,
-    "seen": 1796495316.6418972,
-    "ast_hash": "22e7439196851ffd8594620bbc421de1",
+    "mtime": 1796498430.7801042,
+    "seen": 1796498475.6281056,
+    "ast_hash": "578392bb70eb3838b95a8d6ee1b081b1",
     "semantic_hash": ""
   },
   "_memoria/03 - Resources/Grafo del codice.md": {
@@ -4896,9 +4896,9 @@
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 15 - Rete e telefoni.md": {
-    "mtime": 1796495230.1379974,
-    "seen": 1796495316.5682917,
-    "ast_hash": "5a835380ff553348818bf2ac59198758",
+    "mtime": 1796498445.176907,
+    "seen": 1796498475.61149,
+    "ast_hash": "1c09fd37c654be15c3283706ab4674fc",
     "semantic_hash": ""
   },
   "_memoria/04 - Aree/Area 16 - Accesso cloud e primo avvio.md": {
@@ -4956,9 +4956,9 @@
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Decisioni da rivedere.md": {
-    "mtime": 1796493748.3035476,
-    "seen": 1796494737.5117452,
-    "ast_hash": "e73f9dd2f77bcc241cb26b4f59f89046",
+    "mtime": 1796498053.7865114,
+    "seen": 1796498475.6129978,
+    "ast_hash": "e270e67bf5f7da569f6c7eb81f3b273a",
     "semantic_hash": ""
   },
   "_memoria/Syncro Flow - Panoramica.md": {
@@ -5580,9 +5580,9 @@
     "semantic_hash": ""
   },
   "src/screens/team/BoardCards.tsx": {
-    "mtime": 1796489753.9244616,
-    "seen": 1796490056.3311262,
-    "ast_hash": "e540fb391ac339ca9c24f4090bf96705",
+    "mtime": 1796497558.5016856,
+    "seen": 1796498475.591845,
+    "ast_hash": "0861960a0a23d66e045540afca84da02",
     "semantic_hash": ""
   },
   "utils/sync/netBoard.ts": {
