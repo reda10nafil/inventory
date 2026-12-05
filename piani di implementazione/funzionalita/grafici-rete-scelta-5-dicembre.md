@@ -20,7 +20,8 @@ dispositivi i grafici sono molti di più. Prima del codice serve una tavola comp
 | Carico di rete | 18, seconda scheda («Carico di rete»), portata nello stile della 17 | nelle altre non c'è e lo vuole |
 | Corsie di adesso | 19 | con le modifiche qui sotto |
 | «Come viaggia ogni dato» | 19, ultima scheda | perché mostra locale, remoto e tanti dati |
-| Prova di velocità | un misto delle tre (riquadri della 17, tachimetro della 18, anelli e barre della 19) | l'utente ha detto anche «stress test»: nell'app non esiste una prova di carico, letto come la stessa prova di velocità; da confermare |
+| Prova di velocità | un misto delle tre (riquadri della 17, tachimetro della 18, anelli e barre della 19) | resta la prova che c'è già |
+| Prova di carico (nuova) | un misto delle tre, nello stesso stile della prova di velocità | l'utente (5/12): lo «stress test» è una prova nuova, vedi sotto |
 
 ### «Carico della rete» (precisazione dell'utente, 5/12)
 
@@ -73,9 +74,28 @@ completa va disegnata nei due temi.
    decidere: ogni pacchetto con i suoi dati per gli ultimi 7 giorni; oltre, un riassunto per minuto (quanti, di che
    tipo, verso chi, quanto hanno aspettato) fino a un anno. Oggi l'app tiene solo i picchi per ora, giorno e mese
    (`NetHistoryRecorder`): quello che è passato prima di questa modifica non si può rivedere.
-2. **«Stress test»**: è la prova di velocità o una prova di carico nuova (tanti pacchetti insieme per vedere quando la
-   rete cede)?
+2. ~~«Stress test»~~: chiusa, l'utente ha risposto «prova di carico nuova» (5/12). Vedi «Prova di carico» qui sotto.
+4. **Prova di carico dal cloud**: sì o no? Proposta: solo sulla rete locale, vedi sotto.
 3. ~~Nomi delle due strade~~: chiusa, vedi «Nomi e architettura» qui sotto.
+
+## Prova di carico (nuova, risposta dell'utente del 5/12)
+
+Lo «stress test» **non** è la prova di velocità: è una prova nuova, che oggi nell'app non esiste. Manda tanti pacchetti
+insieme, a gradini che crescono, per vedere **quando la rete cede**: le attese salgono, i pacchetti si perdono, le
+corsie si riempiono. Non è nel piano approvato: è un passo in più, da disegnare nella variante 20 e poi da scrivere.
+
+Da mostrare nella tavola:
+- il carico che sale a gradini e il **punto in cui cede**, sulla stessa scala della scheda «Carico della rete»
+  (leggero, medio, collo di bottiglia);
+- a ogni gradino: ping, jitter, pacchetti persi in ms e in percento, e quante buste restano in attesa per corsia;
+- **chi cede prima**: quale collega e quale strada;
+- alla fine una frase semplice («la rete regge fino a N pacchetti al secondo») e i consigli per alleggerire.
+
+Proposte da far decidere, non ancora scelte:
+- **solo sulla rete locale**: dal cloud manderebbe moltissimi messaggi, e il cloud è di riserva;
+- pacchetti di prova finti, che non toccano i dati veri e non restano sui dispositivi;
+- si ferma da sola al primo cedimento e ha una durata massima; si può fermare a mano;
+- risponde solo chi ha l'app aggiornata; per gli altri «—» col motivo.
 
 ## Nomi e architettura (dalla sessione offline-first, 5/12)
 
