@@ -22,6 +22,17 @@ dispositivi i grafici sono molti di più. Prima del codice serve una tavola comp
 | «Come viaggia ogni dato» | 19, ultima scheda | perché mostra locale, remoto e tanti dati |
 | Prova di velocità | un misto delle tre (riquadri della 17, tachimetro della 18, anelli e barre della 19) | l'utente ha detto anche «stress test»: nell'app non esiste una prova di carico, letto come la stessa prova di velocità; da confermare |
 
+### «Carico della rete» (precisazione dell'utente, 5/12)
+
+La scheda della 18 **resta com'è**: numero grande in percento con la parola (leggero, medio, collo di bottiglia) e
+l'attesa del più vecchio in ms, barra a tre zone col segno, grafico degli ultimi 60 s con le due soglie tratteggiate e
+l'etichetta che segue il dito. Piace perché è semplice e dice subito in che fascia siamo e se va bene o male.
+Da aggiungere:
+- **due carichi**: quello della rete locale e quello da remoto (quando si lavora a distanza), con un selettore o due
+  schede uguali;
+- **tocco sulla scheda**: si allunga e mostra qualche dato in più (che cosa sta caricando la rete: corsie, tipi di
+  dato, colleghi) e i **consigli per alleggerire il carico**, scritti in parole semplici.
+
 ## Che cosa manca e va aggiunto
 
 **Corsie**
