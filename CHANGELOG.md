@@ -4,6 +4,13 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-05 — Una sola prova di velocità, cloud e modem misurati da soli (ramo `claude/rete-dati-reali-e4e7c9`, non su `main`)
+
+- L'utente ha chiesto dati reali, niente doppioni e grafici moderni che seguono il dito. Elenco vero di ciò che viaggia in `funzionalita/rete-dati-reali.md`; tre varianti dei grafici in Claude Design (17, 18, 19), scelta in attesa.
+- Tolta la «prova tecnica» di prima: giro di tutti i colleghi, costo di una busta e confronto delle due strade sono nella Prova di velocità. Ogni «—» ha il motivo; chi non risponde a 3 pacchetti si salta.
+- Il cloud si misura anche senza colleghi (pacchetti che il dispositivo manda a sé stesso, solo su richiesta, 15 messaggi); senza colleghi sulla rete locale Download e Upload mostrano il collegamento col modem.
+- Prove: `tsc` 0 errori, jest 85 suite verdi, eco col cloud vero dal computer, anteprima web (prova dal cloud: ping 60,6 ms, 0 % persi). Niente sui due dispositivi. Scelte da rivedere: 435.
+
 ## 2026-12-05 (notte) — Parole chiare e prova dal cloud nella rete (su `main`)
 
 - Grafici della rete uniti su `main`. Parole nuove: Download, Upload, Ping, «Rete locale» e «Cloud» (richiesta dell'utente: «in arrivo», «in partenza», «da fuori» non si capivano).
