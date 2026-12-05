@@ -149,6 +149,10 @@ export default function TeamNetworkScreen() {
   const points = pick?.points ?? history.current.points();
   const load = history.current.last()?.total ?? (view ? netLoad(view) : 0);
   const band: NetBand = view?.saturated ? 'jam' : bandOf(load);
+  // luci di rete locale e cloud (5/12, utente): accese se qualcuno ci passa adesso, colore dal carico; il cloud è rosso
+  // anche quando la quota trattiene i pacchetti
+  const alive = (g: 'lan' | 'net') => myPlace === g || devs.some((d) => (d.group === g || (g === 'lan' && d.group === 'bridge')) && d.state !== 'down');
+  const hubs = { modem: { on: alive('lan'), band }, cloud: { on: alive('net'), band: view?.netHeld ? 'jam' as const : band } };
   const pct = Math.round(load * 100);
 
   // ogni 5 s, nel registro, i numeri che si vedono: si confrontano con le righe del motore
@@ -181,7 +185,7 @@ export default function TeamNetworkScreen() {
       <Backdrop />
       {header}
       <ScrollView contentContainerStyle={styles.scroll}>
-        <ConnectedCard map={map} look={look} counts={stateCounts(devs)} linked={linkedCount(devs)} detail={detail} selected={node} onPick={setNode} />
+        <ConnectedCard map={map} look={look} hubs={hubs} counts={stateCounts(devs)} linked={linkedCount(devs)} detail={detail} selected={node} onPick={setNode} />
 
         <TrafficCard net={m.net} peaks={peakHistory} now={now} />
 

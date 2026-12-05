@@ -203,7 +203,8 @@ export function nodeDetail(node: string, ctx: {
     const rows: [string, string][] = [
       ['Standard', m.std ? `${stdName(m.std)}` : '— nessun dispositivo ha detto il suo Wi-Fi'],
       ['Massimo visto', m.max ? `${mb(m.max)} Mbit/s${m.band ? `, ${m.band}` : ''}` : '—'],
-      ...Object.entries(m.byBand).map(([b, v]) => [`Massimo sui ${b}`, `${mb(v as number)} Mbit/s`] as [string, string]),
+      // per banda solo le altre: quella del massimo è già nella riga sopra
+      ...Object.entries(m.byBand).filter(([b]) => b !== m.band).map(([b, v]) => [`Massimo sui ${b}`, `${mb(v as number)} Mbit/s`] as [string, string]),
       ['Ping al modem', mp !== null ? msText(mp) + pingNote(runs.shop) : '— fai la prova di velocità'],
       ['Sulla rete locale', `${devs.filter((d) => d.group === 'lan').length + (me ? 1 : 0)} dispositivi`],
     ];

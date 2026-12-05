@@ -34,30 +34,36 @@ const ICONS: Record<DeviceKind | 'modem' | 'cloud' | 'person', string> = {
 /** foto del profilo e tipo di dispositivo di un punto della mappa (`tu` = il mio) */
 export type NodeLook = (id: string) => { photo?: string; dev?: DeviceKind };
 
-/** La luce del tuo dispositivo: un anello che si accende e si spegne piano (fermo se il sistema chiede meno movimento). */
-function MeGlow({ size, left, top }: { size: number; left: number; top: number }) {
+/** Una luce che si accende e si spegne: l'anello azzurro del tuo dispositivo e quello di rete locale e cloud col colore del
+ *  carico (lampi corti se in rosso). Ferma, accesa a metà, se il sistema chiede meno movimento. */
+function Glow({ size, left, top, color, period }: { size: number; left: number; top: number; color: string; period: number }) {
   const reduce = useReducedMotion();
   const v = useSharedValue(1);
   useEffect(() => {
-    if (!reduce) v.value = withRepeat(withTiming(0.25, { duration: 900, easing: Easing.inOut(Easing.quad) }), -1, true);
-  }, [reduce, v]);
+    if (reduce) { v.value = 0.8; return; }
+    v.value = 1;
+    v.value = withRepeat(withTiming(0.2, { duration: period / 2, easing: Easing.inOut(Easing.quad) }), -1, true);
+  }, [reduce, v, period]);
   const style = useAnimatedStyle(() => ({ opacity: v.value }));
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, top, width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: NEON,
-      shadowColor: NEON, shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, style]} />
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, top, width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: color,
+      shadowColor: color, shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, style]} />
   );
 }
 
+/** stato di rete locale e cloud per la loro luce: accesa se qualcuno ci passa, colore e ritmo dal carico */
+export interface HubLight { on: boolean; band: 'light' | 'medium' | 'jam' }
 function useStateColors(): Record<PeerState, string> {
   const t = useTheme();
   return { ok: t.colors.success ?? '#10b981', slow: t.colors.warning ?? '#f59e0b', down: t.colors.textMuted };
 }
 
-// ── 1. Chi è collegato ──────────────────────────────────────────────────────────────────────────────────────────────
+const HUB_PERIOD: Record<HubLight['band'], number> = { light: 2400, medium: 1400, jam: 500 };
 
-export function ConnectedCard({ map, counts, linked, detail, selected, onPick, look }: {
+export function ConnectedCard({ map, counts, linked, detail, selected, onPick, look, hubs }: {
   map: { height: number; nodes: MapNode[]; edges: MapEdge[]; tags: MapTag[] };
   look: NodeLook;
+  hubs: { modem: HubLight; cloud: HubLight };
   counts: { state: PeerState; text: string }[];
   linked: string;
   detail: NodeDetail;
@@ -67,6 +73,7 @@ export function ConnectedCard({ map, counts, linked, detail, selected, onPick, l
   const t = useTheme();
   const styles = useStyles();
   const sc = useStateColors();
+  const bc = { light: t.colors.success ?? '#10b981', medium: t.colors.warning ?? '#f59e0b', jam: t.colors.error ?? '#ef4444' };
   // larga quanto la scheda, ma non oltre 440 punti: sul computer i cerchi non diventano enormi
   const [avail, setAvail] = useState(0);
   const w = Math.min(avail, 440);
@@ -121,8 +128,12 @@ export function ConnectedCard({ map, counts, linked, detail, selected, onPick, l
               <Text key={g.text} style={[styles.mapTag, { left: g.x * s, top: (g.y - 10) * s, color: g.kind === 'net' ? BLUE : t.colors.textMuted }]}>{g.text}</Text>
             ))}
             {map.nodes.filter((n) => n.kind === 'me').map((n) => (
-              <MeGlow key="glow" size={(n.r * 2 + 8) * s} left={(n.x - n.r - 4) * s} top={(n.y - n.r - 4) * s} />
+              <Glow key="glow" color={NEON} period={1800} size={(n.r * 2 + 8) * s} left={(n.x - n.r - 4) * s} top={(n.y - n.r - 4) * s} />
             ))}
+            {map.nodes.filter((n) => (n.kind === 'modem' || n.kind === 'cloud') && hubs[n.kind].on).map((n) => {
+              const h = hubs[n.kind as 'modem' | 'cloud'];
+              return <Glow key={`glow-${n.id}`} color={bc[h.band]} period={HUB_PERIOD[h.band]} size={(n.r * 2 + 8) * s} left={(n.x - n.r - 4) * s} top={(n.y - n.r - 4) * s} />;
+            })}
             {map.nodes.map((n) => {
               const hub = n.kind === 'modem' || n.kind === 'cloud';
               const box = hub ? 70 * s : 42 * s;
@@ -147,7 +158,7 @@ export function ConnectedCard({ map, counts, linked, detail, selected, onPick, l
           </>
         )}
       </View>
-      <Text style={styles.hint}>{`Il tuo dispositivo ha la luce azzurra. Nel cerchio la foto del profilo, se c'è, o il simbolo del dispositivo. La linea più spessa è il collegamento Wi-Fi più veloce; sotto il nome c'è il ping. Lento oltre 150 ms sulla rete locale, 800 ms dal cloud, 1.200 ms col ponte; fermo dopo 15 s senza notizie.`}</Text>
+      <Text style={styles.hint}>{`Il tuo dispositivo ha la luce azzurra. Rete locale e cloud si accendono quando qualcuno ci passa: verde carico leggero, giallo medio, rosso a lampi corti se la rete è intasata. Nel cerchio la foto del profilo, se c'è, o il simbolo del dispositivo. La linea più spessa è il collegamento Wi-Fi più veloce; sotto il nome c'è il ping. Lento oltre 150 ms sulla rete locale, 800 ms dal cloud, 1.200 ms col ponte; fermo dopo 15 s senza notizie.`}</Text>
       <DetailPanel detail={detail} />
     </View>
   );
