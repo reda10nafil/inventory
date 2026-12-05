@@ -4,7 +4,7 @@
 //   1. Chi è collegato   tutti i dispositivi, rete locale, cloud, ponte, non collegati; tocco su un punto → riquadro
 //   2. Traffico          sette periodi, quattro tipi (`TrafficCards.tsx`)
 //   3. Proprio ora       modifiche dell'ultimo minuto e quota del cloud
-//   4. Carico della rete fasce al 30 e al 100 %, grafico fino al 150 % (`NetLoadChart.tsx`), tocco → il perché
+//   4. Carico della rete come la variante 18 «linea e soglia» (`LoadCard` in BoardCards.tsx): soglie al 30 e al 100 %, fino al 150 %
 //   5. Prova di velocità riquadri dell'ultima prova e «Prova adesso» (la prova vera è `SpeedTestScreen.tsx`)
 //   6. Le corsie, adesso buste in coda e attesa per corsia
 //   7. Come viaggia      le modifiche vere arrivate qui, tappa per tappa
@@ -28,30 +28,21 @@ import { useChat } from '../../../contexts/ChatContext';
 import { logEvent } from '../../../utils/activityLogCore';
 import { syncHub, type NetView } from '../../services/sync/hub';
 import { wifiLink } from '../../services/sync/wifiInfo';
-import { LANE_NAMES, type Lane } from '../../../utils/sync/lanes';
 import {
-  LoadHistory, NET_BAND_NAMES, bandOf, causeLines, detailOf, laneLoads, netLoad,
-  type LoadSample, type NetBand,
+  LoadHistory, bandOf, detailOf, laneLoads, netLoad,
+  type NetBand,
 } from '../../../utils/sync/metrics';
 import {
   boardDevices, cloudPing, connectedMap, laneRows, linkedCount, modemPing, moveRows, msShort, msText, nodeDetail, speedTiles, stateCounts,
   type LastRuns, type MyPlace,
 } from '../../../utils/sync/netBoard';
 import { linkNow, parseHistory } from '../../../utils/sync/speedReport';
-import { NetLoadChartHost, type LoadKey, type LoadPoint } from './NetLoadChartHost';
 import { loadPeakHistory, peakHistory } from '../../services/sync/netHistory';
 import { TrafficCard } from './TrafficCards';
-import { ConnectedCard, LanesCard, MovesCard, NowCard, SpeedCard } from './BoardCards';
+import { ConnectedCard, LanesCard, LoadCard, MovesCard, NowCard, SpeedCard } from './BoardCards';
 
 /** Dove la Prova di velocità salva le ultime prove (`SpeedTestScreen.tsx`). */
 const SPEED_HISTORY_KEY = '@syncro/prova-velocita';
-
-/** Cosa vuol dire la fascia, in una frase. */
-const BAND_SENTENCE: Record<NetBand, string> = {
-  light: 'Le modifiche passano subito, foto comprese.',
-  medium: 'Le code si allungano: la chat passa davanti, le foto vanno ancora.',
-  jam: 'Le foto aspettano: rete carica. Prodotti e Cronologia passano per primi, poi la chat.',
-};
 
 async function readRuns(): Promise<LastRuns> {
   try {
@@ -70,18 +61,9 @@ export default function TeamNetworkScreen() {
   const chat = useChat();
   const [view, setView] = useState<NetView | null>(() => syncHub.view?.() ?? null);
   const [now, setNow] = useState(Date.now());
-  const [tick, setTick] = useState(0);
   const [node, setNode] = useState('modem');
   const [runs, setRuns] = useState<LastRuns>({ shop: null, away: null });
-  // momento scelto toccando il grafico del carico: si ferma su quella fotografia finché non si chiude
-  const [pick, setPick] = useState<{ key: LoadKey; index: number; points: LoadPoint[]; sample?: LoadSample } | null>(null);
-  const frozen = useRef<(LoadSample | undefined)[] | null>(null);
   const history = useRef(new LoadHistory());
-  const choose = (key: LoadKey) => (index: number) => setPick((old) => {
-    if (!old) frozen.current = history.current.points().map((_, i) => history.current.sampleAt(i));
-    const points = old?.points ?? history.current.points();
-    return { key, index, points, sample: frozen.current?.[index] };
-  });
   useEffect(() => { void loadPeakHistory(); }, []);
 
   useEffect(() => {
@@ -94,7 +76,7 @@ export default function TeamNetworkScreen() {
       if (v) {
         // il grafico scorre solo con un campione nuovo (non con uno dello stesso secondo)
         const total = netLoad(v);
-        if (history.current.push({ at, total, lanes: laneLoads(v), detail: detailOf(v, syncHub.metrics.recentTraffic(2)) })) setTick((x) => x + 1);
+        history.current.push({ at, total, lanes: laneLoads(v), detail: detailOf(v, syncHub.metrics.recentTraffic(2)) });
       }
       // l'ultima prova di velocità: all'apertura e ogni 10 s (si torna qui dalla prova)
       if (n % 10 === 0) void readRuns().then(setRuns);
@@ -114,8 +96,6 @@ export default function TeamNetworkScreen() {
     medium: t.colors.warning ?? '#f59e0b',
     jam: t.colors.error ?? '#ef4444',
   };
-  const chartColors = { light: bandColor.light, medium: bandColor.medium, jam: bandColor.jam, text: t.colors.textSecondary, grid: t.colors.borderLight,
-    labelBg: t.dark ? 'rgba(20,20,22,0.72)' : 'rgba(255,255,255,0.8)' };
 
   const header = (
     <View style={styles.header}>
@@ -146,7 +126,6 @@ export default function TeamNetworkScreen() {
   const lastRun = Math.max(runs.shop?.when ?? 0, runs.away?.when ?? 0) || null;
 
   const waiting = view ? view.queues.reduce((a, b) => a + b, 0) > 0 : false;
-  const points = pick?.points ?? history.current.points();
   const load = history.current.last()?.total ?? (view ? netLoad(view) : 0);
   const band: NetBand = view?.saturated ? 'jam' : bandOf(load);
   // luci di rete locale e cloud (5/12, utente): accese se qualcuno ci passa adesso, colore dal carico; il cloud è rosso
@@ -191,49 +170,8 @@ export default function TeamNetworkScreen() {
 
         <NowCard perMin={perMin.out + perMin.in} perSec={perSec} netRate={view.netRate} planRate={view.planRate} netHeld={view.netHeld} />
 
-        <View style={[styles.card, band === 'jam' && { borderWidth: 1, borderColor: bandColor.jam }]} testID="rete-carico">
-          <Text style={styles.cardTitle}>Carico della rete</Text>
-          <View style={styles.row}>
-            <Text style={[styles.big, { color: band === 'light' ? t.colors.textPrimary : bandColor[band] }]} testID="rete-carico-valore">{`${pct} %`}</Text>
-            <Text style={[styles.note, { flex: 1 }]} testID="rete-carico-attesa">{`${NET_BAND_NAMES[band]} · ${waiting ? `il più vecchio aspetta ${msText(view.oldest)}` : 'nessuno in coda'}`}</Text>
-          </View>
-          <Text style={styles.note}>{BAND_SENTENCE[band]}</Text>
-          {view.saturated && (
-            <View style={[styles.alert, { backgroundColor: bandColor.jam + '1f' }]} accessibilityRole="alert">
-              <AppIcon name="image" size={18} color={bandColor.jam} />
-              <Text style={[styles.hint, { flex: 1 }]}>{`${view.reason}${view.photosWaiting ? ` · ${view.photosWaiting} foto in attesa` : ''}. Ripartono da sole quando la linea scende.`}</Text>
-            </View>
-          )}
-          <View style={styles.bandBar}>
-            <View style={[styles.bandPart, { flex: 30, backgroundColor: bandColor.light }]} />
-            <View style={[styles.bandPart, { flex: 70, backgroundColor: bandColor.medium }]} />
-            <View style={[styles.bandPart, { flex: 50, backgroundColor: bandColor.jam }]} />
-            <View style={[styles.bandHand, { left: `${(Math.min(150, pct) / 150) * 100}%`, backgroundColor: t.colors.textPrimary }]} />
-          </View>
-          <View style={styles.row}>
-            <Text style={[styles.axis, { flex: 30 }]}>leggero</Text>
-            <Text style={[styles.axis, { flex: 70 }]}>medio da 30 %</Text>
-            <Text style={[styles.axis, { flex: 50 }]}>collo di bottiglia da 100 %</Text>
-          </View>
-          <NetLoadChartHost
-            points={points}
-            yKey="total"
-            tick={tick}
-            height={170}
-            colors={chartColors}
-            label={`Carico della rete: ${pct}% del punto in cui le foto aspettano. ${NET_BAND_NAMES[band]}.`}
-            selected={pick?.index ?? null}
-            onSelect={choose('total')}
-          />
-          <View style={styles.rowBetween}>
-            <Text style={styles.axis}>60 s fa</Text>
-            <Text style={styles.axis}>{pick ? 'fermo sul momento scelto' : 'adesso'}</Text>
-          </View>
-          {pick?.sample && (
-            <MomentPanel sample={pick.sample} lane={null} now={now} colors={bandColor} styles={styles} onClose={() => setPick(null)} />
-          )}
-          <Text style={styles.hint}>100 % è il punto in cui l'app fa aspettare le foto perché prodotti, Cronologia e chat passino prima: 200 buste in coda o la più vecchia ferma da 1 s. Tocca o trascina il grafico per vedere un momento e il suo perché.</Text>
-        </View>
+        <LoadCard values={history.current.points().map((q) => q.total)} band={band} colors={bandColor}
+          wait={waiting ? `il più vecchio aspetta ${msText(view.oldest)}` : 'nessuno in coda'} />
 
         <SpeedCard tiles={tiles} last={lastRun} now={now} onRun={() => router.push('/team/velocita?prova=1')} />
 
@@ -242,42 +180,6 @@ export default function TeamNetworkScreen() {
         <MovesCard rows={moves} />
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-const hhmm = (t: number) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-const hhmmss = (t: number) => { const d = new Date(t); return `${hhmm(t)}:${String(d.getSeconds()).padStart(2, '0')}`; };
-
-/** Riquadro del momento scelto in un grafico dal vivo: quanto, quando, perché. */
-function MomentPanel({ sample, lane, now, colors, styles, onClose }: {
-  sample: LoadSample; lane: Lane | null; now: number; colors: Record<NetBand, string>; styles: ReturnType<typeof useStyles>; onClose: () => void;
-}) {
-  const v = lane === null ? sample.total : sample.lanes[lane] ?? 0;
-  const band = bandOf(v);
-  const ago = Math.max(0, Math.round((now - sample.at) / 1000));
-  const lines = sample.detail ? causeLines(sample.detail) : [];
-  const laneLine = lane !== null && sample.detail ? `${LANE_NAMES[lane]}: ${sample.detail.q[lane] ?? 0} in coda in quel momento.` : null;
-  return (
-    <View
-      style={[styles.panel, { borderColor: colors[band] }]} accessibilityLiveRegion="polite">
-      <View style={styles.rowBetween}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>{`alle ${hhmmss(sample.at)} · ${ago} s fa`}</Text>
-          <Text style={[styles.panelValue, { color: band === 'light' ? undefined : colors[band] }]}>{`${Math.round(v * 100)}% · ${NET_BAND_NAMES[band]}`}</Text>
-        </View>
-        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" style={styles.closeBtn}>
-          <Text style={styles.link}>Torna al vivo</Text>
-        </Pressable>
-      </View>
-      {laneLine && <Text style={styles.note}>{laneLine}</Text>}
-      <Text style={styles.rowTitle}>Perché</Text>
-      {lines.map((l) => (
-        <View key={l} style={styles.causeRow}>
-          <View style={[styles.causeDot, { backgroundColor: colors[band] }]} />
-          <Text style={[styles.note, { flex: 1 }]}>{l}</Text>
-        </View>
-      ))}
-    </View>
   );
 }
 

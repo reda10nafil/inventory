@@ -1,4 +1,4 @@
-// Sul web Skia (CanvasKit) va caricato prima di aprire i grafici del traffico: come `NetLoadChartHost.web.tsx`.
+// Sul web Skia (CanvasKit) va caricato prima di aprire i grafici del traffico.
 import React from 'react';
 import { View } from 'react-native';
 import { WithSkiaWeb } from '@shopify/react-native-skia/lib/module/web';

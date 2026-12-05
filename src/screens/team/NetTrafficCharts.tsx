@@ -1,5 +1,5 @@
 // Grafici del traffico della rete del team (4/12/2026 notte), varianti 1, 4 e 5 scelte dall'utente in Claude Design.
-// Libreria: Victory Native XL (Skia + Reanimated), come `NetLoadChart.tsx`. Sul web Skia va caricato prima di questo
+// Libreria: Victory Native XL (Skia + Reanimated), come lo era il vecchio grafico del carico. Sul web Skia va caricato prima di questo
 // file: lo fa `NetTrafficChartsHost.web.tsx`. Skia sul web non ha i caratteri di sistema: tutte le scritte sono testo
 // React Native sopra il grafico.
 // - `FlowChart` (variante 1, «flusso a fasce»): byte al secondo su scala a logaritmo, quattro fasce di volume
@@ -28,7 +28,7 @@ const BANDS: { b: VolumeBand; lo: number; lim: string }[] = [
   { b: 'quiet', lo: 0, lim: 'sotto 10 KB/s' },
 ];
 
-/** Tocco o trascinamento sul grafico → indice del punto (stesso modo di `NetLoadChart`). */
+/** Tocco o trascinamento sul grafico → indice del punto (stesso modo del vecchio grafico del carico). */
 function usePick<K extends string>(init: Record<K, number>, n: number, onSelect: ((i: number | null) => void) | undefined, bounds: ChartBounds | null) {
   const { state: press } = useChartPressState({ x: 0, y: init });
   const cb = useRef(onSelect);

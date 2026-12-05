@@ -3,8 +3,8 @@
 // test); qui solo il disegno. Le scritte sono testo dell'app sopra il disegno, così si leggono anche dall'esterno
 // (lettore di schermo, prove con `uiautomator`).
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
-import Svg, { Circle, G, Line, Path } from 'react-native-svg';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Text } from '../../../components/ui/Text';
 import { cardSurface } from '../../../components/ui/surfaces';
@@ -244,6 +244,107 @@ export function NowCard({ perMin, perSec, netRate, planRate, netHeld }: { perMin
   );
 }
 
+// ── 4. Carico della rete (variante 18 «linea e soglia», 5/12 utente) ──────────────────────────────────────────────────
+
+/** Le parole brevi della fascia, come nella tavola. */
+const LOAD_WORD: Record<'light' | 'medium' | 'jam', string> = { light: 'leggero', medium: 'medio', jam: 'collo di bottiglia' };
+/** Dove sta un valore sull'asse del grafico: fino a 1,5 (150 %), soglie al 30 % e al 100 % come nel motore. */
+const LOAD_TOP = 1.5;
+const CH = 118; // altezza del disegno: la linea va da 6 a 116 come nella tavola
+const loadY = (v: number) => 116 - (Math.min(LOAD_TOP, Math.max(0, v)) / LOAD_TOP) * 110;
+/** La curva morbida della tavola: un tratto di Bézier tra ogni coppia di punti. */
+function smoothPath(p: [number, number][]): string {
+  if (!p.length) return '';
+  let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1]; const b = p[i]; const m = ((a[0] + b[0]) / 2).toFixed(1);
+    d += ` C${m} ${a[1].toFixed(1)} ${m} ${b[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+/** Scheda del carico: percentuale grande, barra delle tre fasce, linea dell'ultimo minuto con le soglie tratteggiate.
+ *  Si tocca o si trascina il grafico: la pillola dice quanto, in che fascia e quanti secondi fa. Niente altro sotto. */
+export function LoadCard({ values, band, wait, colors }: {
+  /** un valore al secondo, il più vecchio per primo (null dove non c'è ancora il dato); 1 = 100 % */
+  values: (number | null)[];
+  band: 'light' | 'medium' | 'jam';
+  /** «il più vecchio aspetta 56 ms» o «nessuno in coda» */
+  wait: string;
+  colors: Record<'light' | 'medium' | 'jam', string>;
+}) {
+  const t = useTheme();
+  const styles = useStyles();
+  const [w, setW] = useState(0);
+  const [pick, setPick] = useState<number | null>(null);
+  const [pillW, setPillW] = useState(0);
+  const n = values.length;
+  const now = values[n - 1] ?? 0;
+  const pct = Math.round(now * 100);
+  const xOf = (i: number) => (n > 1 ? (i / (n - 1)) * w : 0);
+  const pts = values.flatMap((v, i) => (v === null ? [] : [[xOf(i), loadY(v)] as [number, number]]));
+  const y100 = loadY(1); const y30 = loadY(0.3);
+  const hand = t.colors.textPrimary;
+  const sel = pick !== null && values[pick] !== null && values[pick] !== undefined ? pick : null;
+  const sv = sel !== null ? (values[sel] as number) : 0;
+  const sBand = sv >= 1 ? 'jam' : sv >= 0.3 ? 'medium' : 'light';
+  const ago = sel !== null ? n - 1 - sel : 0;
+  const pillText = sel !== null ? `${Math.round(sv * 100)} % · ${LOAD_WORD[sBand]} · ${ago === 0 ? 'adesso' : `${ago} s fa`}` : '';
+  const choose = (x: number) => { if (w > 0 && n > 1) setPick(Math.max(0, Math.min(n - 1, Math.round((x / w) * (n - 1))))); };
+  return (
+    <View style={styles.card} testID="rete-carico">
+      <Text style={styles.cardTitle}>Carico della rete</Text>
+      <View style={[styles.row, { alignItems: 'baseline', gap: 10 }]}>
+        <Text style={[styles.loadBig, { color: colors[band] }]} testID="rete-carico-valore">{`${pct} %`}</Text>
+        <Text style={[styles.note, { flex: 1 }]} testID="rete-carico-attesa">{`${LOAD_WORD[band]} · ${wait}`}</Text>
+      </View>
+      <View style={styles.loadBar}>
+        <View style={[styles.loadPart, { width: '20%', backgroundColor: colors.light }]} />
+        <View style={[styles.loadPart, { width: '46.7%', backgroundColor: colors.medium }]} />
+        <View style={[styles.loadPart, { flex: 1, backgroundColor: colors.jam }]} />
+        <View style={[styles.loadHand, { left: `${(Math.min(150, Math.max(0, pct)) / 150) * 100}%`, backgroundColor: hand }]} />
+      </View>
+      <View style={styles.row}>
+        <Text style={[styles.axis, { width: '20%' }]}>leggero</Text>
+        <Text style={[styles.axis, { width: '46.7%' }]}>medio</Text>
+        <Text style={styles.axis} numberOfLines={1}>collo di bottiglia</Text>
+      </View>
+      <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ height: CH + 16 }}
+        accessible accessibilityRole="adjustable" accessibilityLabel={`Carico dell'ultimo minuto: adesso ${pct} %, ${LOAD_WORD[band]}. Soglie al 30 e al 100 %.`}>
+        {w > 0 && (
+          <Svg width={w} height={CH}>
+            <Rect x={0} y={6} width={w} height={y100 - 6} fill={colors.jam} opacity={0.1} />
+            <Rect x={0} y={y100} width={w} height={y30 - y100} fill={colors.medium} opacity={0.09} />
+            <Line x1={0} x2={w} y1={y100} y2={y100} stroke={colors.jam} strokeDasharray="3 4" />
+            <Line x1={0} x2={w} y1={y30} y2={y30} stroke={colors.medium} strokeDasharray="3 4" />
+            {pts.length > 1 && <Path d={smoothPath(pts)} fill="none" stroke={hand} strokeWidth={2.2} strokeLinecap="round" />}
+            {sel !== null && (
+              <>
+                <Line x1={xOf(sel)} x2={xOf(sel)} y1={6} y2={116} stroke={hand} opacity={0.5} />
+                <Circle cx={xOf(sel)} cy={loadY(sv)} r={5} fill={hand} stroke={t.colors.background} strokeWidth={2} />
+              </>
+            )}
+          </Svg>
+        )}
+        <View style={styles.rowBetweenAxis}>
+          <Text style={styles.axis}>60 s fa</Text>
+          <Text style={styles.axis}>adesso</Text>
+        </View>
+        {/* il dito: tocco o trascinamento, la scheda non scorre mentre si trascina */}
+        <View style={StyleSheet.absoluteFill}
+          onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
+          onResponderGrant={(e) => choose(e.nativeEvent.locationX)} onResponderMove={(e) => choose(e.nativeEvent.locationX)} />
+        {sel !== null && (
+          <View pointerEvents="none" onLayout={(e) => setPillW(e.nativeEvent.layout.width)}
+            style={[styles.loadPill, { left: Math.max(0.36, Math.min(0.64, xOf(sel) / Math.max(1, w))) * w - pillW / 2, backgroundColor: hand }]}>
+            <Text style={[styles.loadPillText, { color: t.colors.background }]} testID="rete-carico-pillola">{pillText}</Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
 // ── 5. Prova di velocità ────────────────────────────────────────────────────────────────────────────────────────────
 
 export function SpeedCard({ tiles, last, now, onRun }: { tiles: SpeedTile[]; last: number | null; now: number; onRun: () => void }) {
@@ -392,6 +493,13 @@ export function MovesCard({ rows }: { rows: MoveRow[] }) {
 }
 
 const useStyles = makeStyles((t) => ({
+  loadBig: { fontSize: 40, lineHeight: 46, fontWeight: t.weights.strong, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  loadBar: { position: 'relative', flexDirection: 'row', gap: 3, height: 10, marginVertical: 8 },
+  loadPart: { height: 10, borderRadius: 5, opacity: 0.75 },
+  loadHand: { position: 'absolute', top: -6, width: 4, height: 22, marginLeft: -2, borderRadius: 2 },
+  loadPill: { position: 'absolute', top: -4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  loadPillText: { fontSize: 12, lineHeight: 16, fontWeight: t.weights.strong },
+  rowBetweenAxis: { flexDirection: 'row', justifyContent: 'space-between' },
   card: { ...cardSurface(t), padding: 16, gap: 12 },
   cardTitle: { fontSize: 17, lineHeight: 22, fontWeight: t.weights.strong, color: t.colors.textPrimary, flexShrink: 1 },
   note: { fontSize: 14, lineHeight: 20, color: t.colors.textSecondary, flexShrink: 1 },
