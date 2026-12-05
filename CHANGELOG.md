@@ -4,6 +4,13 @@ Cronologia breve, una voce per giornata. Il registro completo, con branch, SHA e
 [piani di implementazione/CRONOLOGIA.md](piani%20di%20implementazione/CRONOLOGIA.md); lo stato attuale è in
 [PROJECT.md](PROJECT.md). Voci nuove in cima, senza riscrivere le precedenti.
 
+## 2026-12-05 — Rete del team: ping uguale per la coppia, «fermo» dal team, prova di velocità sfoltita (ramo `claude/rete-dati-reali-e4e7c9`, non su `main`)
+
+- Quattro segnalazioni dell'utente: ping diversi tra i telefoni, 5,1 ms sotto «Tu», «fermo» che va e viene, schede
+  vecchie nella prova di velocità. Ping della coppia, niente numero sotto «Tu», stato dal team intero, tolte quattro
+  schede (scelta lasciata dall'utente). Verifiche: jest verdi; S25 e Poco con l'APK `e0fda87`, ping identico e stato
+  stabile. Computer non verificato (scheda in secondo piano).
+
 ## 2026-12-05 — Grafici della rete: la scelta dell'utente e la tavola completa in disegno (ramo `claude/rete-dati-reali-e4e7c9`, non su `main`)
 
 - Viste le varianti 17, 18 e 19, l'utente ha scelto un misto: stile della 17, «Carico della rete» della 18 (locale e remoto, con i consigli al tocco), corsie e «Come viaggia» della 19. Mancavano filtri, informazioni e tutte le altre schermate.
