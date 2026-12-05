@@ -251,3 +251,11 @@ Elenco vero dei trasferimenti: `piani di implementazione/funzionalita/rete-dati-
 
 Aree collegate: [[Area 11 - Chat]], [[Area 12 - Chiamate]], [[Area 13 - Team operatori e profilo]],
 [[Area 16 - Accesso cloud e primo avvio]], [[Area 27 - Prove collaudo e pulizia]]
+
+## Variante 20 dei grafici (5/12, ramo `claude/rete-dati-reali-e4e7c9`, solo tela, nessun codice)
+
+Tavola 20 sulla tela «Rete del team: grafici nuovi»: le sei schede scelte dall'utente (Traffico, Proprio ora, Prova di
+velocità della 17; Carico della rete della 18; Corsie e Come viaggia della 19). La prima aggiunta di filtri, pulsanti
+e dati dei piani è stata bocciata; la tavola corretta (e94a4f0) mette solo dati con una fonte nel codice. Tabella delle
+fonti in `funzionalita/grafici-rete-scelta-5-dicembre.md`. Aperti: «Come viaggia» con le modifiche vere arrivate o con
+la simulazione dell'app; tre proposte della prova di carico. Guardata solo in anteprima locale, non sulla tela vera.
