@@ -361,7 +361,8 @@ export default function SpeedTestScreen() {
       });
       if (cancelled.current) return;
       setRuns((r) => ({ ...r, [v]: run }));
-      setHist((h) => {
+      // una prova senza nessuna misura (collega non raggiunto) non diventa la «prova di prima» dei confronti (5/12)
+      if (METRIC_KEYS.some((k) => k !== 'lost' && run.m[k] != null)) setHist((h) => {
         const next = { ...h, [v]: pushHistory(h[v], run) };
         if (!demo) void AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
         return next;
