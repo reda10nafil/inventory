@@ -60,15 +60,13 @@ function useStateColors(): Record<PeerState, string> {
 
 const HUB_PERIOD: Record<HubLight['band'], number> = { light: 2400, medium: 1400, jam: 500 };
 
-export function ConnectedCard({ map, counts, linked, detail, selected, onPick, look, hubs }: {
-  map: { height: number; nodes: MapNode[]; edges: MapEdge[]; tags: MapTag[] };
-  look: NodeLook;
-  hubs: { modem: HubLight; cloud: HubLight };
-  counts: { state: PeerState; text: string }[];
-  linked: string;
-  detail: NodeDetail;
-  selected: string;
-  onPick: (id: string) => void;
+export type TeamMapData = { height: number; nodes: MapNode[]; edges: MapEdge[]; tags: MapTag[] };
+
+/** La mappa dei dispositivi del team (tavola 20), usata da «Chi è collegato» e dalla prova di velocità. `active`: i punti
+ *  che la prova sta usando adesso, con una luce veloce del colore `activeColor`. */
+export function TeamMap({ map, look, hubs, selected, onPick, active = [], activeColor = NEON }: {
+  map: TeamMapData; look: NodeLook; hubs: { modem: HubLight; cloud: HubLight }; selected: string; onPick: (id: string) => void;
+  active?: readonly string[]; activeColor?: string;
 }) {
   const t = useTheme();
   const styles = useStyles();
@@ -84,19 +82,7 @@ export function ConnectedCard({ map, counts, linked, detail, selected, onPick, l
   const photoOf = (n: MapNode): string | undefined => (n.kind === 'dev' || n.kind === 'me' ? look(n.id).photo : undefined);
   const dash = (e: MapEdge) => (e.kind === 'net' || e.kind === 'internet' ? '4 4' : e.kind === 'bridge' ? '2 3' : undefined);
   return (
-    <View style={styles.card} testID="rete-collegati">
-      <View>
-        <Text style={styles.cardTitle}>Chi è collegato</Text>
-        <Text style={styles.hint} testID="rete-collegati-conto">{`${linked} colleghi collegati · tocca un punto`}</Text>
-      </View>
-      <View style={styles.chips}>
-        {counts.map((c) => (
-          <View key={c.state} style={styles.chip}>
-            <View style={[styles.dotSmall, { backgroundColor: sc[c.state] }]} />
-            <Text style={styles.chipText}>{c.text}</Text>
-          </View>
-        ))}
-      </View>
+    <>
       <View onLayout={(e) => setAvail(Math.round(e.nativeEvent.layout.width))} />
       <View style={{ height: map.height * s, width: w || '100%', alignSelf: 'center' }}
         accessibilityLabel="Mappa dei dispositivi del team: rete locale, cloud e chi non è collegato">
@@ -126,6 +112,9 @@ export function ConnectedCard({ map, counts, linked, detail, selected, onPick, l
             </Svg>
             {map.tags.map((g) => (
               <Text key={g.text} style={[styles.mapTag, { left: g.x * s, top: (g.y - 10) * s, color: g.kind === 'net' ? BLUE : t.colors.textMuted }]}>{g.text}</Text>
+            ))}
+            {map.nodes.filter((n) => active.includes(n.id)).map((n) => (
+              <Glow key={`act-${n.id}`} color={activeColor} period={500} size={(n.r * 2 + 16) * s} left={(n.x - n.r - 8) * s} top={(n.y - n.r - 8) * s} />
             ))}
             {map.nodes.filter((n) => n.kind === 'me').map((n) => (
               <Glow key="glow" color={NEON} period={1800} size={(n.r * 2 + 8) * s} left={(n.x - n.r - 4) * s} top={(n.y - n.r - 4) * s} />
@@ -158,6 +147,37 @@ export function ConnectedCard({ map, counts, linked, detail, selected, onPick, l
           </>
         )}
       </View>
+    </>
+  );
+}
+
+export function ConnectedCard({ map, counts, linked, detail, selected, onPick, look, hubs }: {
+  map: TeamMapData;
+  look: NodeLook;
+  hubs: { modem: HubLight; cloud: HubLight };
+  counts: { state: PeerState; text: string }[];
+  linked: string;
+  detail: NodeDetail;
+  selected: string;
+  onPick: (id: string) => void;
+}) {
+  const styles = useStyles();
+  const sc = useStateColors();
+  return (
+    <View style={styles.card} testID="rete-collegati">
+      <View>
+        <Text style={styles.cardTitle}>Chi è collegato</Text>
+        <Text style={styles.hint} testID="rete-collegati-conto">{`${linked} colleghi collegati · tocca un punto`}</Text>
+      </View>
+      <View style={styles.chips}>
+        {counts.map((c) => (
+          <View key={c.state} style={styles.chip}>
+            <View style={[styles.dotSmall, { backgroundColor: sc[c.state] }]} />
+            <Text style={styles.chipText}>{c.text}</Text>
+          </View>
+        ))}
+      </View>
+      <TeamMap map={map} look={look} hubs={hubs} selected={selected} onPick={onPick} />
       <Text style={styles.hint}>{`Il tuo dispositivo ha la luce azzurra. Rete locale e cloud si accendono quando qualcuno ci passa: verde carico leggero, giallo medio, rosso a lampi corti se la rete è intasata. Nel cerchio la foto del profilo, se c'è, o il simbolo del dispositivo. La linea più spessa è il collegamento Wi-Fi più veloce; sotto il nome c'è il ping. Lento oltre 150 ms sulla rete locale, 800 ms dal cloud, 1.200 ms col ponte; fermo dopo 15 s senza notizie.`}</Text>
       <DetailPanel detail={detail} />
     </View>
